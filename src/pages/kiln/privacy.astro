@@ -82,6 +82,10 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
       <p><strong>Discord.</strong> /modpack in Discord and the "Get this modpack" button on your Discord profile work as described there; Discord tells us your user ID when you use the command; we keep nothing about it. Reports keep your Discord user ID until handled and 30 days after.</p>
     </section>
 
+    <h2 id="webadmin">Kiln Web Admin</h2>
+    <p><strong>Hosted relay.</strong> A server owner can opt in to a frostdev.io address for their panel. The relay uses the requested hostname and your connection address to route and limit traffic. Your browser encrypts panel traffic all the way to the game server. The game server holds the certificate key. Frostdev.io forwards the encrypted traffic and keeps no copy of it.</p>
+    <p><strong>Discord sign-in.</strong> If you choose Discord sign-in on a panel registered with frostdev.io, Discord shares your user ID, display name and roles in the one Discord server the panel uses. The broker sends those details to the panel in a short-lived signed message. It uses the Discord access token in memory and discards it after the sign-in. The panel never receives the token.</p>
+
     <h2 id="others">Who else is involved</h2>
     <ul>
       <li><strong>Discord</strong> stores your account, your messages and your posts. See <a href="https://discord.com/privacy">Discord's privacy policy</a>.</li>
