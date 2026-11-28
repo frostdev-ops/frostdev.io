@@ -9,7 +9,7 @@ Kiln's `tools/mcp-host/` (Dockerfile, compose.yml, deploy.sh, nginx.conf, nginx.
 ## What runs
 
 - Docker `kiln-mcp` (compose project `kiln-mcp`, `/opt/kiln-mcp/compose.yml` and `.env` with the image
-  `kiln-mcp:<release>`): host network, listening on `127.0.0.1:8798` only, uid 1000, read-only root, no capabilities,
+  `kiln-mcp:<release>`): host network, listening on `127.0.0.1:8777` only, uid 1000, read-only root, no capabilities,
   384 MiB, 1 CPU, 64 pids, an 8 MiB `/tmp`. Restarts unless stopped.
 - Data: `/opt/frostdev-downloads/kiln/mcp/` (read-only in the container as `/data`): `kiln-mcp-data-<release>.zip` per
   release and `current.zip`, a link to the newest. Kiln's `tools/release/publish.sh` copies each release's bundle there
