@@ -163,6 +163,7 @@ export const kilnSkillFiles = [
   { path: 'references/vfx.md', about: 'Particles, lights and the game\'s VFX: files, budget, checks.' },
   { path: 'references/pitfalls.md', about: 'Common mistakes and what to do instead.' },
   { path: 'references/docs-map.md', about: 'Which wiki page and which page of Kiln\'s repository answers which question.' },
+  { path: 'references/mcp.md', about: 'The Kiln MCP server: install it in Claude Code, Codex or Cursor, when to use it, its tools and their arguments.' },
 ] as const;
 
 /** Fixed timestamp for the skill zip, so the same files build the same bytes. Update with the mirror. */

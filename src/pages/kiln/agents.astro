@@ -5,6 +5,9 @@ import { kilnSkillUpdated } from '../../data/kiln';
 
 const updated = new Date(`${kilnSkillUpdated}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const bytes = skillFiles.reduce((n, file) => n + new TextEncoder().encode(file.text).length, 0);
+// The Kiln MCP server (Kiln's docs/kiln/modding/mcp.md, tools/mcp-host): hosted knowledge tools; locally also the project tools.
+const mcpUrl = 'https://frostdev.io/kiln/mcp';
+const mcpTools = ['kiln_api', 'kiln_search', 'kiln_examples', 'kiln_schema', 'kiln_validate', 'kiln_capabilities', 'kiln_versions', 'kiln_release_notes', 'kiln_known_issues', 'kiln_explain_log', 'kiln_request_api', 'kiln_api_list'];
 ---
 
 <KilnLayout title="Kiln agent skill — Teach an AI agent to build Kiln mods" description="A skill that teaches Claude Code and other Agent Skills tools to build, test and debug Kiln mods for Enshrouded." path="/kiln/agents">
@@ -34,6 +37,28 @@ const bytes = skillFiles.reduce((n, file) => n + new TextEncoder().encode(file.t
         <p>Put the <code>{skillName}</code> folder where your tool looks for skills. It’s plain Markdown.</p>
       </div>
     </div>
+
+    <section class="kiln-mcp" aria-labelledby="mcp-title">
+      <h2 id="mcp-title">MCP server</h2>
+      <p>The skill's tools as an MCP server: your agent looks up a Kiln API's signature and the release that added it, searches the wiki and docs, gets code from the sample mods, reads the schemas, checks a <code>kiln.mod.json</code>, a block file or a data pack, explains a <code>kiln.log</code>, and drafts an API request (it never posts). Answers link to the wiki.</p>
+      <div class="kiln-install">
+        <div>
+          <h2>Hosted</h2>
+          <p>No sign-in, nothing to install. Reads only; it never sees your files.</p>
+          <p><code>claude mcp add --transport http kiln {mcpUrl}</code></p>
+        </div>
+        <div>
+          <h2>Local</h2>
+          <p>With <code>kiln</code> from the Kiln SDK on your PATH. Adds the project tools: new, build, lint, test, deploy with hot reload, logs, blocks, catalog.</p>
+          <p><code>claude mcp add kiln -- kiln mcp</code></p>
+        </div>
+        <div>
+          <h2>Other agents</h2>
+          <p>Codex, Cursor and others: the URL <code>{mcpUrl}</code> (Streamable HTTP), or the command <code>kiln mcp</code> (stdio).</p>
+        </div>
+      </div>
+      <p class="kiln-mcp-tools">Tools: {mcpTools.map((t, i) => (<>{i > 0 && ', '}<code>{t}</code></>))}. The list with arguments: <a href={`/kiln/agents/${skillName}/references/mcp.md`}>references/mcp.md</a>.</p>
+    </section>
 
     <section class="kiln-files" aria-labelledby="files-title">
       <h2 id="files-title">What’s inside</h2>
