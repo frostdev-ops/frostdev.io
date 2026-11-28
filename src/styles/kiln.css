@@ -234,6 +234,11 @@ body:has(.kiln-root) .skip-link { background: #0f0d0c; }
 .kiln-install h2 { margin-bottom: 0.6rem; color: var(--k-text0); font-size: 1rem; font-weight: 600; }
 .kiln-install p { color: var(--k-text1); font-size: 0.88rem; line-height: 1.7; }
 .kiln-install code { padding: 0.1em 0.35em; border-radius: 0.25rem; background: var(--k-bg2); color: var(--k-text0); font-size: 0.86em; overflow-wrap: anywhere; }
+.kiln-mcp > h2 { margin-bottom: 0.75rem; color: var(--k-text0); font-family: var(--k-display); font-size: 1.5rem; font-weight: 560; }
+.kiln-mcp > p { max-width: 46rem; color: var(--k-text1); font-size: 0.95rem; line-height: 1.75; }
+.kiln-mcp .kiln-install { margin: 1.25rem 0 1rem; }
+.kiln-mcp-tools { margin-bottom: 3rem; }
+.kiln-mcp-tools code { padding: 0.1em 0.35em; border-radius: 0.25rem; background: var(--k-bg2); color: var(--k-text0); font-size: 0.86em; }
 .kiln-files > h2 { margin-bottom: 1rem; color: var(--k-text0); font-family: var(--k-display); font-size: 1.5rem; font-weight: 560; }
 .kiln-file { border: 1px solid var(--k-line); border-radius: 0.6rem; background: var(--k-bg1); overflow: hidden; }
 .kiln-file + .kiln-file { margin-top: 0.75rem; }
