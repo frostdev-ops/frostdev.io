@@ -29,5 +29,6 @@ Allow: /sitemap.xml$
 Allow: /_site/
 Allow: /projects/
 Disallow: /
+Disallow: /kiln/ui-preview/
 
 Sitemap: https://frostdev.io/sitemap.xml

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; media-src 'self' file:; font-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>Kiln · Embervale</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="ui.js" defer></script>
+    <script src="catalog.js" defer></script>
+    <script src="settings.js" defer></script>
+    <script src="library.js" defer></script>
+    <script src="input.js" defer></script>
+  </head>
+  <body>
+    <div id="world" aria-hidden="true"></div>
+    <div id="canvas">
+      <div id="shell">
+        <header id="mast"></header>
+        <div class="workspace">
+          <nav aria-label="Kiln sections" id="nav"></nav>
+          <main id="page"></main>
+        </div>
+        <footer id="hints"></footer>
+      </div>
+      <section id="scene"></section>
+      <div id="overlay"></div>
+      <div id="live" role="status" aria-live="polite"></div>
+    </div>
+    <button id="demo-notices" type="button" aria-label="Show notices">Show notices</button>
+  </body>
+</html>
