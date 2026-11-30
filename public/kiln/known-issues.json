@@ -183,6 +183,23 @@
         ]
       },
       "added": "2026-11-28"
+    },
+    {
+      "id": "server-windows-hello-lost",
+      "title": "\"No server windows here\" on a server with Kiln 0.2.0-dev.31.33 to 31.35",
+      "fix": "The Kiln menu's Server tab (and Kilnwarden's in-game setup window) could say \"No server windows here\" on a joined server although the server was fine: the server's hello was lost when you joined. Kiln 0.2.0-dev.32 fixes it. Update Kiln on the server AND in your game to 0.2.0-dev.32 or newer (your game on the Runtime page). Until then, set Kilnwarden up by typing /kilnwarden setup in game chat as an admin and opening the link it sends you.",
+      "action": {
+        "label": "Update Kiln",
+        "to": "runtime"
+      },
+      "match": {
+        "text": "No server windows here",
+        "kiln": {
+          "min": "0.2.0-dev.31.33",
+          "max": "0.2.0-dev.31.35"
+        }
+      },
+      "added": "2026-11-30"
     }
   ]
 }
