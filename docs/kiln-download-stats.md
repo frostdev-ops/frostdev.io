@@ -19,7 +19,7 @@ sender as a bot, the referring host, a request count and the bytes sent. It neve
 
 What it keeps (`/var/lib/frostdev-stats/kiln/days/<day>.json`; before HQ, `/var/lib/kiln-stats`): release, file, country, status (200 or 206), kind of program,
 system, referring host, count and bytes. The User-Agent text is reduced to a kind and a system before anything is
-written; no User-Agent string is stored or shown. The launcher's update check (`/kiln/updates/`) is not counted at all.
+written; no User-Agent string is stored or shown. The launcher's update check (`/kiln/updates/<channel>/latest.json`) is counted since 2026-11-30, as a number only: see "Launcher update checks" below.
 
 Cloudflare keeps this data for 31 days on the zone's plan. The first run stores every day it still has; after that
 each run asks for the last three days again (today's numbers still grow) and for any earlier day that is not stored as
@@ -81,3 +81,16 @@ Cloudflare counts some requests from a sample when it is busy; the view says so 
   `/var/lib/frostdev-stats/kiln/days/` and start `frostdev-stats.service`).
 - Tests: `node --test stats/kiln-downloads.test.mjs` (a stand-in for Cloudflare on 127.0.0.1; nothing leaves the
   machine).
+
+## Launcher update checks
+
+Since 2026-11-30 (`stats/kiln-updates.mjs`) the same collection also counts how often the launcher asked for its update
+manifest, `/kiln/updates/<channel>/latest.json`: per day, channel, country, kind of program and system. The launcher asks
+once about 8 seconds after it starts and again every 6 hours while it stays open, so a day's count is close to the
+number of launcher starts that day. It is a count of requests, not of people: nothing tells two launchers apart.
+
+It comes from Cloudflare's numbers, like the downloads: no IP address, no id and no User-Agent text is asked for or
+kept, and nginx still keeps no access log for `/kiln/updates/`. Day files are in
+`/var/lib/frostdev-stats/kiln-updates/days/<day>.json` (rows `[channel, country, client, system, requests]`, answered
+checks only); the dashboard's file is `kiln-updates.json` (per day: `launcher`, `channels`, `systems`, `countries`,
+`other` for everything that is not Kiln's launcher).

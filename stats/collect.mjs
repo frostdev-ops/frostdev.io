@@ -4,7 +4,7 @@
 // (stats/public-numbers.mjs). ops/frostdev-stats.timer starts it once an hour. Each part runs on its own: one that fails
 // leaves the others' numbers fresh, writes why into status.json and makes the run exit 1.
 //
-//   node stats/collect.mjs            collect everything, write kiln.json, site.json, public.json and status.json
+//   node stats/collect.mjs            collect everything, write kiln.json, kiln-updates.json, site.json, public.json and status.json
 //   node stats/collect.mjs render     write them again from what is stored, asking nobody
 //
 // Environment: DATA_DIR (kiln/, site/ and public/ under it), OUT_DIR (the JSON files the dashboard reads), FILES_DIR
@@ -14,6 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { collect as collectKiln, render as renderKiln, redactStatsError, writeAtomic } from './kiln-downloads.mjs';
+import { collectUpdates, renderUpdates } from './kiln-updates.mjs';
 import { collectSite, renderSite } from './site-pages.mjs';
 import { collectPublic, renderPublic } from './public-numbers.mjs';
 
@@ -22,6 +23,7 @@ export function parts(env) {
   const kiln = { ...env, DATA_DIR: join(env.DATA_DIR, 'kiln') };
   return {
     kiln,
+    updates: { ...env, DATA_DIR: join(env.DATA_DIR, 'kiln-updates'), NEWEST_FILE: join(kiln.DATA_DIR, 'newest-browsers.json') },
     site: { ...env, DATA_DIR: join(env.DATA_DIR, 'site'), NEWEST_FILE: join(kiln.DATA_DIR, 'newest-browsers.json') },
     public: { ...env, DATA_DIR: join(env.DATA_DIR, 'public') },
   };
@@ -34,6 +36,7 @@ export async function collectAll(env, now = Date.now(), { fetcher } = {}) {
   // Kiln first: the site's count reads the newest browsers Kiln's run has just measured
   const steps = [
     ['kiln', async () => { const run = await collectKiln(p.kiln, now); return `${run.days} days in ${run.queries} queries`; }],
+    ['updates', async () => { const run = await collectUpdates(p.updates, now); return `${run.days} days in ${run.queries} queries`; }],
     ['site', async () => { const run = await collectSite(p.site, now); return `${run.days} days in ${run.queries} queries`; }],
     ['public', async () => {
       const run = await collectPublic(p.public, now, fetcher ? { fetcher } : {});
@@ -55,6 +58,7 @@ export async function collectAll(env, now = Date.now(), { fetcher } = {}) {
 export function renderAll(env, now = Date.now()) {
   const p = parts(env);
   renderKiln(p.kiln, now);
+  renderUpdates(p.updates, now);
   renderSite(p.site, now);
   renderPublic(p.public, now);
 }

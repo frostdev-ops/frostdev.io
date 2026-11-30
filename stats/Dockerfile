@@ -9,7 +9,7 @@ FROM node:24-alpine
 # The image is unused between runs; ops/frostdev-stats.service builds it again when a prune has removed it.
 LABEL io.frostdev.keep="true"
 WORKDIR /app
-COPY kiln-downloads.mjs site-pages.mjs public-numbers.mjs collect.mjs ./
+COPY kiln-downloads.mjs kiln-updates.mjs site-pages.mjs public-numbers.mjs collect.mjs ./
 USER node
 ENV DATA_DIR=/data OUT_DIR=/data/out FILES_DIR=/files SITE_DIR=/site
 VOLUME ["/data"]

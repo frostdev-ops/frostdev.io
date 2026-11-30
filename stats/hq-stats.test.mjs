@@ -207,9 +207,9 @@ test('the whole collection: each part on its own, status.json says which failed,
   const cf = cloudflare(t, [view('2026-11-13', '/kiln'), { at: at('2026-11-13'), host: 'frostdev.io', path: '/kiln/downloads/0.2.0-dev.26/SHA256SUMS', type: 'text', status: 200, agent: 'curl/8.0', country: 'US', bytes: 10 }]);
   const env = { ...cf.env, DATA_DIR: join(dir, 'data'), OUT_DIR: join(dir, 'data', 'out'), SITE_DIR: site(join(dir, 'built')) };
   const status = await collectAll(env, now, { fetcher: fakeFetch() });
-  assert.deepEqual(Object.fromEntries(Object.entries(status.parts).map(([k, v]) => [k, v.ok])), { kiln: true, site: true, public: true });
-  assert.deepEqual(readdirSync(env.OUT_DIR).sort(), ['kiln.json', 'public.json', 'site.json', 'status.json']);
-  assert.deepEqual(readdirSync(env.DATA_DIR).sort(), ['kiln', 'out', 'public', 'site']);
+  assert.deepEqual(Object.fromEntries(Object.entries(status.parts).map(([k, v]) => [k, v.ok])), { kiln: true, updates: true, site: true, public: true });
+  assert.deepEqual(readdirSync(env.OUT_DIR).sort(), ['kiln-updates.json', 'kiln.json', 'public.json', 'site.json', 'status.json']);
+  assert.deepEqual(readdirSync(env.DATA_DIR).sort(), ['kiln', 'kiln-updates', 'out', 'public', 'site']);
   assert.equal(JSON.parse(readFileSync(join(env.OUT_DIR, 'kiln.json'), 'utf8')).rows.length, 1);
   cf.fail = 'Authentication error for secret-token-for-tests';
   const failed = await collectAll(env, now + 3_600_000, { fetcher: fakeFetch() });
@@ -227,4 +227,25 @@ test('the whole collection: each part on its own, status.json says which failed,
   const outputs = [join(env.DATA_DIR, 'site', 'last-run.json'), join(env.DATA_DIR, 'kiln', 'last-run.json'), join(env.DATA_DIR, 'public', '2026-11-13.json'),
     ...readdirSync(env.OUT_DIR).map((name) => join(env.OUT_DIR, name))];
   for (const file of outputs) assert.doesNotMatch(readFileSync(file, 'utf8'), /secret-token|github-secret/, file);
+});
+
+// ---- launcher update checks (stats/kiln-updates.mjs) ----
+import { reduceUpdateGroups, buildUpdatesData } from './kiln-updates.mjs';
+test('update checks: only answered manifest requests count, by channel and client', () => {
+  const g = (path, status, ua, count, country = 'US') => ({ count, dimensions: { clientRequestPath: path, edgeResponseStatus: status, userAgent: ua, clientCountryName: country } });
+  const { rows, skipped } = reduceUpdateGroups([
+    g('/kiln/updates/dev/latest.json', 200, 'tauri-plugin-updater', 7),
+    g('/kiln/updates/dev/latest.json', 200, 'tauri-plugin-updater', 3, 'DE'),
+    g('/kiln/updates/beta/latest.json', 200, 'curl/8.5.0', 2),
+    g('/kiln/updates/stable/latest.json', 404, 'tauri-plugin-updater', 4),
+    g('/kiln/updates/dev/other.txt', 200, 'tauri-plugin-updater', 5),
+  ]);
+  assert.deepEqual(skipped, { 'status 404': 4, 'not a manifest': 5 });
+  const launcher = rows.filter((r) => r[2] === 'launcher');
+  assert.equal(launcher.reduce((a, r) => a + r[4], 0), 10);
+  const data = buildUpdatesData([{ day: '2026-11-30', final: true, rows }], Date.parse('2026-12-01T12:00:00Z'));
+  assert.equal(data.days[0].launcher, 10);
+  assert.deepEqual(data.days[0].channels, { dev: 10 });
+  assert.equal(data.days[0].other, 2);
+  assert.deepEqual(data.days[0].countries, { US: 7, DE: 3 });
 });

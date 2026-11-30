@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Usage: ops/deploy-stats.sh
 # Installs frostdev HQ's statistics collection on loothing-vps from this committed tree (docs/hq.md): copies stats/'s
-# four scripts and the Dockerfile to /opt/frostdev-stats, builds the image there, installs the systemd service and its
+# five scripts and the Dockerfile to /opt/frostdev-stats, builds the image there, installs the systemd service and its
 # hourly timer, and runs one collection, which writes kiln.json, site.json, public.json and status.json to
 # /var/lib/frostdev-stats/out (the gallery server reads them for /hq). The stored days in /var/lib/frostdev-stats
 # survive. /etc/frostdev-stats.env must exist (mode 600); a first deploy takes it, and Kiln's stored days, from the
@@ -18,7 +18,7 @@ node --test stats/*.test.mjs
 host=loothing-vps
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-cp stats/kiln-downloads.mjs stats/site-pages.mjs stats/public-numbers.mjs stats/collect.mjs stats/Dockerfile \
+cp stats/kiln-downloads.mjs stats/kiln-updates.mjs stats/site-pages.mjs stats/public-numbers.mjs stats/collect.mjs stats/Dockerfile \
     ops/frostdev-stats.service ops/frostdev-stats.timer "$stage/"
 git rev-parse HEAD > "$stage/COMMIT"
 ssh "$host" 'install -d -m 755 /opt/frostdev-stats && { test -f /etc/frostdev-stats.env || test -f /etc/kiln-stats.env; }' || {
