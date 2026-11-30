@@ -4657,8 +4657,137 @@
   ],
   "upcoming": [
     {
-      "version": "0.2.0-dev.33",
+      "version": "0.2.0-dev.32.2",
       "status": "next",
+      "patch": true,
+      "title": "A new in-game Kiln menu, more registries and reports without Discord",
+      "summary": "A redesigned Kiln menu and mod windows in the game's own look, with mod icons and controller support, more registries for abilities, world settings and the game's looks, more API that mod makers asked for, and support reports from the launcher without joining Discord.",
+      "features": [
+        {
+          "title": "A new Kiln menu in the game",
+          "text": "The in-game Kiln menu becomes a full-screen menu in the game's own look, with a sidebar for Mods, Settings, Keys, Server, Conflicts and Tools, solid panels and sizes that follow the game's UI scale.",
+          "area": "core",
+          "kind": "improved"
+        },
+        {
+          "title": "Mod windows in the game's look",
+          "text": "Every mod's window gets the same look and a set of standard controls (lists, sliders with a number box and mouse wheel, search boxes with a clear button), and a mod can still style its own window.",
+          "area": "api",
+          "kind": "improved"
+        },
+        {
+          "title": "Mod icons",
+          "text": "A mod can ship an icon, whatever framework it was made for; mods without one get a default emblem.",
+          "area": "core",
+          "kind": "new"
+        },
+        {
+          "title": "A blurred backdrop",
+          "text": "The game dims and blurs behind the Kiln menu, so panels are easy to read.",
+          "area": "core",
+          "kind": "new"
+        },
+        {
+          "title": "Controller support in Kiln's menus",
+          "text": "The Kiln menu and mod windows can be used with a controller.",
+          "area": "core",
+          "kind": "new"
+        },
+        {
+          "title": "Abilities beyond timing",
+          "text": "Jump and dash force, which costs an ability skips, and the values of its hits.",
+          "area": "content",
+          "kind": "new"
+        },
+        {
+          "title": "World setting limits",
+          "text": "Each world setting's limits and presets, and the steps of its slider in the settings menu.",
+          "area": "content",
+          "kind": "new"
+        },
+        {
+          "title": "The game's looks",
+          "text": "Fog, the map's zoom steps, the intro, and which map markers allow fast travel.",
+          "area": "content",
+          "kind": "new"
+        },
+        {
+          "title": "Mod UI inside the game's screens",
+          "text": "A tab in the game's menu drawn with the game's own setting widgets, extra rows on the game's screens, the game's confirm dialog with a mod's text, and opening a game screen for a chosen NPC.",
+          "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "Loot rolls",
+          "text": "An event at each loot roll, for chests and creatures, with who opened it and a level the mod can set.",
+          "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "Map pins",
+          "text": "Mods read and change the pins a player places, and hear when one is added, changed or removed.",
+          "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "More hooks for mods",
+          "text": "The jump type the game picks, more placement refusals a rule can waive, writes to server-only values the game doesn't save, removing one element from a list in a resource patch, and a C# read of which mod's registry edit won.",
+          "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "Item levels kept in saves",
+          "text": "When a mod lowers an item's maximum level, items already saved above it keep their level.",
+          "area": "core",
+          "kind": "new"
+        },
+        {
+          "title": "Personal looks in a shared world",
+          "text": "A mod can mark looks that are a player's own (fog, map zoom, the intro) so they don't count in the server's join check.",
+          "area": "servers",
+          "kind": "new"
+        },
+        {
+          "title": "Compass and name plate range",
+          "text": "Servers can set how far players see each other's compass marks and name plates.",
+          "area": "servers",
+          "kind": "new"
+        },
+        {
+          "title": "A command browser",
+          "text": "A window in the Kiln menu to search the commands you may use, grouped by mod, with each command's usage, to copy or fill into chat.",
+          "area": "servers",
+          "kind": "new"
+        },
+        {
+          "title": "Reports without Discord",
+          "text": "Send a support report from the launcher without joining the Discord. The Kiln team's answer shows in the launcher, with a desktop notification.",
+          "area": "launcher",
+          "kind": "new"
+        },
+        {
+          "title": "A live character preview",
+          "text": "A live preview of the player's character that a mod can draw in its own window.",
+          "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "Balance that applies without a restart",
+          "text": "More balance fields take effect while you play instead of at the next start.",
+          "area": "content",
+          "kind": "improved"
+        },
+        {
+          "title": "More for equipment sets and combat previews",
+          "text": "Equipment set swaps that include a staff or bow, and a player's critical hit chance for combat previews.",
+          "area": "api",
+          "kind": "improved"
+        }
+      ]
+    },
+    {
+      "version": "0.2.0-dev.33",
+      "status": "planned",
       "title": "Attach, drive and move anything",
       "summary": "The engine pieces that make mounts and vehicles possible: attachments, player-driven creatures, movement modes with flight, animations from code, bodies of any shape and cameras per entity. Mods decide how their mounts behave.",
       "features": [
