@@ -4585,8 +4585,8 @@
       "version": "0.2.0-dev.32.1",
       "status": "next",
       "patch": true,
-      "title": "Fixes from mod makers, Linux open buttons and a movement registry",
-      "summary": "Fixes that mod makers reported for content sync, joins, mod channels and inventory rules, the Linux launcher's open buttons after an update, a registry for player movement, more registry fields and selectors, and equipment set swaps for mods.",
+      "title": "Fixes from mod makers, a movement registry and safe zones",
+      "summary": "Fixes that mod makers reported for content sync, joins, mod channels and inventory rules, the Linux launcher's open buttons after an update, a registry for player movement, more registry fields and selectors, equipment set swaps for mods, and safe and PvP zones picked from the map.",
       "note": "Comes to the beta channel first, then to everyone.",
       "features": [
         {
@@ -4645,14 +4645,20 @@
         },
         {
           "title": "More registry fields and selectors",
-          "text": "Glider flight values, the material a block item places, the Flame Altar slot, gem salvage and fishing per difficulty, and selecting items by ammunition type and templates by their components.",
+          "text": "Glider tuning, the Flame Altar slot, gem recycling and the fishing fight per difficulty, an item's ammunition type, and selecting entries by the components they have or lack.",
           "area": "content",
           "kind": "improved"
         },
         {
           "title": "Equipment sets and combat previews",
-          "text": "An all-or-nothing equipment set swap that also uses PlayerStorage, and the first part of a read-only preview of a spell's or weapon's damage.",
+          "text": "An all-or-nothing equipment set swap that also uses PlayerStorage (staffs and bows come next), and a read-only preview of a spell's or weapon's damage per hit.",
           "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "Safe and PvP zones from the map",
+          "text": "Server admin tools make a zone safe or PvP straight from the map (\"Arena\" is now \"PvP zone\"); safe zones heal the players in them and keep enemies' attacks off, and a base lists each of its Flame Altars.",
+          "area": "servers",
           "kind": "new"
         }
       ]
@@ -4662,7 +4668,7 @@
       "status": "planned",
       "patch": true,
       "title": "More registries, mods in the game's own screens and reports without Discord",
-      "summary": "More registries for abilities, world settings and the game's looks, mod UI inside the game's own screens, more API that mod makers asked for, safe and PvP zones from the map, and support reports from the launcher without joining Discord.",
+      "summary": "More registries for abilities, world settings and the game's looks, mod UI inside the game's own screens, more API that mod makers asked for, and support reports from the launcher without joining Discord.",
       "features": [
         {
           "title": "Abilities beyond timing",
@@ -4749,10 +4755,10 @@
           "kind": "improved"
         },
         {
-          "title": "Safe and PvP zones from the map",
-          "text": "Server admin tools can make a zone safe or PvP straight from the map; safe zones heal the players in them and keep enemies' attacks off, and a base lists each of its Flame Altars.",
-          "area": "servers",
-          "kind": "new"
+          "title": "More for equipment sets and combat previews",
+          "text": "Equipment set swaps that include a staff or bow, and a player's critical hit chance for combat previews.",
+          "area": "api",
+          "kind": "improved"
         }
       ]
     },
