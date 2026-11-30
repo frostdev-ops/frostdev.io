@@ -1,6 +1,81 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.32.1",
+      "date": "2026-11-30",
+      "title": "Report fixes and more mod tools",
+      "summary": "Fixes from your reports on dev.32, and new mod tools for calm and heal zones, equipment layouts, spell previews and movement. Mod API 0.2.34; Kiln provides the framework for pet, taming and NPC dialogue mods, not those gameplay features by itself.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Windows frame rate with mods made for older Kiln",
+          "text": "On Windows, dev.32 could drop to a few frames a second with mods made for older Kiln that read game memory often, such as the XHL ports: each read asked Windows about a whole memory block. A read now asks only about the pages it touches. Thanks HadToRegister for the report.",
+          "area": "core",
+          "gamePending": true
+        },
+        {
+          "title": "Mod API 0.2.34",
+          "text": "Mods made with this dev kit need this Kiln. Additive API, the Game save build flag, and the Nexus SDK file carries kiln debug's helper unpacked.",
+          "area": "api",
+          "gamePending": true
+        },
+        {
+          "title": "Content at join and network retries",
+          "text": "The server's content arrives even when a message is lost at the join; every network message Kiln drops is in kiln.log. Joining applies a big content state with fewer writes. Mod channels work at once in a world you host; a frozen client holds back only its own messages. NetChannel.Ready and ReachesServer.",
+          "area": "core",
+          "gamePending": true
+        },
+        {
+          "title": "Slot locks, equipment layouts and spell combat previews",
+          "text": "Slot locks when hosting, Sort Inventory and transfers respect Keeps; material tweaks without a false warning. Saved equipment layouts put gear in exact storage cells, and spell previews compute per-hit damage.",
+          "area": "api",
+          "gamePending": true
+        },
+        {
+          "title": "Building tools keep their names in mod windows",
+          "text": "Shapes keep their own names in lists; two kinds of name and shown icons let mods follow the game. kiln lint: recipe keys are checked correctly.",
+          "area": "core",
+          "gamePending": true
+        },
+        {
+          "title": "NPC lines at join on older clients",
+          "text": "Kiln provides the framework for NPC dialogue mods. Speech and dialogue snapshots are sent again when the character exists. kiln.repl message receive hooks refuse an unsafe jump.",
+          "area": "core",
+          "gamePending": true
+        },
+        {
+          "title": "Open folder, Open file and command help",
+          "text": "Open folder and Open file on Linux get a clean AppImage environment, as do Steam, Wine, tar and link setup. launcher.log says started, not opened, when it cannot know. Open settings files in their app, Show in folder fallback, no app for the file type advice, and command help only shows your arguments.",
+          "area": "core",
+          "gamePending": true
+        },
+        {
+          "title": "Calm zones and heal zones",
+          "text": "Calm zones work through Kiln shelter, with enemy hits, aggro and buffs covered and documented hazard limits. Zone effects, partial edits keep the zone, saved in zones.json, and bases list their altars.",
+          "area": "servers",
+          "gamePending": true
+        },
+        {
+          "title": "Zone presets and base altars",
+          "text": "The Zones page has the same tiles as the map; the PvP tile tells you when PvP is off. Zones say what they are, each Flame Altar of a base is listed, the map groups altars by base, a raid on a calm zone says so. Fixes and wording in eleven languages; what the pages read is documented. For hosts of @kiln/admin-ui, presets use the host feature switch.",
+          "area": "servers",
+          "gamePending": true
+        },
+        {
+          "title": "Movement, glider tuning and registries",
+          "text": "Movement registry with live step heights, fall distances and discovery range, restart slope angles and six refused fields. Items schema 0.1.9, balance schema 0.1.4, component selectors, resource-patch remove by condition, and who won a registry field.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "Unified EML Tweaks on reused ShroudForge starts",
+          "text": "ShroudForge export reuse and diagnostics keep pickaxe fade and saved settings working. kiln.log explains ShroudForge starts; startup pass state distinguishes ran and reused using the pass record. Read-only exports keep their content and flag.",
+          "area": "compat",
+          "gamePending": true
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.32",
       "date": "2026-11-30",
       "title": "Pets, taming and more registries",
@@ -4582,189 +4657,8 @@
   ],
   "upcoming": [
     {
-      "version": "0.2.0-dev.32.1",
-      "status": "next",
-      "patch": true,
-      "title": "Fixes from mod makers, a movement registry and safe zones",
-      "summary": "Fixes that mod makers reported for content sync, joins, mod channels and inventory rules, the Linux launcher's open buttons after an update, a registry for player movement, more registry fields and selectors, equipment set swaps for mods, and safe and PvP zones picked from the map.",
-      "note": "Comes to the beta channel first, then to everyone.",
-      "features": [
-        {
-          "title": "Content reaches joining players",
-          "text": "A joining player's game now confirms each content state it receives; the server sends it again when no answer comes, the game asks for any parts it is missing, and every network message Kiln drops is written to kiln.log.",
-          "area": "core",
-          "kind": "fix"
-        },
-        {
-          "title": "A shorter freeze when joining",
-          "text": "A server's content state lands in the joining game in one grouped write instead of one write per value, and kiln.log says what each apply cost.",
-          "area": "core",
-          "kind": "fix"
-        },
-        {
-          "title": "Mod channels ready at once in a hosted world",
-          "text": "In a world you host, a mod's network channel works the moment it opens. Mods get a NetChannel.Ready event and a ReachesServer property instead of retrying.",
-          "area": "api",
-          "kind": "fix"
-        },
-        {
-          "title": "Inventory rules in a hosted world",
-          "text": "Items.Transfers' keep rules work in a world you host, and Sort Inventory leaves kept stacks in their slots and sorts around them. When a rule can't run, Available says so and names the check.",
-          "area": "api",
-          "kind": "fix"
-        },
-        {
-          "title": "Open buttons on Linux",
-          "text": "After the launcher updates itself, Open folder and Open file work again on Linux, and Open file opens the file in its default app, with Show in folder next to it.",
-          "area": "launcher",
-          "kind": "fix"
-        },
-        {
-          "title": "/help shows only what you may use",
-          "text": "/help no longer lists the arguments of subcommands the player isn't allowed to run.",
-          "area": "servers",
-          "kind": "fix"
-        },
-        {
-          "title": "Unified EML Tweaks on quick starts",
-          "text": "On starts where Kiln reuses ShroudForge's prepared data, Unified EML Tweaks keeps its features switched on.",
-          "area": "compat",
-          "kind": "fix"
-        },
-        {
-          "title": "Clearer names",
-          "text": "balance.playerLevelMax and balance.shroudTime name the level cap and the Shroud time (the old names keep working), and BuildFlags.GameSave has a name in C#.",
-          "area": "api",
-          "kind": "improved"
-        },
-        {
-          "title": "Player movement registry",
-          "text": "Slope angles, sliding, step height, fall damage and the map's discovery range, by Kiln's names.",
-          "area": "content",
-          "kind": "new"
-        },
-        {
-          "title": "More registry fields and selectors",
-          "text": "Glider tuning, the Flame Altar slot, gem recycling and the fishing fight per difficulty, an item's ammunition type, and selecting entries by the components they have or lack.",
-          "area": "content",
-          "kind": "improved"
-        },
-        {
-          "title": "Equipment sets and combat previews",
-          "text": "An all-or-nothing equipment set swap that also uses PlayerStorage (staffs and bows come next), and a read-only preview of a spell's or weapon's damage per hit.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "Safe and PvP zones from the map",
-          "text": "Server admin tools make a zone safe or PvP straight from the map (\"Arena\" is now \"PvP zone\"); safe zones heal the players in them and keep enemies' attacks off, and a base lists each of its Flame Altars.",
-          "area": "servers",
-          "kind": "new"
-        }
-      ]
-    },
-    {
-      "version": "0.2.0-dev.32.2",
-      "status": "planned",
-      "patch": true,
-      "title": "More registries, mods in the game's own screens and reports without Discord",
-      "summary": "More registries for abilities, world settings and the game's looks, mod UI inside the game's own screens, more API that mod makers asked for, and support reports from the launcher without joining Discord.",
-      "features": [
-        {
-          "title": "Abilities beyond timing",
-          "text": "Jump and dash force, which costs an ability skips, and the values of its hits.",
-          "area": "content",
-          "kind": "new"
-        },
-        {
-          "title": "World setting limits",
-          "text": "Each world setting's limits and presets, and the steps of its slider in the settings menu.",
-          "area": "content",
-          "kind": "new"
-        },
-        {
-          "title": "The game's looks",
-          "text": "Fog, the map's zoom steps, the intro, and which map markers allow fast travel.",
-          "area": "content",
-          "kind": "new"
-        },
-        {
-          "title": "Mod UI inside the game's screens",
-          "text": "A tab in the game's menu drawn with the game's own setting widgets, extra rows on the game's screens, the game's confirm dialog with a mod's text, and opening a game screen for a chosen NPC.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "Loot rolls",
-          "text": "An event at each loot roll, for chests and creatures, with who opened it and a level the mod can set.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "Map pins",
-          "text": "Mods read and change the pins a player places, and hear when one is added, changed or removed.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "More hooks for mods",
-          "text": "The jump type the game picks, more placement refusals a rule can waive, writes to server-only values the game doesn't save, removing one element from a list in a resource patch, and a C# read of which mod's registry edit won.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "Item levels kept in saves",
-          "text": "When a mod lowers an item's maximum level, items already saved above it keep their level.",
-          "area": "core",
-          "kind": "new"
-        },
-        {
-          "title": "Personal looks in a shared world",
-          "text": "A mod can mark looks that are a player's own (fog, map zoom, the intro) so they don't count in the server's join check.",
-          "area": "servers",
-          "kind": "new"
-        },
-        {
-          "title": "Compass and name plate range",
-          "text": "Servers can set how far players see each other's compass marks and name plates.",
-          "area": "servers",
-          "kind": "new"
-        },
-        {
-          "title": "A command browser",
-          "text": "A window in the Kiln menu to search the commands you may use, grouped by mod, with each command's usage, to copy or fill into chat.",
-          "area": "servers",
-          "kind": "new"
-        },
-        {
-          "title": "Reports without Discord",
-          "text": "Send a support report from the launcher without joining the Discord. The Kiln team's answer shows in the launcher, with a desktop notification.",
-          "area": "launcher",
-          "kind": "new"
-        },
-        {
-          "title": "A live character preview",
-          "text": "A live preview of the player's character that a mod can draw in its own window.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "Balance that applies without a restart",
-          "text": "More balance fields take effect while you play instead of at the next start.",
-          "area": "content",
-          "kind": "improved"
-        },
-        {
-          "title": "More for equipment sets and combat previews",
-          "text": "Equipment set swaps that include a staff or bow, and a player's critical hit chance for combat previews.",
-          "area": "api",
-          "kind": "improved"
-        }
-      ]
-    },
-    {
       "version": "0.2.0-dev.33",
-      "status": "planned",
+      "status": "next",
       "title": "Attach, drive and move anything",
       "summary": "The engine pieces that make mounts and vehicles possible: attachments, player-driven creatures, movement modes with flight, animations from code, bodies of any shape and cameras per entity. Mods decide how their mounts behave.",
       "features": [
