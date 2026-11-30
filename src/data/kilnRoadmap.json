@@ -4585,8 +4585,8 @@
       "version": "0.2.0-dev.32.1",
       "status": "next",
       "patch": true,
-      "title": "Fixes from mod makers, Linux open buttons and safe zones",
-      "summary": "Fixes that mod makers reported for content sync, joins, mod channels and inventory rules, the Linux launcher's open buttons after an update, and the Kiln side of safe and PvP zones picked from the map.",
+      "title": "Fixes from mod makers, Linux open buttons and a movement registry",
+      "summary": "Fixes that mod makers reported for content sync, joins, mod channels and inventory rules, the Linux launcher's open buttons after an update, a registry for player movement, more registry fields and selectors, and equipment set swaps for mods.",
       "note": "Comes to the beta channel first, then to everyone.",
       "features": [
         {
@@ -4638,9 +4638,21 @@
           "kind": "improved"
         },
         {
-          "title": "Safe and PvP zones from the map",
-          "text": "Server admin tools can make a zone safe or PvP straight from the map; safe zones heal the players in them and keep enemies' attacks off, and a base lists each of its Flame Altars.",
-          "area": "servers",
+          "title": "Player movement registry",
+          "text": "Slope angles, sliding, step height, fall damage and the map's discovery range, by Kiln's names.",
+          "area": "content",
+          "kind": "new"
+        },
+        {
+          "title": "More registry fields and selectors",
+          "text": "Glider flight values, the material a block item places, the Flame Altar slot, gem salvage and fishing per difficulty, and selecting items by ammunition type and templates by their components.",
+          "area": "content",
+          "kind": "improved"
+        },
+        {
+          "title": "Equipment sets and combat previews",
+          "text": "An all-or-nothing equipment set swap that also uses PlayerStorage, and the first part of a read-only preview of a spell's or weapon's damage.",
+          "area": "api",
           "kind": "new"
         }
       ]
@@ -4650,14 +4662,8 @@
       "status": "planned",
       "patch": true,
       "title": "More registries, mods in the game's own screens and reports without Discord",
-      "summary": "Registries for player movement, abilities, world settings and the game's looks, mod UI inside the game's own screens, more API that mod makers asked for, and support reports from the launcher without joining Discord.",
+      "summary": "More registries for abilities, world settings and the game's looks, mod UI inside the game's own screens, more API that mod makers asked for, safe and PvP zones from the map, and support reports from the launcher without joining Discord.",
       "features": [
-        {
-          "title": "Player movement registry",
-          "text": "Slope angles, sliding, step height, fall damage and the map's discovery range, by Kiln's names.",
-          "area": "content",
-          "kind": "new"
-        },
         {
           "title": "Abilities beyond timing",
           "text": "Jump and dash force, which costs an ability skips, and the values of its hits.",
@@ -4675,12 +4681,6 @@
           "text": "Fog, the map's zoom steps, the intro, and which map markers allow fast travel.",
           "area": "content",
           "kind": "new"
-        },
-        {
-          "title": "More registry fields and selectors",
-          "text": "Glider flight values, the material a block item places, the Flame Altar slot, gem salvage and fishing per difficulty; selecting items by ammunition type and templates by their components; more balance fields that apply without a restart.",
-          "area": "content",
-          "kind": "improved"
         },
         {
           "title": "Mod UI inside the game's screens",
@@ -4703,12 +4703,6 @@
         {
           "title": "More hooks for mods",
           "text": "The jump type the game picks, more placement refusals a rule can waive, writes to server-only values the game doesn't save, removing one element from a list in a resource patch, and a C# read of which mod's registry edit won.",
-          "area": "api",
-          "kind": "new"
-        },
-        {
-          "title": "Character and equipment for mod screens",
-          "text": "A live preview of the player's character for a mod's own window, an all-or-nothing equipment set swap that also uses PlayerStorage, and a read-only preview of a spell's or weapon's damage.",
           "area": "api",
           "kind": "new"
         },
@@ -4740,6 +4734,24 @@
           "title": "Reports without Discord",
           "text": "Send a support report from the launcher without joining the Discord. The Kiln team's answer shows in the launcher, with a desktop notification.",
           "area": "launcher",
+          "kind": "new"
+        },
+        {
+          "title": "A live character preview",
+          "text": "A live preview of the player's character that a mod can draw in its own window.",
+          "area": "api",
+          "kind": "new"
+        },
+        {
+          "title": "Balance that applies without a restart",
+          "text": "More balance fields take effect while you play instead of at the next start.",
+          "area": "content",
+          "kind": "improved"
+        },
+        {
+          "title": "Safe and PvP zones from the map",
+          "text": "Server admin tools can make a zone safe or PvP straight from the map; safe zones heal the players in them and keep enemies' attacks off, and a base lists each of its Flame Altars.",
+          "area": "servers",
           "kind": "new"
         }
       ]
