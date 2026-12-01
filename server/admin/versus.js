@@ -43,8 +43,9 @@
     const mean = (rows) => (rows.length ? rows.reduce((a, r) => a + r[1], 0) / rows.length : null);
     const kilnNow = mean(kiln.slice(-7));
     const otherNow = daily.length ? mean(daily.slice(-7)) : other.average?.perDay ?? eras.at(-1)?.perDay ?? null;
-    // ShroudForge's trend: its daily numbers once there is a week of them, else its releases' averages at their middles
-    const otherPoints = daily.length >= 7 ? daily.slice(-14) : [...eras.map((e) => [(e.x0 + e.x1) / 2, e.perDay]), ...daily];
+    // ShroudForge's trend: its daily numbers once there is a week of them; until then the line through its last two
+    // releases' averages (its recent pace, as Kiln's 14 days are; its first weeks' ramp would overstate it)
+    const otherPoints = daily.length >= 7 ? daily.slice(-14) : [...eras.slice(-2).map((e) => [(e.x0 + e.x1) / 2, e.perDay]), ...daily];
     const otherFit = fit(otherPoints);
     const paces = [['the last 14 days', kiln.slice(-14)], ['since launch', kiln]].map(([name, rows]) => {
       const f = fit(rows);
