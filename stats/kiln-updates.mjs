@@ -3,8 +3,11 @@
 // launcher asks once about 8 s after it starts and again every 6 hours while it stays open, so a day's count is close
 // to the number of launcher starts that day. Counted from Cloudflare's own numbers, as the downloads are
 // (stats/kiln-downloads.mjs): no IP address, no id, no User-Agent text is asked for or kept, and the server still
-// keeps no access log for /kiln/updates/. Day files: $DATA_DIR/days/<day>.json; the dashboard reads
-// $OUT_DIR/active.json (with another loader's public numbers beside them when COMPARE_REPO names its repository). docs/kiln-download-stats.md has the details.
+// keeps no access log for /kiln/updates/. Since Kiln 0.2.0-dev.32.3 every launcher build (the Nexus Mods build too,
+// which has no update check) also sends one GET /kiln/game-start/<channel> per game start it makes, with the agent
+// `kiln-launcher` and nothing else (not under /kiln/updates/: the Nexus build may hold nothing of an update feed);
+// those are counted apart (`starts`), the same way, and nginx keeps no log of them either. Day files:
+// $DATA_DIR/days/<day>.json; the dashboard reads $OUT_DIR/active.json (with another loader's public numbers beside them when COMPARE_REPO names its repository). docs/kiln-download-stats.md has the details.
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { classifyAgent, daysToFetch, fetchLimits, fetchWindow, readDays, redactStatsError, writeAtomic } from './kiln-downloads.mjs';
@@ -13,38 +16,58 @@ const DAY_MS = 86_400_000;
 const SETTLE_MS = 6 * 3_600_000;
 export const UPDATES_PREFIX = '/kiln/updates/';
 export const UPDATES_SCOPE = { filters: [`clientRequestPath_like: "${UPDATES_PREFIX}%"`] };
+export const STARTS_PREFIX = '/kiln/game-start/';
+export const STARTS_SCOPE = { filters: [`clientRequestPath_like: "${STARTS_PREFIX}%"`] };
 const CHANNEL = /^\/kiln\/updates\/(stable|release|beta|dev)\/latest\.json$/;
+const GAME_START = /^\/kiln\/game-start\/(stable|release|beta|dev)$/;
+/** A game start counts whatever nginx answered short of a server error: 204 once its location is deployed, 404 before
+ *  (the launcher's request arrived either way; it never reads the answer). */
+const startCounts = (status) => status >= 200 && status < 500;
 
-/** Cloudflare's groups of one day -> rows [channel, country, client, os, requests], answered checks (status 200) of a
- *  channel's latest.json only. Everything else is counted in `skipped` by reason. */
+/** Cloudflare's groups of one day -> rows [channel, country, client, os, requests]: `rows`, answered checks (status
+ *  200) of a channel's latest.json; `starts`, the game-start requests of a channel ([[startCounts]]). Everything else
+ *  is counted in `skipped` by reason. */
 export function reduceUpdateGroups(groups, newest) {
-  const rows = new Map();
+  const rows = new Map(), starts = new Map();
   const skipped = {};
   const skip = (why, n) => { skipped[why] = (skipped[why] || 0) + n; };
+  const list = (m) => [...m].map(([key, n]) => [...JSON.parse(key), n]).sort((a, b) => b[4] - a[4]);
   for (const group of groups) {
     const d = group.dimensions || {};
     const n = Number(group.count) || 0;
-    const channel = CHANNEL.exec(String(d.clientRequestPath || ''))?.[1];
-    if (!channel) { skip('not a manifest', n); continue; }
-    if (Number(d.edgeResponseStatus) !== 200) { skip(`status ${d.edgeResponseStatus}`, n); continue; }
+    const path = String(d.clientRequestPath || '');
+    const status = Number(d.edgeResponseStatus);
+    let into = rows, channel = CHANNEL.exec(path)?.[1];
+    if (channel) {
+      if (status !== 200) { skip(`status ${d.edgeResponseStatus}`, n); continue; }
+    } else if ((channel = GAME_START.exec(path)?.[1])) {
+      into = starts;
+      if (!startCounts(status)) { skip(`game start, status ${d.edgeResponseStatus}`, n); continue; }
+    } else { skip('not a manifest', n); continue; }
     const { client, os } = 'userAgent' in d ? classifyAgent(d.userAgent, { verifiedBot: d.verifiedBotCategory, newest }) : { client: 'unknown', os: '' };
     const key = JSON.stringify([channel, String(d.clientCountryName || ''), client, os || '']);
-    rows.set(key, (rows.get(key) || 0) + n);
+    into.set(key, (into.get(key) || 0) + n);
   }
-  return { rows: [...rows].map(([key, n]) => [...JSON.parse(key), n]).sort((a, b) => b[4] - a[4]), skipped };
+  return { rows: list(rows), starts: list(starts), skipped };
 }
 
-/** What the dashboard reads: per day the launcher's checks (all, and per channel and system), and everything else. */
+/** What the dashboard reads: per day the launcher's checks (all, and per channel and system), its game starts (all, and
+ *  per channel; none on days stored before they were counted), and everything else. */
 export function buildUpdatesData(days, now, other = null) {
-  const out = { generated: new Date(now).toISOString(), note: 'Launcher update checks: one about 8 s after the launcher starts, then every 6 hours while it is open. A count of requests, not of people.', days: [] };
+  const out = { generated: new Date(now).toISOString(), note: 'Launcher update checks: one about 8 s after the launcher starts, then every 6 hours while it is open. Game starts: one per game start made through the launcher (Kiln 0.2.0-dev.32.3 on, every build). A count of requests, not of people.', days: [] };
   for (const day of days) {
-    const sum = { day: day.day, final: !!day.final, launcher: 0, channels: {}, systems: {}, countries: {}, other: 0 };
+    const sum = { day: day.day, final: !!day.final, launcher: 0, channels: {}, systems: {}, countries: {}, starts: 0, startChannels: {}, other: 0 };
     for (const [channel, country, client, os, n] of day.rows) {
       if (client !== 'launcher') { sum.other += n; continue; }
       sum.launcher += n;
       sum.channels[channel] = (sum.channels[channel] || 0) + n;
       sum.systems[os || 'unknown'] = (sum.systems[os || 'unknown'] || 0) + n;
       sum.countries[country || '?'] = (sum.countries[country || '?'] || 0) + n;
+    }
+    for (const [channel, , client, , n] of day.starts || []) {
+      if (client !== 'launcher') { sum.other += n; continue; }
+      sum.starts += n;
+      sum.startChannels[channel] = (sum.startChannels[channel] || 0) + n;
     }
     out.days.push(sum);
   }
@@ -146,9 +169,11 @@ export async function collectUpdates(env, now = Date.now(), options = {}) {
     for (const name of wanted) {
       const from = Date.parse(`${name}T00:00:00Z`);
       const before = state.truncated;
-      const groups = await fetchWindow(env, limits, new Date(from), new Date(Math.min(from + DAY_MS, now)), state, UPDATES_SCOPE);
-      const { rows, skipped } = reduceUpdateGroups(groups, newest);
-      writeAtomic(join(env.DATA_DIR, 'days', `${name}.json`), JSON.stringify({ day: name, fetched: run.at, final: now >= from + DAY_MS + SETTLE_MS, truncated: state.truncated - before, dropped: limits.dropped || [], skipped, rows }));
+      const window = [new Date(from), new Date(Math.min(from + DAY_MS, now))];
+      // the update checks, then the game starts (two queries of the same shape: one path prefix each)
+      const groups = [...await fetchWindow(env, limits, ...window, state, UPDATES_SCOPE), ...await fetchWindow(env, limits, ...window, state, STARTS_SCOPE)];
+      const { rows, starts, skipped } = reduceUpdateGroups(groups, newest);
+      writeAtomic(join(env.DATA_DIR, 'days', `${name}.json`), JSON.stringify({ day: name, fetched: run.at, final: now >= from + DAY_MS + SETTLE_MS, truncated: state.truncated - before, dropped: limits.dropped || [], skipped, rows, starts }));
     }
     Object.assign(run, { ok: true, days: wanted.length, queries: state.queries });
   } catch (error) {

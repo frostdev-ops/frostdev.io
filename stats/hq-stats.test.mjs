@@ -230,7 +230,7 @@ test('the whole collection: each part on its own, status.json says which failed,
 });
 
 // ---- launcher update checks (stats/kiln-updates.mjs) ----
-import { reduceUpdateGroups, buildUpdatesData, otherLoaderDays, otherLoaderTotals } from './kiln-updates.mjs';
+import { reduceUpdateGroups, buildUpdatesData, collectUpdates, otherLoaderDays, otherLoaderTotals } from './kiln-updates.mjs';
 test('update checks: only answered manifest requests count, by channel and client', () => {
   const g = (path, status, ua, count, country = 'US') => ({ count, dimensions: { clientRequestPath: path, edgeResponseStatus: status, userAgent: ua, clientCountryName: country } });
   const { rows, skipped } = reduceUpdateGroups([
@@ -248,6 +248,50 @@ test('update checks: only answered manifest requests count, by channel and clien
   assert.deepEqual(data.days[0].channels, { dev: 10 });
   assert.equal(data.days[0].other, 2);
   assert.deepEqual(data.days[0].countries, { US: 7, DE: 3 });
+});
+
+test('game starts: /kiln/game-start/<channel> is counted apart from the manifest, launcher requests only', () => {
+  const g = (path, status, ua, count, country = 'US') => ({ count, dimensions: { clientRequestPath: path, edgeResponseStatus: status, userAgent: ua, clientCountryName: country } });
+  const { rows, starts, skipped } = reduceUpdateGroups([
+    g('/kiln/updates/dev/latest.json', 200, 'tauri-plugin-updater/2.14.1', 5),
+    g('/kiln/game-start/dev', 204, 'kiln-launcher', 9),
+    g('/kiln/game-start/beta', 204, 'kiln-launcher', 2, 'DE'),
+    // before nginx answers the path the launcher's request still arrives (404): it is a game start all the same
+    g('/kiln/game-start/dev', 404, 'kiln-launcher', 3),
+    g('/kiln/game-start/dev', 204, 'curl/8.5.0', 4),
+    g('/kiln/game-start/dev', 500, 'kiln-launcher', 6),
+    g('/kiln/game-start/dev/x', 204, 'kiln-launcher', 7),
+    g('/kiln/game-start/nightly', 204, 'kiln-launcher', 8),
+  ]);
+  assert.deepEqual(skipped, { 'game start, status 500': 6, 'not a manifest': 15 });
+  assert.equal(rows.reduce((a, r) => a + r[4], 0), 5, 'the manifest rows hold no game start');
+  assert.equal(starts.filter((r) => r[2] === 'launcher').reduce((a, r) => a + r[4], 0), 14);
+  const data = buildUpdatesData([{ day: '2026-12-02', final: true, rows, starts }, { day: '2026-12-01', final: true, rows: [] }], Date.parse('2026-12-03T12:00:00Z'));
+  assert.equal(data.days[0].launcher, 5, 'update checks stay as they were');
+  assert.equal(data.days[0].starts, 14);
+  assert.deepEqual(data.days[0].startChannels, { dev: 12, beta: 2 });
+  assert.equal(data.days[0].other, 4, 'a non-launcher game-start request is "other"');
+  // a day stored before game starts were counted has none
+  assert.equal(data.days[1].starts, 0);
+  assert.deepEqual(data.days[1].startChannels, {});
+});
+
+test('a collection asks for the update checks and the game starts and writes both into active.json', async (t) => {
+  const dir = tmp(t), day = '2026-12-02';
+  const ev = (path, status, agent, hour = 10) => ({ at: at(day, hour), host: 'frostdev.io', path, type: 'json', status, agent, country: 'US' });
+  const cf = cloudflare(t, [
+    ev('/kiln/updates/dev/latest.json', 200, 'tauri-plugin-updater/2.14.1'),
+    ev('/kiln/game-start/dev', 204, 'kiln-launcher'), ev('/kiln/game-start/dev', 204, 'kiln-launcher', 11), ev('/kiln/game-start/beta', 404, 'kiln-launcher'),
+    ev('/kiln/downloads/0.2.0-dev.32.3/SHA256SUMS', 200, 'curl/8.0'),
+  ]);
+  const env = { ...cf.env, DATA_DIR: join(dir, 'kiln-updates'), OUT_DIR: join(dir, 'out') };
+  await collectUpdates(env, at('2026-12-03', 12));
+  assert.ok(cf.queries.some((q) => q.includes('clientRequestPath_like: "/kiln/game-start/%"')), 'the game starts are asked for');
+  const stored = JSON.parse(readFileSync(join(env.DATA_DIR, 'days', `${day}.json`), 'utf8'));
+  assert.equal(stored.starts.reduce((a, r) => a + r[4], 0), 3);
+  const active = JSON.parse(readFileSync(join(env.OUT_DIR, 'active.json'), 'utf8'));
+  const d = active.days.find((x) => x.day === day);
+  assert.deepEqual({ launcher: d.launcher, starts: d.starts, startChannels: d.startChannels }, { launcher: 1, starts: 3, startChannels: { dev: 2, beta: 1 } });
 });
 
 test('the other loader: checksum fetches and zips are summed, days are differences of the daily totals', async () => {
