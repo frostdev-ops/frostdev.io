@@ -33,15 +33,38 @@
   }
 
   /** The numbers the view shows, from active.json. Times are days (ms / DAY) so slopes read as "checks a day, per day". */
-  function model(data, now = Date.now()) {
-    const kiln = data.days.filter((d) => d.final && d.launcher > 0).map((d) => [dayAt(d.day) / DAY, d.launcher, d.day]);
+  /** The owner's estimate for launchers from Nexus Mods, which make no update check (2026-11-30): half of Kiln's Nexus
+   *  downloads so far count as one check a day each. `totals`: [[day name, downloads so far]] as collected; before the
+   *  first collected day the total is spread evenly from 0 on the day Kiln's count starts. Returns day name -> checks. */
+  function nexusEstimate(totals, firstDay, share = 0.5) {
+    const known = [...(totals || [])].filter((p) => typeof p[1] === 'number').sort((a, b) => a[0].localeCompare(b[0]));
+    if (!known.length || !firstDay) return () => 0;
+    const map = new Map(known);
+    const [d0, v0] = known[0], start = dayAt(firstDay);
+    return (day) => {
+      if (map.has(day)) return map.get(day) * share;
+      const at = dayAt(day);
+      if (at < dayAt(d0)) return at <= start ? 0 : v0 * (at - start) / Math.max(DAY, dayAt(d0) - start) * share;
+      // a day after the first that was never collected: the last total before it
+      let last = v0; for (const [d, v] of known) { if (d <= day) last = v; else break; }
+      return last * share;
+    };
+  }
+
+  function model(data, now = Date.now(), nexusTotals = null) {
+    const counted = data.days.filter((d) => d.final && d.launcher > 0);
+    const est = nexusEstimate(nexusTotals, counted[0]?.day);
+    const kiln = counted.map((d) => [dayAt(d.day) / DAY, d.launcher + est(d.day), d.day, d.launcher, est(d.day)]);
     const other = data.other || {};
     const eras = (other.eras || []).map((e) => ({ ...e, x0: dayAt(e.from) / DAY, x1: dayAt(e.to) / DAY }));
     const today = nameOf(now);
     const daily = (other.days || []).filter((d) => d.checks !== null && d.day < today).map((d) => [dayAt(d.day) / DAY, d.checks, d.day]);
     const t = now / DAY;
     const mean = (rows) => (rows.length ? rows.reduce((a, r) => a + r[1], 0) / rows.length : null);
-    const kilnNow = mean(kiln.slice(-7));
+    // now: the counted checks' 7-day mean plus the Nexus estimate as it stands today (a running total, so no mean)
+    const countedNow = kiln.length ? kiln.slice(-7).reduce((a, r) => a + r[3], 0) / kiln.slice(-7).length : null;
+    const nexusNow = est(today);
+    const kilnNow = countedNow === null ? null : countedNow + nexusNow;
     const otherNow = daily.length ? mean(daily.slice(-7)) : other.average?.perDay ?? eras.at(-1)?.perDay ?? null;
     // ShroudForge's trend: measured only once there is a week of its daily numbers. Until then it is drawn level: a
     // release's average says nothing about growth inside those weeks, and the step between two releases' averages is
@@ -56,7 +79,8 @@
       return { name, slope: f.slope, closing, meet: days === null || days > 3650 ? null : now + days * DAY, days };
     });
     const need = kilnNow !== null && otherNow !== null && otherNow > kilnNow ? (otherFit?.slope || 0) + (otherNow - kilnNow) / 90 : null;
-    return { kiln, eras, daily, t, kilnNow, otherNow, otherSlope: otherFit?.slope ?? null, otherMeasured: daily.length >= 7, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
+    const kilnCounted = countedNow, kilnNexus = nexusNow;
+    return { kiln, eras, daily, t, kilnNow, kilnCounted, kilnNexus, est, otherNow, otherSlope: otherFit?.slope ?? null, otherMeasured: daily.length >= 7, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
   }
 
   /** Two numbers counting up with bars to scale, and Kiln's share as a ring. */
@@ -70,7 +94,7 @@
       const box = el('div', { class: `vs-side ${cls}` }, el('span', { class: 'vs-name', text: name }), num, el('span', { class: 'vs-unit', text: 'checks a day' }), track, el('span', { class: 'vs-sub', text: sub }));
       return { box, run: (p) => { if (value !== null) { num.textContent = fmt(value * p); bar.setAttribute('width', String(300 * value / most * p)); } } };
     };
-    const a = side('kiln', 'Kiln', m.kilnNow, 'Launcher starts, mean of 7 days');
+    const a = side('kiln', 'Kiln', m.kilnNow, m.kilnNexus > 0 ? `${fmt(m.kilnCounted)} counted + ${fmt(m.kilnNexus)} estimated from Nexus` : 'Launcher starts, mean of 7 days');
     const b = side('other', 'ShroudForge', m.otherNow, m.daily.length ? `Game starts, mean of ${Math.min(7, m.daily.length)} day${m.daily.length === 1 ? '' : 's'}` : 'Game starts, average of its current release');
     const R = 52, LEN = 2 * Math.PI * R;
     const arc = svg('circle', { class: 'vs-arc', cx: 64, cy: 64, r: R, 'stroke-dasharray': `0 ${LEN}`, transform: 'rotate(-90 64 64)' });
@@ -140,8 +164,8 @@
     });
   }
 
-  function draw(host, data) {
-    const m = model(data);
+  function draw(host, data, nexusTotals = null) {
+    const m = model(data, Date.now(), nexusTotals);
     const d = duel(m);
     let paceIndex = 0, stop = () => {};
     const chart = el('div', { class: 'chart vs-chart' });
@@ -167,7 +191,7 @@
     };
     m.paces.forEach((p, i) => { const b = el('button', { type: 'button', text: `Kiln’s pace: ${p.name}` }); b.addEventListener('click', () => { paceIndex = i; show(); }); seg.append(b); });
     const legend = el('div', { class: 'vs-legend' },
-      el('span', { class: 'vs-key kiln', text: 'Kiln, launcher checks' }), el('span', { class: 'vs-key other', text: 'ShroudForge, update checks' }), el('span', { class: 'vs-key dash', text: 'dashed: the trend carried forward' }));
+      el('span', { class: 'vs-key kiln', text: m.kilnNexus > 0 ? 'Kiln, launcher checks + Nexus estimate' : 'Kiln, launcher checks' }), el('span', { class: 'vs-key other', text: 'ShroudForge, update checks' }), el('span', { class: 'vs-key dash', text: 'dashed: the trend carried forward' }));
     host.append(d.box, el('h2', { text: 'When do the lines meet?' }), el('div', { class: 'filters-row' }, seg, legend), chart, verdict);
     const stopDuel = animate(1100, d.run);
     show();
@@ -176,5 +200,5 @@
     return { destroy: () => { stop(); stopDuel(); globalThis.removeEventListener('resize', onResize); } };
   }
 
-  globalThis.HQVersus = { draw, model, fit };
+  globalThis.HQVersus = { draw, model, fit, nexusEstimate };
 })();
