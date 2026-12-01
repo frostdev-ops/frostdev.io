@@ -13,7 +13,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
   path="/kiln/privacy"
 >
   <article class="product-page reading-page">
-    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-11-26">November 26, 2026</time></p>
+    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-01">December 1, 2026</time></p>
     <h1>Kiln on Discord: privacy.</h1>
     <p>This page covers what Frostdev runs for Kiln: the <strong>Kiln app on Discord</strong> (the bot in the <a href={invite}>Kiln Discord server</a>, named KilnBot until November 2026), the <strong>Discord features of the Kiln Launcher</strong>, and <a href="#kilnwarden">Kilnwarden's hosted access and Discord sign-in</a>. Discord itself handles your account and your messages under <a href="https://discord.com/privacy">Discord's privacy policy</a>. This website has its own <a href="/privacy">privacy page</a>.</p>
 
@@ -66,6 +66,8 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     <p><strong>Known problems.</strong> Before you send a report, the launcher compares it with the public list of known problems it downloaded, on your own computer. When one matches, it shows that fix first. Nothing about your report is sent for this.</p>
 
     <p><strong>Replies.</strong> While you are signed in and the Community page is shown, the launcher asks that service every few minutes whether your posts have new replies, so it can show a notice. A system notification is off until you turn it on. The service learns who replied and when, not what was written. The conversation itself stays in Discord.</p>
+
+    <p><strong>Updates and downloads.</strong> The launcher asks frostdev.io whether a new version is out, a few seconds after it starts and every six hours while it stays open. These requests and downloads of Kiln's files reach us through Cloudflare, and we use Cloudflare's totals to count them: how many per day, by release channel, country, kind of program and operating system. They are counts of requests, not of people. We do not ask for or keep IP addresses, an ID of you or your device, or what your program calls itself, and our own server keeps no log of these requests. The totals are shown only to the Kiln team.</p>
 
     <p><strong>Testing Kiln.</strong> If you volunteer as a tester, the launcher first shows you what it would share: your graphics card, its driver, the video memory, your operating system, how the game runs (Windows, or Proton or Wine on Linux) and which of Kiln's graphics features your hardware can test (for example FSR 4). When you confirm, these go to the Kiln team and you get the Tester role in the server. Results you send for a test build are added to that build's post in the testers' channel, which testers and the Kiln team can read. A report file you attach goes to the Kiln team only. "Stop testing" removes the role and your hardware details.</p>
 
