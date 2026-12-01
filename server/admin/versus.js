@@ -43,9 +43,10 @@
     const mean = (rows) => (rows.length ? rows.reduce((a, r) => a + r[1], 0) / rows.length : null);
     const kilnNow = mean(kiln.slice(-7));
     const otherNow = daily.length ? mean(daily.slice(-7)) : other.average?.perDay ?? eras.at(-1)?.perDay ?? null;
-    // ShroudForge's trend: its daily numbers once there is a week of them; until then the line through its last two
-    // releases' averages (its recent pace, as Kiln's 14 days are; its first weeks' ramp would overstate it)
-    const otherPoints = daily.length >= 7 ? daily.slice(-14) : [...eras.slice(-2).map((e) => [(e.x0 + e.x1) / 2, e.perDay]), ...daily];
+    // ShroudForge's trend: measured only once there is a week of its daily numbers. Until then it is drawn level: a
+    // release's average says nothing about growth inside those weeks, and the step between two releases' averages is
+    // mostly its launch ramp (owner 2026-11-30: "why are we expecting them to also grow so rapidly?").
+    const otherPoints = daily.length >= 7 ? daily.slice(-14) : [];
     const otherFit = fit(otherPoints);
     const paces = [['the last 14 days', kiln.slice(-14)], ['since launch', kiln]].map(([name, rows]) => {
       const f = fit(rows);
@@ -55,7 +56,7 @@
       return { name, slope: f.slope, closing, meet: days === null || days > 3650 ? null : now + days * DAY, days };
     });
     const need = kilnNow !== null && otherNow !== null && otherNow > kilnNow ? (otherFit?.slope || 0) + (otherNow - kilnNow) / 90 : null;
-    return { kiln, eras, daily, t, kilnNow, otherNow, otherSlope: otherFit?.slope ?? null, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
+    return { kiln, eras, daily, t, kilnNow, otherNow, otherSlope: otherFit?.slope ?? null, otherMeasured: daily.length >= 7, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
   }
 
   /** Two numbers counting up with bars to scale, and Kiln's share as a ring. */
@@ -152,8 +153,9 @@
       const parts = [];
       if (m.kilnNow === null || m.otherNow === null || p.slope === null) parts.push('Not enough days yet to draw a trend.');
       else if (m.kilnNow >= m.otherNow) parts.push('Kiln is ahead on checks a day.');
-      else if (p.meet) parts.push(`At Kiln’s pace of ${p.name} (${signed(p.slope)} checks a day, each day) against ShroudForge’s ${signed(m.otherSlope || 0)}, the lines meet around ${longDate(p.meet)}, in about ${fmt(p.days)} days.`);
+      else if (p.meet) parts.push(`At Kiln’s pace of ${p.name} (${signed(p.slope)} checks a day, each day) ${m.otherMeasured ? `against ShroudForge’s ${signed(m.otherSlope || 0)}` : 'with ShroudForge level'}, the lines meet around ${longDate(p.meet)}, in about ${fmt(p.days)} days.`);
       else parts.push(`At Kiln’s pace of ${p.name} (${signed(p.slope)} checks a day, each day) the lines do not meet: ShroudForge grows by ${signed(m.otherSlope || 0)} a day, so the gap ${p.closing < 0 ? `widens by ${fmt(-p.closing)}` : 'stays'} each day.`);
+      if (!m.otherMeasured && m.otherNow !== null) parts.push('ShroudForge is drawn level for now: its own trend is measured once a week of its daily numbers has been collected.');
       if (m.need !== null && !(p.meet && p.days <= 90)) parts.push(`To be level in 90 days Kiln would need ${signed(m.need)} checks a day, each day.`);
       verdict.textContent = parts.join(' ');
     };
