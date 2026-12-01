@@ -92,5 +92,5 @@ number of launcher starts that day. It is a count of requests, not of people: no
 It comes from Cloudflare's numbers, like the downloads: no IP address, no id and no User-Agent text is asked for or
 kept, and nginx still keeps no access log for `/kiln/updates/`. Day files are in
 `/var/lib/frostdev-stats/kiln-updates/days/<day>.json` (rows `[channel, country, client, system, requests]`, answered
-checks only); the dashboard's file is `kiln-updates.json` (per day: `launcher`, `channels`, `systems`, `countries`,
+checks only); the dashboard's file is `active.json` (per day: `launcher`, `channels`, `systems`, `countries`,
 `other` for everything that is not Kiln's launcher).

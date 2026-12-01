@@ -208,7 +208,7 @@ test('the whole collection: each part on its own, status.json says which failed,
   const env = { ...cf.env, DATA_DIR: join(dir, 'data'), OUT_DIR: join(dir, 'data', 'out'), SITE_DIR: site(join(dir, 'built')) };
   const status = await collectAll(env, now, { fetcher: fakeFetch() });
   assert.deepEqual(Object.fromEntries(Object.entries(status.parts).map(([k, v]) => [k, v.ok])), { kiln: true, updates: true, site: true, public: true });
-  assert.deepEqual(readdirSync(env.OUT_DIR).sort(), ['kiln-updates.json', 'kiln.json', 'public.json', 'site.json', 'status.json']);
+  assert.deepEqual(readdirSync(env.OUT_DIR).sort(), ['active.json', 'kiln.json', 'public.json', 'site.json', 'status.json']);
   assert.deepEqual(readdirSync(env.DATA_DIR).sort(), ['kiln', 'kiln-updates', 'out', 'public', 'site']);
   assert.equal(JSON.parse(readFileSync(join(env.OUT_DIR, 'kiln.json'), 'utf8')).rows.length, 1);
   cf.fail = 'Authentication error for secret-token-for-tests';
@@ -230,7 +230,7 @@ test('the whole collection: each part on its own, status.json says which failed,
 });
 
 // ---- launcher update checks (stats/kiln-updates.mjs) ----
-import { reduceUpdateGroups, buildUpdatesData } from './kiln-updates.mjs';
+import { reduceUpdateGroups, buildUpdatesData, otherLoaderDays, otherLoaderTotals } from './kiln-updates.mjs';
 test('update checks: only answered manifest requests count, by channel and client', () => {
   const g = (path, status, ua, count, country = 'US') => ({ count, dimensions: { clientRequestPath: path, edgeResponseStatus: status, userAgent: ua, clientCountryName: country } });
   const { rows, skipped } = reduceUpdateGroups([
@@ -248,4 +248,17 @@ test('update checks: only answered manifest requests count, by channel and clien
   assert.deepEqual(data.days[0].channels, { dev: 10 });
   assert.equal(data.days[0].other, 2);
   assert.deepEqual(data.days[0].countries, { US: 7, DE: 3 });
+});
+
+test('the other loader: checksum fetches and zips are summed, days are differences of the daily totals', async () => {
+  const fetcher = async () => Response.json([
+    { tag_name: 'v2', prerelease: false, published_at: '2026-11-05T00:00:00Z', assets: [{ name: 'shroudforge-2.zip', download_count: 50 }, { name: 'shroudforge-2.zip.sha256', download_count: 1000 }, { name: 'security-report-2.zip.sha256', download_count: 9 }] },
+    { tag_name: 'v3-dev', prerelease: true, published_at: '2026-11-20T00:00:00Z', assets: [{ name: 'shroudforge-3.zip.sha256', download_count: 20 }] },
+    { tag_name: 'draft', draft: true, assets: [{ name: 'shroudforge-9.zip.sha256', download_count: 7777 }] },
+  ]);
+  const totals = await otherLoaderTotals('a/b', { fetcher });
+  assert.deepEqual({ checks: totals.checks, zips: totals.zips, stable: totals.stable }, { checks: 1020, zips: 50, stable: { tag: 'v2', published: '2026-11-05T00:00:00Z', checks: 1000 } });
+  assert.equal(totals.eras.length, 1); assert.equal(totals.eras[0].tag, 'v2'); assert.ok(totals.eras[0].perDay > 0);
+  const days = otherLoaderDays([{ day: '2026-11-30', at: 'x', checks: 100, zips: 5 }, { day: '2026-12-01', at: 'y', checks: 160, zips: 6 }, { day: '2026-12-03', at: 'z', checks: 300, zips: 9 }]);
+  assert.deepEqual(days.map((d) => d.checks), [null, 60, null]); // a gap of a day gives no difference
 });

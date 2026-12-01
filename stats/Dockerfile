@@ -11,6 +11,7 @@ LABEL io.frostdev.keep="true"
 WORKDIR /app
 COPY kiln-downloads.mjs kiln-updates.mjs site-pages.mjs public-numbers.mjs collect.mjs ./
 USER node
-ENV DATA_DIR=/data OUT_DIR=/data/out FILES_DIR=/files SITE_DIR=/site
+# COMPARE_REPO: the loader whose public update-check counter the Kiln "Active" view shows beside Kiln's own
+ENV COMPARE_REPO=bonsaibauer/shroudforge DATA_DIR=/data OUT_DIR=/data/out FILES_DIR=/files SITE_DIR=/site
 VOLUME ["/data"]
 CMD ["node", "collect.mjs"]

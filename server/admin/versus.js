@@ -1,0 +1,177 @@
+/* frostdev HQ, Kiln's "Active users" view: Kiln's launcher checks beside ShroudForge's public update-check counter
+   (active.json, stats/kiln-updates.mjs): the two numbers counting up, Kiln's share as a ring, both lines on one chart
+   with their trends drawn on, and when the lines would meet. Everything is drawn with SVG attributes and moved with
+   requestAnimationFrame (the page's CSP allows no inline styles); with "reduce motion" on, nothing moves. */
+(() => {
+  'use strict';
+  const C = globalThis.HQCharts;
+  const { el, svg, fmt, dayLabel } = C;
+  const DAY = 86_400_000;
+  const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const dayAt = (name) => Date.parse(`${name}T00:00:00Z`);
+  const nameOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const longDate = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+  /** Runs fn(0..1) over ms with an ease-out; at once when motion is reduced. Returns a stop function. */
+  function animate(ms, fn) {
+    if (still()) { fn(1); return () => {}; }
+    let raf = 0;
+    const start = performance.now();
+    const step = (now) => { const t = Math.min(1, (now - start) / ms); fn(1 - (1 - t) ** 3); if (t < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }
+
+  /** Least squares through [x, y] points: {slope, at(x)}; null for fewer than two points. */
+  function fit(points) {
+    if (points.length < 2) return null;
+    const n = points.length, mx = points.reduce((a, p) => a + p[0], 0) / n, my = points.reduce((a, p) => a + p[1], 0) / n;
+    const den = points.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+    if (!den) return null;
+    const slope = points.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / den;
+    return { slope, at: (x) => my + slope * (x - mx) };
+  }
+
+  /** The numbers the view shows, from active.json. Times are days (ms / DAY) so slopes read as "checks a day, per day". */
+  function model(data, now = Date.now()) {
+    const kiln = data.days.filter((d) => d.final && d.launcher > 0).map((d) => [dayAt(d.day) / DAY, d.launcher, d.day]);
+    const other = data.other || {};
+    const eras = (other.eras || []).map((e) => ({ ...e, x0: dayAt(e.from) / DAY, x1: dayAt(e.to) / DAY }));
+    const today = nameOf(now);
+    const daily = (other.days || []).filter((d) => d.checks !== null && d.day < today).map((d) => [dayAt(d.day) / DAY, d.checks, d.day]);
+    const t = now / DAY;
+    const mean = (rows) => (rows.length ? rows.reduce((a, r) => a + r[1], 0) / rows.length : null);
+    const kilnNow = mean(kiln.slice(-7));
+    const otherNow = daily.length ? mean(daily.slice(-7)) : other.average?.perDay ?? eras.at(-1)?.perDay ?? null;
+    // ShroudForge's trend: its daily numbers once there is a week of them, else its releases' averages at their middles
+    const otherPoints = daily.length >= 7 ? daily.slice(-14) : [...eras.map((e) => [(e.x0 + e.x1) / 2, e.perDay]), ...daily];
+    const otherFit = fit(otherPoints);
+    const paces = [['the last 14 days', kiln.slice(-14)], ['since launch', kiln]].map(([name, rows]) => {
+      const f = fit(rows);
+      if (!f || otherNow === null || kilnNow === null) return { name, slope: f?.slope ?? null, meet: null };
+      const gap = otherNow - kilnNow, closing = f.slope - (otherFit?.slope || 0);
+      const days = gap <= 0 ? 0 : closing > 0 ? gap / closing : null;
+      return { name, slope: f.slope, closing, meet: days === null || days > 3650 ? null : now + days * DAY, days };
+    });
+    const need = kilnNow !== null && otherNow !== null && otherNow > kilnNow ? (otherFit?.slope || 0) + (otherNow - kilnNow) / 90 : null;
+    return { kiln, eras, daily, t, kilnNow, otherNow, otherSlope: otherFit?.slope ?? null, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
+  }
+
+  /** Two numbers counting up with bars to scale, and Kiln's share as a ring. */
+  function duel(m) {
+    const most = Math.max(m.kilnNow || 0, m.otherNow || 0, 1);
+    const side = (cls, name, value, sub) => {
+      const num = el('strong', { class: 'vs-num', text: value === null ? '—' : '0' });
+      const bar = svg('rect', { class: `vs-fill ${cls}`, x: 0, y: 0, width: 0, height: 10, rx: 5 });
+      const track = svg('svg', { viewBox: '0 0 300 10', preserveAspectRatio: 'none', class: 'vs-bar', 'aria-hidden': 'true' });
+      track.append(svg('rect', { class: 'vs-track', x: 0, y: 0, width: 300, height: 10, rx: 5 }), bar);
+      const box = el('div', { class: `vs-side ${cls}` }, el('span', { class: 'vs-name', text: name }), num, el('span', { class: 'vs-unit', text: 'checks a day' }), track, el('span', { class: 'vs-sub', text: sub }));
+      return { box, run: (p) => { if (value !== null) { num.textContent = fmt(value * p); bar.setAttribute('width', String(300 * value / most * p)); } } };
+    };
+    const a = side('kiln', 'Kiln', m.kilnNow, 'Launcher starts, mean of 7 days');
+    const b = side('other', 'ShroudForge', m.otherNow, m.daily.length ? `Game starts, mean of ${Math.min(7, m.daily.length)} day${m.daily.length === 1 ? '' : 's'}` : 'Game starts, average of its current release');
+    const R = 52, LEN = 2 * Math.PI * R;
+    const arc = svg('circle', { class: 'vs-arc', cx: 64, cy: 64, r: R, 'stroke-dasharray': `0 ${LEN}`, transform: 'rotate(-90 64 64)' });
+    const pct = svg('text', { class: 'vs-pct', x: 64, y: 62, 'text-anchor': 'middle' });
+    const cap = svg('text', { class: 'vs-cap', x: 64, y: 80, 'text-anchor': 'middle' });
+    cap.textContent = 'of ShroudForge';
+    pct.textContent = m.share === null ? '—' : '0 %';
+    const ring = svg('svg', { viewBox: '0 0 128 128', class: 'vs-ring', role: 'img', 'aria-label': m.share === null ? 'No share yet' : `Kiln's checks are ${Math.round(m.share * 100)} percent of ShroudForge's` });
+    ring.append(svg('circle', { class: 'vs-ring-track', cx: 64, cy: 64, r: R }), arc, pct, cap);
+    const box = el('section', { class: 'vs-duel', 'aria-label': 'Kiln and ShroudForge, checks a day' }, a.box, ring, b.box);
+    const run = (p) => {
+      a.run(p); b.run(p);
+      if (m.share !== null) { pct.textContent = `${Math.round(m.share * 100 * p)} %`; arc.setAttribute('stroke-dasharray', `${Math.min(1, m.share) * LEN * p} ${LEN}`); }
+    };
+    return { box, run };
+  }
+
+  /** Both lines on one chart: what was counted (solid), each trend carried forward (dashed), and where they meet. */
+  function race(host, m, pace) {
+    const width = Math.max(360, host.clientWidth || 900), height = 320, left = 48, right = 16, top = 16, bottom = 30;
+    const plotW = width - left - right, plotH = height - top - bottom;
+    const x0 = Math.min(m.kiln[0]?.[0] ?? m.t - 30, m.eras[0]?.x0 ?? m.t - 30, m.t - 30);
+    const ahead = pace?.meet ? Math.min(365, Math.max(45, (pace.meet / DAY - m.t) * 1.25)) : 90;
+    const x1 = m.t + ahead;
+    const kAt = (x) => Math.max(0, (m.kilnNow ?? 0) + (pace?.slope || 0) * (x - m.t));
+    const oAt = (x) => Math.max(0, (m.otherNow ?? 0) + (m.otherSlope || 0) * (x - m.t));
+    const most = Math.max(...m.kiln.map((p) => p[1]), ...m.eras.map((e) => e.perDay), ...m.daily.map((p) => p[1]), kAt(x1), oAt(x1), 1);
+    const { step, max } = C.axis(most);
+    const X = (x) => left + (x - x0) / (x1 - x0) * plotW, Y = (v) => top + plotH - v / max * plotH;
+    const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'vs-race',
+      'aria-label': `Checks a day over time. Kiln about ${fmt(m.kilnNow || 0)}, ShroudForge about ${fmt(m.otherNow || 0)}. ${pace?.meet ? `At this pace the lines meet around ${longDate(pace.meet)}.` : 'At this pace the lines do not meet.'}` });
+    for (let v = 0; v <= max; v += step) {
+      root.append(svg('line', { class: 'vs-grid', x1: left, x2: width - right, y1: Y(v), y2: Y(v) }));
+      const label = svg('text', { x: left - 6, y: Y(v) + 4, 'text-anchor': 'end' }); label.textContent = C.compact(v); root.append(label);
+    }
+    for (let x = Math.ceil(x0 / 14) * 14; x <= x1; x += Math.max(14, Math.ceil((x1 - x0) / 8 / 7) * 7)) {
+      const label = svg('text', { x: X(x), y: height - 8, 'text-anchor': 'middle' }); label.textContent = dayLabel(nameOf(x * DAY)); root.append(label);
+    }
+    root.append(svg('line', { class: 'vs-today', x1: X(m.t), x2: X(m.t), y1: top, y2: top + plotH }));
+    const todayLabel = svg('text', { class: 'vs-today-label', x: X(m.t) + 5, y: top + 10 }); todayLabel.textContent = 'today'; root.append(todayLabel);
+    const path = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
+    // ShroudForge: a step per release while it was the newest, then its daily numbers
+    const steps = m.eras.flatMap((e) => [[e.x0, e.perDay], [Math.min(e.x1, m.t), e.perDay]]);
+    const otherLine = svg('path', { class: 'vs-line other', d: path([...steps, ...m.daily]) });
+    const kilnLine = svg('path', { class: 'vs-line kiln', d: path(m.kiln) });
+    const future = [m.t, x1];
+    const otherDash = svg('path', { class: 'vs-line other dash', d: path(future.map((x) => [x, oAt(x)])) });
+    const kilnDash = svg('path', { class: 'vs-line kiln dash', d: path(future.map((x) => [x, kAt(x)])) });
+    root.append(otherLine, otherDash, kilnLine, kilnDash);
+    let mark = null;
+    if (pace?.meet && pace.meet / DAY <= x1) {
+      const mx = pace.meet / DAY;
+      mark = svg('g', { class: 'vs-meet', opacity: 0 });
+      const label = svg('text', { x: X(mx), y: Y(kAt(mx)) - 14, 'text-anchor': 'middle' }); label.textContent = longDate(pace.meet);
+      mark.append(svg('circle', { cx: X(mx), cy: Y(kAt(mx)), r: 6 }), label);
+      root.append(mark);
+    }
+    host.replaceChildren(root);
+    const lines = [kilnLine, otherLine].map((line) => [line, line.getTotalLength?.() || 0]);
+    for (const [line, len] of lines) if (len) { line.setAttribute('stroke-dasharray', `${len} ${len}`); line.setAttribute('stroke-dashoffset', String(still() ? 0 : len)); }
+    for (const dash of [kilnDash, otherDash]) dash.setAttribute('opacity', still() ? '1' : '0');
+    return animate(1400, (p) => {
+      for (const [line, len] of lines) if (len) line.setAttribute('stroke-dashoffset', String(len * (1 - Math.min(1, p / 0.7))));
+      const late = Math.max(0, (p - 0.7) / 0.3);
+      for (const dash of [kilnDash, otherDash]) dash.setAttribute('opacity', String(late));
+      mark?.setAttribute('opacity', String(late));
+    });
+  }
+
+  function draw(host, data) {
+    const m = model(data);
+    const d = duel(m);
+    let paceIndex = 0, stop = () => {};
+    const chart = el('div', { class: 'chart vs-chart' });
+    const verdict = el('p', { class: 'vs-verdict', role: 'status' });
+    const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Which pace of Kiln to carry forward' });
+    const signed = (v) => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}`;
+    const say = () => {
+      const p = m.paces[paceIndex];
+      const parts = [];
+      if (m.kilnNow === null || m.otherNow === null || p.slope === null) parts.push('Not enough days yet to draw a trend.');
+      else if (m.kilnNow >= m.otherNow) parts.push('Kiln is ahead on checks a day.');
+      else if (p.meet) parts.push(`At Kiln’s pace of ${p.name} (${signed(p.slope)} checks a day, each day) against ShroudForge’s ${signed(m.otherSlope || 0)}, the lines meet around ${longDate(p.meet)}, in about ${fmt(p.days)} days.`);
+      else parts.push(`At Kiln’s pace of ${p.name} (${signed(p.slope)} checks a day, each day) the lines do not meet: ShroudForge grows by ${signed(m.otherSlope || 0)} a day, so the gap ${p.closing < 0 ? `widens by ${fmt(-p.closing)}` : 'stays'} each day.`);
+      if (m.need !== null && !(p.meet && p.days <= 90)) parts.push(`To be level in 90 days Kiln would need ${signed(m.need)} checks a day, each day.`);
+      verdict.textContent = parts.join(' ');
+    };
+    const show = () => {
+      stop();
+      for (const [i, b] of [...seg.children].entries()) b.setAttribute('aria-pressed', String(i === paceIndex));
+      say();
+      stop = race(chart, m, { ...m.paces[paceIndex], rows: paceIndex ? m.kiln : m.kiln.slice(-14) });
+    };
+    m.paces.forEach((p, i) => { const b = el('button', { type: 'button', text: `Kiln’s pace: ${p.name}` }); b.addEventListener('click', () => { paceIndex = i; show(); }); seg.append(b); });
+    const legend = el('div', { class: 'vs-legend' },
+      el('span', { class: 'vs-key kiln', text: 'Kiln, launcher checks' }), el('span', { class: 'vs-key other', text: 'ShroudForge, update checks' }), el('span', { class: 'vs-key dash', text: 'dashed: the trend carried forward' }));
+    host.append(d.box, el('h2', { text: 'When do the lines meet?' }), el('div', { class: 'filters-row' }, seg, legend), chart, verdict);
+    const stopDuel = animate(1100, d.run);
+    show();
+    const onResize = () => show();
+    globalThis.addEventListener('resize', onResize);
+    return { destroy: () => { stop(); stopDuel(); globalThis.removeEventListener('resize', onResize); } };
+  }
+
+  globalThis.HQVersus = { draw, model, fit };
+})();

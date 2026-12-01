@@ -7,8 +7,8 @@
   const C = globalThis.HQCharts;
   const { el, fmt, compact, spark, tile, dayLabel } = C;
   const $ = (id) => document.getElementById(id);
-  const VIEWS = ['overview', 'kiln', 'crucible', 'glaze', 'site', 'gallery', 'activity'];
-  const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', crucible: 'nav-crucible', glaze: 'nav-glaze', site: 'nav-site', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
+  const VIEWS = ['overview', 'kiln', 'active', 'crucible', 'glaze', 'site', 'gallery', 'activity'];
+  const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', active: 'nav-active', crucible: 'nav-crucible', glaze: 'nav-glaze', site: 'nav-site', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
   let csrf = '', gallery = null, route = { view: 'overview' }, needsShown = -1;
   const cache = {};
   const explorers = {}, explorerState = {};
@@ -119,7 +119,7 @@
     if (ok(status)) {
       const stale = Date.now() - Date.parse(status.at) > 3 * 3600e3;
       for (const [name, part] of Object.entries(status.parts)) {
-        const label = { kiln: 'Kiln downloads', site: 'Page views', public: 'Store and GitHub numbers' }[name] || name;
+        const label = { kiln: 'Kiln downloads', updates: 'Kiln launcher checks', site: 'Page views', public: 'Store and GitHub numbers' }[name] || name;
         check(!part.ok ? 'bad' : stale ? 'wait' : 'ok', `${label} collected`, part.ok ? (stale ? 'no run for over 3 hours' : part.note) : part.error, ago(status.at));
       }
     } else check('bad', 'Statistics', status?.__error || 'not collected yet');
@@ -263,6 +263,52 @@
     host.replaceChildren(...parts);
   }
 
+  // ---- Kiln: active launchers, beside ShroudForge's public update-check counter (active.json) -------------------------
+  const mean = (list) => (list.length ? sum(list) / list.length : null);
+  let versus = null;
+  async function activeView(host) {
+    const data = await get('active');
+    const kilnChart = el('div', { class: 'chart' }), kilnTable = el('div'), otherChart = el('div', { class: 'chart' }), otherTable = el('div');
+    host.replaceChildren(head('Kiln', 'Active users', 'How often Kiln launchers check for an update each day, beside the same kind of number for ShroudForge.',
+      el('div', { class: 'links' }, el('a', { href: '#kiln', text: 'Downloads' }))));
+    if (!ok(data)) { host.append(missing('Launcher checks', data)); return; }
+    const days = data.days.filter((d, i, all) => all.slice(0, i + 1).some((x) => x.launcher > 0)).slice(-60);
+    const full = days.filter((d) => d.final);
+    const week = full.slice(-7).map((d) => d.launcher), before = full.slice(-14, -7).map((d) => d.launcher);
+    const kilnAvg = mean(week), kilnBefore = mean(before);
+    const other = data.other || null;
+    const otherDays = (other?.days || []).filter((d) => d.checks !== null);
+    const today = new Date().toISOString().slice(0, 10);
+    const otherFull = otherDays.filter((d) => d.day < today);
+    const otherAvg = otherFull.length ? mean(otherFull.slice(-7).map((d) => d.checks)) : other?.average?.perDay ?? null;
+    const otherHow = otherFull.length ? `Mean of the last ${Math.min(7, otherFull.length)} full day${otherFull.length === 1 ? '' : 's'}.` : other?.average ? `Average since ${other.average.tag.replace(/-build.*/, '')} came out (${other.average.since}); daily numbers start after two days of collecting.` : '';
+    const ratio = kilnAvg && otherAvg ? Math.round(kilnAvg / otherAvg * 100) : null;
+    host.append(
+      el('section', { class: 'tiles', 'aria-label': 'Checks per day' },
+        numberTile('Kiln', 'Launcher checks a day', kilnAvg === null ? null : Math.round(kilnAvg), { values: days.map((d) => d.launcher),
+          note: kilnBefore ? `Mean of the last ${week.length} full days · ${kilnAvg >= kilnBefore ? '+' : ''}${Math.round((kilnAvg / kilnBefore - 1) * 100)} % on the 7 days before` : `Mean of the last ${week.length} full days` }),
+        numberTile('Kiln', 'Yesterday', full.at(-1)?.launcher ?? null, { note: full.at(-1) ? `${dayLabel(full.at(-1).day)} · beta channel ${fmt(full.at(-1).channels.beta || 0)}` : '' }),
+        numberTile('ShroudForge', 'Update checks a day', otherAvg === null ? null : Math.round(otherAvg), { values: otherDays.map((d) => d.checks), note: other?.error ? `Not collected this hour: ${other.error}` : otherHow }),
+        numberTile('Kiln vs ShroudForge', 'Checks, Kiln as a share', ratio === null ? null : `${ratio} %`, { note: 'Check for check; the two are not the same event (see below).' }),
+      ),
+    );
+    versus?.destroy();
+    versus = globalThis.HQVersus.draw(host, data);
+    host.append(
+      el('h2', { text: 'Kiln launcher checks per day' }), kilnChart, kilnTable,
+      el('h2', { text: 'ShroudForge update checks per day' }), otherChart, otherTable,
+      el('div', { class: 'notes' },
+        el('p', {}, el('strong', { text: 'Kiln. ' }), 'The launcher asks frostdev.io for its update manifest about 8 seconds after it starts and again every 6 hours while it stays open. One player who opens the launcher once and plays is one check; a launcher left open all day is up to four. Counted from Cloudflare’s request numbers once an hour: no IP address, no id and no User-Agent text, and the server keeps no log of these requests.'),
+        el('p', {}, el('strong', { text: 'ShroudForge. ' }), 'Its updater reads the small checksum file beside its release zip on GitHub when the game starts, so GitHub’s public download counter of that file grows by about one per game start. GitHub shows only a running total: the last total of each day is kept and a day is the difference to the day before, so the first day has no number. Players who run ShroudForge mods through Kiln are not in it (Kiln skips that check).'),
+        el('p', {}, el('strong', { text: 'Reading the two together. ' }), 'Neither is a count of people. A Kiln check is a launcher start (or 6 more hours open); a ShroudForge check is a game start. Someone who starts the game three times in an evening is three ShroudForge checks and, with the launcher left open, one Kiln check. The share above is therefore more likely low than high for Kiln.'),
+      ),
+    );
+    const KINDS = [{ name: 'Release channel', color: 'var(--bright)' }, { name: 'Beta channel', color: 'var(--violet, #9a8cff)' }];
+    kilnTable.replaceChildren(C.dailyChart(kilnChart, days.map((d) => ({ day: d.day, final: d.final, values: [(d.channels.dev || 0) + (d.channels.stable || 0) + (d.channels.release || 0), d.channels.beta || 0] })), KINDS, [0, 1], { measure: 'Launcher checks' }));
+    if (otherDays.length) otherTable.replaceChildren(C.dailyChart(otherChart, otherDays.map((d) => ({ day: d.day, final: d.day < today, values: [d.checks] })), [{ name: 'Update checks', color: 'var(--amber, #e8a33b)' }], [0], { measure: 'ShroudForge update checks' }));
+    else otherChart.replaceChildren(el('p', { class: 'sub', text: other ? 'Daily numbers appear once two days in a row have been collected. Until then the tile shows the average since its current release.' : 'Not collected.' }));
+  }
+
   // ---- Crucible: crucible.js draws it ----------------------------------------------------------------------------
   const crucibleView = (host) => globalThis.HQCrucible.view(host, crucibleCtx());
 
@@ -296,7 +342,7 @@
   }
 
   // ---- routes ------------------------------------------------------------------------------------------------------
-  // #overview · #kiln · #crucible · #glaze · #site · #activity · #glaze/mods/<filter>/<id>/<hash> · #glaze/looks/<filter>/<id>
+  // #overview · #kiln · #active · #crucible · #glaze · #site · #activity · #glaze/mods/<filter>/<id>/<hash> · #glaze/looks/<filter>/<id>
   // The old dashboard's #mods/... and #looks/... (emails already sent) still open their item.
   function readRoute() {
     let parts;
@@ -319,7 +365,7 @@
     return { view: VIEWS.includes(parts[0]) && parts[0] !== 'gallery' ? parts[0] : 'overview' };
   }
   const drawn = {};
-  const views = { overview, kiln: kilnView, crucible: crucibleView, glaze: glazeView, site: siteView };
+  const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, glaze: glazeView, site: siteView };
   async function refreshView(view) {
     if (!Object.hasOwn(views, view)) return;
     const host = $(`view-${view}`);
@@ -333,7 +379,7 @@
     for (const v of VIEWS) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); node.hidden = route.view !== v; }
     const current = route.view === 'gallery' ? route.section : route.view;
     for (const [key, id] of Object.entries(NAV)) { const a = $(id); if (key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', crucible: 'Crucible', glaze: 'Glaze numbers', site: 'Page views', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[current] || 'HQ'} · frostdev HQ`;
+    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', glaze: 'Glaze numbers', site: 'Page views', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[current] || 'HQ'} · frostdev HQ`;
     gallery?.show(route.view === 'gallery' || route.view === 'activity' ? route : null);
     await refreshView(route.view);
   }

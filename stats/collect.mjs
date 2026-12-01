@@ -4,7 +4,7 @@
 // (stats/public-numbers.mjs). ops/frostdev-stats.timer starts it once an hour. Each part runs on its own: one that fails
 // leaves the others' numbers fresh, writes why into status.json and makes the run exit 1.
 //
-//   node stats/collect.mjs            collect everything, write kiln.json, kiln-updates.json, site.json, public.json and status.json
+//   node stats/collect.mjs            collect everything, write kiln.json, active.json, site.json, public.json and status.json
 //   node stats/collect.mjs render     write them again from what is stored, asking nobody
 //
 // Environment: DATA_DIR (kiln/, site/ and public/ under it), OUT_DIR (the JSON files the dashboard reads), FILES_DIR
@@ -36,7 +36,7 @@ export async function collectAll(env, now = Date.now(), { fetcher } = {}) {
   // Kiln first: the site's count reads the newest browsers Kiln's run has just measured
   const steps = [
     ['kiln', async () => { const run = await collectKiln(p.kiln, now); return `${run.days} days in ${run.queries} queries`; }],
-    ['updates', async () => { const run = await collectUpdates(p.updates, now); return `${run.days} days in ${run.queries} queries`; }],
+    ['updates', async () => { const run = await collectUpdates(p.updates, now, fetcher ? { fetcher } : {}); return `${run.days} days in ${run.queries} queries`; }],
     ['site', async () => { const run = await collectSite(p.site, now); return `${run.days} days in ${run.queries} queries`; }],
     ['public', async () => {
       const run = await collectPublic(p.public, now, fetcher ? { fetcher } : {});

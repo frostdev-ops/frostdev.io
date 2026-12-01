@@ -30,10 +30,10 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 const plain = 'text/plain; charset=utf-8';
 const mediaTypes = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm' };
 // The numbers stats/collect.mjs writes (docs/hq.md), read from STATS_DIR, which the container mounts read-only.
-const STATS = new Set(['kiln', 'site', 'public', 'status']);
+const STATS = new Set(['kiln', 'active', 'site', 'public', 'status']);
 const ASSETS = {
   '': ['index.html', 'text/html; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'],
-  '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
@@ -41,7 +41,7 @@ const ASSETS = {
 const PUBLIC_ASSETS = new Set(['/style.css', '/frostdev-icon.webp']);
 const FILTER_HASH = '(?:/(?:pending|review|published|declined|removed|all))?';
 const RETURN_HASHES = [
-  /^#(?:overview|kiln|kiln\/crucible|crucible|glaze|site|activity)$/,
+  /^#(?:overview|kiln|active|kiln\/crucible|crucible|glaze|site|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
 ];
