@@ -102,11 +102,28 @@ def building(version):
         return False
     return any(f' {version} ' in line + ' ' for line in out.splitlines())
 
+NEXT_FILE = '/mnt/Dongus/kiln-wave/build-next.json'
+
+def next_up():
+    """What is being worked on for the next release: a small hand-kept file, shown on the page while no build runs.
+    {"version", "title", "text", "items": [...]}; anything odd in it is dropped, never passed through."""
+    try:
+        with open(NEXT_FILE, encoding='utf-8') as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(d, dict) or not re.fullmatch(r'[0-9A-Za-z.+-]{1,40}', str(d.get('version', ''))):
+        return None
+    clean = lambda v, n: re.sub(r'[\x00-\x1f<>]', ' ', str(v))[:n].strip()
+    items = [clean(i, 160) for i in d.get('items', []) if isinstance(i, str)][:6]
+    return {'version': d['version'], 'title': clean(d.get('title', 'On the anvil'), 60), 'text': clean(d.get('text', ''), 320),
+            'items': [i for i in items if i]}
+
 def status(now=None):
     now = now or time.time()
     all_runs = runs()
     if not all_runs:
-        return {'state': 'idle', 'updatedAt': int(now)}
+        return {'state': 'idle', 'updatedAt': int(now), 'next': next_up()}
     mtime, d, log = all_runs[0]
     version = version_of(d)
     s = steps(log)
@@ -175,6 +192,7 @@ def status(now=None):
     return {
         'version': version, 'state': state, 'percent': round(percent, 1), 'etaSeconds': eta, 'elapsedSeconds': elapsed,
         'startedAt': started, 'updatedAt': int(now), 'liveVersion': live, 'expectedSeconds': ref_total or None, 'stages': stages,
+        'next': next_up(),
     }
 
 def upload(doc):
