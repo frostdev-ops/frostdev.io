@@ -62,8 +62,10 @@
     const kiln = counted.map((d, i) => { const c = peak(counted, i, (x) => x.launcher); return [dayAt(d.day) / DAY, c + est(d.day), d.day, c, est(d.day)]; });
     // (Kiln 0.2.0-dev.32.3 on) game starts made through the launcher, every build: the same event as ShroudForge's
     // number, measured, no estimate; drawn as its own line from the first day that has any, 7-day peak as above
-    const startDays = data.days.filter((d) => d.final && (d.starts || 0) > 0);
-    const starts = startDays.map((d, i) => [dayAt(d.day) / DAY, peak(startDays, i, (x) => x.starts), d.day]);
+    // (every final day from the first with any: a day without starts after that is a 0, not a gap, as the tile has it)
+    const firstStart = data.days.findIndex((d) => (d.starts || 0) > 0);
+    const startDays = firstStart < 0 ? [] : data.days.slice(firstStart).filter((d) => d.final);
+    const starts = startDays.map((d, i) => [dayAt(d.day) / DAY, peak(startDays, i, (x) => x.starts || 0), d.day]);
     const other = data.other || {};
     const eras = (other.eras || []).map((e) => ({ ...e, x0: dayAt(e.from) / DAY, x1: dayAt(e.to) / DAY }));
     const rawDaily = (other.days || []).filter((d) => d.checks !== null && d.day < today);
