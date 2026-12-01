@@ -227,3 +227,20 @@ time from the last finished run, and uploads the JSON to `/opt/frostdev-download
 the existing `/kiln/updates/` location serves it uncached. Only stage names from a fixed table, times and the version
 go out: no path, commit, host or log line. The update-check statistics do not count this file (they count
 `/kiln/updates/<channel>/latest.json` only).
+
+## Kiln downloads: old releases in R2
+
+Since 2026-12-01 the server keeps only the newest Kiln releases whole on disk (`/opt/frostdev-downloads/kiln/downloads`).
+The large files (5 MiB and up) of older releases live in Cloudflare R2, bucket `kiln-downloads`, public as
+`https://dl.frostdev.io/kiln/downloads/<version>/...`. nginx fetches a file that is not on disk from there and passes
+it through (`location @kiln_r2` and `error_page 404 = @kiln_r2` in `ops/public-site.nginx.conf`), so every
+`/kiln/downloads/` URL still answers 200 or 206 from frostdev.io: old links, the launcher's downloads and the
+Cloudflare download counts are unchanged. Small files stay on disk: signatures, update feeds, NuGet indexes, notes and
+each release's `sdk/api` reference.
+
+- Moving more: `ops/kiln-move-old-to-r2.sh [KEEP] [--delete]`, kept on the server as `~/kiln-move-old-to-r2.sh`. It
+  copies, compares (`rclone check`) and only then removes; it never touches the newest KEEP releases, a release an update
+  feed names, or folders that are not releases (private builds such as `diag-*`, `hotfix-*`, `xhl-*`). Not on a timer.
+- The server's rclone remote is `r2kiln:`; its key can read and write objects in that one bucket only.
+- `tools/release/publish.sh` in the Kiln repository is unchanged: new releases go to the server's disk.
+
