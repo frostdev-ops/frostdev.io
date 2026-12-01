@@ -13,6 +13,18 @@ const STATUS_URL = '/kiln/updates/build/status.json';
   path="/kiln/build"
 >
   <div class="kb" data-build data-url={STATUS_URL}>
+    <a class="kb-kofi" href="https://ko-fi.com/frostdev_ops" target="_blank" rel="noopener">
+      <svg class="kb-cup" viewBox="0 0 48 48" aria-hidden="true">
+        <path class="kb-steam s1" d="M17 13c-2-3 2-4 0-7" />
+        <path class="kb-steam s2" d="M24 13c-2-3 2-4 0-7" />
+        <path class="kb-steam s3" d="M31 13c-2-3 2-4 0-7" />
+        <path class="kb-mug" d="M9 18h30v12a11 11 0 0 1-11 11h-8A11 11 0 0 1 9 30z" />
+        <path class="kb-handle" d="M39 21h2.5a4.5 4.5 0 0 1 0 9H38" />
+        <path class="kb-heart" d="M24 35.5l-5.2-5a3.4 3.4 0 0 1 5.2-4.3 3.4 3.4 0 0 1 5.2 4.3z" />
+      </svg>
+      <span class="kb-kofi-text"><b>Enjoying Kiln?</b> Keep the forge warm on Ko-fi</span>
+      <span class="kb-kofi-hearts" aria-hidden="true"><i></i><i></i><i></i></span>
+    </a>
     <header class="kb-hero">
       <p class="product-eyebrow"><a href="/kiln">Kiln</a> · Release build</p>
       <h1><span class="kb-ver" data-version>Kiln</span> <span class="kb-pill" data-pill data-state="loading">Loading</span></h1>
@@ -124,12 +136,36 @@ const STATUS_URL = '/kiln/updates/build/status.json';
   @keyframes kb-ping { to { box-shadow: 0 0 0 0.7rem transparent; } }
   @keyframes kb-sheen { from { background-position: -40% 0; } to { background-position: 140% 0; } }
   @keyframes kb-in { from { opacity: 0; transform: translateY(6px); } }
+  .kb-kofi { position: relative; display: inline-flex; align-items: center; gap: 0.7em; margin: 0 0 1.4rem; padding: 0.5em 1.1em 0.5em 0.6em; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--k-ember) 45%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--k-ember) 16%, var(--k-bg1)), var(--k-bg1) 45%, color-mix(in srgb, var(--k-gold) 12%, var(--k-bg1))); background-size: 220% 100%; color: var(--k-text1); font: 500 0.95rem/1.2 system-ui, sans-serif; text-decoration: none; animation: kb-kofi-in 0.7s cubic-bezier(.2,1.4,.4,1) both, kb-kofi-glow 6s ease-in-out 0.7s infinite; transition: transform 0.25s cubic-bezier(.2,1.6,.4,1), border-color 0.25s, box-shadow 0.25s; }
+  .kb-kofi b { color: var(--k-text0); font-weight: 650; }
+  .kb-kofi:hover, .kb-kofi:focus-visible { transform: translateY(-2px) scale(1.03); border-color: var(--k-ember); box-shadow: 0 0.5rem 1.6rem -0.6rem color-mix(in srgb, var(--k-ember) 70%, transparent); }
+  .kb-cup { width: 2.1em; height: 2.1em; flex: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 90%; animation: kb-cup-bob 3.2s ease-in-out infinite; }
+  .kb-kofi:hover .kb-cup { animation: kb-cup-wiggle 0.5s ease-in-out infinite; }
+  .kb-mug { fill: var(--k-bg2); stroke: var(--k-ember-300); stroke-width: 2.4; }
+  .kb-handle { stroke: var(--k-ember-300); stroke-width: 2.4; }
+  .kb-heart { fill: var(--k-ember); transform-origin: 24px 31px; animation: kb-heartbeat 1.3s ease-in-out infinite; }
+  .kb-steam { stroke: var(--k-gold); stroke-width: 1.8; opacity: 0; animation: kb-steam 2.4s ease-in-out infinite; }
+  .kb-steam.s2 { animation-delay: 0.5s; } .kb-steam.s3 { animation-delay: 1s; }
+  .kb-kofi-hearts { position: absolute; left: 1.4em; top: 0; width: 1.2em; height: 0; pointer-events: none; }
+  .kb-kofi-hearts i { position: absolute; left: 0; top: 0; width: 0.55em; height: 0.55em; background: var(--k-ember); clip-path: path('M4.4 8 .9 4.6A2.3 2.3 0 0 1 4.4 1.7 2.3 2.3 0 0 1 7.9 4.6z'); opacity: 0; }
+  .kb-kofi:hover .kb-kofi-hearts i, .kb-kofi:focus-visible .kb-kofi-hearts i { animation: kb-heart-float 1.1s ease-out infinite; }
+  .kb-kofi-hearts i:nth-child(2) { left: 0.7em; animation-delay: 0.35s !important; background: var(--k-gold); }
+  .kb-kofi-hearts i:nth-child(3) { left: -0.5em; animation-delay: 0.7s !important; }
+  @keyframes kb-kofi-in { from { opacity: 0; transform: translateY(-0.8rem) scale(0.9); } to { opacity: 1; transform: none; } }
+  @keyframes kb-kofi-glow { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+  @keyframes kb-cup-bob { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-1px); } }
+  @keyframes kb-cup-wiggle { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+  @keyframes kb-heartbeat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.28); } 28% { transform: scale(0.95); } }
+  @keyframes kb-steam { 0% { opacity: 0; transform: translateY(3px); } 35% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-6px); } }
+  @keyframes kb-heart-float { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-2.2em) scale(1.2) rotate(18deg); } }
   @media (max-width: 60rem) { .kb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 46rem) { .kb-forge { grid-template-columns: 1fr; } .kb-ring { max-width: 19rem; margin: 0 auto; } }
   @media (prefers-reduced-motion: reduce) {
     .kb-arc, .kb-spark, .kb-stage .kb-fill, .kb-forge { transition: none; }
     .kb-pill::before, .kb-spark, .kb-stage, .kb-stage .kb-dot, .kb-stage .kb-fill::after { animation: none !important; }
     .kb-embers { display: none; }
+    .kb-kofi, .kb-cup, .kb-heart, .kb-steam, .kb-kofi-hearts i { animation: none !important; transition: none; }
+    .kb-steam { opacity: 0.7; }
   }
 </style>
 
