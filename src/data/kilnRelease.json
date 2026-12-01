@@ -1,16 +1,16 @@
 {
-  "version": "0.2.0-dev.32.7",
+  "version": "0.2.0-dev.32.8",
   "channel": "dev",
   "released": "2026-12-01",
   "files": {
-    "windows": "windows/kiln-launcher_0.2.0-dev.32.7_x64-setup.exe",
-    "appimage": "linux/kiln-launcher_0.2.0-dev.32.7_amd64.AppImage",
-    "deb": "linux/kiln-launcher_0.2.0-dev.32.7_amd64.deb",
-    "server": "runtime/kiln-server-0.2.0-dev.32.7.zip",
-    "runtime": "runtime/kiln-runtime-0.2.0-dev.32.7.zip",
+    "windows": "windows/kiln-launcher_0.2.0-dev.32.8_x64-setup.exe",
+    "appimage": "linux/kiln-launcher_0.2.0-dev.32.8_amd64.AppImage",
+    "deb": "linux/kiln-launcher_0.2.0-dev.32.8_amd64.deb",
+    "server": "runtime/kiln-server-0.2.0-dev.32.8.zip",
+    "runtime": "runtime/kiln-runtime-0.2.0-dev.32.8.zip",
     "sums": "SHA256SUMS"
   },
-  "github": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.7",
+  "github": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.8",
   "nexus": "https://www.nexusmods.com/enshrouded/mods/301",
   "groups": [
     {
@@ -18,9 +18,9 @@
       "title": "Launcher",
       "about": "Most people want one of these. The launcher installs Kiln into the game and keeps your mods and profiles.",
       "files": [
-        {"kind":"windows","path":"windows/kiln-launcher_0.2.0-dev.32.7_x64-setup.exe","label":"Windows installer","about":"For Windows 10 and 11. Installs for your user and updates itself.","size":151205016,"sha256":"ed5f90f4f4e015f95bab2c61dab4b17ad4fa37de1e4a4bf59e3ab24aa5f3a874"},
-        {"kind":"appimage","path":"linux/kiln-launcher_0.2.0-dev.32.7_amd64.AppImage","label":"Linux AppImage","about":"One file, no install: make it executable and run it. Updates itself.","size":224098808,"sha256":"df8d00d5a866ea6ec4dc8e932c8253cb00c40958f1da84a0a77e904720e2ec2a"},
-        {"kind":"deb","path":"linux/kiln-launcher_0.2.0-dev.32.7_amd64.deb","label":"Linux .deb package","about":"For Debian, Ubuntu and Mint. Update it by installing the next package.","size":147701524,"sha256":"84319a7c4f67ba00c28580866cbe891167d7db3c2e4123e6337f2e92326db5cc"}
+        {"kind":"windows","path":"windows/kiln-launcher_0.2.0-dev.32.8_x64-setup.exe","label":"Windows installer","about":"For Windows 10 and 11. Installs for your user and updates itself.","size":152812792,"sha256":"904b551fc3d19ae3e6adf7cdb3f990e6bda0aa4a3eac30c3c18bf9776e7a79e6"},
+        {"kind":"appimage","path":"linux/kiln-launcher_0.2.0-dev.32.8_amd64.AppImage","label":"Linux AppImage","about":"One file, no install: make it executable and run it. Updates itself.","size":225888760,"sha256":"1ec6ec1f723ff59e79102fbde5f26a7f12d37d9fa7189661e1665c2cc278f832"},
+        {"kind":"deb","path":"linux/kiln-launcher_0.2.0-dev.32.8_amd64.deb","label":"Linux .deb package","about":"For Debian, Ubuntu and Mint. Update it by installing the next package.","size":149488882,"sha256":"080a425d163ea571cb05d073f6cc0ce9c009c27612fa24656ad301df3a055c99"}
       ]
     },
     {
@@ -28,9 +28,9 @@
       "title": "Dedicated servers",
       "about": "For people who run an Enshrouded dedicated server. Unzip the server pack into the server folder, also over FTP on a rented server. kilnctl and the systemd units are for a server you run yourself.",
       "files": [
-        {"kind":"server","path":"runtime/kiln-server-0.2.0-dev.32.7.zip","label":"Server pack","about":"Unzip it into the folder with enshrouded_server.exe. Nothing else to install.","size":116554811,"sha256":"80198e112cf194871335856c73016a3d2f773352e8db70d3048296fc393360d4"},
-        {"kind":"kilnctl-linux","path":"runtime/kilnctl","label":"kilnctl for Linux","about":"Command line that installs the Kiln runtime, runs a server under Wine and backs it up.","size":23046576,"sha256":"6c18a1e2a0134076d4e8adbc0579b022f7f9f9e51a3b4ac3e1861452b2b5ec55"},
-        {"kind":"kilnctl-windows","path":"runtime/kilnctl.exe","label":"kilnctl for Windows","about":"Command line that installs the Kiln runtime into a game or server folder.","size":26207400,"sha256":"0fa8f0aa2c0b62dc4f2e8997b6d8f58f03d92f1b2d099da0992661d8015d161d"},
+        {"kind":"server","path":"runtime/kiln-server-0.2.0-dev.32.8.zip","label":"Server pack","about":"Unzip it into the folder with enshrouded_server.exe. Nothing else to install.","size":118234270,"sha256":"60a4a4aaf1ac4218450b6fa57f3065c0a892dfe00f73a790e4e53e8277e9e5d6"},
+        {"kind":"kilnctl-linux","path":"runtime/kilnctl","label":"kilnctl for Linux","about":"Command line that installs the Kiln runtime, runs a server under Wine and backs it up.","size":23107312,"sha256":"216dfedba2c1c3219bb2fdd22560bbcc25ed3f5b5c959153cb74d57ce64a8c51"},
+        {"kind":"kilnctl-windows","path":"runtime/kilnctl.exe","label":"kilnctl for Windows","about":"Command line that installs the Kiln runtime into a game or server folder.","size":26176168,"sha256":"ee05962ac70003c1a4393fa47074ee1fe6661458ba323035dcc173d6d93eb24d"},
         {"kind":"systemd-run","path":"runtime/kiln@.service","label":"kiln@.service","about":"systemd user unit that runs one kilnctl server. Put the server name after the @.","size":2331,"sha256":"c6a912d96bcded89db811e1430ff3cde173d02ee46356a661071bf0a51916671"},
         {"kind":"systemd-backup","path":"runtime/kiln-backup@.service","label":"kiln-backup@.service","about":"systemd user unit that backs up the savegame of one kilnctl server.","size":366,"sha256":"6dd1e6ee4f1062ed166bd2312e59fcd499982b64a4404a62990bd0047927c835"},
         {"kind":"systemd-timer","path":"runtime/kiln-backup@.timer","label":"kiln-backup@.timer","about":"Starts that backup every day.","size":338,"sha256":"e32ba5cd72bc54a2ad81b7d52ca68962bc9fa5d012a88a1ad6835a6a907e1d97"}
@@ -41,8 +41,8 @@
       "title": "Manual install",
       "about": "For installing Kiln by hand, without the launcher. kilnctl, in Dedicated servers, installs this zip for you.",
       "files": [
-        {"kind":"runtime","path":"runtime/kiln-runtime-0.2.0-dev.32.7.zip","label":"Kiln runtime","about":"Kiln without the launcher. Install it with kilnctl, or by hand.","size":122094556,"sha256":"19b07021d9c551548b0d58804dc4d83c0105cec5811a92b23e2ac0cccef8806e"},
-        {"kind":"install-runtime","path":"runtime/INSTALL-RUNTIME.txt","label":"Install instructions","about":"Step by step: the runtime on a game client or a server.","size":3330,"sha256":"9653f2658e97634d71a750469bb0119f182d124480cac7829256cbd53702f62a"}
+        {"kind":"runtime","path":"runtime/kiln-runtime-0.2.0-dev.32.8.zip","label":"Kiln runtime","about":"Kiln without the launcher. Install it with kilnctl, or by hand.","size":123848806,"sha256":"200262f2a3fd69cc657074fda57b33ecaa34c4e6bf32a02761d6367f795ed34e"},
+        {"kind":"install-runtime","path":"runtime/INSTALL-RUNTIME.txt","label":"Install instructions","about":"Step by step: the runtime on a game client or a server.","size":3330,"sha256":"cce4f50cc5e289ca3a1d5f9782365697af9fca1560493f001ecc666f5240cef3"}
       ]
     },
     {
@@ -50,14 +50,14 @@
       "title": "Source and notes",
       "about": "The source code of this release, its notes, the licences and the checksums.",
       "files": [
-        {"kind":"source","path":"source/kiln-0.2.0-dev.32.7-src.tar.gz","label":"Kiln source","about":"The source code of this release.","size":49376014,"sha256":"b01e3ff144511cd9aad3627fe0e42dd5f663be80b460c63562718e21de3dba73"},
-        {"kind":"source-shroudforge","path":"source/shroudforge-kiln-61a62f98fa74-src.tar.gz","label":"ShroudForge source","about":"Source of the ShroudForge build that comes with Kiln.","size":78495843,"sha256":"cc753677695501c350f5dd0b2fb9ed6eeba31d82aab04c90ef4e1595b335c0aa"},
-        {"kind":"release-notes","path":"RELEASE-NOTES.md","label":"Release notes","about":"What changed in this version.","size":1867,"sha256":"1e15cd736a680d4592a708f3c95119885a7bff2746a19ab354cd39f636d412b6"},
-        {"kind":"readme","path":"README.txt","label":"Release README","about":"Which file to pick, and how to check it.","size":5192,"sha256":"ae1fe1cbafd3dc4cf91e78788f7b8528a4e72d9b212d74c9419b0510d43970a3"},
+        {"kind":"source","path":"source/kiln-0.2.0-dev.32.8-src.tar.gz","label":"Kiln source","about":"The source code of this release.","size":49673054,"sha256":"24ed50b486cdc76d7b88f2f85a7e5f6d9d377017c6e0a964b713928d8b13b690"},
+        {"kind":"source-shroudforge","path":"source/shroudforge-kiln-808a47916b5f-src.tar.gz","label":"ShroudForge source","about":"Source of the ShroudForge build that comes with Kiln.","size":78667181,"sha256":"2896379c361646dd0d336f58fa784412d3043ef6b108b5da7b35d44856589a28"},
+        {"kind":"release-notes","path":"RELEASE-NOTES.md","label":"Release notes","about":"What changed in this version.","size":5725,"sha256":"91156a75e8a07748d1ef369a2a40ffb6c72b97b2a65367d7c8beef7e8867f3f1"},
+        {"kind":"readme","path":"README.txt","label":"Release README","about":"Which file to pick, and how to check it.","size":5192,"sha256":"e50e95ee5d7fb2f196555c8fc08e6826d23a0e241d416141a7884b27d846b220"},
         {"kind":"license","path":"LICENSE","label":"Licence","about":"Kiln is open source under the MIT licence.","size":1074,"sha256":"45af562b78a4a3ed91ce2b008575a60396cc84d2f6fc53874025dd6b19923acf"},
         {"kind":"credits","path":"CREDITS.md","label":"Credits","about":"Whose work Kiln builds on.","size":15091,"sha256":"65559c1cad1f79c4921f5a1467ac3f4811eea8908e2a86b9297255c00a0881e7"},
-        {"kind":"third-party","path":"THIRD-PARTY-NOTICES.txt","label":"Third-party notices","about":"The licences of the software Kiln includes. A large text file.","size":2940291,"sha256":"00fb169ff351a8310e6bcc089de647b0c376ebb1bb0b621108e272174c65c618"},
-        {"kind":"sums","path":"SHA256SUMS","label":"SHA256SUMS","about":"The SHA-256 of every file in this release.","size":2696,"sha256":"48c70fb2312a23f0de64e44f150f535c7591ae6fee038e03105643e247a9ae63"}
+        {"kind":"third-party","path":"THIRD-PARTY-NOTICES.txt","label":"Third-party notices","about":"The licences of the software Kiln includes. A large text file.","size":2967474,"sha256":"9deed68f2c823a504007483285923b6e8fb9758de587dad726c81bd2a194892b"},
+        {"kind":"sums","path":"SHA256SUMS","label":"SHA256SUMS","about":"The SHA-256 of every file in this release.","size":2696,"sha256":"f9b51c376c79ad42c524aad7492f9801cc8ec05662e056219fa8c9aa0538d795"}
       ]
     }
   ]
