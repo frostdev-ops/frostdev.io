@@ -1,0 +1,306 @@
+---
+import KilnLayout from '../../layouts/KilnLayout.astro';
+
+// The live progress of Kiln's current release build. The page polls one small JSON file that ops/kiln-build-status.py
+// writes from the build's own stage lines (stage names, times and the version only): /kiln/updates/build/status.json.
+// Without JavaScript the page says where releases are announced. docs/public-pages.md: "Kiln build progress".
+const STATUS_URL = '/kiln/updates/build/status.json';
+---
+
+<KilnLayout
+  title="Kiln release build: live progress"
+  description="Watch Kiln's current release build live: the stage it is on, how far along it is and when it should be out."
+  path="/kiln/build"
+>
+  <div class="kb" data-build data-url={STATUS_URL}>
+    <header class="kb-hero">
+      <p class="product-eyebrow"><a href="/kiln">Kiln</a> · Release build</p>
+      <h1><span class="kb-ver" data-version>Kiln</span> <span class="kb-pill" data-pill data-state="loading">Loading</span></h1>
+      <p class="lead" data-lead>Reading the forge&hellip;</p>
+    </header>
+
+    <section class="kb-forge" aria-label="Build progress">
+      <div class="kb-ring" data-ring>
+        <canvas class="kb-embers" data-embers aria-hidden="true"></canvas>
+        <svg viewBox="0 0 240 240" role="img" aria-labelledby="kb-ring-title">
+          <title id="kb-ring-title">Build progress</title>
+          <defs>
+            <linearGradient id="kb-heat" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#ff4d00" />
+              <stop offset="0.55" stop-color="#ff8540" />
+              <stop offset="1" stop-color="#f9c74f" />
+            </linearGradient>
+            <filter id="kb-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="5" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <circle class="kb-track" cx="120" cy="120" r="100" />
+          <g class="kb-ticks" data-ticks></g>
+          <circle class="kb-arc" data-arc cx="120" cy="120" r="100" pathLength="1000" filter="url(#kb-glow)" />
+          <circle class="kb-spark" data-spark cx="220" cy="120" r="5" />
+        </svg>
+        <div class="kb-center">
+          <p class="kb-pct"><span data-pct>0</span><small>%</small></p>
+          <p class="kb-sub" data-sub>&nbsp;</p>
+        </div>
+      </div>
+
+      <dl class="kb-stats">
+        <div><dt>Now</dt><dd data-now>&hellip;</dd></div>
+        <div><dt>Elapsed</dt><dd data-elapsed>&hellip;</dd></div>
+        <div><dt data-eta-label>About</dt><dd data-eta>&hellip;</dd></div>
+        <div><dt>Stages</dt><dd data-count>&hellip;</dd></div>
+      </dl>
+    </section>
+
+    <section class="kb-stages" aria-label="Stages">
+      <h2>Stages</h2>
+      <ol data-stages></ol>
+      <p class="kb-note" data-note>The times beside the stages still to come are how long each took in the last release.</p>
+    </section>
+
+    <noscript>
+      <p class="kb-note">This page needs JavaScript to follow the build. Releases are announced on the <a href="/kiln/roadmap">roadmap</a> and in the Kiln Discord's #releases channel.</p>
+    </noscript>
+  </div>
+</KilnLayout>
+
+<style is:global>
+  .kb { max-width: 68rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 2rem) 4rem; }
+  .kb-hero h1 { font-family: var(--k-display); color: var(--k-text0); font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.05; margin: 0.4rem 0 0.8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 0.5em; }
+  .kb-hero .lead { max-width: 46rem; color: var(--k-text1); min-height: 3.2em; }
+  .kb-pill { font: 600 0.8rem/1 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.5em 0.9em; border-radius: 999px; border: 1px solid var(--k-line-strong); color: var(--k-text1); background: var(--k-bg2); display: inline-flex; align-items: center; gap: 0.55em; }
+  .kb-pill::before { content: ''; width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; }
+  .kb-pill[data-state='building'] { color: var(--k-ember-300); border-color: color-mix(in srgb, var(--k-ember) 55%, transparent); background: color-mix(in srgb, var(--k-ember) 12%, var(--k-bg1)); }
+  .kb-pill[data-state='building']::before { animation: kb-pulse 1.4s ease-in-out infinite; }
+  .kb-pill[data-state='publishing'] { color: var(--k-gold); border-color: color-mix(in srgb, var(--k-gold) 50%, transparent); }
+  .kb-pill[data-state='publishing']::before { animation: kb-pulse 0.9s ease-in-out infinite; }
+  .kb-pill[data-state='live'] { color: var(--k-ok); border-color: color-mix(in srgb, var(--k-ok) 55%, transparent); background: color-mix(in srgb, var(--k-ok) 10%, var(--k-bg1)); }
+  .kb-pill[data-state='stopped'] { color: #ff7a6b; border-color: color-mix(in srgb, #ff7a6b 50%, transparent); }
+
+  .kb-forge { display: grid; grid-template-columns: minmax(15rem, 22rem) 1fr; gap: clamp(1.5rem, 5vw, 4rem); align-items: center; margin: clamp(1.5rem, 4vw, 3rem) 0; padding: clamp(1.25rem, 3vw, 2.25rem); border: 1px solid var(--k-line); border-radius: 1.25rem; background: radial-gradient(120% 90% at 18% 100%, color-mix(in srgb, var(--k-ember) calc(var(--kb-heat, 0) * 22%), transparent), transparent 62%), var(--k-bg1); transition: background 1.2s ease; }
+  .kb-ring { position: relative; aspect-ratio: 1; width: 100%; }
+  .kb-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .kb-embers { position: absolute; inset: -14%; width: 128%; height: 128%; pointer-events: none; }
+  .kb-track { fill: none; stroke: var(--k-bg3); stroke-width: 14; }
+  .kb-arc { fill: none; stroke: url(#kb-heat); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 0 1000; transition: stroke-dasharray 1s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .kb-ticks line { stroke: var(--k-bg0); stroke-width: 2; }
+  .kb-spark { fill: #fff3d6; opacity: 0; filter: drop-shadow(0 0 6px #ffb347); transform-origin: 120px 120px; transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.6s; }
+  .kb-ring[data-state='building'] .kb-spark { opacity: 1; animation: kb-flicker 1.1s ease-in-out infinite; }
+  .kb-ring[data-state='live'] .kb-arc { stroke: var(--k-ok); }
+  .kb-ring[data-state='stopped'] .kb-arc { stroke: #ff7a6b; }
+  .kb-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .kb-pct { font-family: var(--k-display); font-size: clamp(3rem, 9vw, 4.75rem); line-height: 1; color: var(--k-text0); margin: 0; font-variant-numeric: tabular-nums; }
+  .kb-pct small { font-size: 0.42em; color: var(--k-text2); margin-left: 0.1em; }
+  .kb-sub { margin: 0.5rem 0 0; color: var(--k-text2); font-size: 0.95rem; }
+
+  .kb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin: 0; }
+  .kb-stats div { padding: 1rem 1.1rem; border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-bg2); min-width: 0; }
+  .kb-stats div:first-child { grid-column: 1 / -1; }
+  .kb-stats dt { font: 600 0.72rem/1 system-ui, sans-serif; letter-spacing: 0.09em; text-transform: uppercase; color: var(--k-text2); margin-bottom: 0.5rem; }
+  .kb-stats dd { margin: 0; color: var(--k-text0); font-size: 1.35rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .kb-stats div:first-child dd { font-family: var(--k-display); font-size: clamp(1.3rem, 2.6vw, 1.75rem); }
+
+  .kb-stages h2 { font-family: var(--k-display); color: var(--k-text0); font-size: 1.5rem; margin: 2rem 0 1rem; }
+  .kb-stages ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .kb-stage { position: relative; display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.7rem 1rem; border-radius: 0.7rem; border: 1px solid transparent; color: var(--k-text2); overflow: hidden; animation: kb-in 0.45s ease both; }
+  .kb-stage .kb-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--k-line-strong); justify-self: center; display: grid; place-content: center; }
+  .kb-stage .kb-name { min-width: 0; }
+  .kb-stage .kb-time { font-variant-numeric: tabular-nums; font-size: 0.9rem; white-space: nowrap; }
+  .kb-stage[data-state='done'] { color: var(--k-text1); }
+  .kb-stage[data-state='done'] .kb-dot { border-color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 22%, transparent); }
+  .kb-stage[data-state='done'] .kb-dot::after { content: ''; width: 0.32rem; height: 0.55rem; border: solid var(--k-ok); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+  .kb-stage[data-state='active'] { color: var(--k-text0); border-color: color-mix(in srgb, var(--k-ember) 45%, transparent); background: var(--k-bg2); }
+  .kb-stage[data-state='active'] .kb-dot { border-color: var(--k-ember); box-shadow: 0 0 0 0 color-mix(in srgb, var(--k-ember) 60%, transparent); animation: kb-ping 1.6s ease-out infinite; background: var(--k-ember); }
+  .kb-stage[data-state='active'] .kb-time { color: var(--k-ember-300); }
+  .kb-stage .kb-fill { position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 0) * 100%); background: linear-gradient(90deg, #ff4d00, var(--k-gold)); transition: width 1s linear; }
+  .kb-stage[data-state='active'] .kb-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #fff8, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: kb-sheen 1.8s linear infinite; }
+  .kb-note { color: var(--k-text2); font-size: 0.9rem; margin-top: 1.25rem; max-width: 46rem; }
+  .kb-note a, .kb-hero .lead a { color: var(--k-ember-300); }
+
+  @keyframes kb-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+  @keyframes kb-flicker { 50% { r: 6.5; opacity: 0.75; } }
+  @keyframes kb-ping { to { box-shadow: 0 0 0 0.7rem transparent; } }
+  @keyframes kb-sheen { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+  @keyframes kb-in { from { opacity: 0; transform: translateY(6px); } }
+  @media (max-width: 60rem) { .kb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 46rem) { .kb-forge { grid-template-columns: 1fr; } .kb-ring { max-width: 19rem; margin: 0 auto; } }
+  @media (prefers-reduced-motion: reduce) {
+    .kb-arc, .kb-spark, .kb-stage .kb-fill, .kb-forge { transition: none; }
+    .kb-pill::before, .kb-spark, .kb-stage, .kb-stage .kb-dot, .kb-stage .kb-fill::after { animation: none !important; }
+    .kb-embers { display: none; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-build]');
+  if (root) {
+    const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const url = root.dataset.url!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = {
+      version: $('[data-version]'), pill: $('[data-pill]'), lead: $('[data-lead]'), ring: $('[data-ring]'),
+      arc: $<SVGCircleElement>('[data-arc]'), spark: $<SVGCircleElement>('[data-spark]'), ticks: $<SVGGElement>('[data-ticks]'),
+      pct: $('[data-pct]'), sub: $('[data-sub]'), now: $('[data-now]'), elapsed: $('[data-elapsed]'), eta: $('[data-eta]'),
+      etaLabel: $('[data-eta-label]'), count: $('[data-count]'), stages: $<HTMLOListElement>('[data-stages]'), note: $('[data-note]'),
+      forge: $('.kb-forge'), embers: $<HTMLCanvasElement>('[data-embers]'),
+    };
+    type Stage = { label: string; state: 'done' | 'active' | 'todo'; seconds?: number; expected?: number | null };
+    type Status = { version?: string; state: string; percent?: number; etaSeconds?: number | null; elapsedSeconds?: number | null; updatedAt: number; liveVersion?: string | null; stages?: Stage[] };
+    const PILL: Record<string, string> = { building: 'Building', publishing: 'Publishing', live: 'Live', stopped: 'Stopped', idle: 'No build', loading: 'Loading', offline: 'No signal' };
+    const dur = (s: number) => {
+      s = Math.max(0, Math.round(s));
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+      return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`;
+    };
+    const short = (s: number) => (s >= 90 ? `${Math.round(s / 60)} min` : `${Math.max(1, Math.round(s))} s`);
+    const clock = (t: number) => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+    let last: Status | null = null;
+    let got = 0; // when the last status arrived (ms)
+    let shown = 0; // the percentage on screen
+
+    function paintStages(stages: Stage[]) {
+      const have = el.stages.children.length === stages.length;
+      if (!have) el.stages.replaceChildren(...stages.map((_, i) => {
+        const li = document.createElement('li');
+        li.className = 'kb-stage';
+        li.style.animationDelay = `${Math.min(i, 24) * 22}ms`;
+        li.innerHTML = '<span class="kb-dot"></span><span class="kb-name"></span><span class="kb-time"></span><span class="kb-fill"></span>';
+        return li;
+      }));
+      stages.forEach((s, i) => {
+        const li = el.stages.children[i] as HTMLElement;
+        if (li.dataset.state !== s.state) li.dataset.state = s.state;
+        li.querySelector('.kb-name')!.textContent = s.label;
+        li.setAttribute('aria-current', s.state === 'active' ? 'step' : 'false');
+      });
+      // one tick on the ring per stage boundary, placed by the stages' expected share
+      if (!have) {
+        const total = stages.reduce((a, s) => a + (s.expected || 60), 0) || 1;
+        let acc = 0;
+        el.ticks.replaceChildren(...stages.slice(0, -1).map((s) => {
+          acc += s.expected || 60;
+          const a = (acc / total) * Math.PI * 2;
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', String(120 + Math.cos(a) * 93)); line.setAttribute('y1', String(120 + Math.sin(a) * 93));
+          line.setAttribute('x2', String(120 + Math.cos(a) * 107)); line.setAttribute('y2', String(120 + Math.sin(a) * 107));
+          return line;
+        }));
+      }
+    }
+
+    function tick() {
+      const st = last;
+      if (!st) return;
+      const since = (Date.now() - got) / 1000;
+      const running = st.state === 'building';
+      const stages = st.stages || [];
+      const active = stages.find((s) => s.state === 'active');
+      const elapsed = (st.elapsedSeconds ?? 0) + (running ? since : 0);
+      const eta = st.etaSeconds == null ? null : Math.max(0, st.etaSeconds - (running ? since : 0));
+      // between two readings the bar keeps moving at the pace the estimate implies
+      let pct = st.percent ?? 0;
+      if (running && st.etaSeconds) pct = Math.min(99, pct + ((100 - pct) * since) / (st.etaSeconds + since));
+      shown = calm ? pct : shown + (pct - shown) * 0.18;
+      const p = Math.max(0, Math.min(100, shown));
+      el.pct.textContent = String(st.state === 'live' || st.state === 'publishing' ? 100 : Math.floor(p));
+      el.arc.style.strokeDasharray = `${(p / 100) * 1000} 1000`;
+      el.spark.style.transform = `rotate(${(p / 100) * 360}deg)`;
+      el.forge.style.setProperty('--kb-heat', String(running ? 0.35 + (p / 100) * 0.65 : st.state === 'live' ? 0.25 : 0));
+      heat = running ? 0.3 + (p / 100) * 0.7 : 0;
+      el.elapsed.textContent = st.elapsedSeconds == null ? '—' : dur(elapsed);
+      const done = stages.filter((s) => s.state === 'done').length;
+      el.count.textContent = stages.length ? `${done} of ${stages.length}` : '—';
+      stages.forEach((s, i) => {
+        const li = el.stages.children[i] as HTMLElement | undefined;
+        if (!li) return;
+        const time = li.querySelector('.kb-time')!;
+        if (s.state === 'done') { time.textContent = dur(s.seconds || 0); li.style.setProperty('--p', '0'); }
+        else if (s.state === 'active') {
+          const secs = (s.seconds || 0) + (running ? since : 0);
+          time.textContent = s.expected ? `${dur(secs)} of about ${short(s.expected)}` : dur(secs);
+          li.style.setProperty('--p', String(s.expected ? Math.min(0.98, secs / s.expected) : 0.5));
+        } else { time.textContent = s.expected ? `about ${short(s.expected)}` : ''; li.style.setProperty('--p', '0'); }
+      });
+      if (st.state === 'building') {
+        el.now.textContent = active?.label || 'Starting';
+        el.sub.textContent = eta == null ? '' : `about ${short(eta)} left`;
+        el.etaLabel.textContent = 'Should finish';
+        el.eta.textContent = eta == null ? '—' : `about ${clock(Date.now() / 1000 + eta)}`;
+      }
+    }
+
+    function show(st: Status) {
+      const state = PILL[st.state] ? st.state : 'idle';
+      const v = st.version ? `Kiln ${st.version}` : 'Kiln';
+      el.version.textContent = v;
+      document.title = st.version ? `${state === 'live' ? 'Out' : `${Math.floor(st.percent ?? 0)}%`} · Kiln ${st.version}` : document.title;
+      el.pill.dataset.state = state; el.pill.textContent = PILL[state];
+      el.ring.dataset.state = state;
+      paintStages(st.stages || []);
+      const stale = Date.now() / 1000 - st.updatedAt > 90;
+      if (state === 'building') {
+        el.lead.textContent = `${v} is being built right now: every program, installer and package of the release, then its checks. When the last stage is done it gets published and the launcher offers it.`;
+      } else if (state === 'publishing') {
+        el.lead.textContent = `${v} is built and its checks passed. It is being published now: the downloads, the update feeds and the release page. The launcher still offers ${st.liveVersion || 'the release before it'} until that is done.`;
+        el.now.textContent = 'Publishing'; el.sub.textContent = 'built, going out'; el.etaLabel.textContent = 'Then'; el.eta.textContent = 'a few minutes';
+      } else if (state === 'live') {
+        el.lead.innerHTML = `${v} is out. The launcher offers it, and it is on the <a href="/kiln/download">download page</a>. This page comes back to life when the next release build starts.`;
+        el.now.textContent = 'Released'; el.sub.textContent = 'it’s out'; el.etaLabel.textContent = 'Build took'; el.eta.textContent = st.elapsedSeconds ? dur(st.elapsedSeconds) : '—';
+      } else if (state === 'stopped') {
+        el.lead.textContent = `The build of ${v} stopped before it finished. That happens: a stage failed or was cancelled, and it is started again once the cause is fixed. Nothing was published from it.`;
+        el.now.textContent = 'Stopped'; el.sub.textContent = 'will be restarted'; el.etaLabel.textContent = 'Next'; el.eta.textContent = 'a new run';
+      } else {
+        el.lead.textContent = 'No release build is running right now.';
+        el.now.textContent = '—'; el.sub.textContent = ''; el.eta.textContent = '—';
+      }
+      el.note.textContent = stale && state === 'building'
+        ? 'The last reading is over a minute old: the numbers below may be behind.'
+        : 'The times beside the stages still to come are how long each took in the last release. The page reads the build every 5 seconds.';
+    }
+
+    async function poll() {
+      try {
+        const r = await fetch(`${url}?t=${Math.floor(Date.now() / 5000)}`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(String(r.status));
+        const st = (await r.json()) as Status;
+        if (!last || st.updatedAt !== last.updatedAt) { last = st; got = Date.now(); }
+        show(last);
+      } catch {
+        if (!last) { el.pill.dataset.state = 'offline'; el.pill.textContent = PILL.offline; el.lead.textContent = 'The build’s status can’t be read right now. Trying again in a moment.'; }
+      }
+    }
+
+    // Embers rising from the bottom of the ring while the forge is hot.
+    let heat = 0;
+    const cv = el.embers, cx = cv.getContext('2d');
+    type Ember = { x: number; y: number; v: number; s: number; l: number; d: number };
+    const embers: Ember[] = [];
+    function drawEmbers() {
+      if (!cx || calm) return;
+      const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx.clearRect(0, 0, w, h);
+      if (heat > 0 && embers.length < 46 * heat && Math.random() < 0.5) embers.push({ x: w * (0.3 + Math.random() * 0.4), y: h * 0.86, v: 0.3 + Math.random() * 0.9, s: 0.8 + Math.random() * 1.8, l: 1, d: (Math.random() - 0.5) * 0.5 });
+      for (let i = embers.length - 1; i >= 0; i--) {
+        const e = embers[i];
+        e.y -= e.v; e.x += e.d + Math.sin(e.y / 14) * 0.25; e.l -= 0.006 + (1 - heat) * 0.004;
+        if (e.l <= 0) { embers.splice(i, 1); continue; }
+        cx.globalAlpha = e.l * 0.9;
+        cx.fillStyle = e.l > 0.6 ? '#ffd27a' : e.l > 0.3 ? '#ff8540' : '#ff4d00';
+        cx.beginPath(); cx.arc(e.x, e.y, e.s, 0, Math.PI * 2); cx.fill();
+      }
+      cx.globalAlpha = 1;
+    }
+
+    let frame = 0;
+    function loop() { if (!document.hidden) { if (frame++ % 3 === 0) tick(); drawEmbers(); } requestAnimationFrame(loop); }
+    poll();
+    setInterval(poll, 5000);
+    if (calm) setInterval(tick, 1000); else requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  }
+</script>

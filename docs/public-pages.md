@@ -211,3 +211,19 @@ Carousel acceptance additionally covers Chromium touch gestures, all six
 destinations, keyboard navigation, rotation and reduced motion at 320, 390 and
 760 pixels. WebKit checks cover layout and keyboard focus at those widths.
 These are browser checks, not physical-device acceptance.
+
+## Kiln build progress
+
+`/kiln/build` shows the progress of Kiln's current release build, live: the version, a progress ring, the stage it is
+on, the time elapsed, when it should finish, and every stage with how long it took (or took in the last release). The
+page (`src/pages/kiln/build.astro`) is static; its script polls `/kiln/updates/build/status.json` every 5 seconds and
+moves the numbers between two readings. States: Building, Publishing (built, not yet in the update feed), Live (the
+feed serves this version), Stopped (the run ended before its last stage). Without JavaScript it points to the roadmap.
+
+The status file is written by `ops/kiln-build-status.py`, which runs on the build PC as the user unit
+`kiln-build-status` (`systemd-run --user --unit kiln-build-status python3 ops/kiln-build-status.py`). It reads the
+newest release run's log (the `== stage (Ns)` lines of Kiln's `tools/release/release.sh`), takes each stage's expected
+time from the last finished run, and uploads the JSON to `/opt/frostdev-downloads/kiln/updates/build/` over ssh, where
+the existing `/kiln/updates/` location serves it uncached. Only stage names from a fixed table, times and the version
+go out: no path, commit, host or log line. The update-check statistics do not count this file (they count
+`/kiln/updates/<channel>/latest.json` only).
