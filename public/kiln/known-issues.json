@@ -200,6 +200,21 @@
         }
       },
       "added": "2026-11-30"
+    },
+    {
+      "id": "server-group-rights-reset",
+      "title": "A server's user group rights reset to \"edit world only\"",
+      "fix": "Kiln 0.2.0-dev.32.1 and older saved user group rights on the launcher's Server settings page under names the game ignores, so groups such as Admin lost their rights the next time the server started. Kiln 0.2.0-dev.32.2 saves them correctly and repairs the file at the next save or start. Update Kiln, then open Servers > your server > Settings and check each group's rights once. On an older Kiln, set the rights by hand in enshrouded_server.json while the server is stopped (canKickBan, canAccessInventories, canEditWorld, canEditBase, canExtendBase).",
+      "action": {
+        "label": "Update Kiln",
+        "to": "runtime"
+      },
+      "match": {
+        "findings": [
+          "server-usergroups-capital-keys"
+        ]
+      },
+      "added": "2026-12-01"
     }
   ]
 }
