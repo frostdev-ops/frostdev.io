@@ -81,7 +81,7 @@ const STATUS_URL = '/kiln/updates/build/status.json';
           <circle class="kb-spark" data-spark cx="220" cy="120" r="5" />
         </svg>
         <div class="kb-center">
-          <p class="kb-pct"><span data-pct>0</span><small>%</small></p>
+          <button class="kb-pct" type="button" data-play aria-label="Play a little game while you wait" title="Bored? Click me"><span data-pct>0</span><small>%</small></button>
           <p class="kb-sub" data-sub>&nbsp;</p>
         </div>
       </div>
@@ -104,6 +104,24 @@ const STATUS_URL = '/kiln/updates/build/status.json';
       <p class="kb-note">This page needs JavaScript to follow the build. Releases are announced on the <a href="/kiln/roadmap">roadmap</a> and in the Kiln Discord's #releases channel.</p>
     </noscript>
   </div>
+
+  <dialog class="kb-game" data-game aria-label="Slag Breaker, a small game for the wait">
+    <div class="kb-game-box">
+      <header class="kb-game-head">
+        <span class="kb-game-name">Slag Breaker</span>
+        <span class="kb-game-stat">Score <b data-g-score>0</b></span>
+        <span class="kb-game-stat">Best <b data-g-best>0</b></span>
+        <span class="kb-game-lives" data-g-lives aria-label="Sparks left"></span>
+        <span class="kb-game-stat kb-game-build">Build <b data-g-build>0%</b></span>
+        <button class="kb-game-close" type="button" data-g-close aria-label="Close the game">&times;</button>
+      </header>
+      <div class="kb-game-stage">
+        <canvas tabindex="0" aria-label="Game field"></canvas>
+        <div class="kb-game-msg" data-g-msg data-show="true"><p class="kb-game-title" data-g-title>Slag Breaker</p><p data-g-sub></p></div>
+      </div>
+      <p class="kb-game-help"><kbd>&larr;</kbd><kbd>&rarr;</kbd> turn &middot; <kbd>&uarr;</kbd> push &middot; <kbd>Space</kbd> spark &middot; or hold the mouse or a finger: the spark follows and fires &middot; <kbd>Esc</kbd> back to the build</p>
+    </div>
+  </dialog>
 </KilnLayout>
 
 <style is:global>
@@ -207,12 +225,39 @@ const STATUS_URL = '/kiln/updates/build/status.json';
   @keyframes kb-ingot { 0%, 45% { fill: var(--k-ember); } 52% { fill: #ffe9a8; } 100% { fill: var(--k-ember); } }
   @keyframes kb-sm-spark { 0%, 49% { opacity: 0; transform: none; } 52% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
   @media (max-width: 46rem) { .kb-smithy { grid-template-columns: 1fr; text-align: center; } .kb-smith { max-width: 12rem; margin: 0 auto; } }
+  button.kb-pct { background: none; border: 0; padding: 0; cursor: pointer; display: block; margin: 0 auto; border-radius: 0.6rem; transition: transform 0.25s cubic-bezier(.2,1.6,.4,1), text-shadow 0.25s; }
+  button.kb-pct:hover, button.kb-pct:focus-visible { transform: scale(1.06) rotate(-2deg); text-shadow: 0 0 1.2rem color-mix(in srgb, var(--k-ember) 70%, transparent); outline: none; }
+  button.kb-pct:active { transform: scale(0.96); }
+  .kb-game { border: 0; padding: 0; background: transparent; max-width: min(96vw, 60rem); width: 100%; overflow: visible; position: fixed; inset: 0; margin: auto; height: fit-content; max-height: 96vh; }
+  .kb-game::backdrop { background: rgba(8, 6, 5, 0.72); backdrop-filter: blur(6px); animation: kb-game-fade 0.25s ease both; }
+  .kb-game[open] .kb-game-box { animation: kb-game-in 0.4s cubic-bezier(.2,1.3,.4,1) both; }
+  .kb-game-box { border: 1px solid color-mix(in srgb, var(--k-ember) 40%, var(--k-line)); border-radius: 1.25rem; background: var(--k-bg0); box-shadow: 0 2rem 5rem -1rem rgba(0,0,0,0.8), 0 0 4rem -1.5rem color-mix(in srgb, var(--k-ember) 60%, transparent); overflow: hidden; }
+  .kb-game-head { display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border-bottom: 1px solid var(--k-line); font: 500 0.85rem/1 system-ui, sans-serif; color: var(--k-text2); }
+  .kb-game-name { font-family: var(--k-display); font-size: 1.15rem; color: var(--k-text0); margin-right: auto; }
+  .kb-game-stat b { color: var(--k-text0); font-variant-numeric: tabular-nums; margin-left: 0.3em; }
+  .kb-game-build b { color: var(--k-ember-300); }
+  .kb-game-lives { display: inline-flex; gap: 0.3rem; }
+  .kb-game-lives i { width: 0.7rem; height: 0.7rem; border-radius: 60% 60% 60% 0; transform: rotate(-45deg); background: linear-gradient(135deg, var(--k-gold), var(--k-ember)); box-shadow: 0 0 0.5rem color-mix(in srgb, var(--k-ember) 70%, transparent); transition: opacity 0.3s, transform 0.3s; }
+  .kb-game-lives i[data-off] { opacity: 0.18; transform: rotate(-45deg) scale(0.7); box-shadow: none; }
+  .kb-game-close { background: var(--k-bg2); border: 1px solid var(--k-line-strong); color: var(--k-text1); width: 2rem; height: 2rem; border-radius: 50%; font-size: 1.2rem; line-height: 1; cursor: pointer; transition: transform 0.2s, border-color 0.2s, color 0.2s; }
+  .kb-game-close:hover, .kb-game-close:focus-visible { transform: rotate(90deg); border-color: var(--k-ember); color: var(--k-text0); outline: none; }
+  .kb-game-stage { position: relative; aspect-ratio: 720 / 460; background: radial-gradient(120% 90% at 50% 120%, #2a1a12, var(--k-bg0) 65%); }
+  .kb-game-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; cursor: crosshair; }
+  .kb-game-msg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 0.4rem; padding: 1rem; pointer-events: none; opacity: 0; transform: scale(0.96); transition: opacity 0.3s, transform 0.3s cubic-bezier(.2,1.4,.4,1); }
+  .kb-game-msg[data-show='true'] { opacity: 1; transform: none; }
+  .kb-game-msg p { margin: 0; color: var(--k-text1); text-shadow: 0 0 1rem var(--k-bg0); }
+  .kb-game-title { font-family: var(--k-display); font-size: clamp(1.8rem, 6vw, 3.2rem); color: var(--k-text0) !important; text-shadow: 0 0 2rem color-mix(in srgb, var(--k-ember) 70%, transparent) !important; }
+  .kb-game-help { margin: 0; padding: 0.65rem 1.1rem 0.8rem; border-top: 1px solid var(--k-line); color: var(--k-text2); font-size: 0.82rem; }
+  .kb-game-help kbd { font: 600 0.72rem/1 system-ui, sans-serif; padding: 0.2em 0.45em; margin: 0 0.1em; border: 1px solid var(--k-line-strong); border-bottom-width: 2px; border-radius: 0.35em; background: var(--k-bg2); color: var(--k-text1); }
+  @keyframes kb-game-in { from { opacity: 0; transform: translateY(1rem) scale(0.94); } to { opacity: 1; transform: none; } }
+  @keyframes kb-game-fade { from { opacity: 0; } to { opacity: 1; } }
   @media (max-width: 60rem) { .kb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 46rem) { .kb-forge { grid-template-columns: 1fr; } .kb-ring { max-width: 19rem; margin: 0 auto; } }
   @media (prefers-reduced-motion: reduce) {
     .kb-arc, .kb-spark, .kb-stage .kb-fill, .kb-forge { transition: none; }
     .kb-pill::before, .kb-spark, .kb-stage, .kb-stage .kb-dot, .kb-stage .kb-fill::after { animation: none !important; }
     .kb-embers { display: none; }
+    .kb-game[open] .kb-game-box, .kb-game::backdrop { animation: none; }
     .kb-smithy, .kb-sm-hammer, .kb-sm-ingot, .kb-sm-ingot rect, .kb-sm-sparks circle { animation: none !important; }
     .kb-sm-hammer { transform: rotate(24deg); }
     .kb-kofi, .kb-cup, .kb-heart, .kb-steam, .kb-kofi-hearts i { animation: none !important; transition: none; }
@@ -392,4 +437,17 @@ const STATUS_URL = '/kiln/updates/build/status.json';
     if (calm) setInterval(tick, 1000); else requestAnimationFrame(loop);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   }
+
+  // the percentage is a door to a small game for the wait; its code loads on the first click
+  const playBtn = document.querySelector<HTMLButtonElement>('[data-play]');
+  const gameDlg = document.querySelector<HTMLDialogElement>('[data-game]');
+  let game: { open(): void } | null = null;
+  playBtn?.addEventListener('click', async () => {
+    if (!gameDlg) return;
+    if (!game) {
+      const { mountGame } = await import('../../scripts/kiln-build-game');
+      game = mountGame(gameDlg, () => `${document.querySelector('[data-pct]')?.textContent ?? '0'}%`);
+    }
+    game.open();
+  });
 </script>
