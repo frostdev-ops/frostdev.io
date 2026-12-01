@@ -31,6 +31,34 @@ const STATUS_URL = '/kiln/updates/build/status.json';
       <p class="lead" data-lead>Reading the forge&hellip;</p>
     </header>
 
+    <aside class="kb-smithy" data-smithy hidden aria-label="What we are working on">
+      <svg class="kb-smith" viewBox="0 0 200 120" aria-hidden="true">
+        <ellipse class="kb-sm-shadow" cx="100" cy="108" rx="62" ry="5" />
+        <path class="kb-sm-anvil" d="M52 70h78c8 0 16 3 22 9h-34c-6 0-9 4-9 9v6h14v10H77V94h14v-6c0-5-3-9-9-9H52z" />
+        <g class="kb-sm-ingot">
+          <rect x="72" y="60" width="44" height="10" rx="2.5" />
+          <text x="94" y="68.4" text-anchor="middle">.6</text>
+        </g>
+        <g class="kb-sm-hammer">
+          <rect class="kb-sm-shaft" x="100" y="41" width="58" height="6" rx="3" />
+          <rect class="kb-sm-head" x="84" y="30" width="22" height="28" rx="4" />
+          <circle class="kb-sm-shaft" cx="156" cy="44" r="4.5" />
+        </g>
+        <g class="kb-sm-sparks">
+          <circle cx="94" cy="58" r="2.2" style="--dx:-34px;--dy:-30px" />
+          <circle cx="94" cy="58" r="1.6" style="--dx:-14px;--dy:-44px" />
+          <circle cx="94" cy="58" r="2" style="--dx:16px;--dy:-40px" />
+          <circle cx="94" cy="58" r="1.5" style="--dx:38px;--dy:-24px" />
+          <circle cx="94" cy="58" r="1.8" style="--dx:-46px;--dy:-10px" />
+          <circle cx="94" cy="58" r="1.4" style="--dx:50px;--dy:-8px" />
+        </g>
+      </svg>
+      <div class="kb-smithy-text">
+        <p class="kb-smithy-title">Back at the anvil with <b>0.2.0-dev.32.6</b></p>
+        <p>Enshrouded slipped in a second patch at lunchtime, so the piece went back in the fire for one more fitting. Tap, tap, tap. The ring below lights up the moment it goes to the build.</p>
+      </div>
+    </aside>
+
     <section class="kb-forge" aria-label="Build progress">
       <div class="kb-ring" data-ring>
         <canvas class="kb-embers" data-embers aria-hidden="true"></canvas>
@@ -158,12 +186,35 @@ const STATUS_URL = '/kiln/updates/build/status.json';
   @keyframes kb-heartbeat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.28); } 28% { transform: scale(0.95); } }
   @keyframes kb-steam { 0% { opacity: 0; transform: translateY(3px); } 35% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-6px); } }
   @keyframes kb-heart-float { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-2.2em) scale(1.2) rotate(18deg); } }
+  .kb-smithy { display: grid; grid-template-columns: minmax(10rem, 15rem) 1fr; gap: clamp(1rem, 3vw, 2rem); align-items: center; margin: 1.5rem 0 0; padding: 1rem clamp(1rem, 3vw, 1.75rem); border: 1px dashed color-mix(in srgb, var(--k-ember) 45%, transparent); border-radius: 1.25rem; background: radial-gradient(90% 120% at 12% 100%, color-mix(in srgb, var(--k-ember) 14%, transparent), transparent 70%), var(--k-bg1); animation: kb-kofi-in 0.6s cubic-bezier(.2,1.4,.4,1) both; }
+  .kb-smithy[hidden] { display: none; }
+  .kb-smith { width: 100%; height: auto; overflow: visible; }
+  .kb-sm-shadow { fill: #000; opacity: 0.35; }
+  .kb-sm-anvil { fill: var(--k-bg2); stroke: var(--k-line-strong); stroke-width: 2; stroke-linejoin: round; }
+  .kb-sm-ingot rect { fill: var(--k-ember); animation: kb-ingot 1.1s ease-out infinite; }
+  .kb-sm-ingot text { font: 700 8px/1 system-ui, sans-serif; fill: #2a0d00; }
+  .kb-sm-ingot { transform-origin: 94px 70px; animation: kb-squash 1.1s ease-out infinite; }
+  .kb-sm-hammer { transform-origin: 156px 44px; animation: kb-hammer 1.1s cubic-bezier(.5,0,.9,.4) infinite; }
+  .kb-sm-shaft { fill: #8a6a4a; }
+  .kb-sm-head { fill: #b9c0c9; stroke: #6b7480; stroke-width: 1.5; }
+  .kb-sm-sparks circle { fill: var(--k-gold); opacity: 0; animation: kb-sm-spark 1.1s ease-out infinite; }
+  .kb-sm-sparks circle:nth-child(odd) { fill: var(--k-ember-300); }
+  .kb-smithy-title { font-family: var(--k-display); font-size: clamp(1.15rem, 2.4vw, 1.5rem); color: var(--k-text0); margin: 0 0 0.35rem; }
+  .kb-smithy-title b { color: var(--k-ember-300); font-weight: inherit; }
+  .kb-smithy-text p:last-child { margin: 0; color: var(--k-text1); max-width: 40rem; }
+  @keyframes kb-hammer { 0%, 100% { transform: rotate(36deg); } 36% { transform: rotate(44deg); } 50% { transform: rotate(0deg); } 58% { transform: rotate(9deg); } 66% { transform: rotate(4deg); } }
+  @keyframes kb-squash { 0%, 48%, 70%, 100% { transform: scale(1); } 53% { transform: scale(1.08, 0.72); } }
+  @keyframes kb-ingot { 0%, 45% { fill: var(--k-ember); } 52% { fill: #ffe9a8; } 100% { fill: var(--k-ember); } }
+  @keyframes kb-sm-spark { 0%, 49% { opacity: 0; transform: none; } 52% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+  @media (max-width: 46rem) { .kb-smithy { grid-template-columns: 1fr; text-align: center; } .kb-smith { max-width: 12rem; margin: 0 auto; } }
   @media (max-width: 60rem) { .kb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 46rem) { .kb-forge { grid-template-columns: 1fr; } .kb-ring { max-width: 19rem; margin: 0 auto; } }
   @media (prefers-reduced-motion: reduce) {
     .kb-arc, .kb-spark, .kb-stage .kb-fill, .kb-forge { transition: none; }
     .kb-pill::before, .kb-spark, .kb-stage, .kb-stage .kb-dot, .kb-stage .kb-fill::after { animation: none !important; }
     .kb-embers { display: none; }
+    .kb-smithy, .kb-sm-hammer, .kb-sm-ingot, .kb-sm-ingot rect, .kb-sm-sparks circle { animation: none !important; }
+    .kb-sm-hammer { transform: rotate(24deg); }
     .kb-kofi, .kb-cup, .kb-heart, .kb-steam, .kb-kofi-hearts i { animation: none !important; transition: none; }
     .kb-steam { opacity: 0.7; }
   }
@@ -232,6 +283,8 @@ const STATUS_URL = '/kiln/updates/build/status.json';
       if (!st) return;
       const since = (Date.now() - got) / 1000;
       const running = st.state === 'building';
+      const smithy = document.querySelector<HTMLElement>('[data-smithy]');
+      if (smithy) smithy.hidden = running || st.state === 'publishing' || st.liveVersion === '0.2.0-dev.32.6';
       const stages = st.stages || [];
       const active = stages.find((s) => s.state === 'active');
       const elapsed = (st.elapsedSeconds ?? 0) + (running ? since : 0);
