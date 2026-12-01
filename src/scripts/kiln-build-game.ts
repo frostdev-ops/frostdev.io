@@ -33,7 +33,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
   let last = 0;
   let t = 0;
   const keys = new Set<string>();
-  const pointer = { on: false, x: W / 2, y: H / 2 };
+  const pointer = { on: false, follow: false, x: W / 2, y: H / 2 };
 
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const wrap = (o: Vec, pad = 0) => {
@@ -105,12 +105,13 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
       if (keys.has('ArrowLeft') || keys.has('a')) turn -= 1;
       if (keys.has('ArrowRight') || keys.has('d')) turn += 1;
       let thrust = keys.has('ArrowUp') || keys.has('w');
-      if (pointer.on) {
+      if (turn || thrust) pointer.follow = false; // the keys take over until the pointer moves again
+      if (pointer.follow || pointer.on) {
         const want = Math.atan2(pointer.y - ship.y, pointer.x - ship.x);
         let d = ((want - ship.a + Math.PI) % TAU + TAU) % TAU - Math.PI;
         ship.a += Math.max(-5.5 * dt, Math.min(5.5 * dt, d));
         thrust = thrust || Math.hypot(pointer.x - ship.x, pointer.y - ship.y) > 60;
-        fire();
+        if (pointer.on) fire();
       }
       ship.a += turn * 4.2 * dt;
       if (thrust) {
@@ -255,6 +256,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
   function toWorld(e: PointerEvent) {
     const b = canvas.getBoundingClientRect();
     pointer.x = ((e.clientX - b.left) / b.width) * W; pointer.y = ((e.clientY - b.top) / b.height) * H;
+    pointer.follow = true;
   }
 
   dialog.addEventListener('keydown', (e) => {
@@ -267,10 +269,11 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
   canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); toWorld(e); if (state !== 'play') begin(); else pointer.on = true; });
   canvas.addEventListener('pointermove', toWorld);
   const up = () => { pointer.on = false; };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerup', (e) => { up(); if (e.pointerType !== 'mouse') pointer.follow = false; }); canvas.addEventListener('pointercancel', () => { up(); pointer.follow = false; });
+  canvas.addEventListener('pointerleave', () => { if (!pointer.on) pointer.follow = false; });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
   dialog.querySelector('[data-g-close]')?.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => { cancelAnimationFrame(raf); raf = 0; keys.clear(); pointer.on = false; });
+  dialog.addEventListener('close', () => { cancelAnimationFrame(raf); raf = 0; keys.clear(); pointer.on = false; pointer.follow = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
 
   return {
