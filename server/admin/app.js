@@ -278,19 +278,21 @@
     const est = globalThis.HQVersus.nexusEstimate(nexusTotals, data.days.find((d) => d.launcher > 0)?.day);
     for (const d of days) d.nexus = Math.round(est(d.day));
     const full = days.filter((d) => d.final);
-    const week = full.slice(-7).map((d) => d.launcher + d.nexus), before = full.slice(-14, -7).map((d) => d.launcher + d.nexus);
-    const kilnAvg = mean(week), kilnBefore = mean(before);
+    // the same smoothing as the chart above (versus.js): the most counted on any of the last 7 days, plus the Nexus estimate
+    const peakAt = (end) => { const rows = full.slice(Math.max(0, end - 7), end); return rows.length ? Math.max(...rows.map((d) => d.launcher)) + rows.at(-1).nexus : null; };
+    const week = full.slice(-7);
+    const kilnAvg = peakAt(full.length), kilnBefore = full.length > 7 ? peakAt(full.length - 7) : null;
     const other = data.other || null;
     const otherDays = (other?.days || []).filter((d) => d.checks !== null);
     const today = new Date().toISOString().slice(0, 10);
     const otherFull = otherDays.filter((d) => d.day < today);
-    const otherAvg = otherFull.length ? mean(otherFull.slice(-7).map((d) => d.checks)) : other?.average?.perDay ?? null;
-    const otherHow = otherFull.length ? `Mean of the last ${Math.min(7, otherFull.length)} full day${otherFull.length === 1 ? '' : 's'}.` : other?.average ? `Average since ${other.average.tag.replace(/-build.*/, '')} came out (${other.average.since}); daily numbers start after two days of collecting.` : '';
+    const otherAvg = otherFull.length ? Math.max(...otherFull.slice(-7).map((d) => d.checks)) : other?.average?.perDay ?? null;
+    const otherHow = otherFull.length ? 'Its 7-day peak.' : other?.average ? `Average since ${other.average.tag.replace(/-build.*/, '')} came out (${other.average.since}); daily numbers start after two days of collecting.` : '';
     const ratio = kilnAvg && otherAvg ? Math.round(kilnAvg / otherAvg * 100) : null;
     host.append(
       el('section', { class: 'tiles', 'aria-label': 'Checks per day' },
         numberTile('Kiln', 'Checks a day, with Nexus', kilnAvg === null ? null : Math.round(kilnAvg), { values: days.map((d) => d.launcher + d.nexus),
-          note: kilnBefore ? `Mean of the last ${week.length} full days · ${kilnAvg >= kilnBefore ? '+' : ''}${Math.round((kilnAvg / kilnBefore - 1) * 100)} % on the 7 days before` : `Mean of the last ${week.length} full days` }),
+          note: kilnBefore ? `7-day peak + Nexus estimate · ${kilnAvg >= kilnBefore ? '+' : ''}${Math.round((kilnAvg / kilnBefore - 1) * 100)} % on a week earlier` : '7-day peak + Nexus estimate' }),
         numberTile('Kiln', 'Yesterday', full.at(-1) ? full.at(-1).launcher + full.at(-1).nexus : null, { note: full.at(-1) ? `${dayLabel(full.at(-1).day)} · ${fmt(full.at(-1).launcher)} counted + ${fmt(full.at(-1).nexus)} estimated from Nexus` : '' }),
         numberTile('ShroudForge', 'Update checks a day', otherAvg === null ? null : Math.round(otherAvg), { values: otherDays.map((d) => d.checks), note: other?.error ? `Not collected this hour: ${other.error}` : otherHow }),
         numberTile('Kiln vs ShroudForge', 'Checks, Kiln as a share', ratio === null ? null : `${ratio} %`, { note: 'Check for check; the two are not the same event (see below).' }),
@@ -305,6 +307,7 @@
         el('p', {}, el('strong', { text: 'Kiln. ' }), 'The launcher asks frostdev.io for its update manifest about 8 seconds after it starts and again every 6 hours while it stays open. One player who opens the launcher once and plays is one check; a launcher left open all day is up to four. Counted from Cloudflare’s request numbers once an hour: no IP address, no id and no User-Agent text, and the server keeps no log of these requests.'),
         el('p', {}, el('strong', { text: 'Launchers from Nexus Mods are estimated. ' }), 'The launcher build on Kiln’s Nexus page never updates itself and makes no update check, so those players cannot be counted. They are estimated instead (your rule of 2026-11-30): half of Kiln’s Nexus downloads so far count as one check a day each, from the totals collected daily since November 18 and spread evenly from launch before that. It is a guess, not a measurement, and it grows with every Nexus download, updates by the same player included.'),
         el('p', {}, el('strong', { text: 'ShroudForge. ' }), 'Its updater reads the small checksum file beside its release zip on GitHub when the game starts, so GitHub’s public download counter of that file grows by about one per game start. GitHub shows only a running total: the last total of each day is kept and a day is the difference to the day before, so the first day has no number. Players who run ShroudForge mods through Kiln are not in it (Kiln skips that check).'),
+        el('p', {}, el('strong', { text: 'Smoothed to the 7-day peak. ' }), 'A player who skips a day is still a regular player, so the headline numbers and the lines above use the most checks counted on any of the last 7 days, for Kiln and (once it has daily numbers) for ShroudForge alike. The bars below are the plain daily counts.'),
         el('p', {}, el('strong', { text: 'Reading the two together. ' }), 'Neither is a count of people. A Kiln check is a launcher start (or 6 more hours open); a ShroudForge check is a game start. Someone who starts the game three times in an evening is three ShroudForge checks and, with the launcher left open, one Kiln check. The share above is therefore more likely low than high for Kiln.'),
       ),
     );

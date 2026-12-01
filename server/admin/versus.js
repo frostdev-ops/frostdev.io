@@ -52,20 +52,24 @@
   }
 
   function model(data, now = Date.now(), nexusTotals = null) {
+    const today = nameOf(now);
     const counted = data.days.filter((d) => d.final && d.launcher > 0);
     const est = nexusEstimate(nexusTotals, counted[0]?.day);
-    const kiln = counted.map((d) => [dayAt(d.day) / DAY, d.launcher + est(d.day), d.day, d.launcher, est(d.day)]);
+    // Someone who did not open the launcher on one day is still a regular player (owner 2026-11-30), so the counted
+    // checks are smoothed to the most seen on any of the last 7 days, the same for ShroudForge's daily numbers.
+    const peak = (rows, i, get) => Math.max(...rows.slice(Math.max(0, i - 6), i + 1).map(get));
+    const kiln = counted.map((d, i) => { const c = peak(counted, i, (x) => x.launcher); return [dayAt(d.day) / DAY, c + est(d.day), d.day, c, est(d.day)]; });
     const other = data.other || {};
     const eras = (other.eras || []).map((e) => ({ ...e, x0: dayAt(e.from) / DAY, x1: dayAt(e.to) / DAY }));
-    const today = nameOf(now);
-    const daily = (other.days || []).filter((d) => d.checks !== null && d.day < today).map((d) => [dayAt(d.day) / DAY, d.checks, d.day]);
+    const rawDaily = (other.days || []).filter((d) => d.checks !== null && d.day < today);
+    const daily = rawDaily.map((d, i) => [dayAt(d.day) / DAY, peak(rawDaily, i, (x) => x.checks), d.day]);
     const t = now / DAY;
     const mean = (rows) => (rows.length ? rows.reduce((a, r) => a + r[1], 0) / rows.length : null);
-    // now: the counted checks' 7-day mean plus the Nexus estimate as it stands today (a running total, so no mean)
-    const countedNow = kiln.length ? kiln.slice(-7).reduce((a, r) => a + r[3], 0) / kiln.slice(-7).length : null;
+    // now: the counted checks' 7-day peak plus the Nexus estimate as it stands today (a running total, so no mean)
+    const countedNow = kiln.length ? kiln.at(-1)[3] : null;
     const nexusNow = est(today);
     const kilnNow = countedNow === null ? null : countedNow + nexusNow;
-    const otherNow = daily.length ? mean(daily.slice(-7)) : other.average?.perDay ?? eras.at(-1)?.perDay ?? null;
+    const otherNow = daily.length ? daily.at(-1)[1] : other.average?.perDay ?? eras.at(-1)?.perDay ?? null;
     // ShroudForge's trend: measured only once there is a week of its daily numbers. Until then it is drawn level: a
     // release's average says nothing about growth inside those weeks, and the step between two releases' averages is
     // mostly its launch ramp (owner 2026-11-30: "why are we expecting them to also grow so rapidly?").
@@ -94,8 +98,8 @@
       const box = el('div', { class: `vs-side ${cls}` }, el('span', { class: 'vs-name', text: name }), num, el('span', { class: 'vs-unit', text: 'checks a day' }), track, el('span', { class: 'vs-sub', text: sub }));
       return { box, run: (p) => { if (value !== null) { num.textContent = fmt(value * p); bar.setAttribute('width', String(300 * value / most * p)); } } };
     };
-    const a = side('kiln', 'Kiln', m.kilnNow, m.kilnNexus > 0 ? `${fmt(m.kilnCounted)} counted + ${fmt(m.kilnNexus)} estimated from Nexus` : 'Launcher starts, mean of 7 days');
-    const b = side('other', 'ShroudForge', m.otherNow, m.daily.length ? `Game starts, mean of ${Math.min(7, m.daily.length)} day${m.daily.length === 1 ? '' : 's'}` : 'Game starts, average of its current release');
+    const a = side('kiln', 'Kiln', m.kilnNow, m.kilnNexus > 0 ? `${fmt(m.kilnCounted)} counted (7-day peak) + ${fmt(m.kilnNexus)} estimated from Nexus` : 'Launcher starts, 7-day peak');
+    const b = side('other', 'ShroudForge', m.otherNow, m.daily.length ? 'Game starts, 7-day peak' : 'Game starts, average of its current release');
     const R = 52, LEN = 2 * Math.PI * R;
     const arc = svg('circle', { class: 'vs-arc', cx: 64, cy: 64, r: R, 'stroke-dasharray': `0 ${LEN}`, transform: 'rotate(-90 64 64)' });
     const pct = svg('text', { class: 'vs-pct', x: 64, y: 62, 'text-anchor': 'middle' });
