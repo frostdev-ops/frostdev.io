@@ -294,6 +294,27 @@ test('a collection asks for the update checks and the game starts and writes bot
   assert.deepEqual({ launcher: d.launcher, starts: d.starts, startChannels: d.startChannels }, { launcher: 1, starts: 3, startChannels: { dev: 2, beta: 1 } });
 });
 
+test('a final day stored before game starts were counted is asked again once, then left alone', async (t) => {
+  const dir = tmp(t), old = '2026-11-20', done = '2026-11-21';
+  const cf = cloudflare(t, [
+    { at: at(old, 10), host: 'frostdev.io', path: '/kiln/game-start/dev', type: 'json', status: 404, agent: 'kiln-launcher', country: 'US' },
+    { at: at(done, 10), host: 'frostdev.io', path: '/kiln/game-start/dev', type: 'json', status: 404, agent: 'kiln-launcher', country: 'US' },
+  ]);
+  const env = { ...cf.env, DATA_DIR: join(dir, 'kiln-updates'), OUT_DIR: join(dir, 'out'), DAYS_BACK: '1' };
+  mkdirSync(join(env.DATA_DIR, 'days'), { recursive: true });
+  // the old collection's final day (no `starts`), and one this collection already wrote (starts: [] stays as it is)
+  writeFileSync(join(env.DATA_DIR, 'days', `${old}.json`), JSON.stringify({ day: old, final: true, rows: [] }));
+  writeFileSync(join(env.DATA_DIR, 'days', `${done}.json`), JSON.stringify({ day: done, final: true, rows: [], starts: [] }));
+  await collectUpdates(env, at('2026-12-03', 12));
+  const read = (day) => JSON.parse(readFileSync(join(env.DATA_DIR, 'days', `${day}.json`), 'utf8'));
+  assert.deepEqual(read(old).starts.map((r) => r[4]), [1], 'the old day got its starts');
+  assert.ok(read(old).final);
+  assert.deepEqual(read(done).starts, [], 'a day stored with starts is final as it is');
+  const asked = cf.queries.length;
+  await collectUpdates(env, at('2026-12-03', 13));
+  assert.ok(!cf.queries.slice(asked).some((q) => q.includes(`datetime_geq: "${old}T00:00:00.000Z"`)), 'the old day is not asked again');
+});
+
 test('the other loader: checksum fetches and zips are summed, days are differences of the daily totals', async () => {
   const fetcher = async () => Response.json([
     { tag_name: 'v2', prerelease: false, published_at: '2026-11-05T00:00:00Z', assets: [{ name: 'shroudforge-2.zip', download_count: 50 }, { name: 'shroudforge-2.zip.sha256', download_count: 1000 }, { name: 'security-report-2.zip.sha256', download_count: 9 }] },

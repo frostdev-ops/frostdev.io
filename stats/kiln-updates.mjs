@@ -163,7 +163,10 @@ export async function collectUpdates(env, now = Date.now(), options = {}) {
   const run = { at: new Date(now).toISOString(), ok: false };
   try {
     const limits = await fetchLimits(env);
-    const wanted = daysToFetch(readDays(env.DATA_DIR), now, Math.max(1, Number(env.DAYS_BACK) || 3), limits.notOlderThan);
+    // a day stored before game starts were counted (no `starts`) is asked again once while Cloudflare still has it, so
+    // starts that arrived before this collection was deployed are not lost
+    const stored = readDays(env.DATA_DIR).map((day) => (Array.isArray(day.starts) ? day : { ...day, final: false }));
+    const wanted = daysToFetch(stored, now, Math.max(1, Number(env.DAYS_BACK) || 3), limits.notOlderThan);
     const state = { queries: 0, truncated: 0 };
     const newest = env.NEWEST_FILE && existsSync(env.NEWEST_FILE) ? JSON.parse(readFileSync(env.NEWEST_FILE, 'utf8')) : undefined;
     for (const name of wanted) {
