@@ -14,7 +14,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 |---|---|---|
 | Overview | `/hq#overview` | Everything below in tiles; what needs you; the health of the collections, mail, submit limits and the mod blocklist |
 | Kiln · Downloads | `/hq#kiln` | `kiln.json` (Cloudflare, [Kiln download statistics](kiln-download-stats.md)), Nexus and GitHub from `public.json` |
-| Kiln · Active users | `/hq#active` | `active.json`: the launcher's update checks per day (Cloudflare, [Kiln download statistics](kiln-download-stats.md)) beside ShroudForge's public update-check counter on GitHub, with both trends and when they would meet (`server/admin/versus.js`) |
+| Kiln · Active users | `/hq#active` | `active.json`: the launcher's update checks per day and (Kiln 0.2.0-dev.32.3 on) its game starts, a line and a tile of their own (Cloudflare, [Kiln download statistics](kiln-download-stats.md)) beside ShroudForge's public update-check counter on GitHub, with both trends and when they would meet (`server/admin/versus.js`) |
 | Kiln · Crucible | `/hq#crucible` (`#kiln/crucible` too) | Crucible's local admin API through `/hq/api/crucible/...` (below) |
 | Glaze · Numbers | `/hq#glaze` | `public.json` (Chrome Web Store, Firefox Add-ons, GitHub releases) and the gallery's own records (`/hq/api/glaze`) |
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |

@@ -1,5 +1,6 @@
 /* frostdev HQ, Kiln's "Active users" view: Kiln's launcher checks beside ShroudForge's public update-check counter
-   (active.json, stats/kiln-updates.mjs): the two numbers counting up, Kiln's share as a ring, both lines on one chart
+   (active.json, stats/kiln-updates.mjs), with Kiln's game starts as a line of their own once launchers send them
+   (0.2.0-dev.32.3): the two numbers counting up, Kiln's share as a ring, both lines on one chart
    with their trends drawn on, and when the lines would meet. Everything is drawn with SVG attributes and moved with
    requestAnimationFrame (the page's CSP allows no inline styles); with "reduce motion" on, nothing moves. */
 (() => {
@@ -59,6 +60,12 @@
     // checks are smoothed to the most seen on any of the last 7 days, the same for ShroudForge's daily numbers.
     const peak = (rows, i, get) => Math.max(...rows.slice(Math.max(0, i - 6), i + 1).map(get));
     const kiln = counted.map((d, i) => { const c = peak(counted, i, (x) => x.launcher); return [dayAt(d.day) / DAY, c + est(d.day), d.day, c, est(d.day)]; });
+    // (Kiln 0.2.0-dev.32.3 on) game starts made through the launcher, every build: the same event as ShroudForge's
+    // number, measured, no estimate; drawn as its own line from the first day that has any, 7-day peak as above
+    // (every final day from the first with any: a day without starts after that is a 0, not a gap, as the tile has it)
+    const firstStart = data.days.findIndex((d) => (d.starts || 0) > 0);
+    const startDays = firstStart < 0 ? [] : data.days.slice(firstStart).filter((d) => d.final);
+    const starts = startDays.map((d, i) => [dayAt(d.day) / DAY, peak(startDays, i, (x) => x.starts || 0), d.day]);
     const other = data.other || {};
     const eras = (other.eras || []).map((e) => ({ ...e, x0: dayAt(e.from) / DAY, x1: dayAt(e.to) / DAY }));
     const rawDaily = (other.days || []).filter((d) => d.checks !== null && d.day < today);
@@ -84,7 +91,7 @@
     });
     const need = kilnNow !== null && otherNow !== null && otherNow > kilnNow ? (otherFit?.slope || 0) + (otherNow - kilnNow) / 90 : null;
     const kilnCounted = countedNow, kilnNexus = nexusNow;
-    return { kiln, eras, daily, t, kilnNow, kilnCounted, kilnNexus, est, otherNow, otherSlope: otherFit?.slope ?? null, otherMeasured: daily.length >= 7, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
+    return { kiln, starts, startsNow: starts.length ? starts.at(-1)[1] : null, eras, daily, t, kilnNow, kilnCounted, kilnNexus, est, otherNow, otherSlope: otherFit?.slope ?? null, otherMeasured: daily.length >= 7, paces, need, share: kilnNow !== null && otherNow ? kilnNow / otherNow : null };
   }
 
   /** Two numbers counting up with bars to scale, and Kiln's share as a ring. */
@@ -125,7 +132,7 @@
     const x1 = m.t + ahead;
     const kAt = (x) => Math.max(0, (m.kilnNow ?? 0) + (pace?.slope || 0) * (x - m.t));
     const oAt = (x) => Math.max(0, (m.otherNow ?? 0) + (m.otherSlope || 0) * (x - m.t));
-    const most = Math.max(...m.kiln.map((p) => p[1]), ...m.eras.map((e) => e.perDay), ...m.daily.map((p) => p[1]), kAt(x1), oAt(x1), 1);
+    const most = Math.max(...m.kiln.map((p) => p[1]), ...m.starts.map((p) => p[1]), ...m.eras.map((e) => e.perDay), ...m.daily.map((p) => p[1]), kAt(x1), oAt(x1), 1);
     const { step, max } = C.axis(most);
     const X = (x) => left + (x - x0) / (x1 - x0) * plotW, Y = (v) => top + plotH - v / max * plotH;
     const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'vs-race',
@@ -144,10 +151,11 @@
     const steps = m.eras.flatMap((e) => [[e.x0, e.perDay], [Math.min(e.x1, m.t), e.perDay]]);
     const otherLine = svg('path', { class: 'vs-line other', d: path([...steps, ...m.daily]) });
     const kilnLine = svg('path', { class: 'vs-line kiln', d: path(m.kiln) });
+    const startsLine = svg('path', { class: 'vs-line starts', d: m.starts.length > 1 ? path(m.starts) : '' });
     const future = [m.t, x1];
     const otherDash = svg('path', { class: 'vs-line other dash', d: path(future.map((x) => [x, oAt(x)])) });
     const kilnDash = svg('path', { class: 'vs-line kiln dash', d: path(future.map((x) => [x, kAt(x)])) });
-    root.append(otherLine, otherDash, kilnLine, kilnDash);
+    root.append(otherLine, otherDash, startsLine, kilnLine, kilnDash);
     let mark = null;
     if (pace?.meet && pace.meet / DAY <= x1) {
       const mx = pace.meet / DAY;
@@ -157,7 +165,7 @@
       root.append(mark);
     }
     host.replaceChildren(root);
-    const lines = [kilnLine, otherLine].map((line) => [line, line.getTotalLength?.() || 0]);
+    const lines = [kilnLine, otherLine, startsLine].map((line) => [line, line.getTotalLength?.() || 0]);
     for (const [line, len] of lines) if (len) { line.setAttribute('stroke-dasharray', `${len} ${len}`); line.setAttribute('stroke-dashoffset', String(still() ? 0 : len)); }
     for (const dash of [kilnDash, otherDash]) dash.setAttribute('opacity', still() ? '1' : '0');
     return animate(1400, (p) => {
@@ -195,7 +203,8 @@
     };
     m.paces.forEach((p, i) => { const b = el('button', { type: 'button', text: `Kiln’s pace: ${p.name}` }); b.addEventListener('click', () => { paceIndex = i; show(); }); seg.append(b); });
     const legend = el('div', { class: 'vs-legend' },
-      el('span', { class: 'vs-key kiln', text: m.kilnNexus > 0 ? 'Kiln, launcher checks + Nexus estimate' : 'Kiln, launcher checks' }), el('span', { class: 'vs-key other', text: 'ShroudForge, update checks' }), el('span', { class: 'vs-key dash', text: 'dashed: the trend carried forward' }));
+      el('span', { class: 'vs-key kiln', text: m.kilnNexus > 0 ? 'Kiln, launcher checks + Nexus estimate' : 'Kiln, launcher checks' }), el('span', { class: 'vs-key other', text: 'ShroudForge, update checks' }),
+      ...(m.starts.length > 1 ? [el('span', { class: 'vs-key starts', text: 'Kiln, game starts (measured)' })] : []), el('span', { class: 'vs-key dash', text: 'dashed: the trend carried forward' }));
     host.append(d.box, el('h2', { text: 'When do the lines meet?' }), el('div', { class: 'filters-row' }, seg, legend), chart, verdict);
     const stopDuel = animate(1100, d.run);
     show();

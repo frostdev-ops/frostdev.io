@@ -387,6 +387,7 @@ label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: 
 .vs-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .vs-line.kiln { stroke: var(--bright); }
 .vs-line.other { stroke: #f0b354; }
+.vs-line.starts { stroke: var(--indigo-2); }
 .vs-line.dash { stroke-width: 2; stroke-dasharray: 6 6; }
 .vs-today { stroke: var(--strong-line); stroke-width: 1; stroke-dasharray: 2 4; }
 .chart text.vs-today-label { fill: var(--muted); }
@@ -396,6 +397,7 @@ label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: 
 .vs-key::before { content: ''; display: inline-block; width: 1.1rem; height: 3px; margin-right: .4rem; vertical-align: middle; border-radius: 2px; background: var(--dim); }
 .vs-key.kiln::before { background: var(--bright); }
 .vs-key.other::before { background: #f0b354; }
+.vs-key.starts::before { background: var(--indigo-2); }
 .vs-key.dash::before { background: repeating-linear-gradient(90deg, var(--dim) 0 5px, transparent 5px 9px); }
 .vs-verdict { margin: .75rem 0 1.5rem; max-width: 70rem; color: var(--ink); font-size: .95rem; }
 @media (max-width: 720px) {

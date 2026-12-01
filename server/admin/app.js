@@ -270,7 +270,7 @@
     const [data, pub] = await Promise.all([get('active'), get('public')]);
     // launchers from Nexus make no update check: the owner's estimate is half of the Nexus downloads so far, a check a day each
     const nexusTotals = ok(pub) ? (pub.history || []).map((p) => [p.day, p['nexus:kiln']?.downloads]).filter((p) => typeof p[1] === 'number') : null;
-    const kilnChart = el('div', { class: 'chart' }), kilnTable = el('div'), otherChart = el('div', { class: 'chart' }), otherTable = el('div');
+    const kilnChart = el('div', { class: 'chart' }), kilnTable = el('div'), startsChart = el('div', { class: 'chart' }), startsTable = el('div'), otherChart = el('div', { class: 'chart' }), otherTable = el('div');
     host.replaceChildren(head('Kiln', 'Active users', 'How often Kiln launchers check for an update each day, beside the same kind of number for ShroudForge.',
       el('div', { class: 'links' }, el('a', { href: '#kiln', text: 'Downloads' }))));
     if (!ok(data)) { host.append(missing('Launcher checks', data)); return; }
@@ -289,11 +289,17 @@
     const otherAvg = otherFull.length ? Math.max(...otherFull.slice(-7).map((d) => d.checks)) : other?.average?.perDay ?? null;
     const otherHow = otherFull.length ? 'Its 7-day peak.' : other?.average ? `Average since ${other.average.tag.replace(/-build.*/, '')} came out (${other.average.since}); daily numbers start after two days of collecting.` : '';
     const ratio = kilnAvg && otherAvg ? Math.round(kilnAvg / otherAvg * 100) : null;
+    // game starts (launchers from 0.2.0-dev.32.3 on, every build, measured): the 7-day peak like the checks
+    const startDays = days.filter((d, i, all) => all.slice(0, i + 1).some((x) => (x.starts || 0) > 0));
+    const startsFull = startDays.filter((d) => d.final);
+    const startsPeak = startsFull.length ? Math.max(...startsFull.slice(-7).map((d) => d.starts || 0)) : null;
     host.append(
       el('section', { class: 'tiles', 'aria-label': 'Checks per day' },
         numberTile('Kiln', 'Checks a day, with Nexus', kilnAvg === null ? null : Math.round(kilnAvg), { values: days.map((d) => d.launcher + d.nexus),
           note: kilnBefore ? `7-day peak + Nexus estimate · ${kilnAvg >= kilnBefore ? '+' : ''}${Math.round((kilnAvg / kilnBefore - 1) * 100)} % on a week earlier` : '7-day peak + Nexus estimate' }),
         numberTile('Kiln', 'Yesterday', full.at(-1) ? full.at(-1).launcher + full.at(-1).nexus : null, { note: full.at(-1) ? `${dayLabel(full.at(-1).day)} · ${fmt(full.at(-1).launcher)} counted + ${fmt(full.at(-1).nexus)} estimated from Nexus` : '' }),
+        numberTile('Kiln', 'Game starts a day', startsPeak, { values: startDays.map((d) => d.starts || 0),
+          note: startsPeak === null ? 'Counted from launchers of 0.2.0-dev.32.3 on' : '7-day peak · measured, every build (Nexus included)' }),
         numberTile('ShroudForge', 'Update checks a day', otherAvg === null ? null : Math.round(otherAvg), { values: otherDays.map((d) => d.checks), note: other?.error ? `Not collected this hour: ${other.error}` : otherHow }),
         numberTile('Kiln vs ShroudForge', 'Checks, Kiln as a share', ratio === null ? null : `${ratio} %`, { note: 'Check for check; the two are not the same event (see below).' }),
       ),
@@ -302,9 +308,11 @@
     versus = globalThis.HQVersus.draw(host, data, nexusTotals);
     host.append(
       el('h2', { text: 'Kiln checks per day' }), kilnChart, kilnTable,
+      el('h2', { text: 'Kiln game starts per day' }), startsChart, startsTable,
       el('h2', { text: 'ShroudForge update checks per day' }), otherChart, otherTable,
       el('div', { class: 'notes' },
         el('p', {}, el('strong', { text: 'Kiln. ' }), 'The launcher asks frostdev.io for its update manifest about 8 seconds after it starts and again every 6 hours while it stays open. One player who opens the launcher once and plays is one check; a launcher left open all day is up to four. Counted from Cloudflare’s request numbers once an hour: no IP address, no id and no User-Agent text, and the server keeps no log of these requests.'),
+        el('p', {}, el('strong', { text: 'Kiln game starts. ' }), 'From Kiln 0.2.0-dev.32.3 on, every launcher build (the Nexus Mods build too) asks frostdev.io for /kiln/game-start/<channel> once each time it starts the game, with the user agent “kiln-launcher” and nothing else. Counted the same way from Cloudflare’s request numbers; nginx answers it without a log. It is the same event as ShroudForge’s number and needs no estimate, but it only covers launchers that have updated to 0.2.0-dev.32.3 or later, and a game started from Steam without the launcher sends nothing.'),
         el('p', {}, el('strong', { text: 'Launchers from Nexus Mods are estimated. ' }), 'The launcher build on Kiln’s Nexus page never updates itself and makes no update check, so those players cannot be counted. They are estimated instead (your rule of 2026-11-30): half of Kiln’s Nexus downloads so far count as one check a day each, from the totals collected daily since November 18 and spread evenly from launch before that. It is a guess, not a measurement, and it grows with every Nexus download, updates by the same player included.'),
         el('p', {}, el('strong', { text: 'ShroudForge. ' }), 'Its updater reads the small checksum file beside its release zip on GitHub when the game starts, so GitHub’s public download counter of that file grows by about one per game start. GitHub shows only a running total: the last total of each day is kept and a day is the difference to the day before, so the first day has no number. Players who run ShroudForge mods through Kiln are not in it (Kiln skips that check).'),
         el('p', {}, el('strong', { text: 'Smoothed to the 7-day peak. ' }), 'A player who skips a day is still a regular player, so the headline numbers and the lines above use the most checks counted on any of the last 7 days, for Kiln and (once it has daily numbers) for ShroudForge alike. The bars below are the plain daily counts.'),
@@ -313,6 +321,9 @@
     );
     const KINDS = [{ name: 'Release channel', color: 'var(--bright)' }, { name: 'Beta channel', color: 'var(--indigo-2)' }, { name: 'Nexus (estimate)', color: 'var(--dim)' }];
     kilnTable.replaceChildren(C.dailyChart(kilnChart, days.map((d) => ({ day: d.day, final: d.final, values: [(d.channels.dev || 0) + (d.channels.stable || 0) + (d.channels.release || 0), d.channels.beta || 0, d.nexus] })), KINDS, [0, 1, 2], { measure: 'Kiln checks' }));
+    const START_KINDS = [{ name: 'Release channel', color: 'var(--bright)' }, { name: 'Beta channel', color: 'var(--indigo-2)' }];
+    if (startDays.length) startsTable.replaceChildren(C.dailyChart(startsChart, startDays.map((d) => ({ day: d.day, final: d.final, values: [(d.startChannels?.dev || 0) + (d.startChannels?.stable || 0) + (d.startChannels?.release || 0), d.startChannels?.beta || 0] })), START_KINDS, [0, 1], { measure: 'Kiln game starts' }));
+    else startsChart.replaceChildren(el('p', { class: 'sub', text: 'Appears once launchers of 0.2.0-dev.32.3 or later start the game.' }));
     if (otherDays.length) otherTable.replaceChildren(C.dailyChart(otherChart, otherDays.map((d) => ({ day: d.day, final: d.day < today, values: [d.checks] })), [{ name: 'Update checks', color: 'var(--amber, #e8a33b)' }], [0], { measure: 'ShroudForge update checks' }));
     else otherChart.replaceChildren(el('p', { class: 'sub', text: other ? 'Daily numbers appear once two days in a row have been collected. Until then the tile shows the average since its current release.' : 'Not collected.' }));
   }

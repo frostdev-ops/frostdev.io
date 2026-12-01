@@ -93,4 +93,19 @@ It comes from Cloudflare's numbers, like the downloads: no IP address, no id and
 kept, and nginx still keeps no access log for `/kiln/updates/`. Day files are in
 `/var/lib/frostdev-stats/kiln-updates/days/<day>.json` (rows `[channel, country, client, system, requests]`, answered
 checks only); the dashboard's file is `active.json` (per day: `launcher`, `channels`, `systems`, `countries`,
-`other` for everything that is not Kiln's launcher).
+`starts`, `startChannels`, `other` for everything that is not Kiln's launcher).
+
+### Game starts
+
+From Kiln 0.2.0-dev.32.3 every launcher build (the Nexus Mods build too, which has no update check) sends one
+`GET /kiln/game-start/<channel>` each time it starts the game, with the agent `kiln-launcher` and no query, body or
+cookie (Kiln's docs/kiln/launcher/app.md, "What the launcher sends"). It is not under `/kiln/updates/` because the
+Nexus build may hold nothing that looks like an update feed (Kiln's release check scans for `frostdev.io/kiln/updates`).
+nginx answers it 204 without an access log (`location ^~ /kiln/game-start/`, deployed by hand with the rest of
+`ops/public-site.nginx.conf`). The same collection asks Cloudflare for `/kiln/game-start/%` in a second query per day
+and stores those rows as `starts` in the same day files (same shape). A day stored before (no `starts`) is asked again
+once while Cloudflare still has it, then is final as before. A request counts whatever nginx answered short of a
+server error (204 once the location is live, 404 before: the launcher never reads the answer). Until that location is
+live the path falls to `location ^~ /kiln/`, which keeps the access log: deploy it before a launcher that sends the
+count ships. It is the same event as ShroudForge's number, measured in every build, but only launchers of
+0.2.0-dev.32.3 or later send it, and a game started from Steam without the launcher sends nothing.
