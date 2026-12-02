@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync, inflateRawSync } from 'node:zlib';
 import { strToU8, unzipSync, zipSync } from 'fflate';
@@ -333,6 +334,25 @@ test('launcher integer fields use Rust source syntax, not JS numeric equality', 
   assert.ok(lintPack(pack, JSON.parse(launcherManifest()), examples).some(issue => issue.severity === 'error'), 'invalid exported ZIP needs a repair');
   assert.ok(launcherDatapackUrl(launcherManifest(), launcherChanges.replace('"mul":2', '"mul":2e0')), 'number fields accept exponents');
   assert.ok(launcherDatapackUrl(launcherManifest(), '{"creatures":{"variants":[{"id":"v","base":"Npc_Crafter_Hunter","level":1000000000000000000000}]}}'), 'an integer source token remains an integer');
+});
+
+test('link-only name restrictions do not block a valid ZIP', () => {
+  const pack = JSON.parse(launcherChanges);
+  for (const name of ['', ' '.repeat(10), 'x'.repeat(101), '😀'.repeat(101), 'name\nwith a line break']) {
+    const manifest = { ...JSON.parse(launcherManifest()), name };
+    assert.equal(lintPack(pack, manifest, examples).some(issue => issue.severity === 'error'), false, JSON.stringify(name));
+    assert.equal(launcherDatapack(JSON.stringify(manifest), launcherChanges).url, undefined);
+  }
+  const manifest = JSON.parse(launcherManifest());
+  delete manifest.name;
+  assert.equal(lintPack(pack, manifest, examples).some(issue => issue.severity === 'error'), false, 'name defaults to id');
+});
+
+test('the name input does not apply a UTF-16 length limit before the scalar-aware link check', () => {
+  const page = readFileSync(new URL('../../pages/kiln/datapack-generator.astro', import.meta.url), 'utf8');
+  const nameInput = page.match(/<input\b[^>]*\bid="dp-name"[^>]*>/)?.[0];
+  assert.ok(nameInput);
+  assert.doesNotMatch(nameInput, /\bmaxlength=/i);
 });
 
 // Keep hostile-input regressions out of this process so a slow regex cannot hang the suite.

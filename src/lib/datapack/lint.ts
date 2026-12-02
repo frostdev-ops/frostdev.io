@@ -244,7 +244,6 @@ export function lintPack(pack: Pack, manifest: Pack, catalog: Catalog, validateR
     issues.push(...schemaIssues('changes.json › registry', validateRegistry.errors));
   }
   if (!validateManifest(manifest)) issues.push(...schemaIssues('kiln.mod.json', validateManifest.errors));
-  if (!manifest.name) issues.push(error('kiln.mod.json › name', 'Give your pack a name.'));
   if (typeof manifest.id === 'string' && manifest.id.startsWith('native.')) {
     issues.push(error('kiln.mod.json › id', 'Mod IDs starting with “native.” are reserved by Kiln.'));
   }
