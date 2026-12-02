@@ -2,6 +2,33 @@
   "$comment": "frostdev.io/security's audited files, newest first. One entry per reviewed file; its report and optional technical notes are Markdown in src/content/security-reports/<slug>/report.md and technical.md. src/lib/securityReviews.ts checks every entry at build time (docs/public-pages.md, Security reviews).",
   "reviews": [
     {
+      "slug": "enshrouded-game-editor-1-0-1-beta",
+      "title": "Security check: “Enshrouded Game Editor” 1.0.1 beta",
+      "technicalTitle": "Security analysis and licensing: “Enshrouded Game Editor” 1.0.1 beta",
+      "name": "Enshrouded Game Editor",
+      "kind": "Windows save editor, map and trainer for Enshrouded (not a Kiln mod)",
+      "author": "SergeiRomanovi4",
+      "version": "1.0.1 beta",
+      "source": {
+        "url": "https://www.nexusmods.com/enshrouded/mods/468",
+        "label": "Nexus Mods, Enshrouded mod 468"
+      },
+      "download": {
+        "name": "Enshrouded.Game.Editor.1.0.1.zip",
+        "note": "The main file on Nexus Mods (file 3146, quarantined by Nexus) and the author's GitHub release v1.0.1-beta, uploaded 2 December 2026",
+        "bytes": 50938454,
+        "sha256": "c08fa8bc35f3148da641ced86d92a5496f7179bcb6a4eb5758e7ab74dd51773d"
+      },
+      "main": {
+        "name": "Enshrouded Game Editor.exe",
+        "bytes": 58046976,
+        "sha256": "60ad64baf920c77d3d5682d5187d6e684feda587ecbb75d9383830604b1a19d1"
+      },
+      "reviewed": "2026-12-02",
+      "verdict": "no-malicious-behavior-found",
+      "summary": "We read the program and its public source without running it and found no malicious behavior. We found no network code, no start-with-Windows entries and no access to browser or login files. Its trainer edits the running game's memory, as advertised. Nexus quarantined it without giving a reason. Not a guarantee."
+    },
+    {
       "slug": "cykelfar-waypoints-1-0-2",
       "title": "Security check: “Coordinates & Auto Markers” 1.0.2 for Kiln",
       "technicalTitle": "Security analysis: “Coordinates & Auto Markers” 1.0.2 (cykelfar.waypoints)",
