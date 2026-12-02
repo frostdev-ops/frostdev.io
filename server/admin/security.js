@@ -1,6 +1,8 @@
 /* frostdev HQ: review requests from frostdev.io/security (server/security-requests.mjs). Each request's link is untrusted
    data: it is shown as text with its host beside it, never as a link, and is copied or opened in a new tab only when you
    choose to, after a warning. Nothing here or on the server fetches it. Requester text reaches the page as text only.
+   Each filter is a list the server pages (newest first, GET /hq/api/security?filter=&before=); Show older loads the next
+   page. After an action, focus stays on the same request, or moves to the next one when it left the list.
    The shell (app.js) calls view(host, ctx). */
 'use strict';
 (() => {
@@ -11,6 +13,9 @@
   const FILTERS = [['waiting', 'Waiting'], ['new', 'New'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['done', 'Done'], ['all', 'All']];
   const REPORT = /^\/security\/reports\/[a-z0-9][a-z0-9-]{0,79}$/;
   let ctx = null, host = null, data = null, filter = 'waiting';
+  // what draw() focuses afterwards: { id, index } a request (or the one now at its place), { filter: true }, { older: index },
+  // { refresh: true }
+  let refocus = null;
 
   async function call(path, { method = 'GET', body } = {}) {
     const r = await fetch(`${ROOT}${path}`, { method, credentials: 'same-origin',
@@ -61,10 +66,31 @@
   }
 
   // ---- data ------------------------------------------------------------------------------------------------------------
+  const query = (before) => `/api/security?filter=${encodeURIComponent(filter)}${before ? `&before=${encodeURIComponent(before)}` : ''}`;
+  /** The current filter's first page, again. */
   async function load() {
-    try { data = await call('/api/security'); } catch (e) { data = { __error: e.message }; }
+    try { data = await call(query()); } catch (e) { data = { __error: e.message }; }
     if (!data.__error) ctx.onCount?.(data.counts.new);
     draw();
+  }
+  async function older(btn) {
+    btn.disabled = true;
+    try {
+      const out = await call(query(data.next));
+      const index = data.requests.length;
+      data.requests.push(...out.requests.filter((r) => !data.requests.some((x) => x.id === r.id)));
+      data.next = out.next; data.counts = out.counts;
+      ctx.onCount?.(out.counts.new);
+      refocus = { older: index };
+      draw();
+    } catch (e) { ctx.toast(e.message, true); if (btn.isConnected) btn.disabled = false; }
+  }
+  /** A request changed or went: it stays where it is while the filter still shows it, else leaves the list. */
+  function settle(r, gone) {
+    const i = data.requests.findIndex((x) => x.id === r.id);
+    if (i < 0) return;
+    if (gone || !shown(r)) data.requests.splice(i, 1); else data.requests[i] = r;
+    refocus = { id: r.id, index: i };
   }
 
   async function change(btn, r, body, done) {
@@ -72,8 +98,7 @@
     try {
       const out = await call(`/api/security/${r.id}`, { method: 'POST', body });
       ctx.toast(done);
-      const i = data.requests.findIndex((x) => x.id === r.id);
-      if (i >= 0) data.requests[i] = out.request;
+      settle(out.request, false);
       data.counts = out.counts;
       ctx.onCount?.(out.counts.new);
       draw();
@@ -92,7 +117,7 @@
   }
   async function done(btn, r) {
     const x = await ask({ title: `Mark “${r.name}” done?`, confirm: 'Mark done',
-      text: 'Link the published report. The requester’s contact details are deleted 30 days after this.', fields: [{ ...reportField(r), required: true }, noteField(r, 'Note (private, for you)')] });
+      text: 'Link the published report. The requester’s contact details are deleted 30 days after this, and the request a year after.', fields: [{ ...reportField(r), required: true }, noteField(r, 'Note (private, for you)')] });
     if (x) await change(btn, r, { status: 'done', report: x.report, note: x.note }, 'Request marked done.');
   }
   async function edit(btn, r) {
@@ -106,10 +131,12 @@
     if (!x) return;
     btn.disabled = true;
     try {
-      await call(`/api/security/${r.id}/delete`, { method: 'POST' });
+      const out = await call(`/api/security/${r.id}/delete`, { method: 'POST' });
       ctx.toast('Request deleted.');
-      await load();
-    } catch (e) { ctx.toast(e.message, true); btn.disabled = false; }
+      settle(r, true);
+      if (out.counts) { data.counts = out.counts; ctx.onCount?.(out.counts.new); }
+      if (!data.requests.length && data.next) { refocus = { filter: true }; await load(); } else draw();
+    } catch (e) { ctx.toast(e.message, true); if (btn.isConnected) btn.disabled = false; }
   }
   async function copy(r) {
     try { await navigator.clipboard.writeText(r.link); ctx.toast('Link copied as text.'); } catch { ctx.toast('Couldn’t copy; select the link and copy it.', true); }
@@ -125,6 +152,7 @@
   // ---- drawing ---------------------------------------------------------------------------------------------------------
   const shown = (r) => (filter === 'all' ? true : filter === 'waiting' ? r.status === 'new' || r.status === 'accepted' : r.status === filter);
 
+  const items = new Map(); // request id → its first control, for refocus
   function item(r) {
     const u = parsed(r.link);
     const actions = [];
@@ -134,6 +162,7 @@
     actions.push(button('Report and note…', 'secondary', (b) => edit(b, r)), button('Delete…', 'danger', (b) => remove(b, r)));
     const contact = r.contactKind === 'email' ? `Email: ${r.contact}` : r.contactKind === 'discord' ? `Discord: ${r.contact}` : r.status === 'done' ? 'None kept' : 'None given';
     const row = (label, ...value) => [el('dt', { text: label }), el('dd', {}, ...value)];
+    items.set(r.id, actions[0]);
     return el('li', { class: 'cr-item sr-item' },
       el('div', { class: 'cr-top' },
         el('div', {},
@@ -154,28 +183,48 @@
 
   function draw() {
     if (!host) return;
-    const refresh = button('Refresh', 'secondary', async (b) => { b.disabled = true; await load(); b.disabled = false; ctx.toast('Requests refreshed.'); });
+    const refresh = button('Refresh', 'secondary', async (b) => { b.disabled = true; refocus = { refresh: true }; await load(); ctx.toast('Requests refreshed.'); });
     const head = ctx.head('frostdev.io', 'Security requests', 'Review requests sent from frostdev.io/security. Changes here are written to Activity.',
       el('div', { class: 'links' }, el('a', { href: '/security', text: 'Security page ↗' }), el('a', { href: '/security#request', text: 'The form ↗' })), refresh);
-    if (!data || data.__error) { host.replaceChildren(head, el('p', { class: 'warn', text: `Requests: ${data?.__error || 'not loaded'}` })); return; }
+    if (!data || data.__error) {
+      host.replaceChildren(head, el('p', { class: 'warn', text: `Requests: ${data?.__error || 'not loaded'}` }));
+      if (refocus) { refocus = null; refresh.focus(); }
+      return;
+    }
     const c = data.counts, lim = data.limits || {};
-    const n = { waiting: (c.new || 0) + (c.accepted || 0), all: data.requests.length, ...c };
+    const n = { waiting: (c.new || 0) + (c.accepted || 0), all: Object.values(c).reduce((a, b) => a + b, 0), ...c };
+    let pressed = null;
     const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Show' }, ...FILTERS.map(([id, label]) => {
-      const b = button('', '', () => { filter = id; draw(); });
+      const b = button('', '', async () => { filter = id; refocus = { filter: true }; await load(); });
       b.setAttribute('aria-pressed', String(filter === id));
       b.append(label, ' ', el('span', { class: 'n', text: fmt(n[id] || 0) }));
+      if (filter === id) pressed = b;
       return b;
     }));
-    const list = data.requests.filter(shown);
+    items.clear();
+    const list = data.requests;
+    const more = data.next ? el('div', { class: 'sr-more' },
+      button('Show older', 'secondary', (b) => older(b)),
+      el('span', { class: 'sub', text: `${fmt(list.length)} shown, newest first` })) : null;
     host.replaceChildren(head,
       el('div', { class: 'note sr-warning' }, el('strong', { text: 'Links are untrusted. ' }),
         'They are shown as text and never fetched by HQ or the server. Get a file from its official page, check its SHA-256, and only take it apart in a sandbox.'),
       el('div', { class: 'filters-row' }, seg),
       list.length ? el('ul', { class: 'cr-list' }, ...list.map(item))
         : el('p', { class: 'empty', text: filter === 'waiting' ? 'Nothing is waiting. New requests appear here.' : 'No requests here.' }),
+      ...(more ? [more] : []),
       el('section', { class: 'notes' },
-        el('p', {}, el('strong', { text: 'What is kept. ' }), 'What the form asked for: name, link, version, why, and a Discord name or email if given. No address or cookie. Declined requests are deleted 30 days after the decision; done ones lose their contact details 30 days after. Delete a request at once for a deletion request.'),
+        el('p', {}, el('strong', { text: 'What is kept. ' }), 'What the form asked for: name, link, version, why, and a Discord name or email if given. No address or cookie. Counted from the decision (editing a note or report does not change it): declined requests are deleted after 30 days; done ones lose their contact details after 30 days and are deleted after a year. Delete a request at once for a deletion request.'),
         el('p', {}, el('strong', { text: 'Limits. ' }), `${fmt(lim.perNetwork ?? 0)} requests a day (UTC) from one network, ${fmt(lim.perDay ?? 0)} a day in all, and at most ${fmt(lim.open ?? 0)} waiting at once.`)));
+    // Focus where the action left off, never on the page body.
+    const to = refocus;
+    refocus = null;
+    if (!to) return;
+    const at = (i) => (list.length ? items.get(list[Math.min(i, list.length - 1)].id) : null);
+    const target = to.refresh ? refresh : to.filter ? pressed
+      : to.older !== undefined ? at(to.older) || more?.children[0] || pressed
+      : items.get(to.id) || at(to.index) || pressed;
+    target?.focus();
   }
 
   globalThis.HQSecurity = {

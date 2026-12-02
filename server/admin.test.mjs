@@ -905,31 +905,43 @@ test('security requests: the page script and shell; #security survives sign-in; 
   assert.equal(g.db.prepare('SELECT return_hash FROM admin_flows ORDER BY rowid DESC').get().return_hash, '#security');
 });
 
-test('security requests UI: hostile text stays text, the link is never an href, and opening it asks first', async () => {
+test('security requests UI: hostile text stays text, the link is never an href, opening it asks first, focus follows actions', async () => {
+  let focused = null;
   class Node {
     constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.disabled = false; this.isConnected = true; }
     set textContent(text) { this._text = String(text); this.children = []; }
     get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
     set innerHTML(_) { throw new Error('untrusted markup sink'); }
-    append(...nodes) { this.children.push(...nodes); }
-    replaceChildren(...nodes) { this._text = ''; this.children = nodes; }
+    // a real DOM writes null as the text "null"
+    append(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this.children.push(...nodes); }
+    replaceChildren(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this._text = ''; this.children = nodes; }
     setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
     addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
     async fire(type) { for (const fn of this.events[type] || []) await fn({ preventDefault() {}, target: this }); }
     querySelector() { return null; }
-    focus() {} showModal() { this.open = true; } close() { this.open = false; this.fire('close'); } remove() { body.children = body.children.filter((n) => n !== this); }
+    focus() { focused = this; } showModal() { this.open = true; } close() { this.open = false; this.fire('close'); } remove() { body.children = body.children.filter((n) => n !== this); }
   }
   const body = new Node('body');
   const link = 'https://mods.example/download?file=1&next=javascript:alert(1)';
-  const request = { id: 'sr_aaaaaaaaaaaa', created: 1, updated: 1, name: HOSTILE, link, version: HOSTILE, why: HOSTILE, contactKind: 'email', contact: HOSTILE, status: 'new', report: '', note: HOSTILE };
-  const posts = [], opened = [];
+  const request = { id: 'sr_aaaaaaaaaaaa', created: 3, updated: 3, decided: 3, name: HOSTILE, link, version: HOSTILE, why: HOSTILE, contactKind: 'email', contact: HOSTILE, status: 'new', report: '', note: HOSTILE };
+  const second = { ...request, id: 'sr_bbbbbbbbbbbb', created: 2, name: 'Second', version: '', why: '', contactKind: '', contact: '', note: '' };
+  const third = { ...second, id: 'sr_cccccccccccc', created: 1, name: 'Third, older' };
+  const byId = { [request.id]: request, [second.id]: second, [third.id]: third };
+  const posts = [], opened = [], lists = [];
+  const counts0 = { new: 3, accepted: 0, declined: 0, done: 0 }, limits = { perNetwork: 3, perDay: 50, open: 500 };
   const context = vm.createContext({
     document: { body, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) },
     location: { hash: '#security', assign() {} }, navigator: { clipboard: { writeText: async () => {} } },
     window: { open: (...args) => opened.push(args) }, URL,
     fetch: async (url, init = {}) => {
-      if (url === '/hq/api/security') return Response.json({ requests: [request], counts: { new: 1, accepted: 0, declined: 0, done: 0 }, limits: { perNetwork: 3, perDay: 50, open: 500 } });
-      if (url === `/hq/api/security/${request.id}`) { posts.push({ init, body: JSON.parse(init.body) }); return Response.json({ request: { ...request, ...JSON.parse(init.body) }, counts: { new: 0, accepted: 1, declined: 0, done: 0 } }); }
+      const page = /^\/hq\/api\/security\?filter=(\w+)(?:&before=(.+))?$/.exec(url);
+      if (page) {
+        lists.push(url);
+        // a page of two, then the older one
+        return Response.json(page[2] ? { requests: [third], next: null, counts: counts0, limits } : { requests: [request, second], next: `2.${second.id}`, counts: counts0, limits });
+      }
+      const post = /^\/hq\/api\/security\/(sr_[a-z]{12})$/.exec(url);
+      if (post) { posts.push({ init, body: JSON.parse(init.body) }); return Response.json({ request: { ...byId[post[1]], ...JSON.parse(init.body) }, counts: { new: 2, accepted: 1, declined: 0, done: 0 } }); }
       throw new Error(`Unexpected UI fetch ${url}`);
     },
     console,
@@ -941,7 +953,8 @@ test('security requests UI: hostile text stays text, the link is never an href, 
   await context.HQSecurity.view(host, { csrf: () => 'session-csrf', toast: (t) => toasts.push(t), head, onCount: (n) => counts.push(n) });
   const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
   const find = (node, tag, text) => all(node).find((n) => n.tagName === tag && (!text || n.textContent === text));
-  assert.deepEqual(counts, [1]);
+  assert.deepEqual(counts, [3]);
+  assert.deepEqual(lists, ['/hq/api/security?filter=waiting']);
   assert.ok(host.textContent.includes(HOSTILE));
   assert.equal(find(host, 'code', link)?.className, 'sr-link', 'the link is shown in a <code> as text');
   assert.ok(!all(host).some((n) => Object.values(n.attrs).some((v) => v.includes('mods.example'))), 'no attribute carries the requested link');
@@ -967,11 +980,16 @@ test('security requests UI: hostile text stays text, the link is never an href, 
   await tick();
   assert.deepEqual(opened.map((a) => [...a]), [[link, '_blank', 'noopener,noreferrer']]);
 
-  // Accept posts with the session's CSRF token; Decline… asks first and sends the private note
+  // Accept posts with the session's CSRF token, and focus stays on that request (an accepted one is still waiting)
+  const itemOf = (node) => all(host).find((n) => n.tagName === 'li' && all(n).includes(node));
   await find(host, 'button', 'Accept').fire('click');
   assert.equal(posts.length, 1);
   assert.equal(posts[0].init.headers['x-csrf-token'], 'session-csrf');
   assert.deepEqual(posts[0].body, { status: 'accepted' });
+  assert.equal(focused?.tagName, 'button');
+  assert.equal(focused.textContent, 'Done…');
+  assert.ok(itemOf(focused).textContent.includes(HOSTILE), 'focus stays on the accepted request');
+  // Decline… asks first and sends the private note; the request leaves Waiting and focus moves to the next one
   find(host, 'button', 'Decline…').fire('click');
   await tick();
   assert.equal(posts.length, 1, 'decline asks first');
@@ -980,5 +998,18 @@ test('security requests UI: hostile text stays text, the link is never an href, 
   await find(dialog, 'form').fire('submit');
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(posts[1].body, { status: 'declined', note: 'Not a mod.' });
-  assert.deepEqual(counts, [1, 0, 0]);
+  assert.ok(!host.textContent.includes(HOSTILE), 'the declined request left the Waiting list');
+  assert.ok(itemOf(focused)?.textContent.includes('Second'), 'focus moved to the next request, not the page');
+  assert.equal(focused.textContent, 'Accept');
+  // Show older loads the next page with the cursor and focuses the first request it added
+  await find(host, 'button', 'Show older').fire('click');
+  assert.equal(lists.at(-1), `/hq/api/security?filter=waiting&before=${encodeURIComponent(`2.${second.id}`)}`);
+  assert.ok(itemOf(focused)?.textContent.includes('Third, older'));
+  assert.equal(find(host, 'button', 'Show older'), undefined, 'nothing older left');
+  // a filter asks the server for its own list and keeps focus on the filter
+  await all(host).find((n) => n.tagName === 'button' && n.textContent.startsWith('All')).fire('click');
+  assert.equal(lists.at(-1), '/hq/api/security?filter=all');
+  assert.equal(focused.getAttribute('aria-pressed'), 'true');
+  assert.ok(focused.textContent.startsWith('All'));
+  assert.deepEqual(counts, [3, 2, 2, 3, 3]);
 });
