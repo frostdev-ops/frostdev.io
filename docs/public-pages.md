@@ -248,3 +248,33 @@ each release's `sdk/api` reference.
 - The server's rclone remote is `r2kiln:`; its key can read and write objects in that one bucket only.
 - `tools/release/publish.sh` in the Kiln repository is unchanged: new releases go to the server's disk.
 
+
+## Security reviews
+
+`/security` says what a frostdev security review is (one file, read without running it, published with its SHA-256)
+and what it is not (a promise of safety), lists the audited files, explains how to check a file's SHA-256 and takes
+review requests. Each review has a plain-words report at `/security/reports/<slug>` and, optionally, technical notes
+at `/security/reports/<slug>/technical`. The footer and the Kiln page ("Safe by default") link the page.
+
+- **The list** is `src/data/securityReviews.json`, newest first: name, kind, author, version, mod id, the source page,
+  the download's name, size and SHA-256, the main file's name, size and SHA-256, the review date, a verdict and a
+  one-paragraph summary. `src/lib/securityReviews.ts` checks it at build time and fails the build on a malformed hash
+  or date, an unknown verdict, a missing report, a report that does not contain both hashes, a private path
+  or internal name (`/mnt/`, `/home/`, `~/`, `scratch/`, `origin/`, `WRITEUP.md`, `ANALYSIS.md`) in the text, or the word "safe" in a title or summary.
+- **Verdicts** (labels in `securityReviews.ts`): "No malicious behavior found", "Concerns found", "Malicious behavior
+  found", "Inconclusive". Never "safe".
+- **Reports** are Markdown in `src/content/security-reports/<slug>/`: `report.md` (required) and `technical.md`
+  (optional), without a top-level heading (the page has the title). The writer's text is published as written; only
+  formatting changes, and private paths and internal branch names are taken out.
+- **Adding a review**: a folder with its report, an entry at the top of the JSON, then the new routes in
+  `public/sitemap.xml`, `ops/deploy.sh` (page list and route checks) and `.github/workflows/site.yml` (page list).
+  `public/robots.txt` already allows `/security/reports/`.
+- **Requests**: the form posts JSON to `POST /security/api/request`, which nginx passes to the gallery server
+  (`server/security-requests.mjs`) without cookies and without an access log. Fields: name (required, 120
+  characters), download link (required, http or https, 500), version (40), why (1,000), contact (none, a Discord name
+  or an email address, 120). A hidden honeypot field drops bots silently. Limits: 3 requests a UTC day from one
+  network (an IPv6 /64 counts as one), 50 a day in all, 500 waiting at once. The network is counted only as a keyed
+  hash whose key changes daily; the counts are deleted when the day ends. The link is stored as text and never
+  fetched. Requests are handled in HQ ([frostdev HQ](hq.md), Security requests).
+- **Retention** (also on `/privacy#security-requests`): declined requests are deleted 30 days after the decision; done
+  requests lose their contact details 30 days after. A deletion request is handled by deleting the request in HQ.

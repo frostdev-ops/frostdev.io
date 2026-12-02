@@ -20,6 +20,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |
 | Glaze · Activity | `/hq#activity` | The audit log of every decision |
 | frostdev.io · Page views | `/hq#site` | `site.json` (Cloudflare) |
+| frostdev.io · Security requests | `/hq#security` | The review requests sent from frostdev.io/security (`/hq/api/security`, below) |
 
 ### What is never counted
 
@@ -68,7 +69,7 @@ nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
   (only `kiln`, `site`, `public` and `status`, read from `STATS_DIR`) and `GET /hq/api/glaze` (counts by status, the
   last 30 days' submissions and how they ended, the review models' cost over those days, today's review allowance,
   whether review mail is on). The page is `server/admin/` (`index.html`, `style.css`, `app.js` for the shell and
-  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `viewer.js`); no inline script or style, no outside resources.
+  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `security.js` for security requests, `viewer.js`); no inline script or style, no outside resources.
 - Chart colors are fixed per kind of program and were checked with the dataviz palette validator for the dark
   surface: people `#139fd2`, launcher updates `#d95926`, tools `#9085e9`, automated `#c98500`.
 
@@ -130,6 +131,27 @@ two differences:
   add the new URI to the OAuth client in Google Cloud first, then change `CALLBACK` in `server/gallery-admin.mjs`.
 - Links to individual views or review items are restored after sign-in. A successful sign-in replaces the prior HQ
   session when one was present on the login request.
+
+## Security requests
+
+Requests sent with the form on [frostdev.io/security](public-pages.md) (Security reviews) are stored in the gallery's
+database (`security_requests`) and handled at `/hq#security`, with the count of new ones beside "Security requests"
+in the rail and a tile on the overview.
+
+- **Filters**: Waiting (new and accepted), New, Accepted, Declined, Done, All.
+- **Each request**: name and version, when it was sent and changed, its reference (`sr_...`), the link, why, the
+  contact, the report and a private note.
+- **The link is untrusted.** It is shown as text (`<code>`), never as a live link, and nothing fetches it: not HQ,
+  not the server. Copy puts it on the clipboard; Open... asks first and then opens it in a new tab with
+  `noopener,noreferrer`. Get the file from its official page instead, check its SHA-256 and take it apart in a sandbox.
+- **Actions**: Accept; Done... (needs the report's path, `/security/reports/<slug>`); Decline... (optional private
+  note); Reopen; Report and note...; Delete... (for a deletion request). Each asks in a dialog where it needs input or
+  cannot be undone, and each change is written to Activity as `security: marked request <status>`, `security:
+  updated request` or `security: deleted request`, with the id and the note, never the link or the contact.
+- **API**: `GET /hq/api/security` (requests, counts, limits), `POST /hq/api/security/<id>` (`status`, `report`,
+  `note`), `POST /hq/api/security/<id>/delete`; POSTs need HQ's Origin and CSRF checks.
+- **Retention**, run with the gallery's hourly sweep: declined requests are deleted 30 days after the decision, done
+  requests lose their contact 30 days after, and the rate-limit counts of past days are deleted.
 
 ## Installing
 
