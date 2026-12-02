@@ -1,0 +1,35 @@
+---
+// A security review's technical notes (/security/reports/<slug>/technical): the evidence behind the report, from
+// src/content/security-reports/<slug>/technical.md, published without local paths or internal branch names.
+import MarketingLayout from '../../../../layouts/MarketingLayout.astro';
+import SecurityFacts from '../../../../components/SecurityFacts.astro';
+import { securityReviews, reportPath, longDate, type SecurityReview } from '../../../../lib/securityReviews';
+import '../../../../styles/products.css';
+import '../../../../styles/security.css';
+
+export function getStaticPaths() {
+  return securityReviews.filter((review) => review.technical).map((review) => ({ params: { slug: review.slug }, props: { review } }));
+}
+
+const { review: r } = Astro.props as { review: SecurityReview };
+const { Content } = r.technical!;
+const headings = r.technical!.getHeadings().filter((h) => h.depth === 2);
+---
+
+<MarketingLayout title={`${r.name} ${r.version}: technical notes — Frostdev`} description={`The technical notes behind frostdev's security review of ${r.name} ${r.version}: method, archive, code inventory, capabilities and findings.`} path={`/security/reports/${r.slug}/technical`}>
+  <div class="sr-report security-page">
+    <article class="sr-doc">
+      <header class="sr-doc-head">
+        <nav class="sr-crumbs" aria-label="Breadcrumbs"><a href="/security">Security reviews</a><span aria-hidden="true">/</span><a href={reportPath(r)}>{r.name} {r.version}</a><span aria-hidden="true">/</span><span>Technical notes</span></nav>
+        <h1>{r.technicalTitle ?? `Technical notes: ${r.name} ${r.version}`}</h1>
+        <p class="sr-lead">The technical appendix to <a href={reportPath(r)}>the report</a>, for readers who want the evidence. Reviewed <time datetime={r.reviewed}>{longDate(r.reviewed)}</time>.</p>
+      </header>
+      <div class="sr-body"><Content /></div>
+      <footer class="sr-doc-foot">
+        <a class="product-button" href={reportPath(r)}><span aria-hidden="true">←</span> Back to the report</a>
+        <a class="product-button secondary" href="/security#audited">Every audited file</a>
+      </footer>
+    </article>
+    <SecurityFacts review={r} page="technical" headings={headings} />
+  </div>
+</MarketingLayout>

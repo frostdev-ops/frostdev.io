@@ -1,0 +1,36 @@
+---
+// A security review's report (/security/reports/<slug>): the published write-up from
+// src/content/security-reports/<slug>/report.md, with the review's facts beside it (src/lib/securityReviews.ts).
+import MarketingLayout from '../../../layouts/MarketingLayout.astro';
+import SecurityFacts from '../../../components/SecurityFacts.astro';
+import { securityReviews, verdicts, technicalPath, longDate, type SecurityReview } from '../../../lib/securityReviews';
+import '../../../styles/products.css';
+import '../../../styles/security.css';
+
+export function getStaticPaths() {
+  return securityReviews.map((review) => ({ params: { slug: review.slug }, props: { review } }));
+}
+
+const { review: r } = Astro.props as { review: SecurityReview };
+const { Content } = r.report;
+const headings = r.report.getHeadings().filter((h) => h.depth === 2);
+---
+
+<MarketingLayout title={`${r.name} ${r.version}: security review — Frostdev`} description={r.summary} path={`/security/reports/${r.slug}`}>
+  <div class="sr-report security-page">
+    <article class="sr-doc">
+      <header class="sr-doc-head">
+        <nav class="sr-crumbs" aria-label="Breadcrumbs"><a href="/security">Security reviews</a><span aria-hidden="true">/</span><a href="/security#audited">Audited files</a><span aria-hidden="true">/</span><span>{r.name} {r.version}</span></nav>
+        <span class="sr-verdict" data-tone={verdicts[r.verdict].tone}>{verdicts[r.verdict].label}</span>
+        <h1>{r.title}</h1>
+        <p>Reviewed <time datetime={r.reviewed}>{longDate(r.reviewed)}</time> · {r.kind} by {r.author}{r.technical && <> · <a href={technicalPath(r)}>Technical notes</a></>}</p>
+      </header>
+      <div class="sr-body"><Content /></div>
+      <footer class="sr-doc-foot">
+        {r.technical && <a class="product-button" href={technicalPath(r)}>Read the technical notes <span aria-hidden="true">→</span></a>}
+        <a class="product-button secondary" href="/security#audited">Every audited file</a>
+      </footer>
+    </article>
+    <SecurityFacts review={r} page="report" headings={headings} />
+  </div>
+</MarketingLayout>

@@ -1,0 +1,44 @@
+---
+// A security review's facts beside its report and its technical notes (src/lib/securityReviews.ts).
+import { verdicts, reportPath, technicalPath, longDate, bytes, type SecurityReview } from '../lib/securityReviews';
+
+interface Props { review: SecurityReview; page: 'report' | 'technical'; headings?: { slug: string; text: string }[] }
+const { review: r, page, headings = [] } = Astro.props;
+---
+
+<aside class="sr-aside" aria-label="About this review">
+  <div class="sr-aside-card">
+    <span class="sr-verdict" data-tone={verdicts[r.verdict].tone}>{verdicts[r.verdict].label}</span>
+    <dl class="sr-facts">
+      <dt>Mod or file</dt>
+      <dd>{r.name} {r.version}<small>{r.kind} by {r.author}{r.modId ? ` · ${r.modId}` : ''}</small></dd>
+      <dt>Source</dt>
+      <dd><a href={r.source.url} rel="noopener">{r.source.label}</a></dd>
+      <dt>File</dt>
+      <dd>{r.download.name}<small>{bytes(r.download.bytes)}</small></dd>
+      <dt>SHA-256</dt>
+      <dd><code class="sr-hash">{r.download.sha256}</code></dd>
+      {r.main && <>
+        <dt>{r.main.name}</dt>
+        <dd><code class="sr-hash">{r.main.sha256}</code><small>{bytes(r.main.bytes)}, inside the download</small></dd>
+      </>}
+      <dt>Reviewed</dt>
+      <dd><time datetime={r.reviewed}>{longDate(r.reviewed)}</time></dd>
+    </dl>
+  </div>
+  <div class="sr-aside-card">
+    <h2>More</h2>
+    <nav aria-label="This review">
+      {page === 'technical' ? <a href={reportPath(r)}>The report in plain words</a> : r.technical && <a href={technicalPath(r)}>Technical notes</a>}
+      <a href="/security#check-sha256">How to check a file’s SHA-256</a>
+      <a href="/security#audited">Every audited file</a>
+      <a href="/security#request">Ask for a review</a>
+    </nav>
+  </div>
+  {headings.length > 0 && (
+    <div class="sr-aside-card sr-aside-toc">
+      <h2>On this page</h2>
+      <nav class="sr-toc" aria-label="On this page">{headings.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav>
+    </div>
+  )}
+</aside>

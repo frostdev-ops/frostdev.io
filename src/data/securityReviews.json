@@ -1,0 +1,33 @@
+{
+  "$comment": "frostdev.io/security's audited files, newest first. One entry per reviewed file; its report and optional technical notes are Markdown in src/content/security-reports/<slug>/report.md and technical.md. src/lib/securityReviews.ts checks every entry at build time (docs/public-pages.md, Security reviews).",
+  "reviews": [
+    {
+      "slug": "cykelfar-waypoints-1-0-2",
+      "title": "Security check: “Coordinates & Auto Markers” 1.0.2 for Kiln",
+      "technicalTitle": "Security analysis: “Coordinates & Auto Markers” 1.0.2 (cykelfar.waypoints)",
+      "name": "Coordinates & Auto Markers",
+      "kind": "Kiln mod for Enshrouded",
+      "author": "cykelfar",
+      "version": "1.0.2",
+      "modId": "cykelfar.waypoints",
+      "source": {
+        "url": "https://www.nexusmods.com/enshrouded/mods/459",
+        "label": "Nexus Mods, Enshrouded mod 459"
+      },
+      "download": {
+        "name": "Cykelfar.Waypoints 1.0.2",
+        "note": "The mod's main file on Nexus Mods (file 3130), a zip uploaded 2 December 2026",
+        "bytes": 30749,
+        "sha256": "84accd28b7e6e08814e412524b0376d139875029b1879ca30ca0bfa6e78923d1"
+      },
+      "main": {
+        "name": "CykelfarWaypoints.dll",
+        "bytes": 61952,
+        "sha256": "2a918096f55decab8834cf39fafd89fc30060feb229005241f24883b49258f27"
+      },
+      "reviewed": "2026-12-02",
+      "verdict": "no-malicious-behavior-found",
+      "summary": "We read the code without running it and found no malicious behavior. It does not connect to the internet, start programs or touch browser, Discord, Steam or wallet files, and it reads the clipboard only when you paste. Not a guarantee of safety."
+    }
+  ]
+}
