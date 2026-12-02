@@ -4980,6 +4980,64 @@
   ],
   "upcoming": [
     {
+      "version": "0.2.0-dev.32.9",
+      "status": "next",
+      "patch": true,
+      "title": "Damage hooks, attack speed per weapon, and a tidier launcher",
+      "summary": "A full release with the SDK: mods can read and change every hit and set attack speed per weapon class, talents work on the updated game builds, copied building tools keep their own name, and the launcher gets a tray icon and controller support in Kiln's menu. The mod API grows.",
+      "features": [
+        {
+          "title": "Damage calculation hook",
+          "text": "Mods can read every part of a hit (per damage type, crits, backstabs) and change the final amount; every landed damage tick now raises the hurt event.",
+          "area": "api",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Attack speed per weapon class",
+          "text": "Mods can set attack speed per weapon category; Kiln reads what the game's speed skills do for each weapon.",
+          "area": "api",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Talents on the updated game",
+          "text": "Talent changes from mods work on the current builds again, and a new API lets a player's own talent changes go through the game's input with Runes paid as usual.",
+          "area": "api",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Kiln's UI kit for mods",
+          "text": "Mods can build in-game screens with Kiln's own widgets, theme, fonts and icons.",
+          "area": "api",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Copied building tools keep their name",
+          "text": "A copy of the Construction Hammer or another building tool shows its own name, description and icon instead of the hammer's.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Launcher tray, controller and Creative fixes",
+          "text": "An optional tray icon with notifications, the controller's B button backs out of Kiln's menu, All on / All off with Undo, a notice when mods did not start, and Creative > Items fits any screen size.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": true
+        },
+        {
+          "title": "Safer dedicated servers",
+          "text": "A dedicated server backs up the save and Kiln's world records before a start without mods, and handles heavy network traffic without stalling.",
+          "area": "servers",
+          "kind": "improved",
+          "gamePending": true
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33",
       "status": "next",
       "title": "Attach, drive and move anything",
