@@ -248,7 +248,8 @@ const max = SECURITY_FIELDS;
     contact.setAttribute('aria-label', k === 'email' ? 'Your email address' : k === 'discord' ? 'Your Discord username' : 'Contact');
     if (!k) { contact.value = ''; $('sr-contact-error').textContent = ''; contact.removeAttribute('aria-invalid'); }
   };
-  for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="contactKind"]')) radio.addEventListener('change', () => { follow(); if (kind()) contact.focus(); });
+  // Choosing leaves focus on the choice (arrow keys keep moving through the group); Tab reaches the field.
+  for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="contactKind"]')) radio.addEventListener('change', follow);
   follow();
   const count = () => { $('sr-why-count').textContent = `${chars(why.value)} / ${why.maxLength}`; };
   why.addEventListener('input', count);
