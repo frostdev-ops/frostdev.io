@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, inflateRawSync } from 'node:zlib';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { applyPublicNames, examples, fieldsFor, matchingEntries, numericResult, readCatalog, searchEntries, usePublicDropSources } from './catalog.ts';
 import { changesIn, fieldDraft, fieldValue, formatJson, initialSettings, manifestFor, putChange, removeChange, starters } from './content.ts';
 import { lintPack, parsePack } from './lint.ts';
-import { launcherDatapackUrl } from './launcher.ts';
+import { launcherDatapack, launcherDatapackUrl, launcherPayloadError } from './launcher.ts';
 import { archiveManifest, exportPackZip, openPackJson, openPackZip } from './import.ts';
 import { validateRegistry } from './registry-validator.generated.js';
 
@@ -128,8 +128,190 @@ test('a launcher link carries the same pack and manifest, with a ZIP fallback fo
   const link = launcherDatapackUrl(manifestText, packText);
   assert.match(link, /^kiln:\/\/datapack\/v1\/[\w-]+$/);
   assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link.split('/').at(-1), 'base64url'))), { manifest: manifestText, pack: packText });
-  assert.equal(launcherDatapackUrl(manifestText, formatJson({ ...pack, extra: 'a'.repeat(512 * 1024) })), undefined);
-  assert.equal(launcherDatapackUrl(manifestText, formatJson({ ...pack, extra: randomBytes(8192).toString('hex') })), undefined);
+  assert.equal(launcherDatapackUrl(manifestText, formatJson({ ...pack, comment: 'a'.repeat(512 * 1024) })), undefined);
+  assert.equal(launcherDatapackUrl(manifestText, formatJson({ ...pack, comment: randomBytes(8192).toString('hex') })), undefined);
+});
+
+// Ported from kiln-manage/src/datapack.rs at dev32/rel3210 (22122dae).
+const launcherChanges = '{"format":1,"recipes":{"*":{"outputs":{"mul":2}}}}';
+const launcherManifest = (id = 'test-pack', version = '1.0.0') => JSON.stringify({ id, name: 'Test pack', version, apiVersion: '0.2' });
+
+test('launcher parity refuses unsafe manifest components before offering a link or ZIP', () => {
+  const devices = ['con', 'prn', 'aux', 'nul', ...Array.from({ length: 9 }, (_, i) => `com${i + 1}`), ...Array.from({ length: 9 }, (_, i) => `lpt${i + 1}`)];
+  for (const id of ['../escape', '/absolute', 'c:\\escape', 'pack\n', 'pack.', 'pack ', ...devices.flatMap(id => [id, id + '.txt', id.toUpperCase(), id.toUpperCase() + '.txt'])]) {
+    assert.equal(launcherDatapackUrl(launcherManifest(id), launcherChanges), undefined, `link id ${JSON.stringify(id)}`);
+    assert.ok(lintPack(JSON.parse(launcherChanges), JSON.parse(launcherManifest(id)), examples).some(issue => issue.severity === 'error' && issue.path.endsWith('id')), `ZIP id ${JSON.stringify(id)}`);
+  }
+  for (const id of ['com0', 'com10', 'lpt0', 'lpt10', 'conifer', 'pack.con', 'a'.repeat(64)]) {
+    assert.ok(launcherDatapackUrl(launcherManifest(id), launcherChanges), id);
+  }
+  assert.equal(launcherDatapackUrl(launcherManifest('a'.repeat(65)), launcherChanges), undefined);
+  for (const version of [' 1.0.0', '1.0.0\n', '../escape', '1.0.0/escape', '1.0.0.', '1.0.0-01', '2147483648.0.0']) {
+    assert.equal(launcherDatapackUrl(launcherManifest('test-pack', version), launcherChanges), undefined, `version ${JSON.stringify(version)}`);
+  }
+});
+
+test('launcher parity rejects invalid and ambiguous source files instead of repairing them', () => {
+  for (const pack of ['{"format":2,"recipes":{"*":{"outputs":{"mul":2}}}}',
+    '{"recpies":{"*":{"outputs":{"mul":2}}}}', '{"recipes":{"*":{"outputs":{"mul":2,"mul":3}}}}',
+    '{"recipes":false}', '{"recipes":{"*":{"outputs":{"mul":2}}},"comment":"first","comment":"last"}',
+    '{"options":{"misspelled":true}}', '{"drops":{"*":{"count":2,"misspelled":true}}}',
+    '{"format":1}', '{"recipes":{}}', '{"recipes":{"add":[]}}', '[]', 'null',
+    '// comment\n' + launcherChanges, launcherChanges.replace(/}$/, ',}')]) {
+    assert.equal(launcherDatapackUrl(launcherManifest(), pack), undefined, pack);
+  }
+  const duplicate = launcherManifest().replace('{', '{"id":"another-pack",');
+  assert.equal(launcherDatapackUrl(duplicate, launcherChanges), undefined);
+  for (const patch of [{ entryAssembly: 'code.dll' }, { description: 'ZIP only' }, { boot: 'optional' }, { apiVersion: 'not a range' }, { apiVersion: '>=2147483648' },
+    { name: ' ' }, { name: 'line\nbreak' }, { name: 'x'.repeat(101) }]) {
+    assert.equal(launcherDatapackUrl(JSON.stringify({ ...JSON.parse(launcherManifest()), ...patch }), launcherChanges), undefined, JSON.stringify(patch));
+  }
+});
+
+test('launcher bounds count JSON values, not object keys or parser syntax nodes', () => {
+  const nested = depth => JSON.stringify({ ...JSON.parse(launcherChanges), comment: Array.from({ length: depth - 2 }).reduce(value => [value], 0) });
+  const wide = values => JSON.stringify({ ...JSON.parse(launcherChanges), comment: Array(values - 7).fill(0) });
+  assert.ok(launcherDatapackUrl(launcherManifest(), nested(64)));
+  assert.equal(launcherDatapackUrl(launcherManifest(), nested(65)), undefined);
+  const nestedObjects = depth => JSON.stringify({ ...JSON.parse(launcherChanges), comment: Array.from({ length: depth - 2 }).reduce(value => ({ nested: value }), 0) });
+  assert.ok(launcherDatapackUrl(launcherManifest(), nestedObjects(64)));
+  assert.equal(launcherDatapackUrl(launcherManifest(), nestedObjects(65)), undefined);
+  assert.ok(launcherDatapackUrl(launcherManifest(), wide(16_384)));
+  assert.equal(launcherDatapackUrl(launcherManifest(), wide(16_385)), undefined);
+  // These are still valid content files for a ZIP; only website links have the tighter bounds.
+  assert.ok(parsePack(nested(65)).pack);
+  assert.equal(lintPack(JSON.parse(wide(16_385)), JSON.parse(launcherManifest()), examples).some(issue => issue.severity === 'error'), false);
+});
+
+test('site output matches the exact website fixture the Rust launcher installs', () => {
+  // datapack.rs:200, accepted by website_pack_installs_then_replaces_one_profile_entry.
+  const fixture = 'kiln://datapack/v1/H4sIACuaD2sAA02OwQ6DIAyGX4VwXNSoRx9jh524INasmRQCuB2M7z4Qx7zQ9Pu_lm5cS8IZfOAD3wQxJjhOgg-xfmD0GKAOMa2tVC_Bq2yQ1JCdOygIUWATsNFJ9JGf0hucR0PZ65q2aUskLT6uadv0JfM4nbtHE54FqwWBgs8JGYqOoF0Qr3g67X_9bJyWIXndOepAoYVj9HASu1261Js12DWvLzRxvS6J9T8WfywlPumA_QsDxEdERAEAAA';
+  const compressed = Buffer.from(fixture.split('/').at(-1), 'base64url');
+  const envelope = JSON.parse(gunzipSync(compressed));
+  const manifest = manifestFor({ ...initialSettings, id: 'website-test-pack', name: 'Recettes de braise' }, JSON.parse(launcherChanges), false);
+  const url = launcherDatapackUrl(formatJson(manifest), formatJson(JSON.parse(launcherChanges)));
+  assert.deepEqual({ manifest: formatJson(manifest), pack: formatJson(JSON.parse(launcherChanges)) }, envelope);
+  // Gzip timestamp is metadata, not compressed content. The generator now uses zero for reproducibility.
+  compressed.writeUInt32LE(0, 4);
+  assert.equal(url, 'kiln://datapack/v1/' + compressed.toString('base64url'));
+  const encoded = url.slice('kiln://datapack/v1/'.length);
+  assert.match(encoded, /^[A-Za-z0-9_-]+$/);
+  assert.equal(Buffer.from(encoded, 'base64url').toString('base64url'), encoded);
+  assert.deepEqual([...compressed.subarray(0, 4)], [0x1f, 0x8b, 8, 0]);
+  const inflated = inflateRawSync(compressed.subarray(10), { info: true });
+  assert.equal(10 + inflated.engine.bytesWritten + 8, compressed.length, 'one gzip member, with no appended bytes');
+  assert.deepEqual(Object.keys(JSON.parse(inflated.buffer)).sort(), ['manifest', 'pack']);
+});
+
+test('payload, URL byte length and expansion ratio use inclusive launcher boundaries', () => {
+  const maxCompressed = Math.floor((8192 - 'kiln://datapack/v1/'.length) * 3 / 4);
+  assert.equal(launcherPayloadError(512 * 1024, maxCompressed), undefined);
+  assert.match(launcherPayloadError(512 * 1024 + 1, maxCompressed), /too large/);
+  assert.match(launcherPayloadError(512 * 1024, maxCompressed + 1), /too large/);
+  assert.equal(launcherPayloadError(508 * 1032, 508), undefined);
+  assert.match(launcherPayloadError(508 * 1032 + 1, 508), /compresses beyond/);
+  const manifest = launcherManifest();
+  const changes = JSON.parse(launcherChanges);
+  const overhead = Buffer.byteLength(JSON.stringify({ manifest, pack: JSON.stringify({ ...changes, comment: '' }) }));
+  const pack = JSON.stringify({ ...changes, comment: 'x'.repeat(512 * 1024 - overhead) });
+  assert.equal(Buffer.byteLength(JSON.stringify({ manifest, pack })), 512 * 1024);
+  assert.ok(launcherDatapackUrl(manifest, pack));
+  assert.equal(launcherDatapackUrl(manifest, pack + ' '), undefined);
+  assert.ok(launcherDatapackUrl(manifest, JSON.stringify({ ...changes, comment: 'x'.repeat(128 * 1024) })));
+  assert.equal(launcherDatapackUrl(manifest, JSON.stringify({ ...changes, comment: 'é'.repeat(256 * 1024) })), undefined, 'UTF-8 bytes, not UTF-16 length');
+});
+
+test('link refusals have a reason without turning link-only rules into ZIP errors', () => {
+  const pack = JSON.parse(launcherChanges);
+  const manifest = JSON.parse(launcherManifest());
+  for (const changes of [{ ...pack, comment: Array(16_384).fill(0) }, { ...pack, comment: 'x'.repeat(512 * 1024) },
+    { ...pack, comment: randomBytes(8192).toString('hex') }, { ...pack, options: { misspelled: true } }]) {
+    const result = launcherDatapack(JSON.stringify(manifest), JSON.stringify(changes));
+    assert.equal(result.url, undefined);
+    assert.match(result.reason, /ZIP/);
+    assert.equal(lintPack(changes, manifest, examples).some(issue => issue.severity === 'error'), false);
+  }
+  const extra = { ...manifest, description: 'Keep my metadata' };
+  assert.match(launcherDatapack(JSON.stringify(extra), launcherChanges).reason, /extra manifest/);
+  assert.equal(lintPack(pack, extra, examples).some(issue => issue.severity === 'error'), false);
+  assert.match(launcherDatapack(launcherManifest('con'), launcherChanges).reason, /different Mod ID/);
+  assert.match(launcherDatapack(launcherManifest('pack.'), launcherChanges).reason, /end in a dot/);
+});
+
+test('launcher accepts optional format and metadata but rejects unknown definition keys and invalid Unicode', () => {
+  const manifest = launcherManifest();
+  for (const pack of [launcherChanges.replace('"format":1,', ''),
+    '{"options":{"stackGuard":true}}', '{"recipes":{"*":{"outputs":{"mul":2}}},"@metadata":[]}',
+    '{"recipes":{"*":{"outputs":{"mul":2}}},"comment":"😀"}']) {
+    assert.ok(launcherDatapackUrl(manifest, pack), pack);
+  }
+  const definition = { guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', base: 'Npc_Crafter_Hunter', name: 'modpack_hunter', displayName: 'Test Hunter' };
+  const pack = { templates: { add: [definition] } };
+  assert.ok(launcherDatapackUrl(manifest, JSON.stringify(pack)), 'ordinary warning-only annotations remain accepted');
+  assert.equal(launcherDatapackUrl(manifest, JSON.stringify({ templates: { add: [{ ...definition, misspelled: true }] } })), undefined);
+  const kitbash = { items: { add: [{ guid: definition.guid, name: 'test_item', base: 'Material_T1_Wood_Logs', model: 'item:Material_T1_Wood_Logs' }] } };
+  assert.ok(launcherDatapackUrl(manifest, JSON.stringify(kitbash)), 'known properties inherited through allOf stay accepted');
+  kitbash.items.add[0].misspelled = true;
+  assert.equal(launcherDatapackUrl(manifest, JSON.stringify(kitbash)), undefined);
+  assert.equal(launcherDatapackUrl(manifest, JSON.stringify({ ...JSON.parse(launcherChanges), comment: '\uD800' })), undefined);
+  assert.equal(launcherDatapackUrl(manifest, JSON.stringify({ ...JSON.parse(launcherChanges), '@\uD800': true })), undefined);
+  assert.equal(launcherDatapackUrl(manifest, '{"registry":{"alter":[]}}', validateRegistry), undefined, 'no preview changes');
+  const registry = '{"registry":{"alter":[{"registry":"balance","select":{"id":"game:balance"},"field":"levelCap","op":60}]}}';
+  assert.ok(launcherDatapackUrl(manifest, registry, validateRegistry));
+  assert.equal(launcherDatapackUrl(manifest, '{"registry":{"alter":[{"registry":"balance","misspelled":true}]}}', validateRegistry), undefined);
+});
+
+test('warning display limits never hide a later launcher rejection', () => {
+  const definitions = Array.from({ length: 20 }, (_, i) => ({ guid: `ddb7e57a-5940-481b-8ea3-${String(i).padStart(12, '0')}`, name: `test_${i}`, base: 'Npc_Crafter_Hunter', displayName: 'Warning only' }));
+  assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify({ templates: { add: definitions } })));
+  definitions.at(-1).misspelled = true;
+  assert.equal(launcherDatapackUrl(launcherManifest(), JSON.stringify({ templates: { add: definitions } })), undefined);
+  definitions.at(-1).base = false;
+  assert.ok(lintPack({ templates: { add: definitions } }, JSON.parse(launcherManifest()), examples).some(issue => issue.severity === 'error'), 'ZIP checks also retain errors after many warnings');
+});
+
+test('launcher manifest reader checks API ranges, names and reserved namespaces', () => {
+  for (const apiVersion of ['', '*', '0.2', '>= 0.2 <1', '0.2 - 0.3', '^0.2 || ~0.3', '[0.2,1)', '[0.2]', '(,1.0], [2.0,)', '~>0.2', '0.*', 'V0.2']) {
+    assert.ok(launcherDatapackUrl(JSON.stringify({ ...JSON.parse(launcherManifest()), apiVersion }), launcherChanges), apiVersion);
+  }
+  for (const apiVersion of ['nope', '1 ||', '|| 1', '[1', '(1)', '[1,2,3)', '>=', '1.0.0-01', '1.\n0', '1\n.0']) {
+    assert.equal(launcherDatapackUrl(JSON.stringify({ ...JSON.parse(launcherManifest()), apiVersion }), launcherChanges), undefined, apiVersion);
+  }
+  for (const id of ['kiln', 'kiln.api', 'game', 'enshrouded', 'native', 'permissions', 'native.example']) {
+    assert.equal(launcherDatapackUrl(launcherManifest(id), launcherChanges), undefined, id);
+  }
+  for (const name of ['😀'.repeat(100), ' Test pack ']) {
+    assert.ok(launcherDatapackUrl(JSON.stringify({ ...JSON.parse(launcherManifest()), name }), launcherChanges));
+  }
+  for (const name of ['😀'.repeat(101), '\u0085', 'name\u007f']) {
+    assert.equal(launcherDatapackUrl(JSON.stringify({ ...JSON.parse(launcherManifest()), name }), launcherChanges), undefined);
+  }
+  const noName = JSON.parse(launcherManifest());
+  delete noName.name;
+  assert.ok(launcherDatapackUrl(JSON.stringify(noName), launcherChanges), 'name defaults to id in the launcher');
+});
+
+test('launcher content rules reject duplicate definitions, GUID hash collisions and missing local variants', () => {
+  const first = { guid: 'd02b209d-0259-b2e4-366d-e2c60eabe065', name: 'test_first', base: 'Npc_Crafter_Hunter' };
+  const second = { guid: '3a5659f8-92a4-4a5b-7e89-552d6b08f1d9', name: 'test_second', base: first.base };
+  const collisions = [
+    { templates: { add: [first, { ...first, name: 'test_second' }] } },
+    { templates: { add: [first, { ...second, guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', name: first.name }] } },
+    { templates: { add: [first, second] } }, // Both GUIDs hash to 0x5cafd69b in Kiln's .NET byte order.
+    { templates: { add: [first] }, buffs: { add: [{ ...second, name: 'test_buff' }] } }, // Shared gamedata ID namespace.
+    { creatures: { spawnRules: [{ replace: 'Enemy_Vukah_Melee', with: 'missing_variant' }] } },
+  ];
+  for (const pack of collisions) {
+    assert.equal(launcherDatapackUrl(launcherManifest(), JSON.stringify(pack)), undefined, JSON.stringify(pack));
+    assert.ok(lintPack(pack, defaultManifest(pack), examples).some(issue => issue.severity === 'error'), 'invalid ZIP needs a repair too');
+  }
+  const separateNamespaces = { items: { add: [{ ...first, base: 'Material_T1_Wood_Logs' }] }, recipes: { add: [{ ...first, base: 'Ammo_Arrow_T1_Flint', inputs: ['Material_T1_Wood_Logs'], outputs: ['Material_T1_Wood_Logs'] }] } };
+  assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify(separateNamespaces)), 'items and recipes have separate GUID/name namespaces');
+  const valid = { creatures: { variants: [{ id: 'local_variant', base: first.base }], spawnRules: [{ replace: first.base, with: 'local_variant' }] } };
+  assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify(valid)));
+  // Duplicate variant IDs are only a warning in Kiln; do not invent a new link restriction.
+  valid.creatures.variants.push(valid.creatures.variants[0]);
+  assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify(valid)));
 });
 
 test('all documented presets create a clean format 1 pack', () => {

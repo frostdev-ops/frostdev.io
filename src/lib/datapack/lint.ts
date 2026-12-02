@@ -3,7 +3,8 @@ import { getNodeValue, parseTree, printParseErrorCode, type Node, type ParseErro
 import { fieldsFor, matchingEntries, type Catalog } from './catalog.ts';
 import { balanceFieldFor, balanceValueError } from './balance.ts';
 import { balanceApiSupport, balanceEdits, catalogSection, changesIn, definitions, isNumericField, isObject, type Pack } from './content.ts';
-import { validateManifest, validatePack } from './validators.generated.js';
+import { validateLauncherPack, validateManifest, validatePack } from './validators.generated.js';
+import { safeIdError, validApiVersion, versionError } from './manifest.ts';
 
 export type Issue = { severity: 'error' | 'warning'; path: string; message: string };
 export const jsonLimit = 512 * 1024;
@@ -28,10 +29,11 @@ export function parsePack(text: string, { allowTrailingComma = false } = {}): { 
   if (!tree || tree.type !== 'object') return { issues: [error('changes.json', 'A data pack must be a JSON object.')] };
 
   const issues: Issue[] = [];
-  const pending: { node: Node; depth: number }[] = [{ node: tree, depth: 0 }];
+  const pending: { node: Node; depth: number }[] = [{ node: tree, depth: 1 }];
   while (pending.length && issues.length < 12) {
     const { node, depth } = pending.pop()!;
-    if (depth > 80) return { issues: [error(location(node.offset), 'The JSON is nested too deeply.')] };
+    // Parser safety is separate from the link's 64-value-depth limit. Deeper files can still use a ZIP.
+    if (depth > 128) return { issues: [error(location(node.offset), 'The JSON is nested too deeply.')] };
     if (node.type === 'object') {
       const keys = new Set<string>();
       for (const prop of node.children ?? []) {
@@ -43,7 +45,8 @@ export function parsePack(text: string, { allowTrailingComma = false } = {}): { 
     if (node.type === 'number' && !Number.isFinite(node.value)) {
       issues.push(error(location(node.offset), 'Use a finite number.'));
     }
-    for (const child of node.children ?? []) pending.push({ node: child, depth: depth + 1 });
+    const values = node.type === 'object' ? (node.children ?? []).map(property => property.children![1]) : node.children ?? [];
+    for (const child of values) pending.push({ node: child, depth: depth + 1 });
   }
   // Parse the original object ourselves to keep arbitrary property names such as "__proto__" as data.
   if (!issues.length) return { pack: readNode(tree) as Pack, issues };
@@ -74,15 +77,19 @@ function schemaIssues(file: string, errors: ErrorObject[] | null | undefined): I
     anyOf: 'Does not match a supported value for this field.',
     oneOf: 'Choose a supported value for this field.',
     not: 'This value is not allowed here.',
+    unevaluatedProperties: 'This setting is not recognized. Remove it or check its spelling for Add to Kiln.',
   };
   const result = [];
-  for (const row of specific.length ? specific : unions) {
+  // A display cap must never hide a blocking error behind warning-only annotations.
+  const rows = (specific.length ? specific : unions).sort((a, b) =>
+    Number(a.parentSchema?.['x-kiln-severity'] === 'warning') - Number(b.parentSchema?.['x-kiln-severity'] === 'warning'));
+  for (const row of rows) {
     // A branch of a union may report a type mismatch even though another branch reached a more precise constraint.
     if (row.keyword === 'type' && specific.some(other => other !== row && other.keyword !== 'type' &&
       (row.parentSchema?.['x-kiln-severity'] === 'warning' || other.parentSchema?.['x-kiln-severity'] !== 'warning') &&
       (other.instancePath === row.instancePath || other.instancePath.startsWith(row.instancePath + '/')))) continue;
     const field = row.instancePath.split('/').slice(1).map(part => part.replace(/~1/g, '/').replace(/~0/g, '~'));
-    const detail = row.params.missingProperty ?? row.params.additionalProperty ?? row.propertyName;
+    const detail = row.params.missingProperty ?? row.params.additionalProperty ?? row.params.unevaluatedProperty ?? row.propertyName;
     if (typeof detail === 'string') field.push(detail);
     const path = file + (field.length ? ' › ' + field.join(' › ') : '');
     const annotation = row.parentSchema?.['x-kiln-message'];
@@ -92,6 +99,64 @@ function schemaIssues(file: string, errors: ErrorObject[] | null | undefined): I
     if (result.length === 16) break;
   }
   return result;
+}
+
+export function launcherSchemaIssues(pack: Pack, manifest: Pack, validateRegistry?: ValidateFunction): Issue[] {
+  const issues: Issue[] = [];
+  if (!validateLauncherPack(pack)) issues.push(...schemaIssues('changes.json', validateLauncherPack.errors));
+  if (!validateManifest(manifest)) issues.push(...schemaIssues('kiln.mod.json', validateManifest.errors));
+  if (isObject(pack.registry)) {
+    if (!validateRegistry) issues.push(error('changes.json › registry', 'Wait for the registry checks to finish before using Add to Kiln.'));
+    else if (!validateRegistry(pack.registry)) issues.push(...schemaIssues('changes.json › registry', validateRegistry.errors));
+  }
+  issues.push(...contentRuleIssues(pack));
+  return issues;
+}
+
+// Content-only rules from kiln-manage/src/lint/rules.rs: Defs::check and refs(no_catalog).
+function contentRuleIssues(pack: Pack, relatedPacks: readonly Pack[] = []): Issue[] {
+  const issues: Issue[] = [];
+  const guids = new Set<string>();
+  const ids = new Map<string, string>();
+  const names = new Set<string>();
+  for (const section of ['items', 'recipes', 'templates', 'sequences', 'buffs', 'perks'] as const) {
+    const group = section === 'items' || section === 'recipes' ? section : 'gamedata';
+    for (const [index, definition] of definitions(pack, section).entries()) {
+      if (!isObject(definition)) continue;
+      const path = `changes.json › ${section} › add › ${index}`;
+      if (typeof definition.name === 'string') {
+        const key = section + ':' + definition.name;
+        if (names.has(key)) issues.push(error(path + ' › name', 'This definition name is already used in this section. Choose a different name.'));
+        names.add(key);
+      }
+      if (typeof definition.guid !== 'string') continue;
+      const guid = definition.guid.toLowerCase();
+      if (guids.has(group + ':' + guid)) {
+        issues.push(error(path + ' › guid', 'This GUID is already used by another definition. Choose a new GUID.'));
+        continue;
+      }
+      guids.add(group + ':' + guid);
+      const hex = guid.replace(/[{}-]/g, '');
+      if (!/^[0-9a-f]{32}$/.test(hex)) continue;
+      const bytes = hex.match(/../g)!.map(byte => parseInt(byte, 16));
+      let hash = 0x811c9dc5;
+      // Guid.ToByteArray() order, then FNV-1a, exactly as Kiln hashes a resource ID.
+      for (const i of [3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12, 13, 14, 15]) hash = Math.imul(hash ^ bytes[i], 0x01000193) >>> 0;
+      const key = group + ':' + hash;
+      if (ids.has(key) && ids.get(key) !== guid) issues.push(error(path + ' › guid', 'This GUID produces the same game ID as another definition. Choose a new GUID.'));
+      ids.set(key, guid);
+    }
+  }
+  if (isObject(pack.creatures) && Array.isArray(pack.creatures.spawnRules)) {
+    const variants = new Set([pack, ...relatedPacks].flatMap(doc => isObject(doc.creatures) && Array.isArray(doc.creatures.variants)
+      ? doc.creatures.variants.flatMap(value => isObject(value) && typeof value.id === 'string' ? [value.id] : []) : []));
+    for (const [index, rule] of pack.creatures.spawnRules.entries()) {
+      if (isObject(rule) && typeof rule.with === 'string' && !variants.has(rule.with)) {
+        issues.push(error(`changes.json › creatures › spawnRules › ${index} › with`, 'Add a creature variant with this ID, or choose an existing variant ID.'));
+      }
+    }
+  }
+  return issues;
 }
 
 function normalizeField(section: string, path: string): string {
@@ -178,14 +243,16 @@ export function lintPack(pack: Pack, manifest: Pack, catalog: Catalog, validateR
   if (typeof manifest.id === 'string' && manifest.id.startsWith('native.')) {
     issues.push(error('kiln.mod.json › id', 'Mod IDs starting with “native.” are reserved by Kiln.'));
   }
+  if (typeof manifest.id === 'string') {
+    const message = safeIdError(manifest.id);
+    if (message) issues.push(error('kiln.mod.json › id', message));
+  }
   if (typeof manifest.version === 'string') {
-    const [release, prerelease] = manifest.version.replace(/^[vV]/, '').split('+', 1)[0].split(/-(.*)/, 2);
-    if (release.split('.').some(part => Number(part) > 2_147_483_647)) {
-      issues.push(error('kiln.mod.json › version', 'Each release number must be 2,147,483,647 or less.'));
-    }
-    if (prerelease?.split('.').some(part => /^0[0-9]+$/.test(part))) {
-      issues.push(error('kiln.mod.json › version', 'A numeric pre-release identifier cannot start with a zero.'));
-    }
+    const message = versionError(manifest.version);
+    if (message) issues.push(error('kiln.mod.json › version', message));
+  }
+  if (typeof manifest.apiVersion === 'string' && !validApiVersion(manifest.apiVersion)) {
+    issues.push(error('kiln.mod.json › apiVersion', 'Use a Kiln API version or range such as 0.2 or >=0.2 <1.'));
   }
   const content = Object.keys(pack).filter(key => key !== 'format' && key !== 'comment' && !key.startsWith('@'));
   if (!allowEmpty && !content.some(key => !isObject(pack[key]) || Object.keys(pack[key]).length)) {
@@ -194,17 +261,11 @@ export function lintPack(pack: Pack, manifest: Pack, catalog: Catalog, validateR
   for (const key of content) {
     if (!sections.has(key)) issues.push(warning(`changes.json › ${key}`, 'Unknown section. Kiln skips it unless a service registers it.'));
   }
-  const ids = new Set<string>();
+  issues.push(...contentRuleIssues(pack, relatedPacks));
   for (const change of changesIn(pack)) {
     if (!isObject(change.body)) continue;
     const path = `${change.section} › ${change.selector}`;
     if (change.index !== undefined) {
-      const guid = change.body.guid;
-      if (typeof guid === 'string') {
-        const key = guid.toLowerCase();
-        if (ids.has(key)) issues.push(error(path + ' › guid', 'This GUID is already used by another definition in this file.'));
-        ids.add(key);
-      }
       if (change.section === 'items' && typeof change.body.icon === 'string' && /\.png$/i.test(change.body.icon)) {
         issues.push(warning(path + ' › icon', 'Add this PNG to the downloaded mod folder at the path in your definition.'));
       }

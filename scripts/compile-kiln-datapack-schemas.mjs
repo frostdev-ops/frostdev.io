@@ -32,6 +32,22 @@ function applyKilnAnnotations(node, inheritedWarning = false) {
   }
 }
 
+// Website imports reject KL103 (unknown keys), even where normal ZIP lint only warns.
+// Keep free-form field maps open, just as Kiln's schema reader does.
+function strictUnknownKeys(node) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return;
+  if (node['x-kiln-unknownKeys'] && typeof node.additionalProperties !== 'object') {
+    // Include properties from allOf/$ref (for example itemDefinition's kitbash fields).
+    delete node.additionalProperties;
+    node.unevaluatedProperties = false;
+  }
+  for (const [key, value] of Object.entries(node)) {
+    if (schemaMaps.includes(key)) Object.values(value).forEach(strictUnknownKeys);
+    if (schemaLists.includes(key)) value.forEach(strictUnknownKeys);
+    if (schemaChildren.includes(key)) strictUnknownKeys(value);
+  }
+}
+
 function compile(filename, schemas, exports) {
   // AJV paths can be relative to an inlined $ref. Keep the annotations on the actual schema node that failed.
   const verbose = schemas.some(definition => /"x-kiln-(?:severity|message)":/.test(JSON.stringify(definition)));
@@ -53,5 +69,10 @@ function compile(filename, schemas, exports) {
 // The larger registry schema is loaded by the browser only when a pack uses it.
 const pack = schema('content-pack');
 pack.properties.registry = { type: 'object' };
-compile('validators', [pack, schema('kiln.mod')], { validatePack: 'content-pack.schema.json', validateManifest: 'kiln.mod.schema.json' });
+const launcherPack = structuredClone(pack);
+launcherPack.$id = 'launcher-content-pack.schema.json';
+strictUnknownKeys(launcherPack);
+compile('validators', [pack, launcherPack, schema('kiln.mod')], {
+  validatePack: 'content-pack.schema.json', validateLauncherPack: 'launcher-content-pack.schema.json', validateManifest: 'kiln.mod.schema.json',
+});
 compile('registry-validator', [schema('registry-section')], { validateRegistry: 'registry-section.schema.json' });

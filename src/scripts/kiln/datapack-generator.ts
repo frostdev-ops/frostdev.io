@@ -7,7 +7,7 @@ import {
   type Category, type Change, type DraftField, type Mode, type Operation, type Pack, type Settings,
 } from '../../lib/datapack/content';
 import { jsonLimit, lintPack, parsePack, type Issue } from '../../lib/datapack/lint';
-import { launcherDatapackUrl, supportsLauncherManifest } from '../../lib/datapack/launcher';
+import { launcherDatapack } from '../../lib/datapack/launcher';
 import { archiveManifest, exportPackZip, openPackJson, openPackZip, packIconLimit, zipImportLimit, type OpenedPackZip } from '../../lib/datapack/import';
 import { clearArchiveDraft, readArchiveDraft, saveArchiveDraft, type ArchiveDraft } from '../../lib/datapack/archive-draft';
 import { balanceFieldFor, balanceFields, balanceValueError, type BalanceField } from '../../lib/datapack/balance';
@@ -53,6 +53,7 @@ let current: ReturnType<typeof parsePack> = { issues: [] };
 let manifest: Pack;
 let issues: Issue[] = [];
 let previewText = '';
+let launcherLink: string | undefined;
 let fileTab: 'content' | 'manifest' = 'content';
 let editing: Change | undefined;
 let mode: 'guided' | 'json' = 'guided';
@@ -937,8 +938,8 @@ function renderChecks() {
   }));
   if (issues.length > 35) list.append(element('li', undefined, `Showing the first 35 of ${issues.length} checks.`));
   button('download').disabled = errors > 0 || awaitingRegistry;
-  button('add-to-kiln').disabled = button('download').disabled || (archive?.pack.canSendDirectly === false);
   button('download-json').disabled = archive ? !current.pack : button('download').disabled;
+  renderExportActions();
 }
 
 function lintArchive(packs: Pack[]): Issue[] {
@@ -1153,12 +1154,26 @@ function confirmDraftChange(title: string, message: string, action: string): Pro
 
 function renderExportActions() {
   const zipOnly = archive?.pack.canSendDirectly === false;
+  const canDownload = !button('download').disabled;
+  launcherLink = undefined;
+  let reason: string | undefined;
+  if (!canDownload) reason = awaitingRegistry ? 'Wait for the registry checks to finish.'
+    : issues.find(issue => issue.severity === 'error')?.message ?? 'Fix the checks above before exporting your pack.';
+  else if (zipOnly) reason = 'This pack includes other files. Download ZIP keeps every file; drop it onto Add mods in Kiln.';
+  else if (packIcon) reason = 'An Add to Kiln link cannot include your custom icon. Download the ZIP instead, then drop it onto Add mods in Kiln.';
+  else if (current.pack) {
+    const result = launcherDatapack(formatJson(exportManifest()), formatJson(current.pack), registryValidator);
+    launcherLink = result.url;
+    reason = result.reason;
+  } else reason = 'Fix the JSON before using Add to Kiln. Download ZIP keeps the original files.';
   button('download-json').textContent = archive ? 'Download selected JSON' : 'JSON only';
   button('add-to-kiln').hidden = zipOnly;
-  button('download').classList.toggle('dp-button-primary', zipOnly);
-  button('download').classList.toggle('dp-button-quiet', !zipOnly);
-  byId('launcher-status').textContent = zipOnly ? 'Download ZIP keeps every file in this pack. Drop it onto Add mods in Kiln.'
-    : 'Review the install or update in a launcher that supports website imports. You can also download the ZIP and drop it onto Add mods in Kiln.';
+  button('add-to-kiln').disabled = !launcherLink;
+  const zipPrimary = canDownload && !launcherLink;
+  button('download').classList.toggle('dp-button-primary', zipPrimary);
+  button('download').classList.toggle('dp-button-quiet', !zipPrimary);
+  byId('launcher-status').textContent = reason
+    ?? 'Review your pack in Kiln 0.2.0-dev.32.10 or newer. On an older launcher, download the ZIP and drop it onto Add mods in Kiln.';
 }
 
 function loadContentFile(text: string, preferredMode: 'guided' | 'json') {
@@ -1332,22 +1347,9 @@ button('copy').addEventListener('click', async () => {
 
 button('add-to-kiln').addEventListener('click', () => {
   refresh(false);
-  if (!current.pack || button('add-to-kiln').disabled) return;
+  if (!current.pack || button('add-to-kiln').disabled || !launcherLink) return;
+  const link = launcherLink;
   const status = byId('launcher-status');
-  if (packIcon) {
-    status.textContent = 'Download the ZIP to include your custom pack icon, then drop it onto Add mods in Kiln.';
-    return;
-  }
-  const nextManifest = exportManifest();
-  if (!supportsLauncherManifest(nextManifest)) {
-    status.textContent = 'Use Download ZIP to keep this pack’s extra manifest settings. Drop the ZIP onto Add mods in Kiln.';
-    return;
-  }
-  const link = launcherDatapackUrl(formatJson(nextManifest), formatJson(current.pack));
-  if (!link) {
-    status.textContent = 'This pack is too large to send directly. Download the ZIP and drop it onto Add mods in Kiln.';
-    return;
-  }
   // Keep the ID even if the player renames the pack before sending an update.
   idInput.value = String(manifest.id);
   saveDraft();
