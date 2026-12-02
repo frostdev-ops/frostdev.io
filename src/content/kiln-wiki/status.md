@@ -1,11 +1,11 @@
 ---
 title: "What works today"
-description: "Kiln 0.2.0-dev.32.9: measured game builds, features still off, known limits and what has not been verified in a real game."
-updated: "2026-12-01"
+description: "Kiln 0.2.0-dev.32.10: measured game builds, features still off, known limits and what has not been verified in a real game."
+updated: "2026-12-02"
 ---
 
-**Current: Kiln 0.2.0-dev.32.9 · mod API 0.2.37 · MDK 0.2.0-dev.32.9.**
-Dev.32 is released, not a beta-only build. A mod using the 32.9 APIs declares `"apiVersion": "0.2.37"`.
+**Current: Kiln 0.2.0-dev.32.10 · mod API 0.2.38 · MDK 0.2.0-dev.32.10.**
+A pack using the new root and well reward fields declares `"apiVersion": "0.2.38"`.
 
 This page separates **enabled and measured** from **seen in a real game**. A signature check, unit test or lab bot
 is not a game-client test. Release notes remain the detailed record; this is the short current summary.
@@ -23,10 +23,9 @@ available in the running session.
 
 ## Still off
 
-On **both updated clients** (27063612 and 27054636), the 32.8 list still applies in 32.9:
+On **both updated clients** (27063612 and 27054636), these features remain off:
 
 - the **station stock screen**;
-- the **ammo reveal**;
 - the **Gem Forge sources screen** (the game's price check changed);
 - the **network client guard and disconnect handling**;
 - **terraforming tool checks and tool wear in a world the client hosts**.
@@ -74,6 +73,7 @@ back up first too. Steam's direct start cannot back up before its in-game questi
 
 The 32.x release notes leave these groups open. Enabled does not mean verified in play:
 
+- **32.10:** the spell and ammo picker on an updated client, map ground search in a hosted world, and opening a generator link in the installed desktop launcher. The 2 / 4 / 3 skill-point sample passed in a dedicated-server lab before the final review fixes, but the final build was not rerun in that lab.
 - **32.9:** damage and category speed on a hosting client; client skill requests; tray notices on Windows and Linux;
   the receive budget during a real stall with players; Creative's rebuilt window; the mod-start notice; copied
   Construction Hammer names and icons. Damage and speed have dedicated-server lab evidence on both server builds.

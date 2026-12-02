@@ -2,10 +2,10 @@
 title: "Data packs"
 description: "Change items, recipes, loot and drops with JSON in your mod. They apply at world load and come off with the mod."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-02"
 ---
 
-Use the [Data Pack Generator](/kiln/datapack-generator) to browse game data, make changes, and check your pack. Use **Add to Kiln** to review an install or update in a launcher that supports website imports. You can also download the ZIP and drop it onto **Add mods** in Kiln.
+Use the [Data Pack Generator](/kiln/datapack-generator) to browse game data, make changes, and check your pack. Use **Add to Kiln** to review an install or update in Kiln 0.2.0-dev.32.10 or newer. You can also download the ZIP and drop it onto **Add mods** in Kiln.
 
 Use **Open pack** to open a data pack ZIP or a JSON file from a mod’s `content/` folder. For a ZIP, use **Content file to edit** to switch between files. **Download ZIP** exports the whole pack with your edits and keeps the original paths and contents of files you left alone. **Download selected JSON** exports just the file you are viewing.
 
@@ -63,6 +63,12 @@ Since 0.2.0-dev.31 (dev.31+) a pack's `registry` section edits the same data, an
 game updates: [Registries](/kiln/wiki/registries). Since 0.2.0-dev.32 (mod API 0.2.33) twelve more registries are there: creatures,
 arsenals, perks, skills, buffs, abilities, the world's build rules, difficulty bounds, limits and loot odds
 ([The dev.32 registries](/kiln/wiki/new-registries), [Loot odds and levels](/kiln/wiki/loot-rules)).
+
+## Skill-point rewards
+
+In the [Data Pack Generator](/kiln/datapack-generator), open **Progression**. To match the 32.10 sample, set **Skill points per Shroud Root** to **2**, **Skill points per Elixir Well** to **4**, and **Skill points per level-up** to **3**. Add each change, then choose **Add to Kiln** or download the ZIP.
+
+Root and well rewards need Kiln 0.2.0-dev.32.10 (mod API 0.2.38) or newer. Restart after changing them. In multiplayer, install the same pack on the server and every client. A pack can also override one specific root or well through the `knowledge` registry; that edit takes precedence over the setting for all roots or all wells.
 
 ## Picking entries
 
