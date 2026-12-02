@@ -332,6 +332,18 @@ pre.source { margin: 0; max-height: 65vh; padding: .5rem 0; overflow: auto; bord
 .dialog p { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .dialog .problem { color: var(--danger); font-size: .82rem; }
 .dialog .problem:empty { display: none; }
+/* Security requests (security.js): frostdev.io/security's review requests. The link is text, never a link. */
+.badge.accepted { background: rgb(23 200 244 / .14); color: var(--bright); border-color: transparent; }
+.seg button .n { margin-left: .3rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.sr-warning { margin-bottom: 1rem; padding: .7rem 1rem; border: 1px solid rgb(252 211 77 / .4); border-radius: .6rem; background: var(--warn-bg); color: var(--warn); font-size: .82rem; max-width: 70rem; }
+.sr-warning strong { color: var(--warn); }
+.sr-version { color: var(--muted); font-weight: 600; }
+.sr-facts { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .45rem 1rem; margin: .7rem 0 0; padding-top: .6rem; border-top: 1px solid var(--line); font-size: .85rem; }
+.sr-facts dt { color: var(--dim); font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; padding-top: .15rem; }
+.sr-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.sr-facts .quote { margin-top: 0; }
+.sr-link { display: block; padding: .4rem .6rem; border: 1px dashed var(--strong-line); border-radius: .45rem; background: var(--surface-2); color: var(--ink); user-select: all; }
+.sr-link-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; margin-top: .3rem; }
 label.check { display: flex; align-items: center; gap: .55rem; font-weight: 500; }
 label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: var(--accent); }
 
@@ -405,4 +417,9 @@ label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: 
   .vs-side.other { text-align: left; justify-items: start; }
   .vs-side.other .vs-bar { transform: none; }
   .vs-ring { justify-self: center; }
+}
+@media (max-width: 720px) {
+  .sr-facts { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .sr-facts dd + dt { margin-top: .4rem; }
+  .filters-row .seg { flex-wrap: wrap; }
 }

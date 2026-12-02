@@ -813,3 +813,162 @@ test('crucible: lists bans and passes report subjects on; an older Crucible with
   assert.equal(r.status, 404, 'the page shows its by-id fallback on a 404');
   assert.match((await r.json()).error, /no such endpoint/);
 });
+
+// ---- frostdev.io/security's review requests in HQ (server/security-requests.mjs, server/admin/security.js) -------------
+const securityRequest = (body, ip = '203.0.113.40') => fetch(`${base}/security/api/request`, { method: 'POST',
+  headers: { origin: ORIGIN, 'content-type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify(body) });
+
+test('security requests: listed to a session only, links as data; status, report and note need Origin and CSRF and are audited', async () => {
+  await start();
+  const link = 'https://www.nexusmods.com/enshrouded/mods/459?tab=files';
+  const sent = await securityRequest({ name: HOSTILE, link, version: '1.0.2', why: HOSTILE, contactKind: 'email', contact: 'player@example.org', website: '' });
+  assert.equal(sent.status, 201);
+  const { ref } = await sent.json();
+  assert.equal((await request('/api/security')).status, 401);
+  assert.equal((await request('/security.js')).status, 401);
+  const who = await login();
+  const list = await (await request('/api/security', who)).json();
+  assert.deepEqual(list.counts, { new: 1, accepted: 0, declined: 0, done: 0 });
+  assert.deepEqual(list.limits, { perNetwork: 3, perDay: 50, open: 500 });
+  assert.equal(list.requests.length, 1);
+  assert.deepEqual(list.requests[0], { id: ref, created: clock, updated: clock, name: HOSTILE, link, version: '1.0.2', why: HOSTILE,
+    contactKind: 'email', contact: 'player@example.org', status: 'new', report: '', note: '' });
+  assert.equal((await (await request('/api/data', who)).json()).securityNew, 1);
+
+  const change = (id, body, over = {}) => request(`/api/security/${id}`, { method: 'POST', origin: ORIGIN, ...who, body, ...over });
+  assert.equal((await change(ref, { status: 'accepted' }, { csrf: undefined })).status, 403);
+  assert.equal((await change(ref, { status: 'accepted' }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await change(ref, { status: 'maybe' })).status, 400);
+  for (const report of ['https://evil.example/report', '/security/reports/../hq', '/kiln', 'javascript:alert(1)', 5]) {
+    assert.equal((await change(ref, { report })).status, 400, String(report));
+  }
+  assert.equal((await change(ref, { note: 'x'.repeat(501) })).status, 400);
+  assert.equal((await change('sr_aaaaaaaaaaaa', { status: 'accepted' })).status, 404);
+  assert.equal((await change('not-an-id', { status: 'accepted' })).status, 404);
+  assert.equal(g.db.prepare("SELECT COUNT(*) n FROM admin_audit WHERE kind = 'security'").get().n, 0, 'refusals are not audited');
+
+  clock += 60e3;
+  let r = await change(ref, { status: 'accepted' });
+  assert.equal(r.status, 200);
+  let out = await r.json();
+  assert.equal(out.request.status, 'accepted'); assert.equal(out.request.updated, clock);
+  assert.deepEqual(out.counts, { new: 0, accepted: 1, declined: 0, done: 0 });
+  r = await change(ref, { status: 'done', report: '/security/reports/cykelfar-waypoints-1-0-2', note: 'Published.' });
+  out = await r.json();
+  assert.equal(out.request.report, '/security/reports/cykelfar-waypoints-1-0-2');
+  assert.equal(out.request.note, 'Published.');
+  r = await change(ref, { note: 'Checked twice.' });
+  assert.equal((await r.json()).request.status, 'done');
+  const audit = g.db.prepare("SELECT action, kind, id, reason FROM admin_audit WHERE kind = 'security' ORDER BY seq").all().map((a) => ({ ...a }));
+  assert.deepEqual(audit, [
+    { action: 'security: marked request accepted', kind: 'security', id: ref, reason: '' },
+    { action: 'security: marked request done', kind: 'security', id: ref, reason: 'Published.' },
+    { action: 'security: updated request', kind: 'security', id: ref, reason: 'Checked twice.' },
+  ]);
+  const everything = JSON.stringify(g.db.prepare('SELECT * FROM admin_audit').all());
+  assert.ok(!everything.includes('player@example.org') && !everything.includes('nexusmods'), 'the audit log keeps no link or contact');
+
+  // deletion, for a person's request to delete it
+  assert.equal((await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, cookie: who.cookie, body: {} })).status, 403);
+  assert.equal((await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} })).status, 200);
+  assert.equal(g.db.prepare('SELECT COUNT(*) n FROM security_requests').get().n, 0);
+  assert.equal((await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} })).status, 404);
+  assert.equal(g.db.prepare("SELECT action FROM admin_audit WHERE kind = 'security' ORDER BY seq DESC").get().action, 'security: deleted request');
+  assert.equal((await request('/api/security', { ...who, method: 'DELETE' })).status, 405);
+});
+
+test('security requests: the page script and shell; #security survives sign-in; the link is never made a live link', async () => {
+  await start();
+  const who = await login();
+  const script = await request('/security.js', who);
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get('content-type'), /^text\/javascript/);
+  const source = await script.text();
+  // shown as text in a <code>, opened only by window.open after the dialog, never put in an href
+  assert.match(source, /el\('code', \{ class: 'sr-link', text: r\.link \}\)/);
+  assert.ok(!/href:\s*r\.link|href:\s*u\.href|\.href\s*=/.test(source), 'no anchor for the requested link');
+  assert.match(source, /window\.open\(u\.href, '_blank', 'noopener,noreferrer'\)/);
+  const html = await (await request('', who)).text();
+  for (const needle of ['/hq/security.js', 'id="nav-security"', 'id="count-security"', 'id="view-security"']) assert.ok(html.includes(needle), needle);
+  const r = await at(`${ROOT}/login?returnTo=${encodeURIComponent('#security')}`, { method: 'POST', origin: ORIGIN });
+  assert.equal(r.status, 303);
+  assert.equal(g.db.prepare('SELECT return_hash FROM admin_flows ORDER BY rowid DESC').get().return_hash, '#security');
+});
+
+test('security requests UI: hostile text stays text, the link is never an href, and opening it asks first', async () => {
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.disabled = false; this.isConnected = true; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    set innerHTML(_) { throw new Error('untrusted markup sink'); }
+    append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this._text = ''; this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
+    async fire(type) { for (const fn of this.events[type] || []) await fn({ preventDefault() {}, target: this }); }
+    querySelector() { return null; }
+    focus() {} showModal() { this.open = true; } close() { this.open = false; this.fire('close'); } remove() { body.children = body.children.filter((n) => n !== this); }
+  }
+  const body = new Node('body');
+  const link = 'https://mods.example/download?file=1&next=javascript:alert(1)';
+  const request = { id: 'sr_aaaaaaaaaaaa', created: 1, updated: 1, name: HOSTILE, link, version: HOSTILE, why: HOSTILE, contactKind: 'email', contact: HOSTILE, status: 'new', report: '', note: HOSTILE };
+  const posts = [], opened = [];
+  const context = vm.createContext({
+    document: { body, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) },
+    location: { hash: '#security', assign() {} }, navigator: { clipboard: { writeText: async () => {} } },
+    window: { open: (...args) => opened.push(args) }, URL,
+    fetch: async (url, init = {}) => {
+      if (url === '/hq/api/security') return Response.json({ requests: [request], counts: { new: 1, accepted: 0, declined: 0, done: 0 }, limits: { perNetwork: 3, perDay: 50, open: 500 } });
+      if (url === `/hq/api/security/${request.id}`) { posts.push({ init, body: JSON.parse(init.body) }); return Response.json({ request: { ...request, ...JSON.parse(init.body) }, counts: { new: 0, accepted: 1, declined: 0, done: 0 } }); }
+      throw new Error(`Unexpected UI fetch ${url}`);
+    },
+    console,
+  });
+  vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
+  vm.runInContext(readFileSync('server/admin/security.js', 'utf8'), context);
+  const host = new Node('section'), toasts = [], counts = [];
+  const head = (...parts) => { const n = new Node('div'); n.append(...parts.filter((p) => typeof p === 'string' || p instanceof Object)); return n; };
+  await context.HQSecurity.view(host, { csrf: () => 'session-csrf', toast: (t) => toasts.push(t), head, onCount: (n) => counts.push(n) });
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  const find = (node, tag, text) => all(node).find((n) => n.tagName === tag && (!text || n.textContent === text));
+  assert.deepEqual(counts, [1]);
+  assert.ok(host.textContent.includes(HOSTILE));
+  assert.equal(find(host, 'code', link)?.className, 'sr-link', 'the link is shown in a <code> as text');
+  assert.ok(!all(host).some((n) => Object.values(n.attrs).some((v) => v.includes('mods.example'))), 'no attribute carries the requested link');
+  assert.ok(!all(host).some((n) => n.tagName === 'a' && !String(n.attrs.href).startsWith('/security')), 'the only links are to frostdev.io/security');
+  assert.ok(host.textContent.includes('Site: mods.example'));
+
+  // Open… asks first; Cancel opens nothing, the dialog's button opens a new tab without opener or referrer
+  const tick = () => new Promise((r) => setImmediate(r));
+  // a click that opens a dialog settles only when the dialog closes
+  find(host, 'button', 'Open…').fire('click');
+  await tick();
+  let dialog = body.children.at(-1);
+  assert.equal(dialog.tagName, 'dialog'); assert.ok(dialog.open);
+  assert.ok(dialog.textContent.includes('nobody has checked it'));
+  await find(dialog, 'button', 'Cancel').fire('click');
+  await tick();
+  assert.deepEqual(opened, []);
+  assert.ok(!body.children.includes(dialog), 'the dialog is gone');
+  find(host, 'button', 'Open…').fire('click');
+  await tick();
+  dialog = body.children.at(-1);
+  await find(dialog, 'form').fire('submit');
+  await tick();
+  assert.deepEqual(opened.map((a) => [...a]), [[link, '_blank', 'noopener,noreferrer']]);
+
+  // Accept posts with the session's CSRF token; Decline… asks first and sends the private note
+  await find(host, 'button', 'Accept').fire('click');
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].init.headers['x-csrf-token'], 'session-csrf');
+  assert.deepEqual(posts[0].body, { status: 'accepted' });
+  find(host, 'button', 'Decline…').fire('click');
+  await tick();
+  assert.equal(posts.length, 1, 'decline asks first');
+  dialog = body.children.at(-1);
+  find(dialog, 'textarea').value = 'Not a mod.';
+  await find(dialog, 'form').fire('submit');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(posts[1].body, { status: 'declined', note: 'Not a mod.' });
+  assert.deepEqual(counts, [1, 0, 0]);
+});

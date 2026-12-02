@@ -35,13 +35,14 @@ const ASSETS = {
   '': ['index.html', 'text/html; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
+  '/security.js': ['security.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
 const PUBLIC_ASSETS = new Set(['/style.css', '/frostdev-icon.webp']);
 const FILTER_HASH = '(?:/(?:pending|review|published|declined|removed|all))?';
 const RETURN_HASHES = [
-  /^#(?:overview|kiln|active|kiln\/crucible|crucible|glaze|site|activity)$/,
+  /^#(?:overview|kiln|active|kiln\/crucible|crucible|glaze|site|security|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
 ];
@@ -141,7 +142,7 @@ export function adminFileType(bytes) {
 export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide, decideMod, readMod, readLookMedia, permissionWords, live = () => new Map(),
   limits, blocklist, googleClientId, googleClientSecret, adminEmails, googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
   mailOn = false, curated = () => 0, publicModCount = () => 0,
-  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch }) {
+  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   const emails = new Set(String(adminEmails || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
   const enabled = !!(googleClientId && googleClientSecret && emails.size);
@@ -363,6 +364,22 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         sql('DELETE FROM admin_sessions WHERE token = ?').run(session.token);
         return reply(res, 200, { ok: true }, undefined, { 'set-cookie': cookie(SESSION, '', 0) });
       }
+      // frostdev.io/security's review requests (security-requests.mjs): a status, a report link and a note, or deletion.
+      const request = security && /^\/api\/security\/(sr_[a-z2-7]{12})(\/delete)?$/.exec(p);
+      if (request) {
+        const [, id, del] = request;
+        if (del) {
+          if (!security.remove(id)) return reply(res, 404, { error: 'No such request.' });
+          audit(session.email, 'security: deleted request', 'security', id, '', '');
+          return reply(res, 200, { ok: true });
+        }
+        const changed = security.update(id, await readJson(req, 4096));
+        if (!changed) return reply(res, 404, { error: 'No such request.' });
+        if (changed.error) return reply(res, 400, { error: changed.error });
+        const r = changed.value;
+        audit(session.email, r.status === changed.was ? 'security: updated request' : `security: marked request ${r.status}`, 'security', id, '', r.note);
+        return reply(res, 200, { request: r, counts: security.counts() });
+      }
       const action = /^\/api\/(looks|mods)\/([^/]+)(?:\/([\w-]{43}))?\/(approve|decline|remove|requeue)$/.exec(p);
       if (!action) return reply(res, 404, { error: 'Not found.' });
       const [, kind, id, bundleHash, verb] = action;
@@ -386,6 +403,11 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return reply(res, 200, text);
     }
     if (p === '/api/glaze') return reply(res, 200, glazeNumbers());
+    // Review requests from frostdev.io/security, newest first. Their links are data: HQ shows them as text.
+    if (p === '/api/security') {
+      if (!security) return reply(res, 404, { error: 'Not found.' });
+      return reply(res, 200, { requests: security.list(), counts: security.counts(), limits: security.limits });
+    }
     if (p === '/api/data') {
       // shortcut: lists fit in one response today; page in SQL when the gallery holds thousands of submissions.
       const looks = sql('SELECT * FROM looks ORDER BY created, id').all().map((r) => {
@@ -395,7 +417,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       const mods = sql('SELECT * FROM mods ORDER BY created, hash').all().map((r) => ({ kind: 'mods', id: r.id, hash: r.hash, name: r.name, credit: r.credit, version: r.version, status: r.status, created: r.created, person: JSON.parse(r.decision).person || r.reason, reviewing: live().has(r.hash) }));
       let list = null;
       try { list = JSON.parse(blocklist()).list; } catch { /* none */ }
-      return reply(res, 200, { email: session.email, csrf: session.csrf, looks, mods, limits,
+      return reply(res, 200, { email: session.email, csrf: session.csrf, looks, mods, limits, securityNew: security ? security.counts().new : 0,
         blocklist: list ? { seq: list.seq, expires: list.expires, mods: list.mods.length, bundles: list.bundles.length, authors: list.authors.length } : null,
         audit: sql('SELECT * FROM admin_audit ORDER BY seq DESC LIMIT 200').all() });
     }
