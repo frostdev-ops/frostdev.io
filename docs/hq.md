@@ -138,7 +138,8 @@ Requests sent with the form on [frostdev.io/security](public-pages.md) (Security
 database (`security_requests`) and handled at `/hq#security`, with the count of new ones beside "Security requests"
 in the rail and a tile on the overview.
 
-- **Filters**: Waiting (new and accepted), New, Accepted, Declined, Done, All.
+- **Filters**: Waiting (new and accepted), New, Accepted, Declined, Done, All. Each is its own list from the server,
+  filtered in SQL, newest first, 50 at a time; Show older loads the next page, so older requests stay reachable.
 - **Each request**: name and version, when it was sent and changed, its reference (`sr_...`), the link, why, the
   contact, the report and a private note.
 - **The link is untrusted.** It is shown as text (`<code>`), never as a live link, and nothing fetches it: not HQ,
@@ -148,10 +149,15 @@ in the rail and a tile on the overview.
   note); Reopen; Report and note...; Delete... (for a deletion request). Each asks in a dialog where it needs input or
   cannot be undone, and each change is written to Activity as `security: marked request <status>`, `security:
   updated request` or `security: deleted request`, with the id and the note, never the link or the contact.
-- **API**: `GET /hq/api/security` (requests, counts, limits), `POST /hq/api/security/<id>` (`status`, `report`,
+- **Focus** stays on the request an action changed, or moves to the next request when it left the list (a declined
+  one leaves Waiting); a filter keeps focus on itself.
+- **API**: `GET /hq/api/security?filter=<waiting|new|accepted|declined|done|all>&before=<next>` (a page of requests,
+  `next` for the page after it or null, counts, limits; 400 for an unknown filter or a malformed cursor), `POST /hq/api/security/<id>` (`status`, `report`,
   `note`), `POST /hq/api/security/<id>/delete`; POSTs need HQ's Origin and CSRF checks.
-- **Retention**, run with the gallery's hourly sweep: declined requests are deleted 30 days after the decision, done
-  requests lose their contact 30 days after, and the rate-limit counts of past days are deleted.
+- **Retention**, run with the gallery's hourly sweep and counted from the request's last status change (`decided`;
+  editing the report or note changes `updated` only): declined requests are deleted 30 days after the decision, done
+  requests lose their contact 30 days after and are deleted a year after, and the rate-limit counts of past days are
+  deleted. New and accepted requests stay until decided (at most 500).
 
 ## Installing
 

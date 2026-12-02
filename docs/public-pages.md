@@ -276,5 +276,7 @@ at `/security/reports/<slug>/technical`. The footer and the Kiln page ("Safe by 
   network (an IPv6 /64 counts as one), 50 a day in all, 500 waiting at once. The network is counted only as a keyed
   hash whose key changes daily; the counts are deleted when the day ends. The link is stored as text and never
   fetched. Requests are handled in HQ ([frostdev HQ](hq.md), Security requests).
-- **Retention** (also on `/privacy#security-requests`): declined requests are deleted 30 days after the decision; done
-  requests lose their contact details 30 days after. A deletion request is handled by deleting the request in HQ.
+- **Retention** (also on `/privacy#security-requests`), counted from the decision, never from a later edit of the
+  note or report: declined requests are deleted 30 days after the decision; done requests lose their contact details
+  30 days after and are deleted a year after (the published review is the lasting record). Requests waiting for a
+  decision stay until decided. A deletion request is handled by deleting the request in HQ.
