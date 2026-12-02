@@ -1,5 +1,14 @@
 // Syntax parity with kiln-manage's manifest.rs and semver.rs (dev32/rel3210).
-export const trimKiln = (text: string) => text.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+export function trimKiln(text: string): string {
+  // Rust str::trim uses Unicode White_Space, not JS trim's BOM-inclusive set.
+  // Scan only the edges; an unanchored trailing-whitespace regex backtracks quadratically.
+  const whitespace = /\p{White_Space}/u;
+  let start = 0;
+  let end = text.length;
+  while (start < end && whitespace.test(text[start])) start++;
+  while (end > start && whitespace.test(text[end - 1])) end--;
+  return text.slice(start, end);
+}
 export const hasControl = (text: string) => /[\u0000-\u001f\u007f-\u009f]/.test(text);
 
 export function safeIdError(id: string): string | undefined {

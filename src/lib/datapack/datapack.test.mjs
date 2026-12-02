@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { gunzipSync, inflateRawSync } from 'node:zlib';
 import { strToU8, unzipSync, zipSync } from 'fflate';
@@ -312,6 +313,61 @@ test('launcher content rules reject duplicate definitions, GUID hash collisions 
   // Duplicate variant IDs are only a warning in Kiln; do not invent a new link restriction.
   valid.creatures.variants.push(valid.creatures.variants[0]);
   assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify(valid)));
+});
+
+// Keep hostile-input regressions out of this process so a slow regex cannot hang the suite.
+function completesPromptly(source) {
+  execFileSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', '--input-type=module', '-e', source],
+    { cwd: new URL('../../../', import.meta.url), timeout: 3000, stdio: 'pipe' });
+}
+
+test('Kiln whitespace trimming stays bounded on long internal whitespace', () => {
+  completesPromptly(`
+    import assert from 'node:assert/strict';
+    import { trimKiln } from './src/lib/datapack/manifest.ts';
+    const text = 'x' + ' '.repeat(200_000) + 'x';
+    assert.equal(trimKiln(text), text);
+    assert.equal(trimKiln('\\u0085 value \\u0085'), 'value');
+    assert.equal(trimKiln('\\uFEFFvalue\\uFEFF'), '\\uFEFFvalue\\uFEFF');
+  `);
+});
+
+test('recipe category validation stays bounded on long invalid hexadecimal text', () => {
+  completesPromptly(`
+    import assert from 'node:assert/strict';
+    import { validatePack } from './src/lib/datapack/validators.generated.js';
+    assert.equal(validatePack({ recipes: { add: [{ guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', name: 'test_recipe',
+      inputs: [{ category: '1'.repeat(200_000) + 'z' }], outputs: ['Material_T1_Wood_Logs'] }] } }), false);
+  `);
+});
+
+test('manifest asset validation stays bounded on long invalid filenames', () => {
+  completesPromptly(`
+    import { validateManifest } from './src/lib/datapack/validators.generated.js';
+    validateManifest({ id: 'test-pack', version: '1.0.0', apiVersion: '0.2',
+      updates: { provider: 'github', repository: 'example/mod', asset: 'a'.repeat(200_000) + '/' } });
+  `);
+});
+
+test('linear schema patterns preserve the upstream rules on ordinary inputs', () => {
+  completesPromptly(`
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    import { validatePack, validateManifest } from './src/lib/datapack/validators.generated.js';
+    const schema = name => JSON.parse(readFileSync('./src/lib/datapack/schema/' + name + '.schema.json'));
+    const category = new RegExp(schema('content-pack').$defs.definitionStack.oneOf[1].properties.category.pattern, 'u');
+    const asset = new RegExp(schema('kiln.mod').properties.updates.allOf[0].then.properties.asset.pattern, 'u');
+    const values = ['', '.', '..', '0x', '0X0', '0x01', '000', 'a0', 'g', '{version}', 'pack-{version}.zip', 'a{version}b{version}c', 'pack.zip', 'a/b', 'x\\\\y', 'name\\n'];
+    for (const a of ['', '0', '1', 'f', 'x', '0x', '.', '-', '{version}']) {
+      for (const b of ['', '0', '1', 'f', 'z', '.', '.zip', '{version}']) values.push(a + b);
+    }
+    for (const value of values) {
+      validatePack({ recipes: { add: [{ guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', name: 'test_recipe', inputs: [{ category: value }], outputs: ['Material_T1_Wood_Logs'] }] } });
+      assert.equal(!validatePack.errors?.some(e => e.keyword === 'pattern' && e.instancePath.endsWith('/category')), category.test(value), 'category ' + JSON.stringify(value));
+      validateManifest({ id: 'test-pack', version: '1.0.0', apiVersion: '0.2', updates: { provider: 'github', repository: 'example/mod', asset: value } });
+      assert.equal(!validateManifest.errors?.some(e => e.keyword === 'pattern' && e.instancePath === '/updates/asset'), asset.test(value), 'asset ' + JSON.stringify(value));
+    }
+  `);
 });
 
 test('all documented presets create a clean format 1 pack', () => {

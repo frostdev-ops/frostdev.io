@@ -23,6 +23,14 @@ function applyKilnAnnotations(node, inheritedWarning = false) {
       node.pattern = node.pattern.replace(/\\.|\[[^\]]*\]|[a-z]/gi, part => part.length === 1 ? fold(part) : part);
     }
   }
+  // Equivalent, non-overlapping repetitions for patterns in the upstream schemas.
+  // AJV runs all constraints even after maxLength fails, unlike Kiln's budgeted matcher.
+  if (node.pattern === '^(0[xX])?[0-9a-fA-F]*[1-9a-fA-F][0-9a-fA-F]*$') {
+    node.pattern = '^(0[xX])?0*[1-9a-fA-F][0-9a-fA-F]*$';
+  }
+  if (node.pattern === '^(?!\\.$)(?![\\s\\S]*\\.\\.)[A-Za-z0-9._-]*(\\{version\\})?[A-Za-z0-9._-]*$') {
+    node.pattern = '^(?!\\.$)(?![\\s\\S]*\\.\\.)[A-Za-z0-9._-]*(\\{version\\}[A-Za-z0-9._-]*)?$';
+  }
   if (typeof node.description === 'string') delete node.description;
   for (const key of Object.keys(node)) {
     if (key.startsWith('x-kiln-') && !['x-kiln-severity', 'x-kiln-message'].includes(key)) delete node[key];
