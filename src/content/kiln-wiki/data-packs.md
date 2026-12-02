@@ -12,12 +12,30 @@ the mod and they come off. Edit a file on a running server and they apply again 
 {
   "format": 1,
   "items": {
-    "Material_T1_Wood_Logs": { "maxStackSize": 1000 },
-    "Weapon_T1_1H_SwordEpic_01": { "damageSetup.dmgMod": 1.25, "rarity": "Epic" }
+    "Material_T1_Wood_Logs": {
+      "maxStackSize": 1000
+    },
+    "Weapon_T1_1H_SwordEpic_01": {
+      "damageSetup.dmgMod": 1.25,
+      "rarity": "Epic"
+    }
   },
-  "recipes": { "Ammo_Arrow_T1_Flint": { "outputs": { "mul": 2 } } },
-  "loot": { "Material_T1_Wood_Logs": { "stackSizeMin": 5, "stackSizeMax": 20 } },
-  "drops": { "*": { "count": { "mul": 2 } } }
+  "recipes": {
+    "Ammo_Arrow_T1_Flint": {
+      "outputs": { "mul": 2 }
+    }
+  },
+  "loot": {
+    "Material_T1_Wood_Logs": {
+      "stackSizeMin": 5,
+      "stackSizeMax": 20
+    }
+  },
+  "drops": {
+    "*": {
+      "count": { "mul": 2 }
+    }
+  }
 }
 ```
 
@@ -44,8 +62,13 @@ By name (`"Material_T1_Wood_Logs"`), id (`"0x2b0cf1d5"`), pattern (`"Material_*"
 original values:
 
 ```json
-"*": { "@where": { "maxStackSize": ">1", "category": "Materials" },
-       "maxStackSize": { "mul": 4, "max": 9999 } }
+"*": {
+  "@where": {
+    "maxStackSize": ">1",
+    "category": "Materials"
+  },
+  "maxStackSize": { "mul": 4, "max": 9999 }
+}
 ```
 
 Don't guess names or paths: use `kiln catalog search` ([catalogs](/kiln/wiki/catalogs)) or `Content.Dump()`, which writes
@@ -77,11 +100,28 @@ hand, 2 a craft). A whole number from 0 to 1023. The game takes it when a craft 
 | a factory station **without** a tank (Smelter, Forge, Kiln, Loom...) | nowhere: it never starts the recipe |
 
 ```json
-{ "format": 1, "recipes": {
-    "add": [ { "guid": "1f0c8a52-3b7e-4d21-9a6c-2e5d8b4f7a10", "name": "MyMod_Herb_Tea", "station": "0x6b8247d6", "water": 5,
-               "inputs": [ { "item": "Food_T7_raw_herb_Thyme", "count": 2 } ],
-               "outputs": [ { "item": "Food_T7_dish_hydration_ThymeTea", "count": 1 } ] } ],
-    "Food_T3_Meat_Chicken_Soup": { "waterCharges": 3 } } }
+{
+  "format": 1,
+  "recipes": {
+    "add": [
+      {
+        "guid": "1f0c8a52-3b7e-4d21-9a6c-2e5d8b4f7a10",
+        "name": "MyMod_Herb_Tea",
+        "station": "0x6b8247d6",
+        "water": 5,
+        "inputs": [
+          { "item": "Food_T7_raw_herb_Thyme", "count": 2 }
+        ],
+        "outputs": [
+          { "item": "Food_T7_dish_hydration_ThymeTea", "count": 1 }
+        ]
+      }
+    ],
+    "Food_T3_Meat_Chicken_Soup": {
+      "waterCharges": 3
+    }
+  }
+}
 ```
 
 - Without `"water"`, a new recipe has its base recipe's water, or none with only a `station`; `0` clears a base's.
@@ -99,11 +139,26 @@ Two sections edit gear (dev.30+, mod API 0.2.12). `gear` speaks in the numbers t
 armour 45") instead of solving damage multipliers by hand:
 
 ```jsonc
-{ "format": 1,
+{
+  "format": 1,
   "gear": {
-    "Weapon_T1_1H_Sword_Craft": { "power": 30, "damage": { "cut": 0.75, "fire": 0.25 }, "levels": [5, 5] },
-    "Armor_T2_*":               { "@where": { "rarity": "Rare" }, "armor": { "physical": { "mul": 1.2 } } } },
-  "gearRules": { "rarityDurability": [0.9, 0.95, 1, 1.1, 1.25], "socketChance": { "epic": 0.75 } } }
+    "Weapon_T1_1H_Sword_Craft": {
+      "power": 30,
+      "damage": { "cut": 0.75, "fire": 0.25 },
+      "levels": [5, 5]
+    },
+    "Armor_T2_*": {
+      "@where": { "rarity": "Rare" },
+      "armor": {
+        "physical": { "mul": 1.2 }
+      }
+    }
+  },
+  "gearRules": {
+    "rarityDurability": [0.9, 0.95, 1, 1.1, 1.25],
+    "socketChance": { "epic": 0.75 }
+  }
+}
 ```
 
 `gearRules` changes values the game reads once, when it starts, so the mod needs `"boot": true` (see
