@@ -40,7 +40,7 @@ function packBoundsError(pack: Pack): string | undefined {
   }
 }
 
-function fileJson(text: string, name: string): { pack: Pack } | { reason: string } {
+function fileJson(text: string, name: string): { pack: Pack; nonIntegerPaths?: Set<string> } | { reason: string } {
   // The link's files are strict JSON, not JSONC. Never silently repair ambiguous input.
   try { JSON.parse(text); } catch { return { reason: `Fix the JSON in ${name} before using Add to Kiln.` }; }
   const parsed = parsePack(text);
@@ -58,7 +58,7 @@ function fileJson(text: string, name: string): { pack: Pack } | { reason: string
       for (const [key, child] of Object.entries(value)) pending.push(key, child);
     }
   }
-  return { pack: parsed.pack };
+  return { pack: parsed.pack, nonIntegerPaths: parsed.nonIntegerPaths };
 }
 
 export function launcherDatapack(manifest: string, pack: string, validateRegistry?: ValidateFunction): LauncherDatapack {
@@ -89,7 +89,7 @@ export function launcherDatapack(manifest: string, pack: string, validateRegistr
   }
   const bounds = packBoundsError(p);
   if (bounds) return { reason: bounds };
-  const invalid = launcherSchemaIssues(p, m, validateRegistry).find(issue => issue.severity === 'error');
+  const invalid = launcherSchemaIssues(p, m, validateRegistry, parsedPack.nonIntegerPaths).find(issue => issue.severity === 'error');
   if (invalid) return { reason: `${invalid.path}: ${invalid.message} ${zipInstead}` };
   // Match the launcher's preview counts, including empty definition lists and skipped metadata.
   const hasChanges = Object.entries(p).some(([key, section]) => {

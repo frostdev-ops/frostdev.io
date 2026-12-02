@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import standalone from 'ajv/dist/standalone/index.js';
+import { _, strConcat } from 'ajv/dist/compile/codegen/index.js';
 
 const schema = (name) => JSON.parse(readFileSync(new URL(`../src/lib/datapack/schema/${name}.schema.json`, import.meta.url)));
 
@@ -12,6 +13,7 @@ function applyKilnAnnotations(node, inheritedWarning = false) {
   if (!node || typeof node !== 'object' || Array.isArray(node)) return;
   const warning = inheritedWarning || ['warning', 'info', 'hint'].includes(node['x-kiln-severity']);
   if (warning) node['x-kiln-severity'] = 'warning';
+  if (node.type === 'integer') node.kilnIntegerText = true;
   if (node['x-kiln-caseInsensitive']) {
     const fold = text => text.replace(/[a-z]/gi, char => `[${char.toLowerCase()}${char.toUpperCase()}]`);
     if (Array.isArray(node.enum) && node.enum.every(value => typeof value === 'string')) {
@@ -59,7 +61,17 @@ function strictUnknownKeys(node) {
 function compile(filename, schemas, exports) {
   // AJV paths can be relative to an inlined $ref. Keep the annotations on the actual schema node that failed.
   const verbose = schemas.some(definition => /"x-kiln-(?:severity|message)":/.test(JSON.stringify(definition)));
-  const ajv = new Ajv2020({ allErrors: true, strict: false, ownProperties: true, verbose, code: { source: true, esm: true } });
+  const ajv = new Ajv2020({ allErrors: true, strict: false, ownProperties: true, passContext: true, verbose, code: { source: true, esm: true } });
+  ajv.addKeyword({
+    keyword: 'kilnIntegerText', type: 'number', schemaType: 'boolean',
+    error: { message: 'must be written as a whole number without a decimal point or exponent' },
+    code(cxt) {
+      // Kiln's integer type checks the source token, not whether a JS number is integral.
+      // Link validation supplies original token paths; ZIP validation checks what JSON.stringify will write.
+      const path = strConcat(_`instancePath`, cxt.it.errorPath);
+      cxt.fail(_`(this?.nonIntegerPaths ? this.nonIntegerPaths.has((this.prefix || "") + ${path}) : /[.eE]/.test(JSON.stringify(${cxt.data})))`);
+    },
+  });
   for (const definition of schemas) {
     applyKilnAnnotations(definition);
     ajv.addSchema(definition);

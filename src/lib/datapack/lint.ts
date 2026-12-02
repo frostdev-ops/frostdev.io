@@ -12,7 +12,7 @@ const error = (path: string, message: string): Issue => ({ severity: 'error', pa
 const warning = (path: string, message: string): Issue => ({ severity: 'warning', path, message });
 const sections = new Set(['items', 'recipes', 'loot', 'drops', 'options', 'templates', 'arsenals', 'sequences', 'buffs', 'perks', 'skills', 'itemdata', 'creatures', 'gear', 'gearRules', 'registry', 'abilities', 'format', 'comment']);
 
-export function parsePack(text: string, { allowTrailingComma = false } = {}): { pack?: Pack; issues: Issue[] } {
+export function parsePack(text: string, { allowTrailingComma = false } = {}): { pack?: Pack; issues: Issue[]; nonIntegerPaths?: Set<string> } {
   if (text.length > jsonLimit) return { issues: [error('changes.json', 'Keep this file under 512 KiB.')] };
   const errors: ParseError[] = [];
   let tree: Node | undefined;
@@ -29,9 +29,10 @@ export function parsePack(text: string, { allowTrailingComma = false } = {}): { 
   if (!tree || tree.type !== 'object') return { issues: [error('changes.json', 'A data pack must be a JSON object.')] };
 
   const issues: Issue[] = [];
-  const pending: { node: Node; depth: number }[] = [{ node: tree, depth: 1 }];
+  const nonIntegerPaths = new Set<string>();
+  const pending = [{ node: tree, depth: 1, path: '' }];
   while (pending.length && issues.length < 12) {
-    const { node, depth } = pending.pop()!;
+    const { node, depth, path } = pending.pop()!;
     // Parser safety is separate from the link's 64-value-depth limit. Deeper files can still use a ZIP.
     if (depth > 128) return { issues: [error(location(node.offset), 'The JSON is nested too deeply.')] };
     if (node.type === 'object') {
@@ -45,11 +46,15 @@ export function parsePack(text: string, { allowTrailingComma = false } = {}): { 
     if (node.type === 'number' && !Number.isFinite(node.value)) {
       issues.push(error(location(node.offset), 'Use a finite number.'));
     }
-    const values = node.type === 'object' ? (node.children ?? []).map(property => property.children![1]) : node.children ?? [];
-    for (const child of values) pending.push({ node: child, depth: depth + 1 });
+    if (node.type === 'number' && /[.eE]/.test(text.slice(node.offset, node.offset + node.length))) nonIntegerPaths.add(path);
+    for (const [index, child] of (node.children ?? []).entries()) {
+      const key = node.type === 'object' ? String(child.children![0].value) : String(index);
+      const value = node.type === 'object' ? child.children![1] : child;
+      pending.push({ node: value, depth: depth + 1, path: path + '/' + key.replace(/~/g, '~0').replace(/\//g, '~1') });
+    }
   }
   // Parse the original object ourselves to keep arbitrary property names such as "__proto__" as data.
-  if (!issues.length) return { pack: readNode(tree) as Pack, issues };
+  if (!issues.length) return { pack: readNode(tree) as Pack, issues, nonIntegerPaths };
   return { issues };
 }
 
@@ -101,13 +106,13 @@ function schemaIssues(file: string, errors: ErrorObject[] | null | undefined): I
   return result;
 }
 
-export function launcherSchemaIssues(pack: Pack, manifest: Pack, validateRegistry?: ValidateFunction): Issue[] {
+export function launcherSchemaIssues(pack: Pack, manifest: Pack, validateRegistry?: ValidateFunction, nonIntegerPaths?: Set<string>): Issue[] {
   const issues: Issue[] = [];
-  if (!validateLauncherPack(pack)) issues.push(...schemaIssues('changes.json', validateLauncherPack.errors));
+  if (!validateLauncherPack.call({ nonIntegerPaths }, pack)) issues.push(...schemaIssues('changes.json', validateLauncherPack.errors));
   if (!validateManifest(manifest)) issues.push(...schemaIssues('kiln.mod.json', validateManifest.errors));
   if (isObject(pack.registry)) {
     if (!validateRegistry) issues.push(error('changes.json › registry', 'Wait for the registry checks to finish before using Add to Kiln.'));
-    else if (!validateRegistry(pack.registry)) issues.push(...schemaIssues('changes.json › registry', validateRegistry.errors));
+    else if (!validateRegistry.call({ nonIntegerPaths, prefix: '/registry' }, pack.registry)) issues.push(...schemaIssues('changes.json › registry', validateRegistry.errors));
   }
   issues.push(...contentRuleIssues(pack));
   return issues;

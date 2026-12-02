@@ -315,6 +315,26 @@ test('launcher content rules reject duplicate definitions, GUID hash collisions 
   assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify(valid)));
 });
 
+test('launcher integer fields use Rust source syntax, not JS numeric equality', () => {
+  for (const value of ['1.0', '1e0', '1E+0']) {
+    const pack = launcherChanges.replace('"format":1', '"format":' + value);
+    assert.equal(launcherDatapackUrl(launcherManifest(), pack), undefined, pack);
+  }
+  for (const value of ['2.0', '2e0']) {
+    const pack = '{"creatures":{"variants":[{"id":"v","base":"Npc_Crafter_Hunter","level":' + value + '}]}}';
+    assert.equal(launcherDatapackUrl(launcherManifest(), pack), undefined, pack);
+    const slots = '{"creatures":{"variants":[{"id":"v","base":"Npc_Crafter_Hunter","loot":{"slots":[' + value + ',3]}}]}}';
+    assert.equal(launcherDatapackUrl(launcherManifest(), slots), undefined, slots);
+    const registry = '{"registry":{"alter":[{"registry":"balance","select":{"id":"game:balance"},"field":"levelCap","op":' + value + '}]}}';
+    assert.ok(launcherDatapackUrl(launcherManifest(), registry, validateRegistry), 'registry number fields accept decimal and exponent tokens');
+  }
+  const pack = { creatures: { variants: [{ id: 'v', base: 'Npc_Crafter_Hunter', level: 1e21 }] } };
+  assert.equal(launcherDatapackUrl(launcherManifest(), formatJson(pack)), undefined, 'export would write an exponent');
+  assert.ok(lintPack(pack, JSON.parse(launcherManifest()), examples).some(issue => issue.severity === 'error'), 'invalid exported ZIP needs a repair');
+  assert.ok(launcherDatapackUrl(launcherManifest(), launcherChanges.replace('"mul":2', '"mul":2e0')), 'number fields accept exponents');
+  assert.ok(launcherDatapackUrl(launcherManifest(), '{"creatures":{"variants":[{"id":"v","base":"Npc_Crafter_Hunter","level":1000000000000000000000}]}}'), 'an integer source token remains an integer');
+});
+
 // Keep hostile-input regressions out of this process so a slow regex cannot hang the suite.
 function completesPromptly(source) {
   execFileSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', '--input-type=module', '-e', source],
