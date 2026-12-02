@@ -3,9 +3,9 @@ import MarketingLayout from '../layouts/MarketingLayout.astro';
 import '../styles/products.css';
 ---
 
-<MarketingLayout title="Privacy — Frostdev" description="How the Frostdev website handles requests, browser storage, account connections, and AdSense site verification." path="/privacy">
+<MarketingLayout title="Privacy — Frostdev" description="How the Frostdev website handles requests, browser storage, security review requests, account connections, and AdSense site verification." path="/privacy">
   <article class="product-page reading-page">
-    <p class="article-meta">Updated <time datetime="2026-10-15">October 15, 2026</time></p>
+    <p class="article-meta">Updated <time datetime="2026-12-02">December 2, 2026</time></p>
     <h1>Privacy at Frostdev.</h1>
     <p><strong>Here for Glaze?</strong> Read the dedicated <a href="/glaze/privacy">Glaze privacy promise</a> and <a href="/glaze/terms">terms</a>, including its always-free commitment, local tools and optional encrypted sharing.</p>
     <p>This page describes frostdev.io, including its public project pages and guides and the Rimeward service reached through this site. Other project websites and self-hosted installations have their own operators and configuration.</p>
@@ -19,6 +19,11 @@ import '../styles/products.css';
     <p>On the <a href="/glaze/looks/submit">submit page</a>, previewing sends your theme code and fields to frostdev.io; these fields are not saved. Previewing or submitting sets a one-day cookie scoped to the gallery API. Preview rate limits keep a short-lived keyed network hash in memory. Submissions store cookie and network hashes for the daily limit, removed at the two-day cutoff; the network key is replaced daily. Your submission, never these identifiers, is reviewed through OpenRouter; a request for human review is emailed to the maintainer.</p>
     <p>Published and pending Looks retain their submitted fields, review and hashed status token until acted on; published fields are public. Removed records remain to block resubmission. Automated declines retain the submitted name, code and review for 30 days; human declines also retain the credit and status record for 30 days after the decision. Cookie and network hashes are not attached to these records. Backups and notification emails have separate retention; the gallery does not delete email copies.</p>
     <p>Looks can also be submitted as GitHub issues or pull requests in the public <a href="https://github.com/frostdev-ops/frostdev.io">frostdev-ops/frostdev.io</a> repository, so GitHub's privacy statement applies to them, and the submitter's GitHub username is published as the Look's author. To have a Look taken down, contact <a href="mailto:admin@frostdev.io">admin@frostdev.io</a>.</p>
+
+    <h2 id="security-requests">Security review requests</h2>
+    <p>The form on <a href="/security">frostdev.io/security</a> sends what you type in it to frostdev.io: the mod or file’s name and the link to its download, and, if you give them, its version, why you’re asking, and a Discord name or email address. We use them to decide whether to review the file and to do the review; a contact detail is used only to ask or tell you about that request. The request is stored in a database on frostdev’s own server, and only the site’s administrators can read it, in a private dashboard. Nothing on the server opens or fetches the link you send.</p>
+    <p>To limit requests to three a day from one network, the server keeps a keyed hash of your network address (an IPv4 address, or an IPv6 /64) for the current UTC day; the key is replaced daily and the count is deleted when the day ends. It is not attached to your request, no cookie is set, and our server keeps no log of the request. A declined request is deleted 30 days after the decision. When a review is published, its request’s contact details are deleted 30 days later; the review itself is public on <a href="/security">frostdev.io/security</a>. Backups have their own retention.</p>
+    <p>To have a request deleted sooner, or to ask what it holds, email <a href="mailto:admin@frostdev.io?subject=Security%20review%20request">admin@frostdev.io</a> with the reference shown after you sent it, or the name and link you sent.</p>
 
     <h2>Accounts and connected services</h2>
     <p>When you sign in, the service stores account and session information. If you connect mail, calendars, Notion or other integrations, the application stores connection credentials and accesses the data needed for the features you choose. Requests to those providers are also subject to their policies.</p>
