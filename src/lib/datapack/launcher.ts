@@ -1,6 +1,6 @@
 import type { ValidateFunction } from 'ajv';
 import { gzipSync, strToU8 } from 'fflate';
-import { isObject, type Json, type Pack } from './content.ts';
+import { definitions, isObject, type Json, type Pack } from './content.ts';
 import { launcherSchemaIssues, parsePack } from './lint.ts';
 import { hasControl, safeIdError, trimKiln, validApiVersion, versionError } from './manifest.ts';
 
@@ -91,6 +91,9 @@ export function launcherDatapack(manifest: string, pack: string, validateRegistr
   if (bounds) return { reason: bounds };
   const invalid = launcherSchemaIssues(p, m, validateRegistry, parsedPack.nonIntegerPaths).find(issue => issue.severity === 'error');
   if (invalid) return { reason: `${invalid.path}: ${invalid.message} ${zipInstead}` };
+  if (definitions(p, 'items').some(item => isObject(item) && typeof item.icon === 'string' && /\.png$/i.test(item.icon))) {
+    return { reason: 'Add to Kiln cannot include PNG item files. Download the ZIP, add the PNG files to the mod folder, then drop it onto Add mods in Kiln.' };
+  }
   // Match the launcher's preview counts, including empty definition lists and skipped metadata.
   const hasChanges = Object.entries(p).some(([key, section]) => {
     if (key === 'format' || key === 'comment' || key.startsWith('$') || key.startsWith('@')) return false;

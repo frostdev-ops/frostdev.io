@@ -136,7 +136,7 @@ test('a launcher link carries the same pack and manifest, with a ZIP fallback fo
 
 // Ported from kiln-manage/src/datapack.rs at dev32/rel3210 (22122dae).
 const launcherChanges = '{"format":1,"recipes":{"*":{"outputs":{"mul":2}}}}';
-const launcherManifest = (id = 'test-pack', version = '1.0.0') => JSON.stringify({ id, name: 'Test pack', version, apiVersion: '0.2' });
+const launcherManifest = (id = 'test-pack', version = '1.0.0') => JSON.stringify({ id, name: 'Test pack', version, apiVersion: '0.2', side: 'both', clients: 'kiln' });
 
 test('launcher parity refuses unsafe manifest components before offering a link or ZIP', () => {
   const devices = ['con', 'prn', 'aux', 'nul', ...Array.from({ length: 9 }, (_, i) => `com${i + 1}`), ...Array.from({ length: 9 }, (_, i) => `lpt${i + 1}`)];
@@ -314,6 +314,42 @@ test('launcher content rules reject duplicate definitions, GUID hash collisions 
   // Duplicate variant IDs are only a warning in Kiln; do not invent a new link restriction.
   valid.creatures.variants.push(valid.creatures.variants[0]);
   assert.ok(launcherDatapackUrl(launcherManifest(), JSON.stringify(valid)));
+});
+
+test('launcher links also obey the combined manifest checks at staging', () => {
+  const definition = { guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', name: 'test_definition', base: 'Npc_Crafter_Hunter' };
+  for (const section of ['items', 'recipes', 'templates', 'sequences', 'buffs', 'perks']) {
+    const entry = section === 'items' ? { ...definition, base: 'Material_T1_Wood_Logs' }
+      : section === 'recipes' ? { ...definition, base: 'Ammo_Arrow_T1_Flint', inputs: ['Material_T1_Wood_Logs'], outputs: ['Material_T1_Wood_Logs'] } : definition;
+    const pack = { [section]: { add: [entry] } };
+    for (const side of ['server', 'both', 'client']) {
+      const manifest = { ...JSON.parse(launcherManifest()), side, clients: 'none' };
+      assert.equal(launcherDatapackUrl(JSON.stringify(manifest), formatJson(pack)), undefined, section + ' ' + side);
+      assert.ok(lintPack(pack, manifest, examples).some(issue => issue.severity === 'error'), section + ' needs a client policy repair');
+    }
+    const implicit = JSON.parse(launcherManifest());
+    delete implicit.side;
+    delete implicit.clients;
+    assert.equal(launcherDatapackUrl(JSON.stringify(implicit), formatJson(pack)), undefined, section + ' defaults to server/none');
+    for (const side of ['both', 'client']) {
+      assert.ok(launcherDatapackUrl(JSON.stringify({ ...implicit, side }), formatJson(pack)), section + ' defaults to mod on ' + side);
+    }
+    assert.equal(defaultManifest(pack).clients, 'kiln', section + ' uses a safe automatic policy');
+  }
+});
+
+test('PNG item files require the ZIP, while borrowed icons can use a link', () => {
+  const item = { guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', name: 'test_item', base: 'Material_T1_Wood_Logs', icon: 'icons/item.PNG' };
+  const pack = { items: { add: [item] } };
+  const manifest = defaultManifest(pack);
+  const result = launcherDatapack(formatJson(manifest), formatJson(pack));
+  assert.equal(result.url, undefined);
+  assert.match(result.reason, /PNG/);
+  assert.match(result.reason, /ZIP/);
+  assert.equal(lintPack(pack, manifest, examples).some(issue => issue.severity === 'error'), false, 'keep the ZIP fallback');
+  assert.ok(lintPack(pack, manifest, examples).some(issue => issue.severity === 'warning' && /PNG/.test(issue.message)), 'explain which file to add');
+  item.icon = 'item:Material_T1_Wood_Logs';
+  assert.ok(launcherDatapackUrl(formatJson(manifest), formatJson(pack)));
 });
 
 test('launcher integer fields use Rust source syntax, not JS numeric equality', () => {

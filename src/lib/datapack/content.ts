@@ -90,7 +90,7 @@ export function balanceApiSupport(version: string): boolean | undefined {
 export function manifestFor(settings: Settings, content: Pack | readonly Pack[], hasIcon: boolean, original?: Pack, originalHadGearRules = false): Pack {
   const packs: readonly Pack[] = Array.isArray(content) ? content : [content as Pack];
   const name = settings.name.trim();
-  const newContent = packs.some(pack => (['items', 'recipes', 'templates', 'buffs', 'perks', 'skills'] as const)
+  const newContent = packs.some(pack => (['items', 'recipes', 'templates', 'sequences', 'buffs', 'perks', 'skills'] as const)
     .some(section => definitions(pack, section).length > 0) || (isObject(pack.registry) && Array.isArray(pack.registry.add) && pack.registry.add.length > 0));
   const customItemIcon = packs.some(pack => definitions(pack, 'items').some(item => isObject(item) && typeof item.icon === 'string' && /\.png$/i.test(item.icon)));
   const balance = packs.some(pack => balanceEdits(pack).length > 0);

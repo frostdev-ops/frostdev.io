@@ -114,7 +114,7 @@ export function launcherSchemaIssues(pack: Pack, manifest: Pack, validateRegistr
     if (!validateRegistry) issues.push(error('changes.json › registry', 'Wait for the registry checks to finish before using Add to Kiln.'));
     else if (!validateRegistry.call({ nonIntegerPaths, prefix: '/registry' }, pack.registry)) issues.push(...schemaIssues('changes.json › registry', validateRegistry.errors));
   }
-  issues.push(...contentRuleIssues(pack));
+  issues.push(...contentRuleIssues(pack), ...definitionPolicyIssues(pack, manifest));
   return issues;
 }
 
@@ -305,15 +305,17 @@ export function lintPack(pack: Pack, manifest: Pack, catalog: Catalog, validateR
     const message = balanceValueError(field, value);
     if (message) issues.push(error('balance › ' + field.label, message));
   }
-  if (manifest.side !== 'client' && manifest.clients === 'none' && manifestForNewItems(pack)) {
-    issues.push(error('kiln.mod.json › clients', 'New items or templates require joining players to use Kiln.'));
-  } else if (manifest.side !== 'client' && manifest.clients === undefined && manifestForNewItems(pack)) {
-    issues.push(warning('kiln.mod.json › clients', 'The default policy can admit vanilla clients. Choose Require Kiln for new items or templates on a server.'));
-  }
+  issues.push(...definitionPolicyIssues(pack, manifest));
   if (!issues.some(issue => issue.severity === 'error')) issues.push(...catalogIssues(pack, catalog, relatedPacks));
   return [...new Map(issues.map(issue => [issue.severity + issue.path + issue.message, issue])).values()];
 }
 
-function manifestForNewItems(pack: Pack): boolean {
-  return definitions(pack, 'items').length > 0 || definitions(pack, 'templates').length > 0;
+function definitionPolicyIssues(pack: Pack, manifest: Pack): Issue[] {
+  // Staging lints the two files together, so match the effective policy, including defaults.
+  const clients = manifest.clients ?? ((manifest.side ?? 'server') === 'server' ? 'none' : 'mod');
+  const addsDefinitions = (['items', 'recipes', 'templates', 'sequences', 'buffs', 'perks'] as const)
+    .some(section => definitions(pack, section).length > 0);
+  return clients === 'none' && addsDefinitions
+    ? [error('kiln.mod.json › clients', 'New definitions need Require Kiln or Require this mod in Pack settings.')]
+    : [];
 }
