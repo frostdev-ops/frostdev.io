@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-11-27"
+updated: "2026-12-01"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -61,7 +61,16 @@ Before you start, every route:
 | still no log, and the host runs Linux | some hosts run the Windows server under Wine, which needs `WINEDLLOVERRIDES="dinput8=n,b"` | ask the host's support to set it |
 | the host deletes or blocks the DLL | some hosts don't allow custom DLLs | ask support; there's no way around it |
 
-We haven't tried Kiln on a specific rented host yet. If you do, please tell us how it went.
+Known hosts:
+
+| Host | Kiln works? | Why |
+|---|---|---|
+| GTXGaming | yes | AlphaNovaLight runs Kiln there (player report, 2026-11). |
+| G-Portal | yes | Katzen_Opa runs Kiln there with the server pack of 0.2.0-dev.31.33 (the one without .exe files); the admin mod (Kilnwarden) loads too (player report, 2026-11). |
+| Nitrado | no | Nitrado never runs custom DLLs uploaded to the server folder (a security policy), doesn't support outside mod frameworks, and won't set `WINEDLLOVERRIDES`. Confirmed by Nitrado's support, 2026-11-18. |
+
+GTXGaming and G-Portal are players' reports (thank you, AlphaNovaLight and Katzen_Opa); we haven't run a rented server
+ourselves. Tried another host? Please tell us how it went.
 
 ## Your own Windows PC
 
@@ -127,7 +136,9 @@ Open `kiln/logs/kiln.log` after the server has started.
 | Line in kiln.log | Meaning |
 |---|---|
 | `build <long number>: verified` and `boot complete; handing control to the game` | Kiln runs, mods load |
-| `safe idle: build ... is not verified ... the game runs vanilla` | the game was updated and this Kiln doesn't know the new build yet: Kiln's hooks and C# mods stay off (see [Game updates](#game-updates)) |
+| `build <long number>: UNVERIFIED (dedicated server, policy ask)` | the game was updated and this Kiln doesn't know the new build yet. Under the default policy the server warns and runs with mods (see [Game updates](#game-updates)) |
+| `safe idle: build ... is not verified ... the game runs vanilla` | this Kiln doesn't know the build and the server's policy is `verified-only`: Kiln's hooks and C# mods stay off (see [Game updates](#game-updates)) |
+| `safe idle: no symbol definitions` | the server's symbol definitions are missing or could not be resolved |
 | no kiln.log | `dinput8.dll` wasn't loaded: wrong folder, or Wine without the setting |
 
 On Linux, `kilnctl status myserver` shows the same build line.
@@ -277,9 +288,8 @@ every game update.
 **Cook receipts.** Each cook records what it wrote, in the server's `kiln/state/cook-receipts`. A cooked file no
 receipt lists (copied from a PC, from a download, or cooked by 0.2.0-dev.26 or older) still loads, with a warning in
 kiln.log. After updating to 0.2.0-dev.27 you don't have to do anything, but run the `kiln cook` line once for each mod
-with a recipe: it writes the missing receipts and the warnings go. A later release will refuse cooked files without a
-receipt; `"cooked": "local"` in `kiln/kiln.json` does so now, and `"cooked": "any"` loads them without a word (for a
-development server).
+with a recipe: it writes the missing receipts and the warnings go. `"cooked": "local"` in `kiln/kiln.json` refuses
+files without a receipt; `"cooked": "any"` loads them without a word (for a development server).
 
 No Python on the server? Cook the mod on a PC with the game, then copy the mod's folder with its `assets/cooked` folder
 and `assets/assets.json` to the server. That works when the PC's game and the server run the same Enshrouded update.
@@ -367,15 +377,68 @@ warning in kiln.log.
 Every Enshrouded update changes the server program. Kiln checks the build at every start:
 
 - **Kiln knows the build:** nothing to do.
-- **Kiln doesn't know it yet:** the server runs normally, without Kiln's hooks and C# mods. Your save stays fine. Parts
-  that start before the game and need no hooks can still run, such as EML data mods. A Kiln update with the new build
-  usually follows; then update Kiln (below).
+- **Kiln doesn't know it yet:** under the default policy (`ask`) the server warns in the console and in `kiln.log` and
+  runs with mods (since 0.2.0-dev.32.6). With `"server": { "policy": "verified-only" }` in `kiln/kiln.json`, normal Kiln
+  hooks and managed mods stay off instead; early native extensions can still run. Either way a Kiln update with the new
+  build usually follows; then update Kiln (below). Kiln also leaves single features off on a build it has not measured,
+  and kiln.log names each with its reason.
+
+Kiln is measured on dedicated server builds 27054986 and 26430253.
+
+### A start without Kiln's mods backs up the world first (0.2.0-dev.32.9)
+
+A world that loads without Kiln's mods loses the blocks and items the mods added to it. The game has no template for
+them, drops them as the world loads and makes that final when it saves, about 30 seconds later (a mod's chests and the
+items in them, for one). So a server start that would load the world without Kiln's mods backs the world up first. That
+is a start where:
+
+- the build is not verified and the server's policy is `verified-only` (Kiln stays idle);
+- Kiln is installed without the server's symbol definitions (Kiln stays idle);
+- the `kiln` folder is there but `dinput8.dll` or `kiln/kiln-core.dll` is not, and Kiln has records of a world (the game
+  runs vanilla, for example after `kilnctl bundle uninstall`, which keeps the `kiln` folder).
+
+The backup holds the savegame folder and Kiln's records of the server's worlds (`kiln/data/worlds`,
+`kiln/data/worldtables/worlds`, `kiln/data/kiln.build/regions`, `kiln/data/kiln.terrain`), each file with its checksum.
+It goes to `<backups>/<server>-before-mods-off/<UTC time>/`, beside the server's other backups (`<server folder>.backups`
+by default). The start's log line says where.
+
+- **How many:** 10 per server. One of them is never deleted: the first backup since the server last started with Kiln's
+  mods. That one was made before the world was saved without them; the later ones already hold the damage. Delete it
+  yourself when you no longer need it. A start that finds the save and Kiln's records byte for byte as in the newest of
+  these makes no new copy and says so, so a restart loop pushes no older backup out.
+- **If the backup fails** (a full disk, a folder it cannot write), the server does not start. The log line says why,
+  names the backup folder and the ways out. `kilnctl run` then exits 1, which kilnctl's systemd unit does not restart.
+  Make room on that disk (or set `backup_dir` in the kilnctl instance file to a folder on another disk), or make the
+  start load Kiln's mods: a Kiln update that knows the game version, the server's policy back to `ask`, or Kiln
+  installed again when its files are missing. Then start the server again.
+- **Which starts:** a start from the Kiln Launcher, `kilnctl run` (so `kilnctl start` and the systemd unit),
+  `kilnctl supervise`, and the restarts they make. A server started another way (a rented host's panel, the exe run
+  directly) makes no backup.
+
+**To restore** one, with the server stopped: in the Kiln Launcher, open the server's Backups page and press Restore on
+the backup marked "before mods off". The launcher checks every file first and backs up what it is about to replace, then
+puts the files back all together or not at all. Then start the server once Kiln's mods load again, or the world loses
+them again.
+
+### The network receive budget (0.2.0-dev.32.9)
+
+The game handles every waiting incoming packet before it sends anything, so an overloaded server could stop sending for
+good: its packet pool stayed full until a restart. On the two server builds Kiln measured it on (27054986 and
+26430253), Kiln now ends that step after 512 packets or 25 ms, so acks and world updates go out. It does not empty a pool
+that is already full: kiln.log then warns "the game's network session looks stuck", and a restart is still the way out.
+`tick-stats.jsonl` has a `net` section with the packet pool use and the game's network error counts.
+
+### Known issue: the 16th player on server build 27054986
+
+A 16th player joining once a base exists may crash a server on build 27054986. That is the game's own issue: the update
+changed one of its per-player lists to a fixed 16 entries. Keep such a server at 15 players until the game fixes it.
 
 Players' games are separate: their Kiln needs to know their game build too. Players with the launcher get that from
-Kiln updates in the launcher.
+Kiln updates in the launcher. A player's game that meets a version Kiln has not verified asks first
+([After a game update](/kiln/wiki/install#a-game-version-kiln-has-not-verified)).
 
 Registry edits (since dev.31) have their own commands: `kilnctl registry rollback <server>` runs the next starts on the last good start's
-plan instead of the mods' current registry edits (`--clear` ends it), and, since 0.2.0-dev.32 (beta 1, on the beta channel), `kilnctl registry replay <server>
+plan instead of the mods' current registry edits (`--clear` ends it), and, since 0.2.0-dev.32, `kilnctl registry replay <server>
 --opt-in <mod>` lets Kiln re-apply a ShroudForge or EML package's recorded effect after a game update that broke its Lua
 ([Registries](/kiln/wiki/registries#other-loaders-packages-conflicts-and-effect-replay)). The launcher's Conflicts page shows both.
 
@@ -415,8 +478,11 @@ settings, data and logs; delete it if you don't need them.
 
 - A real Windows PC in Kiln's own tests: they run the server side under Wine. One player reports 0.2.0-dev.26
   working on Windows Server 2022.
-- Rented hosts: none tried yet. Hosts that run Windows servers under Wine need the `WINEDLLOVERRIDES` setting from the
-  host.
+- Rented hosts, by us: players report that GTXGaming and G-Portal work and Nitrado doesn't (see
+  [Rented server](#rented-server)); other hosts are untried. Hosts that run Windows servers under Wine need the
+  `WINEDLLOVERRIDES` setting from the host.
+- The network receive budget during a real stall with players connected (an idle lab boot on 27054986 was clean).
+- The world backup before a start without Kiln's mods, and its restore, on a real server.
 - A modpack built for a rented server from a local copy of its folder.
 
 Tested: a headless Linux server set up from the 0.2.0-dev.17 release files with `kilnctl`, start to stop, Kiln running on

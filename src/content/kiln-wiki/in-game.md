@@ -1,33 +1,110 @@
 ---
 title: "Kiln in the game"
 nav: "In the game"
-description: "Kiln's line on the main menu (also with XHL-Core), the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler, chat history, other mods' slash commands, and the keys of Kiln's menus."
+description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler, chat history, other mods' slash commands, and the keys of Kiln's menus."
 status: "pending"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
-What Kiln adds to the game itself, besides your mods. The Kiln menu and its pages are on
-[Profiles and mods](/kiln/wiki/profiles#the-kiln-menu); languages on [Kiln in your language](/kiln/wiki/languages).
+What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
+tools, chat history and the creative menu. Languages are on [Kiln in your language](/kiln/wiki/languages).
 
 ## The line on the main menu
 
-Since 0.2.0-dev.29.11 the main menu shows Kiln's mark and **Kiln 0.2.0-dev.29.19 - N Mods Loaded** above the game's
+Since 0.2.0-dev.29.11 the main menu shows Kiln's mark and **Kiln &lt;version&gt; - N Mods Loaded** above the game's
 build number, in the game's own footer style. N counts every mod that started, of any kind: Kiln mods, native mods and
 the mods of every other loader Kiln runs. A mod that is off, waiting or failed doesn't count.
 
-With XHL-Core installed, Kiln's line names it since 0.2.0-dev.29.19: **Kiln 0.2.0-dev.29.19 with XHL-Core - N Mods
-Loaded**. While XHL-Core reports a problem, its red line ("XHL: Game updated · Click to view", "Mod conflict detected.
+With XHL-Core installed, Kiln's line names it: **Kiln &lt;version&gt; with XHL-Core - N Mods Loaded**. While XHL-Core reports a problem, its red line ("XHL: Game updated · Click to view", "Mod conflict detected.
 Click to view") shows under Kiln's, in XHL-Core's words and colour, and a click, the keyboard or a pad opens XHL-Core's
 diagnostics, as without Kiln. XHL-Core's green "All mods loaded" is left out, since Kiln's line says that XHL-Core runs.
-Where Kiln can't read XHL-Core's state, XHL-Core's line is always drawn, so a warning is never hidden. (From 29.11 to
-29.18 Kiln's line took the place of XHL-Core's.) To hide Kiln's line, switch **mainMenuFooter** off under **Mods > Kiln
-settings**: the game's footer then shows XHL-Core's line as it always did. Not yet checked in a real game. (29.15 lost the mark in front of the line; 29.16 brings it back.)
+Where Kiln can't read XHL-Core's state, XHL-Core's line is always drawn, so a warning is never hidden. To hide Kiln's
+line, switch **mainMenuFooter** off under **Settings > Kiln** in the Kiln menu: the game's footer then shows XHL-Core's
+line as it always did.
+
+**When mods did not start** (since 0.2.0-dev.32.9), the game shows one notice at the first main menu, and the launcher's
+Play page lists each mod that did not start with a one-line reason ([Install Kiln](/kiln/wiki/install#install)). Not yet
+tried in a running game.
+
+**A game version Kiln has not verified** (since 0.2.0-dev.32.6) makes the game ask, before any mod loads, whether to
+continue with mods anyway. The answer **Yes, continue with mods** is selected first (since 0.2.0-dev.32.9), so Enter
+continues; **No** starts the game without mods. The details are in
+[After a game update](/kiln/wiki/install#a-game-version-kiln-has-not-verified).
+
+## The Kiln menu
+
+Since 0.2.0-dev.32.2 Kiln's menu is a full-screen page in the game's own look: the game's font, framed panels, buttons
+and menu sounds, with the world blurred behind it like behind the game's own menus. Your mods, their settings and keys,
+the server you are on, and the places where mods change the same thing are all in one place.
+
+**Opening and closing.** **Insert** opens and closes it (change the key on the **Keys** page). **Mods** in the game's main
+menu and pause menu opens it too; with a controller, use the pause menu's entry. **Esc** or **B** goes back one step at a
+time: a question first, then the open page, then the section list, and the menu closes last. A hint bar at the bottom
+shows the keys or controller buttons you can press now, for the device you used last. On an ultrawide screen the page
+stays in the middle and the world shows at the sides.
+
+**The sections.** **Q** / **E** (keyboard) or **LB** / **RB** (controller) step through them, or click one.
+
+| Section | What it shows |
+|---|---|
+| **Mods** | every mod you have, of every framework Kiln runs, with its icon (or its framework's emblem), name, author, version and state: **On**, **Off**, **Error** or **Needs restart**. Search by name, author or framework, filter by framework and state. A mod's page shows its description, what is wrong and what to do, and its own action as the gold button. Versions and updates stay with the launcher |
+| **Settings** | one list: Kiln, Graphics, then each mod with settings. A mod marked **Modified** has a value that is not its default; **Needs restart** has a saved value that applies at the next launch |
+| **Keys** | every key binding of Kiln and your mods, grouped by owner, with a **Keyboard** and a **Controller** column |
+| **Server** | the world you are in: who hosts it, Kiln's connection with it, the players, the round trip, the mod sync, the server's warnings and mods, and the windows the server offers you |
+| **Commands** (in a world) | the chat commands the server lets you use, with how each is typed. See below |
+| **Conflicts** | where two or more mods change the same record of the game's data: the mods in the order they apply, and which value is in effect and why |
+| **Mods' own sections** | a mod can add up to two sections of its own (a ledger, a map of its places). They sit under a **Mods** caption between Conflicts and Tools, each with the mod's icon. They work like Kiln's own |
+| **Tools** (Developer) | for troubleshooting: the log, the hooks, the status pages (the overlay, Kiln's windows, the network's counters) and a test notice |
+
+**Settings** work like this:
+
+- **Changes apply as you make them.** There is no Apply button. **Undo** takes back your last change there. **Reset to
+  defaults** asks first (the safe choice is focused) and can be undone too.
+- A side panel explains the setting you point at: what it does, its value and default, its range or choices, who can
+  change it and when it takes effect. **# Show raw ID** shows the setting's name in the mod's file.
+- Each setting is one line, with the **Needs restart** badge next to its name. A **Needs restart** setting is saved at once;
+  until the next launch the side panel shows the value in use.
+- Sliders: drag them, use left and right, or turn the mouse wheel over one after resting the pointer on it. Click the number
+  to type an exact value.
+- On someone else's server, the server's own settings are read-only and show the server's values.
+
+**Settings > Kiln** has the look of mods' windows, **Background opacity**, **Opacity**, **Size**, **Text size** (80, 100,
+120 or 140 %), **Blur behind menus** (**On**, **Dim only** or **Off**), **Interface sounds**, **Reduced motion**,
+**Controller glyphs** (Automatic, Xbox, PlayStation or Nintendo Switch; Automatic shows Xbox buttons for now, so pick yours
+with another controller), **Language**, and **Match game UI scale** (on by default). **Settings > Graphics** has Kiln's
+frame cap, the DLSS preset and render size, the upscaler and the readout ([below](#graphics)).
+
+**Keys.** Choose a cell and press the new key, mouse button or controller button. Hold LB, RB, LT or RT and press another
+button for a combination. **Esc** or **B** cancels. You can reset one binding or all of an owner's, or unbind it. Actions that
+share a key are marked **Shared binding**. The menu's own key is a keyboard key or a mouse button and cannot be unbound.
+
+**Commands** (since 0.2.0-dev.32.4, written by bisdat). In a world, **Commands** follows Server. Search names, aliases,
+descriptions and mod names, pick one mod's commands, and read how each command is typed and what each part means. **Copy**
+copies a line as shown. **Use** keeps the words before the first part you fill in (`/zone create `) and closes the menu:
+open the chat with an empty line within 30 seconds and it is typed there for you to finish. Kiln never sends a command, and a
+line you had already started is kept. The server builds the list from your own permissions when you open the page, so you
+only see what you may use. **Use** needs **Chat completion** switched on (Kiln's settings in the launcher) and a server whose
+commands start with `/`. The **Commands** key on the Keys page opens the page; it has no key until you set one. A server
+without the list (an older Kiln, or no Kiln) says so, and `/help` still works there.
+
+**With a controller.** The d-pad or left stick moves between controls, **A** chooses, **B** goes back, the right stick
+scrolls, **Y** (Triangle) searches, **X** (Square) opens a mod's settings or clears a search. A letter board opens for
+typing. The hints show Xbox buttons until you pick your controller under **Settings > Kiln > Controller glyphs**.
+
+**Notices.** The notices that Kiln and mods show stack at the left of the screen, clear of the quest list, the minimap and
+the hotbar, each with an icon, its kind and its message. A server's notice shows at the top centre, under the compass. Mods'
+HUD lines sit in small boxes clear of the game's own HUD. With **Reduced motion** they appear at once.
+
+If a hand-copied, older `kiln-ui.dll` is in your game folder, you get an older menu. Reinstall Kiln from the launcher to get
+everything.
+
+Modders: how a mod shows in this menu is in [In-game UI](/kiln/wiki/game-ui) and [Looks for mods' windows](/kiln/wiki/ui-looks).
 
 ## The look of Kiln's menus
 
-Since 0.2.0-dev.29.16 Kiln's own windows (the Kiln menu, Keys, the creative menu, item details, notifications, the
-radial wheel) use the game's colours and font, read from your game, instead of Kiln's red and black. Pick another look
-under **Mods > Kiln settings > Look** in the game, or in the launcher's **Settings**:
+Kiln's own windows (the Kiln menu, Keys, the creative menu, item details, notifications, the radial wheel) use the game's
+colours and font, read from your game, instead of Kiln's red and black. Pick another look under **Settings > Kiln > Look**
+in the Kiln menu, or in the launcher's **Settings**:
 
 | Look | What it is |
 |---|---|
@@ -51,8 +128,8 @@ something looks wrong, send `kiln/logs/kiln.log`.
 
 ## Graphics
 
-New in 0.2.0-dev.29.18: Kiln's own graphics tools, on the Kiln menu's **Graphics** tab (Insert) and on the launcher's
-**Settings**, **Graphics** card. They do what players used extra mods for. **Everything is off until you turn it on**,
+Since 0.2.0-dev.29.18: Kiln's own graphics tools, under **Settings > Graphics** in the Kiln menu (Insert) and on the
+launcher's **Settings**, **Graphics** card. They do what players used extra mods for. **Everything is off until you turn it on**,
 and nothing changes for anyone who doesn't. Not yet checked in a real game, except AMD FSR running on an RX 9070 XT
 ([below](#behind-the-games-fsr-3)).
 
@@ -71,7 +148,7 @@ and nothing changes for anyone who doesn't. Not yet checked in a real game, exce
 ### Behind the game's FSR 3
 
 Choose **FSR 3** as the upscaler in the game's graphics settings, then choose what Kiln runs in its place: on the
-**Graphics** tab, on the launcher's **Settings**, **Graphics** card, or in Deck mode's **Settings**.
+**Settings > Graphics** page, on the launcher's **Settings**, **Graphics** card, or in Deck mode's **Settings**.
 
 | Choice | What runs |
 |---|---|
@@ -82,7 +159,7 @@ Choose **FSR 3** as the upscaler in the game's graphics settings, then choose wh
 - Since 0.2.0-dev.29.19 a new choice applies at the next frame while a world runs with FSR 3. (Before, it waited for the
   game to set FSR up again, which the game doesn't do for every quality change.) A choice that needs a game restart (the
   game started with its own FSR 3, and you then chose AMD FSR or Intel XeSS) says so first: "Restart the game to use AMD
-  FSR" leads the readout, sits right under the choice on the Graphics tab, and leads the launcher's Graphics card and
+  FSR" leads the readout, sits right under the choice on the Graphics page, and leads the launcher's Graphics card and
   the Deck's row.
 - The game's FSR quality and render scale still decide the render size. Upscaling only: no frame generation yet.
 - Kiln shows what runs now and, when your choice doesn't run, why: files not downloaded, a missing graphics feature,
@@ -106,7 +183,7 @@ FSR, because Kiln didn't pass on one graphics feature AMD FSR needs. It does now
 **FSR 4 in dark scenes.** On that card, FSR 4 drew dark scenes far too dark in this patch's test builds. 0.2.0-dev.29.19
 tries a fix: AMD FSR now measures the picture's exposure itself, as AMD recommends, and FSR 4 gets the inputs that drew
 right through OptiScaler. FSR 3.1 keeps the game's values. **This change is not yet confirmed on an RX 9000 card.** If
-dark scenes still look too dark for you, choose **FSR 3.1** under **AMD FSR version**, on the Graphics tab or the
+dark scenes still look too dark for you, choose **FSR 3.1** under **AMD FSR version**, on the Graphics page or the
 launcher's **Settings**, **Graphics** card, and tell us on GitHub or Discord.
 
 **For testers:** a text file `kiln/control/amd` in the game folder takes one setting per line, to compare each part of
@@ -216,7 +293,7 @@ other mods, instead of Kiln answering "Unknown command". A server that wants Kil
 
 ## Keys in Kiln's menu
 
-**Kiln > Keys** lists every key binding of Kiln and your mods: click one, then press the new key, a mouse side or
+The **Keys** section lists every key binding of Kiln and your mods: click one, then press the new key, a mouse side or
 middle button, or turn the wheel. Since 0.2.0-dev.29.9 each action also has **Unbind**, to leave it without a key
 (except Kiln's own menu key, which would lock the menu away). Since 0.2.0-dev.29.3 one key press counts once, also when
 the game loses the keyboard focus for a moment; if one press still acts twice, kiln.log has a line
@@ -229,3 +306,8 @@ click of a hitch) no longer presses a button in a new window, and the cursor no 
 
 Since 0.2.0-dev.29.7 the pause menu's **Creative** entry and F7 are there for the host from the start in a world your own
 game hosts (offline or co-op). See [Player rules and creative mode](/kiln/wiki/player-rules).
+
+Since 0.2.0-dev.32.9 the creative menu is drawn with the same pieces as Kiln's own pages. It fits at any screen and Kiln
+size, and works with a controller. **Items** shows the game's item names, puts character looks ("Beard: Full") in their own
+category, and uses visual pickers for level, rarity, upgrades, gem slot and count. **Powers** and **World** are rebuilt the
+same way. Not yet tried in a running game.
