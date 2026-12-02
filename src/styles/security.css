@@ -98,7 +98,7 @@
 .sr-crumbs a:hover { color: #e2f8ff; }
 .sr-doc { min-width: 0; padding: 2.25rem 2.5rem; border: 1px solid #23394e; border-radius: .9rem; background: #060d18; color: #b3c8dc; line-height: 1.8; }
 .sr-doc-head { display: grid; gap: .9rem; margin-bottom: 2rem; padding-bottom: 1.75rem; border-bottom: 1px solid #1d3247; }
-.sr-doc-head h1 { color: #f1f7fc; font-size: clamp(1.9rem, 4.2vw, 2.7rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
+.sr-doc-head h1 { color: #f1f7fc; font-size: clamp(1.9rem, 4.2vw, 2.7rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
 .sr-doc-head p { color: #8fa8c0; font-size: .85rem; }
 .sr-doc-head p a { color: #9be7ff; text-decoration: underline; text-underline-offset: .2em; }
 .sr-doc-head .sr-lead { color: #b3c8dc; font-size: .95rem; line-height: 1.7; }
@@ -152,4 +152,7 @@
   .sr-report { padding: 0 1rem; margin-top: .5rem; }
   .sr-doc { padding: 1.5rem 1.25rem; }
   .sr-verdict { white-space: normal; }
+}
+@media (max-width: 360px) {
+  .sr-doc-head h1 { font-size: 1.6rem; }
 }
