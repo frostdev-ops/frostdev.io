@@ -5,9 +5,21 @@ import { kilnSkillFiles, kilnSkillUpdated } from '../data/kiln';
 const raw = import.meta.glob<string>('../content/kiln-skill/kiln-modding/**/*.md', { query: '?raw', import: 'default', eager: true });
 const byPath = new Map(Object.entries(raw).map(([file, text]) => [file.replace(/^.*\/kiln-modding\//, ''), text]));
 for (const { path } of kilnSkillFiles) if (!byPath.has(path)) throw new Error(`Kiln skill: ${path} is not in src/content/kiln-skill/kiln-modding/`);
-for (const path of byPath.keys()) if (!kilnSkillFiles.some((file) => file.path === path)) throw new Error(`Kiln skill: ${path} is not listed in src/data/kiln.ts`);
+const indexPrefix = 'references/api-index/';
+export const skillIndexPath = `${indexPrefix}INDEX.md`;
+if (!byPath.has(skillIndexPath)) throw new Error('Kiln skill: generated API index is missing');
+for (const path of byPath.keys()) {
+  if (!path.startsWith(indexPrefix) && !kilnSkillFiles.some((file) => file.path === path)) {
+    throw new Error(`Kiln skill: ${path} is not listed in src/data/kiln.ts`);
+  }
+}
 
-export const skillFiles = kilnSkillFiles.map((file) => ({ ...file, text: byPath.get(file.path)! }));
+export const skillGuides = kilnSkillFiles.map((file) => ({ ...file, text: byPath.get(file.path)! }));
+export const skillFiles = [
+  ...skillGuides,
+  ...[...byPath.keys()].filter((path) => path.startsWith(indexPrefix)).sort()
+    .map((path) => ({ path, text: byPath.get(path)! })),
+];
 export const skillName = 'kiln-modding';
 export const skillDescription = /^description:\s*(.+)$/m.exec(byPath.get('SKILL.md')!)?.[1] ?? '';
 

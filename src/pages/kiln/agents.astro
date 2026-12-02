@@ -1,6 +1,6 @@
 ---
 import KilnLayout from '../../layouts/KilnLayout.astro';
-import { skillFiles, skillName } from '../../lib/kilnSkill';
+import { skillFiles, skillGuides, skillIndexPath, skillName } from '../../lib/kilnSkill';
 import { kilnSkillUpdated } from '../../data/kiln';
 
 const updated = new Date(`${kilnSkillUpdated}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -62,7 +62,8 @@ const mcpTools = ['kiln_api', 'kiln_search', 'kiln_examples', 'kiln_schema', 'ki
 
     <section class="kiln-files" aria-labelledby="files-title">
       <h2 id="files-title">What’s inside</h2>
-      {skillFiles.map((file, i) => (
+      <p>The download includes the <a href={`/kiln/agents/${skillName}/${skillIndexPath}`}>generated API index</a>, with signatures grouped by assembly.</p>
+      {skillGuides.map((file, i) => (
         <details class="kiln-file" open={i === 0}>
           <summary><code>{skillName}/{file.path}</code><span class="about">{file.about}</span><a href={`/kiln/agents/${skillName}/${file.path}`}>Raw</a></summary>
           <pre>{file.text}</pre>

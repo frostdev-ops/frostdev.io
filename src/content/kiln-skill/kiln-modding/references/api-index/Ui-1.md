@@ -1,0 +1,453 @@
+# Ui (Kiln.Ui): part 1 of 3
+
+## AmmoListContext `0.2.15` — What a list is built for now: handed to a provider of `AmmoList.Provide`, which is asked again whenever any of it changes (`AmmoListContext.Revision`).
+- `GameLists(ItemId item) -> bool` — Whether `item` is among `AmmoListContext.GameRows`, the game's rows as last built.
+- `GameRows { get; } -> IReadOnlyList<AmmoListRow>` — The game's own rows, in its order, with their counts, as the game last built them (up to 64; a picture, not proof...
+- `Held { get; } -> ItemId` — The weapon the list is built for (the bow, the staff); default when the game did not say.
+- `Kind { get; } -> AmmoListKind` — The list (one kind).
+- `Player { get; } -> EntityId` — The local player.
+- `Revision { get; } -> ulong` — Changes whenever the held weapon, the game's own rows or counts, or the session change.
+- `Session { get; } -> uint` — The client world session the list belongs to (`Client.ClientWorldSession`).
+- `Truncated { get; } -> bool` — Kiln reported that rows were cut at 64 (the game's own list was longer, so `AmmoListContext.GameRows` are its first...
+
+## AmmoListKind `0.2.15` — Which of the HUD's lists (`AmmoList`).
+enum: Arrow, Spell
+
+## AmmoListMode `0.2.15` — How a provider's rows go into the game's list.
+enum: Append, Replace
+
+## AmmoListOptions `0.2.15` — How `AmmoList.Provide` composes a provider's rows.
+- `Mode { get; init; } -> AmmoListMode` — After the game's rows (default) or instead of them.
+
+## AmmoListPick `0.2.15` — The player picked a mod's row the game cannot equip itself (the item is not in the backpack): the game did nothing, so the mod's server half can do the swap.
+- `AmmoListPick(AmmoListKind Kind, ItemId Item, int Count)`
+- `Count { get; init; } -> int` — The count the row showed (a picture, not inventory authority).
+- `Item { get; init; } -> ItemId` — The item of the row the mod provided.
+- `Kind { get; init; } -> AmmoListKind` — The list the row was picked in: `AmmoListKind.Arrow` or `AmmoListKind.Spell`.
+
+## AmmoListProvider `0.2.15` — A provider of `AmmoList.Provide`: dispose it to take its rows out (the game's own list shows again once no provider is left).
+- `Active { get; } -> bool` — False once disposed or its mod unloaded.
+- `Dispose() -> void` — Takes the rows out at the next UI frame.
+- `Kinds { get; } -> AmmoListKind` — The lists it provides rows for.
+- `Mode { get; } -> AmmoListMode` — Its mode.
+- `Refresh() -> void` — Asks for the rows again at the next UI frame: for rows that depend on the mod's own data (what its server sent)...
+
+## AmmoListRow `0.2.15` — A row of an ammunition or spell list: the item and the count shown next to it (a picture: the count is not inventory).
+- `AmmoListRow()`
+- `AmmoListRow(ItemId Item, int Count)`
+- `Count { get; init; } -> int` — The number shown next to it, a picture, not inventory; a negative count shows as 0.
+- `Item { get; init; } -> ItemId` — The item the row shows.
+
+## Color — An RGBA colour.
+- `Color()`
+- `Color(byte R, byte G, byte B, byte A = 255)`
+- `A { get; init; } -> byte` — Alpha (opacity), 0 to 255.
+- `B { get; init; } -> byte` — Blue, 0 to 255.
+- `static readonly Black -> Color` — Black.
+- `static readonly Cyan -> Color` — A light cyan.
+- `Deconstruct(out byte R, out byte G, out byte B, out byte A) -> void`
+- `Equals(Color other) -> bool`
+- `static FromRgba(uint rgba) -> Color` — The colour from a value packed as `0xRRGGBBAA` (`Color.Rgba`).
+- `G { get; init; } -> byte` — Green, 0 to 255.
+- `static readonly Gray -> Color` — A light grey.
+- `static readonly Green -> Color` — A soft green.
+- `static operator !=(Color left, Color right) -> bool`
+- `static operator ==(Color left, Color right) -> bool`
+- `static readonly Orange -> Color` — An orange.
+- `R { get; init; } -> byte` — Red, 0 to 255.
+- `static readonly Red -> Color` — A soft red.
+- `Rgba { get; } -> uint` — The colour packed as `0xRRGGBBAA`.
+- `static readonly White -> Color` — White.
+- `WithAlpha(byte a) -> Color` — The same colour with alpha `a` (0 to 255).
+- `static readonly Yellow -> Color` — A soft yellow.
+
+## CraftingMenuAddition — A tab or subcategory Kiln added to the game's crafting menu.
+- `Dispose() -> void` — Takes it out of the menu (the menu shows the change when it next rebuilds its lists: reopen it).
+- `IsTab { get; } -> bool` — True for a tab, false for a subcategory.
+- `Workshop { get; } -> uint` — The `keen::WorkshopId` of the station whose menu it was added to.
+
+## CraftingPanelAnchor — Where a crafting panel sits.
+enum: Right, Left, Bottom
+
+## CraftingPanelOptions — Options of a crafting panel.
+- `Anchor { get; init; } -> CraftingPanelAnchor` — Where the panel sits.
+- `AtFactories { get; init; } -> bool` `0.2.7` — Also show at a production station's screen (a kiln, smelter, loom, seed bed: `CraftingScreen.IsFactory`), with its...
+- `Interactive { get; init; } -> bool` — Buttons in the panel take the mouse while it is over the panel.
+- `Style { get; init; } -> UiStyle` — The panel's look; `UiStyle.Player` by default (the game's look unless the player chose another; before...
+- `Theme { get; init; } -> UiTheme?` `0.2.8` — Your own theme for the panel (`Themes.Define`), over `CraftingPanelOptions.Style`.
+- `When { get; init; } -> Func<CraftingScreen, bool>?` — Show only when this returns true (e.g. one workshop); null = every crafting menu.
+- `Width { get; init; } -> float` — Width in pixels at scale 1 (height fits the contents).
+
+## CraftingScreen — A crafting menu that is open, or (since 0.2.0-dev.29.15) a production station's screen (`CraftingScreen.IsFactory`).
+- `CraftingScreen()`
+- `CraftingScreen(bool AtStation, uint Workshop, uint Recipe, bool Journal)`
+- `AtStation { get; init; } -> bool` — A crafting station's menu (workbench, forge, an NPC's, a kiln's...); false for the player's own.
+- `IsFactory { get; init; } -> bool` `0.2.7` — A production station's screen (keen::HudScreenType FactoryCrafting: a kiln, smelter, loom, seed bed...): the game...
+- `Journal { get; init; } -> bool` — The journal's recipe book.
+- `Recipe { get; init; } -> uint` — The recipe id selected in the menu, 0 = none (always 0 on a factory screen).
+- `Station { get; init; } -> EntityId` `0.2.7` — On a factory screen, the station's entity: the entity the game's screen is about (play data +0x2c50).
+- `Workshop { get; init; } -> uint` — keen::WorkshopId of the menu (the station's kind, e.g. the Workbench 0x4da88f73; 0 = the player's own crafting).
+
+## DockSide `0.2.23` — Which side of the other window a docked window sits on (`UiWindow.DockTo`).
+enum: Left, Right, Top, Bottom
+
+## EntityScreenKind `0.2.35` — A game screen about an entity that `Ui.OpenEntityScreen` opens for the local player: the screen the game opens itself when the player talks to that NPC or uses that...
+enum: NpcCrafting, StationCrafting, StorageChest `0.2.36`, Factory `0.2.36`, FlameAltar `0.2.36`
+
+## EntityScreenOpenResult `0.2.35` — What `Ui.OpenEntityScreen` did.
+- `EntityScreenOpenResult(EntityId Target, EntityScreenKind Screen, EntityScreenRefusal Refusal, string Message)`
+- `Message { get; init; } -> string` — kiln-core's words for the refusal; empty when it opened.
+- `Ok { get; } -> bool` — True when the game shows the screen (the same as `EntityScreenOpenResult.Opened`).
+- `Opened { get; } -> bool` — True when the game shows the screen about `EntityScreenOpenResult.Target`.
+- `Reason { get; } -> string?` — Why it did not open, in words; null when `EntityScreenOpenResult.Ok`.
+- `Refusal { get; init; } -> EntityScreenRefusal` — Why the game did not show it; `EntityScreenRefusal.None` when it did.
+- `Screen { get; init; } -> EntityScreenKind` — The screen asked for.
+- `Target { get; init; } -> EntityId` — The entity it was about.
+
+## EntityScreenRefusal `0.2.35` — Why the game did not show the screen (`EntityScreenOpenResult.Refusal`).
+enum: None, NotInWorld, WorldChanged, HudHidden, NoUpdate, TargetGone, NoWorkshop, Replaced, NotSeen, Busy, NoInventory `0.2.36`, NotInStationBase `0.2.36`, NotAnAltar `0.2.36`, NoPermission `0.2.36`, Locked `0.2.36`, NotOffered `0.2.36`, ServerMissing `0.2.36`, NotConfirmed `0.2.36`
+
+## GameLanguage — The game's text language (keen::LanguageId, from the game's reflection; docs/re/content.md 8.1).
+- `static Current { get; } -> string` — "de-de", "en-us", ...; "en-us" when unknown (dedicated server, the game's source strings, an older build).
+- `static KeyOf(uint languageId) -> string` — The key of a keen::LanguageId value.
+
+## GameScreen — The game screen of the last UI frame.
+- `GameScreen()`
+- `GameScreen(GameUiState State, HudScreen Hud, ScreenKind Kind, uint StationWorkshop, CraftingScreen? Crafting, uint LanguageId, ulong Frame)`
+- `CoversWorld { get; } -> bool` `0.2.35` — True when one of the game's menus covers the world, so the play HUD is not shown: the map, the inventory, a crafting...
+- `Crafting { get; init; } -> CraftingScreen?` — The crafting menu that is open (or a production station's screen); null when none is.
+- `Frame { get; init; } -> ulong` — Game UI frames since start, at the frame this was read.
+- `Hud { get; init; } -> HudScreen` — The screen open in game: meaningful while `State` is `GameUiState.Play`, otherwise `HudScreen.Invalid`.
+- `InGame { get; } -> bool` — True while a world is played: `GameScreen.State` is `GameUiState.Play`, whatever screen is open.
+- `IsMainMenu { get; } -> bool` — True on the main menu (`ScreenKind.MainMenu`).
+- `IsPaused { get; } -> bool` — True in the pause menu (`ScreenKind.PauseMenu`).
+- `Kind { get; init; } -> ScreenKind` — A summary of `State` and `Hud`.
+- `Language { get; } -> string` — The game's text language key ("de-de", ...).
+- `LanguageId { get; init; } -> uint` — The game's `keen::LanguageId` of its text language; 0 when unknown.
+- `static readonly None -> GameScreen` — No screen known: no UI state, no HUD screen, no crafting menu.
+- `PopupOpen { get; init; } -> bool` `0.2.19` — One of the game's own popups is open over its UI: the item menu a right-click on an inventory slot opens (Equip...
+- `State { get; init; } -> GameUiState` — The game's top-level UI state.
+- `StationWorkshop { get; init; } -> uint` — The game's `keen::WorkshopId` of the crafting station the player uses; 0 when none.
+- `Target { get; init; } -> EntityId` `0.2.12` — The entity the open screen is about, on the screens the game draws as a chest-style transfer screen: a storage...
+
+## GameTextStyle `0.2.35` — Named game text appearances for `RenderDraw.GameText`.
+enum: None, PlayerName, MapPlayerName, MapLabel, PlaceName, BossName, Title, Notice, Hint
+
+## GameUiState — keen::UiState: the game's top-level UI state.
+enum: None, Preload, PreGame, Load, LoreIntro, LoreOutro, Credits, Play
+
+## GemForgeCandidate `0.2.5` — One returned GEMS row.
+- `GemForgeCandidate(uint Index, UiItemView SourceRow, UiItemView DisplayedGem, UiItemView? WeaponCarrier)`
+- `DisplayedGem { get; init; } -> UiItemView` — The gem the row displays (for a socketed gem, the socket's gem).
+- `Index { get; init; } -> uint` — The row's index in the list the game returned.
+- `SourceRow { get; init; } -> UiItemView` — The row as the selection key sees it.
+- `WeaponCarrier { get; init; } -> UiItemView?` — The weapon the gem is socketed in; null for a gem that is not socketed.
+
+## GemForgeCandidatesResult `0.2.5` — Unavailable when the GEMS grid did not draw, changed during capture, expired, or could not be copied.
+- `GemForgeCandidatesResult(bool Ok, string? Reason, GemForgeCandidatesSnapshot? Snapshot)`
+- `Ok { get; init; } -> bool` — True when a list was captured.
+- `Reason { get; init; } -> string?` — Why not; null when `GemForgeCandidatesResult.Ok`.
+- `Snapshot { get; init; } -> GemForgeCandidatesSnapshot?` — The captured list; null when not `GemForgeCandidatesResult.Ok`.
+
+## GemForgeCandidatesSnapshot `0.2.5` — The game's returned GEMS list for the local player's inventories, including offscreen rows.
+- `GemForgeCandidatesSnapshot(ulong Session, ulong Frame, ulong CaptureMs, ulong Generation, EntityId LocalPlayer, byte Mode, SlotId? SelectedRow, UiItemView? SelectedWeapon, IReadOnlyList<GemForgeCandidate> Candidates)`
+- `Candidates { get; init; } -> IReadOnlyList<GemForgeCandidate>` — The rows of the GEMS list, including offscreen ones.
+- `CaptureMs { get; init; } -> ulong` — When it was captured, on the `Environment.TickCount64` clock.
+- `Frame { get; init; } -> ulong` — The game UI frame of the capture.
+- `Generation { get; init; } -> ulong` — Changes when the list or its context changes.
+- `LocalPlayer { get; init; } -> EntityId` — The local player's entity.
+- `Mode { get; init; } -> byte` — The game's mode byte (0 to 4).
+- `SelectedRow { get; init; } -> SlotId?` — The slot of the selected row; null when none is selected.
+- `SelectedWeapon { get; init; } -> UiItemView?` — The selected weapon; null when none is selected.
+- `Session { get; init; } -> ulong` — The client session of the capture.
+
+## Hud — Text on the game's screen and short pop-up messages (Forge: GUI overlays, toasts).
+- `static Remove(HudLine line) -> void` — Removes `line` from the screen.
+- `static Remove(string id) -> void` — Removes the line with `id`, if there is one.
+- `static Show(string id, Func<string> text, HudAnchor anchor = HudAnchor.TopLeft, Color? color = null) -> HudLine` — A line whose text is computed every frame (render thread).
+- `static Show(string id, string text = "", HudAnchor anchor = HudAnchor.TopLeft, Color? color = null) -> HudLine` — Shows (or returns the existing) line `id` at `anchor`.
+- `static Toast(string text, ToastKind kind = ToastKind.Info, double seconds = 4) -> void` — A message in the corner of the screen for `seconds` (any thread).
+
+## HudAnchor — Where HUD text sits.
+enum: TopLeft, TopCenter, TopRight, MiddleLeft, Center, MiddleRight, BottomLeft, BottomCenter, BottomRight
+
+## HudLine — A HUD line created by `Hud.Show`.
+- `Anchor { get; set; } -> HudAnchor` — Where on the screen the line sits.
+- `Color { get; set; } -> Color` — The text colour.
+- `Dispose() -> void` — Removes the line from the screen (`Hud.Remove`).
+- `Id { get; } -> string` — The line's id, as given to `Hud.Show`.
+- `PlayHudOnly { get; set; } -> bool` `0.2.35` — Shown only on the game's play HUD: the line is left out while one of the game's menus covers the world...
+- `Provider { get; set; } -> Func<string>?` — When set, called every frame for the text instead of `HudLine.Text` (render thread).
+- `Text { get; set; } -> string` — Text shown (any thread).
+
+## HudScreen — keen::HudScreenType (reflected enum of client 26404966): the screen open in game.
+enum: Invalid, InGame, SystemMenu, SettingsMenu, InGameMenu, Map, Journal, Character, PlayerCrafting, Backpack, SkillTree, SkillTreeRespec, FlameAltar, AltarUpgrade, FlameUpgrade, AltarDeactivate, AltarReskill, AltarItemPickup, LoreReading, Signpost, LogicEditor, ReadOnlyLootChest, StorageChest, Collection, FeedingStation, StationBasedCrafting, NpcDialog, NpcCrafting, FactoryCrafting, BlueprintMultiTool, BlueprintMultiToolMaterialCatalog, OvergrowthMultiTool, DecayMultiTool, ScrewdriverMultiToolBuildingMode, ScrewdriverMultiToolGraphManager, ScrewdriverMultiToolEntityConfig, TerraformingSideMenu, NpcSummonerMenu, UserFeedback, TwitchDrops, RedeemCommerceProducts, CommerceProductChest, ItemTinting, TextChat, Social, ShroudForge, CharacterCustomization, Rename, TakeScreenshot, InfoPopup, NewCommerceUnlock, NoUi, TechGallery, YcPlayground
+
+## HudValue `0.2.3` — The HUD pairs a provider can replace.
+enum: Health, Stamina, Mana
+
+## InventoryPanelOptions `0.2.12` — Options of a panel beside the game's inventory screens (`Inventory.AddPanel`).
+- `Interactive { get; init; } -> bool` — Buttons in the panel take the mouse while it is over the panel (the game does not see those clicks).
+- `Screens { get; init; } -> InventoryScreens` — The screens it shows on (both by default).
+- `Side { get; init; } -> InventoryPanelSide` — Where the panel sits beside the slots.
+- `Style { get; init; } -> UiStyle` — The panel's look; `UiStyle.Player` by default (the game's look unless the player chose another).
+- `Theme { get; init; } -> UiTheme?` — Your own theme for the panel (`Themes.Define`), over `InventoryPanelOptions.Style`.
+- `When { get; init; } -> Func<InventoryScreen, bool>?` — Show only when this returns true (e.g. chests only once their entity is known); null = always.
+- `Width { get; init; } -> float` — Width in pixels at scale 1 (height fits the contents).
+
+## InventoryPanelSide `0.2.12` — Where a panel sits beside the game's slots.
+enum: Right, Left, Below
+
+## InventoryScreen `0.2.12` — One of the game's inventory screens, open now (`Inventory.Screen`).
+- `InventoryScreen()`
+- `InventoryScreen(InventoryScreenKind Kind, HudScreen Hud, EntityId Container)`
+- `Container { get; init; } -> EntityId` — On a chest screen: the chest's entity (the game's play.target; for a chest the server sent, the server's id of it).
+- `Hud { get; init; } -> HudScreen` — The game's screen (Backpack, InGameMenu, StorageChest, CommerceProductChest).
+- `Kind { get; init; } -> InventoryScreenKind` — Backpack or chest.
+- `static Of(GameScreen screen) -> InventoryScreen?` — The inventory screen of a game screen, or null (any other screen: the play view, a station, the map...).
+
+## InventoryScreenChangedEvent `0.2.12` — Posted on Kiln's event bus when one of the game's inventory screens opens, closes or changes (another chest, the chest's entity named a frame late).
+- `InventoryScreenChangedEvent(InventoryScreen? previous, InventoryScreen? current)`
+- `Current { get; } -> InventoryScreen?` — The screen after the change; null when none is open.
+- `Previous { get; } -> InventoryScreen?` — The screen before the change; null when none was open.
+
+## InventoryScreenKind `0.2.12` — Which of the game's inventory screens is open.
+enum: Backpack, Chest
+
+## InventoryScreens `0.2.12` — The inventory screens a panel shows on.
+enum: Backpack, Chest, All
+
+## KeyBinding — One registered key binding (Forge: a KeyMapping).
+- `Category { get; } -> string` — Groups bindings in the Kiln menu (default: the mod's name).
+- `Consume { get; set; } -> bool` — Keep the key from the game when it matches (default true).
+- `Default { get; } -> KeyChord` — The key the binding was registered with.
+- `Description { get; } -> string` — What the key does, as the Keys page shows it.
+- `Dispose() -> void` — Removes the binding.
+- `Enabled { get; set; } -> bool` — False: the binding does not fire.
+- `Id { get; } -> string` — The id the binding was registered under ("mymod.toggle").
+- `IsDown { get; } -> bool` — Held right now (Forge: isDown()).
+- `Key { get; } -> KeyChord` — The key in use (the player's choice from keybinds.json, else `KeyBinding.Default`).
+- `OnGameScreens { get; set; } -> bool` — A key that types something (a letter, digit, punctuation or Space, without Ctrl or Alt) fires only during play or...
+- `OnPress { get; set; } -> Action?` — Runs on key press (the game's main thread).
+- `OnRelease { get; set; } -> Action?` — Runs on key release.
+- `TakePresses() -> int` — Presses since the last call (Forge: consumeClick()); counts even without `KeyBinding.OnPress`.
+- `WhileCapturing { get; set; } -> bool` — Also fire while the Kiln menu is open (default false).
+
+## KeyBindings — Key bindings: register, remap, persist (`<configDir>/keybinds.json`: kiln/config or the profile's configDir).
+- `static All { get; } -> IReadOnlyList<KeyBinding>` — Every registered binding.
+- `static FilePath { get; } -> string?` — The path of keybinds.json (the profile's config folder when one is active, else kiln/config); null when it cannot be...
+- `static Find(string id) -> KeyBinding?` — The binding with this id, or null.
+- `static Rebind(string id, KeyChord key) -> bool` — Sets the key of `id` and saves keybinds.json, like `KeyBindings.Rebind` with a chord already parsed.
+- `static Rebind(string id, string key) -> bool` — Sets the key of `id` and saves keybinds.json.
+- `static Register(string id, string defaultKey, Action? onPress, string? description = null, string? category = null) -> KeyBinding` — Registers `id` ("mymod.toggle") with `defaultKey` ("F8", "Ctrl+K").
+- `static Reset(string id) -> void` — Puts `id` back on its default key and saves keybinds.json.
+
+## KeyChord — A key with modifiers, written like "F8", "Ctrl+K", "Shift+Alt+F2", "Insert", "Numpad5", "Backquote", "Key223", or a mouse input (since 0.2.0-dev.27): "Mouse4"...
+- `KeyChord()`
+- `KeyChord(uint VirtualKey, KeyMods Mods)`
+- `IsNone { get; } -> bool` — True for `KeyChord.None`: no key.
+- `IsPad { get; } -> bool` `0.2.14` — A game controller's button (with the pad's shoulder buttons or triggers held): "Pad:LB+A".
+- `Mods { get; init; } -> KeyMods` — The modifiers held with it.
+- `static readonly None -> KeyChord` — No key (the default value); written "None".
+- `static Parse(string text) -> KeyChord` — Parses "Ctrl+Shift+F8" like `KeyChord.TryParse`.
+- `static TryParse(string? text, out KeyChord chord) -> bool` — Parses "Ctrl+Shift+F8"; false for an unknown key name.
+- `VirtualKey { get; init; } -> uint` — The Windows virtual-key code of the key (the mouse buttons and the wheel have codes too, described above); 0 for none.
+
+## KeyInput `0.2.11` — Key and mouse presses as they come, for a mod that reads them itself (its own "press a key" field, a key it handles by state, a shortcut layer of its own).
+- `static Listen(Func<KeyPress, bool> onKey, KeyListenFlags flags = KeyListenFlags.Mouse) -> KeyListener` — Calls `onKey` for every key press and release Kiln's overlay gets, and with `KeyListenFlags.Mouse` (the default) for...
+- `static PressCode(uint virtualKey, uint scanCode) -> uint` — The code a binding stores for a press of `virtualKey` with `scanCode`, as the Kiln menu's Keys page saves it: a...
+
+## KeyListener `0.2.11` — A listener made by `KeyInput.Listen`.
+- `Disown(uint virtualKey = 0, int controller = 0) -> int` `0.2.22` — Gives up the press of `virtualKey` (0: every press the listener owns), without a call: its repeats and release reach...
+- `Dispose() -> void` — Stops the listener: once it returns, no new press reaches it.
+- `Mouse { get; } -> bool` — It gets the mouse inputs of `KeyListenFlags.Mouse` as well.
+- `Ok { get; } -> bool` — True when the listener gets presses.
+- `Own { get; } -> bool` `0.2.22` — It owns the presses it keeps (`KeyListenFlags.Own`).
+- `Owns(uint virtualKey, int controller = 0) -> bool` `0.2.22` — It owns the press of `virtualKey` (on `controller`, for a controller's button) now: pressed, kept, not yet released.
+- `Pad { get; } -> bool` `0.2.14` — It gets a game controller's buttons (`KeyListenFlags.Pad`) as well.
+- `Pointer { get; } -> bool` `0.2.22` — It gets the left and right mouse buttons (`KeyListenFlags.Pointer`).
+- `Reason { get; } -> string?` — Why it gets none (no Kiln overlay here: a dedicated server, or kiln-ui.dll did not load); null when `KeyListener.Ok`.
+
+## KeyListenFlags `0.2.11` — What a key listener gets besides keyboard keys.
+enum: None, Mouse, Pad `0.2.14`, Own `0.2.22`, Pointer `0.2.22`
+
+## KeyMods — Modifier keys of a binding.
+enum: None, Ctrl, Shift, Alt, PadLB `0.2.14`, PadRB `0.2.14`, PadLT `0.2.14`, PadRT `0.2.14`
+
+## KeyOwnEnd `0.2.22` — Why a press a listener owned (`KeyListenFlags.Own`) ended without its release (`KeyPress.Ended`).
+enum: None, Focus, World, Lost
+
+## KeyPress `0.2.11` — One press or release of a key or a mouse input, as Kiln's overlay got it from the game's window (before the game sees it).
+- `KeyPress()`
+- `KeyPress(uint VirtualKey, uint ScanCode, KeyMods Mods, bool Down, bool Repeat, bool TextInput, bool Captured)`
+- `Captured { get; init; } -> bool` — Kiln's overlay has the input now (the Kiln menu or a Kiln screen is open).
+- `Chord { get; } -> KeyChord` — The press as the Kiln menu's Keys page saves it: `KeyPress.Code` with `KeyPress.Mods`.
+- `Code { get; } -> uint` — The code a binding stores for this press (`KeyInput.PressCode`): a punctuation key is the key at that place of a US...
+- `Controller { get; init; } -> int` `0.2.22` — For a game controller's button (`KeyPress.IsPad`) of an owning listener: the controller, 0 to 3 (XInput's user...
+- `Down { get; init; } -> bool` — A press (true) or a release.
+- `Ended { get; init; } -> KeyOwnEnd` `0.2.22` — Not `KeyOwnEnd.None`: this is no real release but the end of ownership of a press the listener owned...
+- `IsMouse { get; } -> bool` — A mouse input: the middle or a side button, or a notch of the wheel.
+- `IsPad { get; } -> bool` `0.2.14` — A game controller's button (`KeyListenFlags.Pad`).
+- `IsPointer { get; } -> bool` `0.2.22` — The left (0x01) or right (0x02) mouse button, which only an owning listener gets (`KeyListenFlags.Pointer`).
+- `Leaked { get; init; } -> bool` `0.2.22` — The game saw this owned press go down after all (Alt+F4, which always reaches the game, or a mouse record Kiln could...
+- `Mods { get; init; } -> KeyMods` — Ctrl, Shift and Alt held at the time.
+- `Owned { get; init; } -> bool` `0.2.22` — This repeat or release (or `KeyPress.Ended`) belongs to a press the listener owns (`KeyListenFlags.Own`): nobody...
+- `Position { get; init; } -> Vector2?` `0.2.22` — For the left and right buttons (`KeyPress.IsPointer`): the cursor in the game window's client pixels at the press...
+- `Repeat { get; init; } -> bool` — The auto-repeat of a held key.
+- `ScanCode { get; init; } -> uint` — The key's scan code (0x100 set for an extended key); 0 for the mouse and for a key sent without one.
+- `TextInput { get; init; } -> bool` — A Kiln text field has the keyboard (the player is typing in Kiln's overlay).
+- `VirtualKey { get; init; } -> uint` — The Windows virtual-key code; for the mouse (`KeyListenFlags.Mouse`) 0x04 middle, 0x05 Mouse4, 0x06 Mouse5, and...
+
+## MarkerShape — Marker shapes for `WorldDraw.Marker`.
+enum: Diamond, Circle, Square, Triangle, Cross
+
+## MenuEntry — An entry in one of the game's menus, drawn by the game's own entry renderer (its look and sounds, mouse, keyboard and gamepad navigation), right above the menu's...
+- `Attention { get; set; } -> bool` — The game's attention marker next to the label (pause menu only).
+- `Dispose() -> void` — Takes the entry out of the menu (also done when the owning mod unloads).
+- `Location { get; } -> MenuLocation` — The menu the entry is in.
+- `OnClick { get; set; } -> Action` — Runs on the game's UI thread after the frame in which the player chose the entry, as the owning mod.
+- `Order { get; } -> int` — Where the entry sits: lower first (see `Menus.Add`).
+- `Text { get; set; } -> UiText` — The label (any thread; per language).
+- `Visible { get; set; } -> bool` — False hides the entry from the menu without removing it.
+
+## MenuLocation — Where an entry goes.
+enum: MainMenu, PauseMenu
+
+## ModStatus — One mod's status lines, as `StatusLines.All` reads them.
+- `ModStatus(string ModId, string Name, string Version, IReadOnlyList<string> Lines)`
+- `Lines { get; init; } -> IReadOnlyList<string>` — The mod's status lines, in the order it added them.
+- `ModId { get; init; } -> string` — The mod's id.
+- `Name { get; init; } -> string` — The mod's name.
+- `Version { get; init; } -> string` — The mod's version.
+
+## OutlineOptions `0.2.13` — How `World.Outline` outlines an entity.
+- `Color { get; init; } -> Color` — The outline's colour.
+- `Duration { get; init; } -> TimeSpan?` — How long the outline lasts; null (the default) = until you dispose it, your mod unloads, the entity despawns or the...
+- `Priority { get; init; } -> int` — Among mods' outlines on the same entity the highest priority shows; on a tie the newest.
+- `Pulse { get; init; } -> bool` — The colour breathes (a 1.2 s period, 40 % to 100 % brightness).
+- `ThroughWalls { get; init; } -> bool` `0.2.14` — Also seen through walls (default false; client only, like the outline).
+
+## OutlineReason `0.2.13` — Why an outline waits or ended (`WorldOutline.Reason`).
+enum: None, Pending, Outshone, NoModel, SwitchedOff, Removed, Despawned, WorldEnded, Expired, ModUnloaded, Failed
+
+## OutlineState `0.2.13` — Where an outline stands (`WorldOutline.State`; `WorldOutline.Reason` says why).
+enum: Waiting, Shown, GameHighlight, Ended
+
+## PadButtons `0.2.22` — A game controller's buttons as bits (`PadState.Buttons`): bit `code - 0x200` of the `KeyChord` codes of "Pad:" chords (kiln_ui.h KILN_UI_VK_PAD_*), the triggers as...
+enum: None, Up, Down, Left, Right, Start, Back, LeftStick, RightStick, LB, RB, A, B, X, Y, LT, RT
+
+## PadInput `0.2.22` — The game controllers, read only: what the game's last poll of each read (the game polls XInput every frame), for a mod that follows the sticks or the triggers rather...
+- `static Available { get; } -> bool` — True where Kiln reads the controllers: a game client whose Kiln has kiln.ui.input and saw the game load XInput.
+- `const Controllers = 4 -> int` — How many controllers XInput has: 0 to 3.
+- `static Read(int controller = 0) -> PadState` — Controller `controller` (0 to 3) as the game's last poll read it; not `PadState.Connected` before a poll, when it is...
+
+## PadState `0.2.22` — One game controller as the game's last poll of it read it (`PadInput.Read`), before Kiln hid a kept or owned button from the game.
+- `PadState()`
+- `PadState(int Controller, bool Connected, PadButtons Buttons, Vector2 LeftStick, Vector2 RightStick, float LeftTrigger, float RightTrigger)`
+- `Buttons { get; init; } -> PadButtons` — The buttons held.
+- `Connected { get; init; } -> bool` — The game's last poll of it succeeded.
+- `Controller { get; init; } -> int` — The controller, 0 to 3 (XInput's user index).
+- `Hidden { get; init; } -> PadButtons` — The buttons the game reads as up now although they are held: owned, kept by a key listener or binding, or everything...
+- `IsDown(PadButtons buttons) -> bool` — Every one of `buttons` is held (false for `PadButtons.None`).
+- `LeftStick { get; init; } -> Vector2` — The left stick, -1 to 1 each way (right and up positive), XInput's dead zone (7849 of 32767, radially) taken out...
+- `LeftTrigger { get; init; } -> float` — The left trigger, 0 to 1: 0 under a pull of 30 of 255, above 0 from there (when `PadButtons.LT` is held).
+- `Owned { get; init; } -> PadButtons` — The buttons an owning key listener (`KeyListenFlags.Own`) owns now.
+- `Packet { get; init; } -> uint` — XInput's packet number of the poll (it changes when the controller's state does).
+- `PolledAtMs { get; init; } -> ulong` — When the game last polled it, in milliseconds since the PC started (GetTickCount64); 0 before any poll.
+- `Polls { get; init; } -> ulong` — The game's polls of this controller since Kiln started (0: never polled; the state is then empty).
+- `RawSticks { get; init; } -> (short LeftX, short LeftY, short RightX, short RightY)` — XInput's own stick values (-32768 to 32767), before the dead zone.
+- `RawTriggers { get; init; } -> (byte Left, byte Right)` — XInput's own trigger values (0 to 255).
+- `RightStick { get; init; } -> Vector2` — The right stick, likewise (dead zone 8689).
+- `RightTrigger { get; init; } -> float` — The right trigger, likewise.
+
+## Render — Render events, the game's camera and frame diagnostics (client).
+- `static Available { get; } -> bool` — Render events and drawing work in this process (a game client with Kiln's overlay).
+- `static Camera { get; } -> RenderCamera` — The latest camera.
+- `static CameraAvailable { get; } -> bool` — The game's camera is found on this build (world drawing works).
+- `static FieldOfViewIsHorizontal { get; set; } -> bool` — Calibration: read the camera's field of view as horizontal instead of vertical.
+- `static HandlerBudgetMs { get; set; } -> double` — Milliseconds a `RenderFrameEvent` handler may take per frame (0.1 to 100, default 2).
+- `static Stats { get; } -> RenderStats` — Frame diagnostics.
+
+## RenderCamera — The game's camera: where it is, where it looks, its lens.
+- `RenderCamera()` — A camera for tests and tools.
+- `RenderCamera(WorldPosition position, Quaternion rotation, float fovY, float near = 0.1, float distance = 0)` — A camera for tests and tools.
+- `AgeMs { get; } -> uint` — Milliseconds since the game last wrote the camera.
+- `Aspect { get; } -> float` — The game's own aspect value (projection uses the screen's width / height).
+- `Distance { get; } -> float` — Distance of the third-person camera from what it looks at (the character), metres.
+- `Far { get; } -> float` — The far plane's distance, in metres.
+- `Forward { get; } -> Vector3` — The view direction (unit vector, world space).
+- `FovY { get; } -> float` — Vertical field of view in radians.
+- `Frame { get; } -> ulong` — Camera writes since the game started (one per client frame).
+- `Heading { get; } -> double` — Compass heading of the view in degrees: 0 north (+z), 90 east (+x), 180 south, 270 west.
+- `Near { get; } -> float` — The near plane's distance, in metres.
+- `Pitch { get; } -> double` — Degrees above the horizon (negative: looking down).
+- `Pivot { get; } -> WorldPosition` — What the camera looks at: `RenderCamera.Position` + `RenderCamera.Forward` x `RenderCamera.Distance` (about the...
+- `Position { get; } -> WorldPosition` — Where the camera is, in world metres.
+- `Project(WorldPosition p, float width, float height, out Vector2 screen, out float depth) -> bool` — Pixels of a world point on a `width` x `height` screen.
+- `Right { get; } -> Vector3` — The camera's right direction (unit vector, world space).
+- `Rotation { get; } -> Quaternion` — Turns camera space into world space.
+- `ToCameraSpace(WorldPosition p) -> (double X, double Y, double Z)` — A world point in camera space (x right, y up, z forward; metres).
+- `Up { get; } -> Vector3` — The camera's up direction (unit vector, world space).
+- `Valid { get; } -> bool` — A camera was written in the last half second (in game).
+
+## RenderDraw — Immediate-mode drawing in pixels (origin top left, y down) for a `RenderFrameEvent` handler.
+- `Arrow(Vector2 tip, float angle, float size, Color color) -> void` — A filled arrow head at `tip` pointing along `angle` (radians, 0 = right, pi/2 = down), `size` pixels long.
+- `CharacterPreview(UiCharacterPreview preview, float x0, float y0, float x1, float y1, Color? tint = null) -> void` `0.2.35` — A character preview stretched over the rectangle through its kiln.ui image handle, or nothing before a completed...
+- `Circle(float x, float y, float radius, Color color, float thickness = 1, int segments = 0) -> void` — A circle outline; `segments` 0 = automatic.
+- `FillCircle(float x, float y, float radius, Color color, int segments = 0) -> void` — A filled circle; `segments` 0 = automatic.
+- `FillPolygon(ReadOnlySpan<Vector2> points, Color color) -> void` — A filled convex polygon (3..4096 points, clockwise on screen).
+- `FillRect(float x0, float y0, float x1, float y1, Color color, float rounding = 0) -> void` — A filled rectangle from (x0, y0) to (x1, y1).
+- `FillTriangle(Vector2 a, Vector2 b, Vector2 c, Color color) -> void` — A filled triangle through three points.
+- `GameText(float x, float y, string text, GameTextStyle style, float size = 0, TextAlign align = TextAlign.Left) -> void` `0.2.35` — Text at (x, y) in a named game style.
+- `Image(UiImage image, float x0, float y0, float x1, float y1, Color? tint = null) -> void` — An image (`Ui.LoadImage`, a PNG in your mod, or an item's icon from `Ui.ItemImage`) stretched over the rectangle.
+- `ImageCentered(UiImage image, float x, float y, float width = 0, float height = 0, Color? tint = null) -> void` — An image centred on (x, y), `width` x `height` pixels (0 = its own size).
+- `ImagePart(UiImage image, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, Color? tint = null) -> void` `0.2.8` — Part of an image over the rectangle (since 0.2.0-dev.29.16): (`u0`, `v0`) to (`u1`, `v1`) in texture coordinates...
+- `ImageTrimmed(UiImage image, float x0, float y0, float x1, float y1, Color? tint = null) -> void` `0.2.8` — An image over the rectangle like `RenderDraw.Image`, but only its art (since 0.2.0-dev.29.16): the transparent...
+- `Line(Vector2 a, Vector2 b, Color color, float thickness = 1) -> void` — A line from `a` to `b` in pixels.
+- `Line(float x0, float y0, float x1, float y1, Color color, float thickness = 1) -> void` — A line from (x0, y0) to (x1, y1) in pixels.
+- `MeasureText(string text, float size = 0) -> (float Width, float Height)` — The size in pixels of `text` at `size` (0 = the overlay's font size); (0, 0) outside the handler.
+- `Polyline(ReadOnlySpan<Vector2> points, Color color, float thickness = 1, bool closed = false) -> void` — Connected lines through `points` (2..4096).
+- `Rect(float x0, float y0, float x1, float y1, Color color, float thickness = 1, float rounding = 0) -> void` — A rectangle outline from (x0, y0) to (x1, y1).
+- `Text(float x, float y, string text, Color? color = null, float size = 0, TextAlign align = TextAlign.Left, TextStyle style = TextStyle.Shadow, bool middle = false) -> void` — Text at (x, y): the top left corner, the top centre (`TextAlign.Center`) or the top right.
+- `Triangle(Vector2 a, Vector2 b, Vector2 c, Color color, float thickness = 1) -> void` — A triangle outline through three points.
+
+## RenderFrameEvent — Posted on the Kiln event bus once per presented frame of the game client, while anything subscribes to it (Forge: `RenderGuiEvent` / `RenderLevelStageEvent`).
+- `Camera { get; } -> RenderCamera` — The camera the game renders with this frame (`RenderCamera.Valid` expires 500 ms after the last write, or is false...
+- `Capturing { get; } -> bool` — A Kiln screen or window has the mouse and keyboard.
+- `DeltaSeconds { get; } -> float` — Seconds since the previous frame (at most 0.25).
+- `Draw { get; } -> RenderDraw` — Drawing in pixels, under Kiln's windows and over the game's picture, the game's menus included.
+- `Fps { get; } -> float` — Frames per second, smoothed over about half a second.
+- `Frame { get; } -> ulong` — Overlay frames since the game started.
+- `Height { get; } -> float` — Screen height in pixels (`RenderFrameEvent.Width` is the width).
+- `MenuOpen { get; } -> bool` — The Kiln menu is open.
+- `PlayHud { get; } -> RenderDraw` `0.2.35` — Drawing in pixels like `RenderFrameEvent.Draw`, but only on the game's play HUD: it draws nothing while one of the...
+- `PlayHudShown { get; } -> bool` `0.2.35` — True when the game's play HUD shows this frame: no known game menu covers the world, so `RenderFrameEvent.PlayHud`...
+- `Scale { get; } -> float` — UI scale (DPI); multiply your own pixel sizes by it.
+- `Screen { get; } -> GameScreen` — The game's screen (main menu, in game, map, ...): the one read for this frame (since 0.2.0-dev.31; read again at...
+- `Width { get; } -> float` — Screen size in pixels.
+- `World { get; } -> WorldDraw` — Drawing at world positions with `RenderFrameEvent.Camera`.
+- `WorldOverMenus { get; } -> WorldDraw` `0.2.17` — Drawing at world positions like `RenderFrameEvent.World`, but also while a game menu (map, inventory, crafting, ...)...
+
+## RenderStats — `Render.Stats`: handlers, frames posted, the time all handlers took (last frame and the slowest), handlers turned off, and the camera's state.
+- `RenderStats()`
+- `RenderStats(int Handlers, long Frames, double LastFrameMs, double MaxFrameMs, int Disabled, bool Camera, bool CameraValid, long CameraFrames)`
+- `Camera { get; init; } -> bool` — The game's camera is found on this build (`Render.CameraAvailable`).
+- `CameraFrames { get; init; } -> long` — Camera writes seen since the game started.
+- `CameraValid { get; init; } -> bool` — A camera was written lately (`RenderCamera.Valid`).
+- `Disabled { get; init; } -> int` — How many handlers were turned off (over budget, stalls or exceptions).
+- `Frames { get; init; } -> long` — Frames posted to them.
+- `Handlers { get; init; } -> int` — How many `RenderFrameEvent` handlers are subscribed.
+- `LastFrameMs { get; init; } -> double` — The time all handlers took in the last frame, in milliseconds.
+- `MaxFrameMs { get; init; } -> double` — The longest time all handlers took in one frame, in milliseconds.
+
+## ScreenChangedEvent — Posted on Kiln's event bus when the game screen changes (Forge: ScreenEvent.Opening / Closing).
+- `ScreenChangedEvent(GameScreen previous, GameScreen current)`
+- `Current { get; } -> GameScreen` — The screen after the change.
+- `KindChanged { get; } -> bool` — The kind opened (`ScreenChangedEvent.Current`.Kind) when it differs from the previous one.
+- `Previous { get; } -> GameScreen` — The screen before the change.
+
+## ScreenKind — What kind of screen the player looks at (a summary of `GameUiState` and `HudScreen`).
+enum: None, Title, MainMenu, Loading, Cinematic, Credits, InGame, PauseMenu, Settings, Inventory, Map, Journal, Character, Crafting, SkillTree, Storage, Dialog, Chat, Other
+
+## SlotButton `0.2.12` — A mouse button on a slot.
+enum: Left, Right, Pad `0.2.14`

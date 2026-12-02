@@ -16,8 +16,8 @@ Use a server nobody plays on. Ways to get one:
   ```
   `kiln run --server mytest` starts it too and follows the log until it's up.
 
-`policy any` lets Kiln run on a game build without a verified record. On `verified-only` (the default) an unknown
-build runs vanilla and your mod never loads: kiln.log says so at boot.
+The default `ask` policy warns and continues on an unverified dedicated server. Clients ask before loading mods.
+Set `server.policy` to `verified-only` to keep Kiln idle on an unverified server.
 
 No player is needed for most checks. Design player-free checks: entities you spawn, containers, NPCs in the world,
 log lines. Write down what only a joined player can confirm (UI, client visuals, real hits) instead of claiming it.
@@ -129,6 +129,10 @@ var n = kiln.Run(() => Players.Count);          // Kiln API only through Run/As:
   read `Bodies`, `Of`, `HostilePairs`; one player per character across both, a clean start per harness;
   [api-pets.md](api-pets.md), [api-taming.md](api-taming.md)). **No fake for `ItemCosts` yet, and the kit's taming wears no
   tools:** test those rules as plain functions and the flow on a local server.
+- `KilnHarness.Gate` (dev.32+, mod API 0.2.33, KILNX032): seed fields with `Set`, inspect `Writes` and `Holds`, and
+  advance a `Step` to apply writes. It tests the mod's Gate use, not the game's mappings.
+- `KilnHarness.Views` (dev.32+, mod API 0.2.33, KILNX031): `Add` seeds a view's entries and `Calls` counts queries;
+  it tests the mod's registry-view reads without a game.
 - Gaps: a service that caches "no table" (`Kiln.Ui` render, `kiln.net` at the first channel) is asked once per process, so
   a later test can pass where it should be skipped: read the service's `Available` in the test. No client/server pair.
   One harness per process. A blocked test is stopped by the watchdog (Linux tested, Windows not).

@@ -8,17 +8,19 @@ cd "$(dirname "$0")/.."
 kiln=${1:-../kiln}
 src=$kiln/agent/skills/kiln-modding
 [[ -f $src/SKILL.md ]] || { echo "No skill at $src (pass the Kiln checkout's path)." >&2; exit 1; }
-dest=src/content/kiln-skill/kiln-modding
-rm -rf "$dest"
-mkdir -p "$dest/references"
-cp "$src/SKILL.md" "$dest/"
-cp "$src"/references/*.md "$dest/references/"
-# Every file must be listed on the skill page (src/data/kiln.ts kilnSkillFiles), and the other way round.
-listed=$(node --input-type=module -e "import('./src/data/kiln.ts').then(m => console.log(m.kilnSkillFiles.map(f => f.path).sort().join('\n')))" 2>/dev/null || true)
-found=$(cd "$dest" && find . -type f -name '*.md' | sed 's|^\./||' | LC_ALL=C sort)
-if [[ -n $listed && $listed != "$found" ]]; then
-    echo "src/data/kiln.ts kilnSkillFiles does not match the skill's files:" >&2
+[[ -f $src/references/api-index/INDEX.md ]] || { echo "No generated API index at $src." >&2; exit 1; }
+# The page lists the guides explicitly. The generated index is discovered from its files.
+listed=$(node --input-type=module -e "import('./src/data/kiln.ts').then(m => console.log(m.kilnSkillFiles.map(f => f.path).sort().join('\n')))")
+found=$(cd "$src" && find . -maxdepth 2 -type f -name '*.md' | sed 's|^\./||' | LC_ALL=C sort)
+if [[ $listed != "$found" ]]; then
+    echo "src/data/kiln.ts kilnSkillFiles does not match the skill's guides:" >&2
     diff <(echo "$listed") <(echo "$found") >&2 || true
     exit 1
 fi
-echo "Mirrored $(echo "$found" | wc -l) files from $src"
+dest=src/content/kiln-skill/kiln-modding
+rm -rf "$dest"
+mkdir -p "$dest/references/api-index"
+cp "$src/SKILL.md" "$dest/"
+cp "$src"/references/*.md "$dest/references/"
+cp "$src"/references/api-index/*.md "$dest/references/api-index/"
+echo "Mirrored $(find "$dest" -type f -name '*.md' | wc -l) files from $src"
