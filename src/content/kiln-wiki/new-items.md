@@ -3,7 +3,7 @@ title: "New items and recipes"
 nav: "New items"
 description: "Add items and recipes, borrow other items' models, name them in every language, and place them in loot and traders."
 status: "works"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
 A new item is a copy of an existing one (its **base**) with its own GUID, name, texts and values.
@@ -82,6 +82,10 @@ texts, also on a joined client; for a new item, its `texts` for that language. A
 To draw an item's icon in a mod's window, see [Game UI](/kiln/wiki/game-ui).
 
 ## Recipes
+
+**Recipe unlock caveat (32.9):** a Kiln recipe with `"unlock": "always"` appears in the game's crafting list only
+after the character picks up one of its ingredients in that world. This is the game's rule. Use a talent, NPC or quest
+unlock if players must see the recipe from the start.
 
 `station` is `"hand"` (the crafting menu), a recipe whose station to use, or a station's id. Traders are stations, so a
 trade offer is a recipe at the trader, on its crafting tab. New recipes appear in a matching

@@ -3,7 +3,7 @@ title: "Greeneye, Enshwick, SET and more"
 nav: "More frameworks"
 description: "How Kiln runs mods for SET, Greeneye Loader, Creative Mode's Flame, Shroudtopia, Enshwick, shroudlink, Enshrouded ModLoader and Ember."
 status: "pending"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 Kiln has a part for each of these frameworks. All of them come with Kiln, so you don't install the framework. Each
@@ -22,7 +22,7 @@ the mod is switched off or Kiln is uninstalled.
 
 ## SET
 
-Lua mods for Shrouded Engine Tweaks (SET 0.1.1).
+Lua mods for Shrouded Engine Tweaks (SET 0.2.0).
 
 - **Folder:** `shrouded_engine_tweaks/mods/<mod>/` with its `init.lua`.
 - **You don't need** SET's `powrprof.dll`.
@@ -202,7 +202,7 @@ to AndyPimms for the loader and its documented SDK, which Kiln follows.
   and you don't run its `Install.cmd` for Kiln. Kiln places the mod in `Mods/EnshroudedModLoader/<id>/` in the game
   folder, where the loader reads its mods, and files a mod writes there (Belt Lantern's `characters/`) are kept across
   updates.
-- **Where:** in the game, on game build 26430625, in single player and when you host. Not on a dedicated server: these
+- **Where:** in the game, with Enshrouded ModLoader 0.6.12 on its measured client build 26430625 only, in single player and when you host. Not on a dedicated server: these
   mods have no server side, and players who join you need nothing.
 - **When:** as with the loader, when a world of your own starts, once per game session and for one world. Another world
   needs a restart of Enshrouded, and joining another player's world with these mods on is refused with a message.

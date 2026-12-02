@@ -1,20 +1,19 @@
 ---
 title: "The dev.32 registries: creatures, skills, buffs, world rules and more"
 nav: "New registries"
-description: "Twelve more registries: edit a creature's health, a skill's cost, a buff's length, the build rules of the world and how loot rolls, by stable names, plus a read-only view of everything else in the game's data."
+description: "Registries beyond the original five: edit a creature's health, a skill's cost, a buff's length, the build rules of the world and how loot rolls, by stable names, plus a read-only view of everything else in the game's data."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
-> **New in 0.2.0-dev.32 (beta 1, mod API 0.2.27), experimental (`KILNX031`).** Beta 1 is a test build: switch the launcher's
-> **Channel** (Settings, Launcher updates) to the test builds to try it. A lab check on a dedicated server proved 262 of the 277
-> fields (the 15 left refuse with a reason: an item's burn time and the damage of simple perks). **No registry edit has been seen in a
+> **Since 0.2.0-dev.32 (mod API 0.2.33), experimental (`KILNX031`), with more in 32.1 and 32.2.**
+> Fields not mapped on the running build refuse with a reason; the [current status](/kiln/wiki/status#still-off) lists the limits. **No registry edit has been seen in a
 > real game client yet**: creatures, arsenals and perks in play, the skill screen of a joined player, buff and ability timing,
 > altars above 16, gifting beyond 50 m, cleared no-build zones and real loot rolls are still to be checked. Names and shapes may
 > change in any release until a registry is marked stable.
 
 [Registries](/kiln/wiki/registries) are the game's data under names Kiln keeps stable across game updates. dev.31 shipped five
-(`items`, `recipes`, `loot`, `drops`, `balance`). dev.32 adds twelve and a way to read the rest. The rules from the
+(`items`, `recipes`, `loot`, `drops`, `balance`). The 32.x releases add the registries below and views of the rest. The rules from the
 [registries page](/kiln/wiki/registries) all hold: Kiln ids, `GameStart` and the other entry points, per-entry refusals, load
 order, the report in `kiln/state/registry.json`.
 
@@ -23,7 +22,7 @@ order, the report in `kiln/state/registry.json`.
 | `creatures` | every creature (enemies, wildlife, farm animals, villagers): level, faction, size, health and damage scaling, 14 resistances, speeds, loot slots, an enemy's sight, a wild animal's taming steps | `game:enemy_vukah_melee` |
 | `arsenals` | an enemy's attack list: each attack's chance, threat and ranges | `game:enemy_vukah_melee` (named after the first creature that uses it) |
 | `perks` | what a perk grants: its value (the number the tooltip shows), the armour of simple perks | `game:perk_damage_ice` |
-| `skills` | the skill tree's nodes: their cost in skill points (levels, kind, class and unlocked ability read only) | `game:skill_<node id>` |
+| `skills` | the skill tree's nodes: their cost, amount and amount per level (levels, kind, class and unlocked ability read only) | `game:skill_<node id>` |
 | `stations` | the crafting stations, read only; a recipe names its station | `game:prop_production_t1_forge` |
 | `buffs` | every buff and debuff: duration and what applying it again does | `game:buff_<8 hex>` |
 | `abilities` | every timed action (spell casts, attacks, abilities, item uses): when it releases, hits, pays and applies a buff | `game:<stable name>` |
@@ -33,8 +32,26 @@ order, the report in `kiln/state/registry.json`.
 | `lootRules` | the world-wide rarity weights of random loot | `game:loot` |
 | `randomLoot` | every random loot table: its level rules and own rarity weights ([Loot odds and levels](/kiln/wiki/loot-rules)) | `game:labels_...`, `game:world_..._...` |
 
-Entries are not added or removed in these registries (a mod's own buffs and abilities are clones or blocks; its skill nodes
-come from `skills/*.json`). Each registry has a page in Kiln's repository (`docs/kiln/modding/registries/`, on [GitHub](https://github.com/frostdev-ops/kiln)) with
+The registries also cover **storage** (crafting stock and area deposits), **materials** and **terrainMaterials**
+(digging costs and returns), **spawns** (natural spawners), and **impacts** (projectiles and areas).
+
+| Since | Registry | What it holds |
+|---|---|---|
+| 32.1 | `movement` | step heights, fall damage distances, discovery range and restart-only slope rules |
+| 32.2 | `difficultyPresets` | the named world-setting presets; restart-only, authored by the host |
+| 32.2 | `difficultyUi`, `fog`, `mapZoom`, `intro`, `mapMarkerLooks` | each player's menu steps, fog, zoom, intro timing and map-marker presentation; client-authored, restart-only, never sent or compared at join |
+| 32 | `assets` | the Gate's asset layers; override through `AssetRegistry.Override` or existing asset APIs, not a data-pack registry section |
+
+The [Gate](/kiln/wiki/gate) also exposes instance state (`playerState`, `creatureState`, `inventoryState` and other
+kinds), not just definitions. Client-owned kinds include `personalPins`, `localUi`, `localMap`, camera and audio;
+a server cannot write them. See [Map and markers](/kiln/wiki/map) for saved personal pins.
+
+Schema additions include items 0.1.9 (gliders and altar slots), balance 0.1.4 (gem salvage and fishing), and abilities
+0.1.2 / 0.1.3 (fixed-membership event lists, impulse pushes and long durations). Read the field's current schema:
+not every value applies live or reaches a joined client.
+
+Entry operations depend on the registry: some support GameStart clones, others only field edits. A mod's own buffs
+and abilities can also be clones or blocks; its skill nodes come from `skills/*.json`. Each registry has a page in Kiln's repository (`docs/kiln/modding/registries/`, on [GitHub](https://github.com/frostdev-ops/kiln)) with
 every field, its range, when it applies and what a joined client sees; the generated API reference has the C# types.
 
 <!-- shot: conflicts-registry | The launcher's Conflicts view with a creatures edit and its writer -->
@@ -92,7 +109,8 @@ registry.Alter(stage =>
   change; adding or removing one is refused). In C# `ArsenalEntry.Attacks` is a list of `RegistryArsenalAttack`.
 - **Perks:** `value` is read when the perk's effect starts (the item equipped, the perk unlocked): an effect already running keeps
   its value until it starts again. A perk whose value is a whole number takes whole numbers only (`not_exact`, never rounded). The
-  damage of simple perks is refused for now: Kiln has not traced when the game reads it.
+  simple damage bonuses apply at each hit; only healing, wood, stone, metal and explosion are refused because the
+  game never reads them from a perk.
 - **Skills:** the server's edit reaches a Kiln client's skill screen; a vanilla client keeps the game's costs on its screen (the
   server decides the unlock).
 - **Buffs and abilities** are the same data as a data pack's `buffs` and `sequences` sections (the game's paths still work); a registry
@@ -113,8 +131,8 @@ registry.Alter(stage =>
 | More Flame Altars (altars above 16) | `limits.maxAltars` with `balance.altarsPerFlameLevel` above 16 |
 | Loot Rarity Leveler | `lootRules` and `randomLoot` with `Registries.Reauthor` |
 
-Not covered: the settings screen's slider steps (only a game client has them; resource patches still edit them), and what those
-mods do beyond a number (Enemy Difficulty Limits' wider perception, More Flame Altars' merged bases). Past 16 altars, the game's
+The settings screen's slider steps use `difficultyUi` on each client, not `difficulty`. Not covered by number edits:
+what those mods do beyond a number (Enemy Difficulty Limits' wider perception, More Flame Altars' merged bases). Past 16 altars, the game's
 bases still count 16: the extra altars give build zones without the base features (comfort, base chests, survivor beds, animals, the
 journal). A mod with its own hook on the same game check as a `limits` field is never refused: both stay in one chain, the first
 answers, and `registry.json` and the launcher's Conflicts view report it. Use one of the two.

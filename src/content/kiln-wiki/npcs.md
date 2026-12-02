@@ -3,17 +3,20 @@ title: "Friendly NPCs"
 nav: "Friendly NPCs"
 description: "Place NPCs and make new ones, with a roster entry, vendor stock and voiced lines, in the game's own directory and menus."
 status: "works"
-updated: "2026-11-27"
+updated: "2026-12-01"
 ---
 
 > **One fix awaits a client retest:** the Survivors list now takes its row and text from the NPC, not its summon tool.
+
+Kiln provides the **framework for NPC and NPC-dialogue mods**; it adds no NPCs or conversations of its own.
+Players see nothing new until they install a mod that uses it.
 
 To recruit and house the game's own survivors from a server mod, give villagers a day plan, or give an NPC a body and animations of
 its own (dev.31+), see [Survivors, routines and NPC bodies](/kiln/wiki/survivors).
 
 To change what the game's **own** NPCs say (the bubble over a villager, its farewells, the line it speaks when its menu opens,
 topics on its talk page), see [NPC speech and dialogue](/kiln/wiki/npc-dialogue) (bubbles since dev.31.16, the rest in
-0.2.0-dev.32 beta 1).
+0.2.0-dev.32, mod API 0.2.33).
 
 The [quest engine](/kiln/wiki/quests) runs the logic. This page is what the game itself shows: your NPCs in its roster, your quests
 in its journal, your lines in its NPC menu, with per-language text and voice.
@@ -76,6 +79,10 @@ The game destroys a locked roster NPC about a second after it spawns, and allows
 and tries again, up to 5 times. `"once": true` won't place it again after it dies.
 
 ## Trades
+
+**Recipe unlock caveat (32.9):** a Kiln recipe with `"unlock": "always"` appears in the game's crafting list only
+after the character picks up one of its ingredients in that world. This is the game's rule. Use a talent, NPC or quest
+unlock if players must see the recipe from the start.
 
 A vendor's stock is its workshop's recipes. A clone shares its base's workshop, so your recipes also show at the base NPC. The tab's
 requirement row may show the role in red; crafting still works.

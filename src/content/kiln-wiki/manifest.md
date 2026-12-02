@@ -2,7 +2,7 @@
 title: "The manifest"
 description: "kiln.mod.json: id and version, where the mod runs, what players need, boot content, update checks, dependencies and load order."
 status: "works"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 Every mod folder has a `kiln.mod.json`. Kiln.Sdk writes it from your project file, or add your own. The build checks it
@@ -54,6 +54,34 @@ If you **state** `kiln` or `mod`, the server refuses players without Kiln, unles
 doesn't, since many `both` mods work for everyone. A Kiln player missing a stated `mod` mod is refused by default and told
 which mods; `modSync` set to `warn` or `off` lets them in. Needs `side: both`. These rules pass on test servers, not yet in
 the real game. See [Who can join](/kiln/wiki/multiplayer#who-can-join).
+
+## Built for the Gate: `gate`
+
+`"gate": 1` marks a mod built for the [Gate](/kiln/wiki/gate); `0` keeps the old relative-operation base.
+Generation 1 stacks relative edits on the value beneath the mod. Generation 0 computes on the game's original value.
+Kiln.Sdk writes generation 1 unless the manifest chooses explicitly; `<KilnGate>0</KilnGate>` keeps generation 0.
+Without an explicit `gate`, `kilnBuild.api` (or a data-only mod's API lower bound) at least **0.2.33** selects generation 1.
+Hosted packages of other loaders stay generation 0. Changing generation on reload waits for a restart for registry edits.
+
+## Registry views: `views`
+
+`"views": "prepare"` is the default. A mod using registry views gets stable values prepared while the game loads.
+`"views": "advanced"` skips that preparation for a mod reading only advanced resource views. A later stable read still
+works but waits for preparation. Any other value refuses the manifest. See [Registry views](/kiln/wiki/registries#read-anything-views).
+
+## Mod icons: `icon`
+
+Since 0.2.0-dev.32.2, put **mod-icon.png** beside the manifest, or set `"icon": "icons/my-mod.png"` to another PNG
+inside the mod folder. Kiln shows it on Mods and Settings in the game and in the launcher; in the launcher's list,
+**the icon is the on/off switch**. No Nexus connection is needed. This works for mods of every framework Kiln runs.
+
+Use a **256×256 sRGB PNG**, 8-bit channels and a transparent background. Keep the main silhouette inside the middle
+214×214 pixels. Files over 1024 pixels a side or 2 MiB, missing files and invalid PNGs fall back to the framework's emblem.
+A manifest icon falls back to mod-icon.png first. A bad icon warns but never refuses the mod.
+
+Paths are relative, use `/`, stay inside the folder and end in `.png`: no `..`, hidden segments, drive or root.
+Kiln.Sdk copies mod-icon.png beside the project automatically; `<KilnIcon>icons/my-mod.png</KilnIcon>` chooses another file.
+`kiln lint` checks the picture. From C#, `ModIcons.Image` gives its picture to the [UI kit](/kiln/wiki/ui-kit).
 
 ## Tracked writes: `writes`
 
@@ -117,8 +145,9 @@ Steam's own messages; most mods talk over a [channel](/kiln/wiki/network).
 
 ## Versions
 
-`apiVersion` is the mod API you built against (0.2 today; 0.2.0-dev.29.16 ships mod API 0.2.8, additive over 0.2.7: no
-public member of 0.2.0-dev.29.15 was removed or changed). Older APIs of the same major version load. The running Kiln's
+`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.32.9 ships mod API **0.2.37** and MDK packs
+**0.2.0-dev.32.9**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
+Older APIs of the same major version load. The running Kiln's
 API is `Kiln.Mods.RuntimeApiVersion`.
 
 | Range | Means |
@@ -154,7 +183,8 @@ dev.30.9". A range that **names a pre-release** compares the real version instea
 - Numbers in a pre-release compare by value (dev.30.10 is newer than dev.30.9). Build metadata after a `+` never matters.
 - Only the `kiln` dependency works this way. Other dependencies, `incompatible` and `apiVersion` keep their rules.
 
-Dev.31's mod API is 0.2.17. `apiVersion` stays the API you built against: `"0.2"` loads on it.
+A mod using the 32.9 APIs declares `"apiVersion": "0.2.37"` (Kiln 0.2.0-dev.32.9 or later).
+A mod using only older APIs keeps its existing requirement.
 
 ## Load order
 

@@ -2,7 +2,7 @@
 title: "3D models"
 description: "Give an item a new mesh, or a new item its own model: model in Blender, ship glTF and a recipe, cook on the player's machine."
 status: "partial"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 > **Partly built.** Rigid weapon models work in game. Skinned models, worn looks and animations cook from glTF and run on a
@@ -37,8 +37,7 @@ model's vertex format. Players don't run it: since 0.2.0-dev.27 their launcher c
 release's `sdk/` folder ([Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
 
 Each cook records what it wrote in the game's `kiln/state/cook-receipts`. A cooked file no receipt of that game lists
-(shipped inside a mod, copied in, or changed afterwards) loads with a warning for now, and a later release will refuse
-it. So ship recipes and sources, never `assets/cooked`: `kiln pack` leaves it out. `kiln cook --force` cooks every recipe
+(shipped inside a mod, copied in, or changed afterwards) loads with a warning. So ship recipes and sources, never `assets/cooked`: `kiln pack` leaves it out. `kiln cook --force` cooks every recipe
 again. A mod's assets are read from its own folder only: a link that leads out of it, or to another mod's cooked file,
 is an error.
 

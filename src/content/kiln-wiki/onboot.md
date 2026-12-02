@@ -3,7 +3,7 @@ title: "OnBoot: content on the first start"
 nav: "OnBoot and boot mods"
 description: "Boot mods: statuses, effects, items, spells, talents and changes to the game's own data that are there before the game reads them, from the very first start."
 status: "works"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.28 on dedicated servers, and since 0.2.0-dev.29 in a player's game too** (a world they host and a
@@ -98,7 +98,7 @@ difference like another version of the mod:
 | `modSync` on the server | A player whose boot content differs |
 |---|---|
 | `refuse` | is turned away: "The boot content of More Flame Altars on your game differs from this server's ... Use this server's settings of More Flame Altars and restart the game." |
-| `warn`, or not set | joins, with that warning on the Kiln menu's Network page and in their kiln.log |
+| `warn`, or not set | joins, with that warning on the Kiln menu's Server page and in their kiln.log |
 | `off` | nothing is compared |
 
 The player takes the server's settings of the mod (its file in `kiln/config`, from the server's operator or its

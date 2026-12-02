@@ -3,15 +3,15 @@ title: "Taming: steps, costs and a pet at the end"
 nav: "Taming"
 description: "Let players tame a creature in steps you design (weaken it, feed it, use a tool), with exact costs, refunds and timeouts Kiln settles for you, ending in a pet, or hook into the game's own wildlife taming."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
-> **New in 0.2.0-dev.32 (beta 1, mod API 0.2.27).** Beta 1 is a test build: switch the launcher's **Channel** (Settings,
-> Launcher updates) to the test builds to try it. Taming ran on a dedicated lab server with a bot player (15 checks) and in
+> **Since 0.2.0-dev.32 (mod API 0.2.33).** Taming ran on a dedicated lab server with a bot player (15 checks) and in
 > Kiln's tests. **It has not been seen in a real game yet**: the natural bait flow, who tamed an animal, a client's progress display
 > and refunds still need a player.
 
-Kiln makes taming possible; **what taming is in your mod is your choice**: which creatures, what each step costs, whether the
+Kiln provides the **framework for taming mods**; it adds no taming flow of its own. Players see nothing new until they
+install a mod that uses it. **What taming is in your mod is your choice**: which creatures, what each step costs, whether the
 paid steps come back, how long an attempt may last and which [pet](/kiln/wiki/pets) it makes. Kiln runs the attempt on the
 server: it claims the target, takes each cost exactly from the slot the player picked and keeps a receipt, never pays twice for a
 retried request, times the attempt out, settles refunds and creates the pet record when the tame commits.
@@ -126,8 +126,9 @@ farm animal. Kiln changes none of that. A mod can:
 - change how many steps an animal needs with the [registry](/kiln/wiki/new-registries): `creatures.tamingSteps`
   (whether it is tameable and its favourite bait are read only).
 
-The game does not record **who** tamed an animal; your mod decides that. Kiln cannot place bait for the game to sense (the player
-places the game's own bait item), and driving a petting step from a mod is experimental.
+The game does not save **who** tamed an animal. Kiln reports the player whose petting it observed as
+`NativeTamedEvent.TamedBy`, or null when it saw none; adoption remains the mod's rule. Kiln cannot place bait for the
+game to sense (the player places the game's own bait item), and driving a petting step from a mod is experimental.
 
 ## What is settled for you
 
@@ -143,12 +144,11 @@ places the game's own bait item), and driving a petting step from a mod is exper
 
 - Attempts run on the server. One attempt per target at a time (`Busy`).
 - A refund goes back to the same player in the same world. For a player who has left it is not settled yet, so do not promise one.
-- A taming that names a pet needs the pet service (`pets.records`), and that pet's body must be a creature a pet can have: an enemy that
-  walks ([Pets](/kiln/wiki/pets)). The creature you tame can be any of the ones you list.
+- A taming that names a pet needs the pet service (`pets.records`), and that pet's body must be a creature a pet can have: a walking enemy, wildlife or
+  farm animal ([Pets](/kiln/wiki/pets)). The creature you tame can be any of the ones you list.
 - Not seen in a real game yet: see the note at the top.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/taming.md` (a walkthrough first) and `docs/kiln/services/taming.md` (the contract),
 on [GitHub](https://github.com/frostdev-ops/kiln). The complete example is `TamingSample` there (`/tame begin`, `/tame step`, `/tame feed`, `/tame retry`).
-Until the API reference of beta 1 is published, the `Kiln.Taming` chip under the title opens the
-[agent skill's taming file](/kiln/agents/kiln-modding/references/api-taming.md), which lists the members.
+The API reference chips under the title open the service reference.
 Related: [Pets](/kiln/wiki/pets), [Creatures](/kiln/wiki/creatures), [Inventory transfers](/kiln/wiki/inventory#exact-costs-and-receipts).

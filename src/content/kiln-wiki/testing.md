@@ -2,7 +2,7 @@
 title: "Testing"
 description: "Tests that run inside the server with Kiln.Testing, and unit tests with no game under dotnet test with Kiln.TestKit."
 status: "works"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
 Kiln.Testing runs tests in a running server, on the tick thread, so they can touch game state. It's Kiln's take on Forge's GameTest.
@@ -132,6 +132,15 @@ New fakes in 0.2.0-dev.29:
 - **Component watches** (`KilnHarness.ComponentChanges`), **decisions**, **equipment sets**, and the **budgets** of
   world tables and material pools, by the services' own rules.
 
+**Gate and client-side limits.** `KilnHarness.Gate` records writes and holds over test values at steps; it does not
+simulate actions, transactions, raw memory, frames, reports, journals or removal reverts. `KilnHarness.Views` supplies
+read-only entries you seed. These are not proof of the game's mapping or persistence.
+
+The combat fake runs health and hurt-event flows, **not the game's damage formula**. Damage-calculation tests need a
+fake native damage table. The UI kit's own tests exercise its layout/drawing contracts over fakes; TestKit does not
+render a real game window. `ClientSkills.CanRequest` is false in the server harness; client skill request calls throw
+unavailable there rather than simulating game input.
+
 New in 0.2.0-dev.29.18: **Kiln tasks** run on the kit's two worker threads, `kiln.Tasks.Settle()` runs them to their end,
 and `KilnHarnessOptions.Side` gives a joined or a hosting client's worlds ([Tasks](/kiln/wiki/tasks#testing)). Their
 world reads and writes run on the fake world, with `kiln.Entities.BusyReads` and `BusyWrites` for the retry paths
@@ -140,7 +149,7 @@ world reads and writes run on the fake world, with `kiln.Entities.BusyReads` and
 New in 0.2.0-dev.29.19: `KilnHarness.LogFile` and `ReadLogFile()` read kiln.log while the harness writes it, which
 `File.ReadAllText` can't do on Windows.
 
-New in 0.2.0-dev.32 (beta 1, mod API 0.2.27, a test build on the launcher's beta channel): `kiln.Pets` and `kiln.Taming` run Kiln's real pet roster and taming engine on the kit's
+Since 0.2.0-dev.32 (mod API 0.2.33): `kiln.Pets` and `kiln.Taming` run Kiln's real pet roster and taming engine on the kit's
 world, for tests of the rules your mod puts around them ([Pets](/kiln/wiki/pets), [Taming](/kiln/wiki/taming)). Join a player, place a
 creature, give bait, call `Pets` and `Taming` through `kiln.Run`, and step until the request answers:
 

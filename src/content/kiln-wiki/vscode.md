@@ -3,10 +3,10 @@ title: "VS Code extension"
 nav: "VS Code extension"
 description: "Schemas, lint, game-id hover, build and deploy, the Testing view, logs, a server console, a debugger and Impact assembly."
 status: "works"
-updated: "2026-11-17"
+updated: "2026-12-01"
 ---
 
-A `.vsix` you install yourself ([download](/kiln/download#authors)). It isn't on the Marketplace or Open VSX.
+A `.vsix` you install yourself ([download](/kiln/download)). It isn't on the Marketplace or Open VSX.
 
 ```sh
 code --install-extension kiln-vscode-0.1.0.vsix
