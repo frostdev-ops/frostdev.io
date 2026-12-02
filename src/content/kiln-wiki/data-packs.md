@@ -5,6 +5,10 @@ status: "works"
 updated: "2026-11-28"
 ---
 
+Use the [Data Pack Generator](/kiln/datapack-generator) to browse game data, make changes, and check your pack. Use **Add to Kiln** to review an install or update in a launcher that supports website imports. You can also download the ZIP and drop it onto **Add mods** in Kiln.
+
+Use **Open pack** to open a data pack ZIP or a JSON file from a mod’s `content/` folder. For a ZIP, use **Content file to edit** to switch between files. **Download ZIP** exports the whole pack with your edits and keeps the original paths and contents of files you left alone. **Download selected JSON** exports just the file you are viewing.
+
 JSON files in your mod's `content/` folder. Kiln applies them at world load, before the save is read, in mod load order. Unload
 the mod and they come off. Edit a file on a running server and they apply again within seconds.
 

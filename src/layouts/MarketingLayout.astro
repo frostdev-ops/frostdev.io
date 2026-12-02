@@ -45,6 +45,7 @@ const kiln = path === '/kiln' || path.startsWith('/kiln/');
         {glaze && <a href="/glaze/looks" aria-current={path === '/glaze/looks' ? 'page' : undefined}>Looks</a>}
         {glaze && <a href="/glaze/mods" aria-current={path === '/glaze/mods' ? 'page' : undefined}>Mods</a>}
         {kiln && <a href="/kiln/crucible" aria-current={crucible ? 'page' : undefined}>Crucible</a>}
+        {kiln && <a href="/kiln/datapack-generator" aria-current={path === '/kiln/datapack-generator' ? 'page' : undefined}>Data Pack Generator</a>}
         {kiln && <a href="/kiln/download" aria-current={path === '/kiln/download' || path.startsWith('/kiln/download/') ? 'page' : undefined}>Download</a>}
         {kiln && <a href="/kiln/wiki" aria-current={path === '/kiln/wiki' || path.startsWith('/kiln/wiki/') ? 'page' : undefined}>Wiki</a>}
         {/* the API reference is Kiln's own DocFX site (served from the release files, location /kiln/api/), in this frame */}

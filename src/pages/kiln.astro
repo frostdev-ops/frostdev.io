@@ -87,6 +87,7 @@ const download = fileHref;
             <span class="kiln-card-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
             <h3>{feature.title}</h3>
             <p>{feature.text}</p>
+            {feature.title === 'Data packs' && <a class="product-text-link" href="/kiln/datapack-generator">Open the generator <span aria-hidden="true">→</span></a>}
           </article>
         ))}
       </div>

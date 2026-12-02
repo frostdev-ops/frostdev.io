@@ -74,6 +74,10 @@ checkout>` copies it into `src/content/kiln-skill/`. Production nginx needs the 
 of the product-page location from `ops/public-site.nginx.conf`. Every Kiln page ends with "Enshrouded is a trademark of
 Keen Games GmbH. Kiln is unofficial."
 
+**Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
+Its validators compile schemas mirrored from the release identified in `src/lib/datapack/schema/README.md`.
+Its browsable game index carries identifiers, numeric metadata, buff names, and arsenal sources exported from Kiln’s client catalog. Localized names and art for items and creatures come from `assets.kiln.nexus` for the same data build. The browser can also read a catalog from the user’s installation. To include drop-table labels, pass the output of Kiln’s `tools/registrygen/regmap_entries.py` for the same game build as the third argument to `scripts/export-kiln-datapack-index.mjs`. The exporter checks that every drop-table GUID agrees.
+
 **Kiln's API reference.** `/kiln/api/` is not built here: it is the newest Kiln release's DocFX site (the modder's guide
 and the API reference), uploaded with the release by Kiln's `tools/release/publish.sh --sdk-site` and served by nginx
 (`location ^~ /kiln/api/`, a symlink to the release's `sdk/api/`; every release keeps its own copy at

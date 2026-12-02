@@ -82,3 +82,5 @@ code and Frostdev assets are covered by the root MIT license.
   gradient (rsvg-convert + ImageMagick, 1200 × 630). The Fraunces variable font (`src/assets/kiln/`) comes from Kiln's
   launcher (`launcher/src/assets/fonts/`), under the SIL Open Font License served beside it as
   `public/projects/kiln/Fraunces-OFL.txt`. Kiln's colours follow its `branding/palette.json`.
+
+- Kiln’s Data Pack Generator uses an original forge illustration generated for Frostdev and encoded as two WebP sizes. The catalog loads item icons and creature portraits from the public Kiln asset API.
