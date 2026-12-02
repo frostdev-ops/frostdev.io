@@ -2,7 +2,7 @@
 title: "Hot reload"
 description: "Reload a mod in a running server in about a second: what it keeps, what it drops, and how to check it unloads cleanly."
 status: "works"
-updated: "2026-11-05"
+updated: "2026-12-01"
 ---
 
 ```sh
@@ -40,6 +40,9 @@ The admin **Mods** page has the same buttons.
 | saved data (`WorldData`, `PlayerData`, `CharacterData`, `EntityData`) | static fields and the old mod instance |
 | config files | threads and timers you started, unless you stop them |
 | | changes to content, game data and creatures: your new code puts them back |
+
+The Gate keeps a mod's live holds and memory writes through a hot reload (since 0.2.0-dev.32). Removing the mod later
+still puts those values back. This is separate from content registrations that your new code must register again.
 
 ## Unload cleanly
 

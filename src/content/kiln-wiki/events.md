@@ -2,7 +2,7 @@
 title: "Events"
 description: "One event bus for every mod and service: subscribe, cancel, decide, post your own. About 110 event types."
 status: "works"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
 Kiln has one event bus, `Events`, like Forge's `EVENT_BUS`. Kiln's services post about 110 event types on it: players,
@@ -123,6 +123,14 @@ change is never called the game's. `AttributeValueChangedEvent` carries typed va
 [Subscribe] private void OnToss(ItemTossEvent e) { if (IsQuestItem(e.ItemId)) e.Cancel(); }
 ```
 
+## Damage on every landed tick
+
+Since 0.2.0-dev.32.9 (mod API 0.2.37), `EntityHurtEvent` fires for every landed tick, not just a spell zone's first.
+`DamageByType` splits the hit by damage type. `Combat.OnDamageCalculated(handler, priority)` gives a mod the hit's raw,
+base, hit and final values per type, scaling, modifiers, bonuses, backstab and critical-hit information; its final
+`Amount` and `Crit` are writable. The damage hook is proven in labs on both dedicated server builds, not yet on a hosting
+client.
+
 ## The event families
 
 The main types. Each service's page or the API reference has the rest.
@@ -143,7 +151,7 @@ The main types. Each service's page or the API reference has the rest.
 | Talents | `TalentUnlockingEvent`, `TalentChangedEvent`, `GameNodesRefundedEvent` | an unlock |
 | Quests and dialogue | `QuestStartedEvent`, `QuestStepEvent`, `QuestCompletedEvent`, `QuestFailedEvent`, `QuestObjectiveProgressEvent`, `ConversationOptionEvent`, `DialogueLineEvent`, `KnowledgeChangedEvent` | quest steps, a conversation option; knowledge results |
 | [World progress](/kiln/wiki/world-progress) | `FlameLevelChangedEvent`, `SpireUnlockedEvent`, `ShrineFoundEvent`, `ShroudRootDestroyedEvent`, `BossKilledEvent`, `ChestLootedEvent`, `QuestStatusChangedEvent` | reports only |
-| Creatures | `CreatureStateEvent`, `CreatureTargetEvent`, `CreatureVariantAppliedEvent`, `VillagerStateEvent` | |
+| Creatures | `CreatureStateEvent`, `CreatureTargetEvent`, `CreatureVariantAppliedEvent`, `VillagerStateEvent`, `VillagerHoldUnreachableEvent` (since 0.2.0-dev.32.2) | |
 | Rules, time, settings | `PlayerRulesChangedEvent`, `PlayerNoClipEndedEvent`, `TimeSetEvent`, `TimeSpeedChangedEvent`, `WeatherChangedEvent`, `DayStartedEvent`, `NightStartedEvent`, `SettingChangedEvent`, `PermissionsChangedEvent` | |
 | Network and content | `NetPeerReadyEvent`, `NetPeerLeftEvent`, `NetVanillaClientEvent`, `NetClientHandshakeEvent`, `ContentReadyEvent`, `ContentSyncedEvent`, `ConfigSyncedEvent` | a handshake |
 | Client UI | `ScreenChangedEvent`, `RenderFrameEvent` (every frame, on the render thread: [Drawing](/kiln/wiki/drawing)) | |

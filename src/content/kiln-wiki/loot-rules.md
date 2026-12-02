@@ -3,17 +3,16 @@ title: "Loot odds and levels: lootRules and randomLoot"
 nav: "Loot rules"
 description: "Change how likely each rarity is in random loot and what level it rolls at, for the whole world or for enemies, barrels and chests, and follow a setting or a player's level while the world runs."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
-> **New in 0.2.0-dev.32 (beta 1, mod API 0.2.27), experimental (`KILNX031`).** Beta 1 is a test build: switch the launcher's
-> **Channel** (Settings, Launcher updates) to the test builds to try it. Loot edits ran on a dedicated lab server and in tests,
+> **Since 0.2.0-dev.32 (mod API 0.2.33), experimental (`KILNX031`).** Loot edits ran on a dedicated lab server and in tests,
 > including a pass the size of Loot Rarity Leveler's (about 12,700 edits) that lands in a few milliseconds. **Real loot rolls in a
 > game have not been seen**: a hot reload in the middle of a pass, drop tables still preparing, and co-op or hosted worlds are still
 > to be checked.
 
 When the game rolls random loot (an enemy dies, a barrel breaks, a chest opens) two things decide what you get: **which items can
-drop** (the [`loot`](/kiln/wiki/registries) registry, one entry per item) and, new in dev.32, **how rare they roll** and **at what
+drop** (the [`loot`](/kiln/wiki/registries) registry, one entry per item) and, since dev.32, **how rare they roll** and **at what
 level**. Two registries hold those:
 
 | Registry | Entries | What it decides |
@@ -120,5 +119,21 @@ What `Reauthor` promises:
   again: keep re-authored edits to fields other mods leave alone.
 - **`lootRarityRates` in `gearRules` is still refused;** use `lootRules` instead.
 - Not seen in a real game: the note at the top.
+
+## Rarity rules for newly created items
+
+`kiln:rarityRolls` is Kiln's declared registry for the rarity-roll blocks a mod defines: which item creations roll
+and the five rarity weights. These rules apply when the game crafts an item, loot creates it, or a Kiln give asks for
+no rarity. They do not reroll existing items. See [Registries](/kiln/wiki/registries).
+
+## Change the level of a roll in C#
+
+Since 0.2.0-dev.32.2, `Content.OnRoll(LootRollHandler)` lets a mod change the level of **new random loot generated when a
+container or body is opened**: it can edit `BaseLevel`, `LevelOffset`, `RangeMin` and `RangeMax`, and `SetExactLevel` and
+`SetFloor` do the arithmetic. Loot already generated is not rolled again. It runs on dedicated servers and on a host's own
+world, and only when the capability `content.loot_roll` is on. Destruction loot, pickup spawners and fixed inventories are
+outside it. The item's own minimum and maximum level still clamp the result. Kiln provides the framework; the mod
+decides the policy. Register in `OnLoad`, not a registry pass. Handlers run synchronously on a game job thread:
+keep them fast, use a cached snapshot of player state, and never block, await or call tick-thread APIs. Not seen in a real game.
 
 Related: [The dev.32 registries](/kiln/wiki/new-registries), [Registries](/kiln/wiki/registries), [Data packs](/kiln/wiki/data-packs).

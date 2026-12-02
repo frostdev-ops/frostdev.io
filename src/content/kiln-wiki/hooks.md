@@ -3,7 +3,7 @@ title: "Hooks and patches"
 nav: "Hooks"
 description: "The advanced tier: detours, mid hooks, memory patches and symbols on game code and inside other mods' DLLs, from C# or a native plugin, through Kiln's one hook registry."
 status: "pending"
-updated: "2026-11-27"
+updated: "2026-12-01"
 ---
 
 > **Changed in 0.2.0-dev.21.** Every hook Kiln places on the game exe now goes through one registry, kiln.hooks v2.
@@ -23,7 +23,11 @@ or `"advanced": true` in `kiln.mod.json`:
   "side": "server", "advanced": true }
 ```
 
-Since 0.2.0-dev.32 (beta 1, on the beta channel) the manifest also takes `"native": true`, the same setting under the name of its tier (the Native
+For game memory, `KILN140` flags writes outside the Gate. `GateRaw.Write` owns a write: it is journaled and reverted
+when the mod goes. Use a registry or Gate field where one covers the value, so it can outlive game updates. Since
+0.2.0-dev.32.1, `Memory.Read`, `TryRead` and `ReadBytes` cost the same wherever they read.
+
+Since 0.2.0-dev.32 the manifest also takes `"native": true`, the same setting under the name of its tier (the Native
 tier: raw hooks, symbols and memory; give one of the two, or both with the same value). `"advanced"` keeps working with no removal
 date, and a Kiln before dev.32 warns about an unknown `"native"` key and does not opt the mod in, so a mod for older Kilns keeps
 `"advanced": true`.

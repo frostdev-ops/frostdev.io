@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -67,6 +67,13 @@ list. The buff icon disappearing from a real player's HUD is not checked in a ga
 
 `PlaySequence` plays the game's actions (a swing, an emote) on a player, NPC or creature. A cast played this way shows its
 animation but doesn't fire the spell.
+
+## Critical-hit attributes
+
+Since 0.2.0-dev.32.2, `Abilities.Crit(entity)` reads a `CritStats` snapshot of resolved gear, talents and buffs. It is
+tick-thread only and returns null if any required attribute cannot be read. `ChanceFor` and `FactorFor` calculate
+from that snapshot; the raw critical factor is not a multiplier of the final hit. For a hit's damage parts and a
+writable final amount, see [Damage on every landed tick](/kiln/wiki/events#damage-on-every-landed-tick).
 
 ## Use an item for a player
 

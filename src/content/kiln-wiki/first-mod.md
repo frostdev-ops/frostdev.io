@@ -2,7 +2,7 @@
 title: "Your first mod"
 description: "Make a mod from a template, build it into a test server, change it while the server runs, and test it."
 status: "works"
-updated: "2026-11-24"
+updated: "2026-12-01"
 ---
 
 ## What you need
@@ -12,7 +12,7 @@ updated: "2026-11-24"
 - Kiln's matching SDK/MDK download and the [`kiln` command](/kiln/wiki/cli), both under
   [Mod authors](/kiln/download#authors) on the download page, or a source-built MDK. Unpack the download:
   the folder holding the `.nupkg` files is the local package "feed". Point `kiln new` at it with `--feed` or `$KILN_FEED`.
-  Use the full package version (for example, `0.2.0-dev.31.2`), not the API base `0.2.0`.
+  Use the full package version (for example, `0.2.0-dev.32.9`), not the API base `0.2.0`.
   For `dotnet` and your IDE, the NuGet source is `https://frostdev.io/kiln/downloads/<version>/sdk/feed/index.json`.
   `kiln new --feed` takes the unpacked local folder, not that URL.
 - The [API reference](https://frostdev.io/kiln/api/) of the newest release: every public type and member, with the

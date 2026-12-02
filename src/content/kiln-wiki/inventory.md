@@ -3,7 +3,7 @@ title: "Inventory transfers"
 nav: "Inventory transfers"
 description: "Move gear with its state, put items on and take them off, swap whole sets of gear, read and set container names, keep items out of quick stack or move all, and keep data on one item."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer. Server evidence and pending client checks are tracked on
@@ -55,7 +55,7 @@ don't count, log or change anything outside the transfer: it is all rolled back.
 
 ## Checked moves
 
-New in 0.2.0-dev.32 (beta 1, mod API 0.2.27, a test build on the launcher's beta channel). `Items.Move` names its source by slot number: when it runs, it moves whatever is in that
+Since 0.2.0-dev.32 (mod API 0.2.33). `Items.Move` names its source by slot number: when it runs, it moves whatever is in that
 slot **then**. A move a player asked for on an old view (a drag and drop in your own inventory screen, a request that arrives twice) can
 move another stack, or another piece of gear. `Items.MoveChecked` takes the slots as a read listed them and moves only while they still
 hold that:
@@ -125,7 +125,26 @@ Sets ran on a dedicated lab server with a stand-in character, including a failur
 compared byte for byte after the rollback. A real player, a second player watching, and a set kept over leaving and
 rejoining are not yet confirmed.
 
+### Saved layouts and spell previews
+
+Since 0.2.0-dev.32.1, `Items.EquipLayout`, `GearLayout` and `Items.ScopeOf` change worn gear and backpack or
+PlayerStorage cells together, with explicit return cells and empties. Check `items.equip_layouts`; an unwritable
+storage returns `Unavailable`, and `Indeterminate` means the commit cannot be proved. Since 32.2, `GearLayout.Ranged`
+with `RangedLayout.Select` or `Clear` also selects a staff or bow (`items.equip_layouts.ranged`); wands use the main hand
+and are not part of it. Real-client presentation and save/rejoin are not yet checked.
+
+`CombatPreview.PreviewSpell` shows per-hit damage with a staff you own, without casting. Critical hits, damage per cast
+and cast interval are gaps with reasons, not guessed numbers.
+
 ## Names, rules and reports
+
+`DisplayName` names the item itself. Use `InventorySlot.DisplayName` or `InventorySlot.ShownItem` for what a slot
+shows, such as a building tool instead of its selected shape. Give, take and move `InventorySlot.Item` as before.
+`Items.DisplayName` returns null for the 244 items whose only name is a debug name; `ItemInfo.DisplayName` is never null.
+Kiln's own lists show character looks as "Part: Style" rather than raw names.
+
+Since 0.2.0-dev.32.1, `Items.Transfers` and slot locks work in hosted worlds too. `Available` is read live;
+`Status().Detail` explains unavailable hooks. Sort Inventory leaves locked slots alone.
 
 ```csharp
 if (Items.ContainerNamesAvailable && Items.ContainerName(chest) == "Ores")
@@ -211,7 +230,7 @@ Rolled bonuses on one item are [affixes](/kiln/wiki/affixes), kept as item data 
 
 ## Exact costs and receipts
 
-New in 0.2.0-dev.32 (beta 1, mod API 0.2.27, a test build on the launcher's beta channel). `ItemCosts` (Kiln.Items, server) takes **one cost from one slot you name**, exactly once,
+Since 0.2.0-dev.32 (mod API 0.2.33). `ItemCosts` (Kiln.Items, server) takes **one cost from one slot you name**, exactly once,
 and gives you a **receipt**. Taming's steps and a pet's revive pay through it; any server mod may.
 
 ```csharp

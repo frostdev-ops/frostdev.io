@@ -2,13 +2,15 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
-All client side. On a dedicated server `Ui.Available` is false and calls do nothing, so a `side: both` mod can call them freely.
+These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
+before using it. Window and drawing calls do nothing there; APIs such as `Ui.Confirm` can throw when unavailable.
 `OnLoad` can add entries in the main menu, before any world.
 
-**dev.20+ adds [UI blocks](/kiln/wiki/ui-blocks):** windows, HUD lines and keys from JSON or typed records, without a draw function. Requires the dev.20 runtime and MDK or newer; rendering and input checks remain on the feature page.
+[UI blocks](/kiln/wiki/ui-blocks) define windows, HUD lines and keys from JSON or typed records, without a draw function.
+Rendering and input checks remain on the feature page.
 
 ## Menu entries
 
@@ -53,6 +55,58 @@ to `Client.Post`.
 Looks: `UiStyle.Game` uses the game's colours and font, `UiStyle.Kiln` Kiln's ember look, and `UiStyle.Player` the look
 the player chose. **Since 0.2.0-dev.29.16 `UiStyle.Player` is the default** for windows, screens and crafting panels;
 before, windows defaulted to Kiln's look. Your own theme and font: [Looks, themes and fonts](/kiln/wiki/ui-looks).
+
+## The game look and UI kit
+
+Since 0.2.0-dev.32.2, a `Ui.Window` built for mod API 0.2.35 or later uses the game's ornamented frame, title row,
+font and UI scale when it follows the player's game look. An interactive window blurs and dims the world behind it.
+Older mods keep their earlier ImGui look. A full-screen `Ui.Screen` uses the game's look without a frame.
+`Interactive = false` in `UiWindowOptions` makes a display-only window: it takes no input and never blurs the world.
+`Backdrop = false` keeps the world sharp for an interactive utility window.
+
+`UiGameLook.Tokens` includes the player's text size, reduced motion and sound choices. `ui.TokenOverride` changes
+selected tokens for your drawing; `ui.ActionButton`, `Toggle`, `CheckOption` and `ValueSlider` use the game's controls.
+`RenderDraw.GameText` draws text in a game text style. A toast's first line is its title; notices stack at the left,
+clear of the game's HUD.
+
+Since 0.2.0-dev.32.9 (mod API 0.2.37), **`UiKit`** provides the same book-and-inspector layout, tiles, list rows,
+item slots, badges and empty states as Kiln's own pages. `ItemSlot` is draw-only; your code handles drag and drop.
+It includes controller focus, the game's hover and click sounds, and fallbacks when art cannot be read.
+`ModIcons.Image` and `UiGameArt.Image` return Kiln-owned images; do not dispose them. `UiDraw.MeasureHintBar` measures
+the hint bar. A screen's width and height are capped at the display, so lay out within the room you receive.
+
+The game-look APIs and kit are experimental (`KILNX033`). Opt in once in the project:
+
+```xml
+<NoWarn>$(NoWarn);KILNX033</NoWarn>
+```
+
+### A section in Kiln's menu
+
+Since 0.2.0-dev.32.3, `Ui.AddMenuSection(modId, section)` adds a mod's own page to the Kiln menu. The returned
+`UiMenuSectionHandle` removes it when disposed; unloading the mod removes it too. Each mod can add two sections, with
+16 on the rail in total. A refusal sets `RefusedReason` and writes the reason in kiln.log instead of throwing.
+`UiMenuPageContext` supplies the content rectangle, scale, routes and focus helpers. Call `Begin(ui, page)` on your kit to
+match the surrounding pages. `Ui.OpenMenuSection` opens one from your mod's own action.
+
+### Questions and the game's entity screens
+
+`await Ui.Confirm(title, body, yes, no, cancellationToken)` asks a yes/no question in the game's own dialog. While a
+Kiln menu or full-screen Kiln screen is open it uses Kiln's confirmation panel there, with No focused. Back answers
+false; cancellation cancels the task. Check `Ui.CanConfirm` or catch `KilnUnavailableException`.
+
+`await Ui.OpenEntityScreen(target, kind, cancellationToken)` asks for the game's own screen about an entity in the
+local client's world. `EntityScreenKind` has `NpcCrafting`, `StationCrafting`, `StorageChest`, `Factory` and
+`FlameAltar`. The last three require Kiln 0.2.0-dev.32.3 or later on the server and its permission and interaction
+checks; the client's view must agree within two seconds. A factory also needs the player in its base. Kiln adds no
+distance limit, but an entity the client does not have is refused. Check `Ui.CanOpenEntityScreen(kind)` first; read
+`Opened`, `Refusal` and `Reason` on the result. A missing capability throws `KilnUnavailableException`; a locked,
+unavailable or unconfirmed target returns a refusal instead. These APIs are not available on a dedicated server.
+The confirm dialog and chest, factory and altar screens are ported to client 27063612 in 32.8, not yet seen in a game there.
+
+`Ui.CreateCharacterPreview(width, height)` creates a view of the player's character. Draw it with
+`UiDraw.CharacterPreview` or `RenderDraw.CharacterPreview`. Check `Capabilities.Is(Ui.CharacterPreviewCapability)`;
+`State` is `Waiting` until a picture is ready and `Detail` explains a wait or failure. Dispose the preview when done.
 
 ### The pointer, held buttons and drag and drop
 
@@ -228,6 +282,9 @@ real game (`ui.values.detail`, `ui.values.slot`, `ui.values.held`, `ui.values.hu
 `ui.slots.inspect`). They exist only in a player's game, never on a dedicated server; hooks go in on first use by a
 mod, and after a game update these rows stay off until Kiln is updated for that build.
 
+The ammo reveal stays off on client builds 27054636 and 27063612. The other item value and inventory screens are
+ported in 32.8; their appearance on the updated client is not yet checked in a real game.
+
 ## Item icons and names
 
 New in 0.2.0-dev.29.15: the game's own icon of an item in any Kiln window, screen or crafting panel, and its name in the
@@ -257,8 +314,9 @@ Not yet seen in a real game: lab checks and host tests only.
 
 ## Also
 
-Every mod with a config gets a generated settings page in the Kiln menu. A slider there has a number field beside it, for
-values that are hard to reach by dragging on a wide `[Range]`. `Ui.Screens.Current` and `ScreenChangedEvent` tell you
+Every mod with a config appears in the Kiln menu's **Settings** list, after Kiln and Graphics. Changes apply as made;
+there is no Apply button. **Undo** takes the last change back and **Reset to defaults** asks first. Each setting takes
+one line, with **Needs restart** beside its name where needed. Click a slider's number to enter an exact value. `Ui.Screens.Current` and `ScreenChangedEvent` tell you
 which screen is open. To draw shapes, text and markers over the game every frame, see [Drawing](/kiln/wiki/drawing).
 
 **When Kiln's overlay doesn't draw** (next to a frame generation mod, and since 0.2.0-dev.29.18 next to OptiScaler,

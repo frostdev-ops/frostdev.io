@@ -3,7 +3,7 @@ title: "Lint and analyzers"
 nav: "Lint and analyzers"
 description: "kiln lint checks your mod's JSON before the game has to. The analyzers catch thread and hot-reload mistakes in your C#."
 status: "works"
-updated: "2026-11-27"
+updated: "2026-12-01"
 ---
 
 ## kiln lint
@@ -67,10 +67,17 @@ Kiln.Sdk runs these over every mod, in `dotnet build` and live in your editor. T
 | `KILN106` | a thread, timer, watcher, socket or subscription never released |
 | `KILN107` | **error**: an advanced API without `KilnAdvanced` |
 | `KILN108` | a service used but not listed in `KilnServices`. Since 0.2.0-dev.29.16 a mod that lists `Stations` instead of `Blocks` no longer gets a false KILN108 for `BaseIdChange` |
+| `KILN110`, `KILN111`, `KILN112` | invalid or duplicate block names (**error**), unknown names or wrong block kinds, and `clients` too low for the blocks (**error**) |
 | `KILN120` | a Kiln result (`IKilnResult`, for example from `Items.Equip` or `NoClip.Set`) that nobody reads |
 | `KILN121` | a call that needs a capability, with no check of it first and no `catch` of `KilnUnavailableException` |
 | `KILN122`, `KILN123` | registry entry points declared without a real `OnRegistry` override; zero, `Manual` or unknown automatic points ([Registries](/kiln/wiki/registries)) |
-| `KILN124`, `KILN125` | info only, since 0.2.0-dev.32 (beta 1, on the beta channel): an old data path (a data pack section, a resource patch, `ContentEntry`) or Native-tier code (a hook or memory write by address) that a [registry](/kiln/wiki/new-registries) field covers; the hint names the field and never refuses a mod |
+| `KILN124`, `KILN125` | info only, since 0.2.0-dev.32: an old data path (a data pack section, a resource patch, `ContentEntry`) or Native-tier code (a hook or memory write by address) that a [registry](/kiln/wiki/new-registries) field covers; the hint names the field and never refuses a mod |
+| `KILN140`, `KILN141` | info: game memory or component access outside the Gate; a relative content/data-pack operation in a Gate-generation-1 mod now starts from the value beneath it |
+| `KILN190` to `KILN193`, `KILN198` | game-id generator diagnostics: the local catalog and generated constants |
+| `KILN194` | **error**: a path the game does not have |
+| `KILN195`, `KILN196` | a config name no game program declares; writing an identity field or name |
+| `KILN197` | **error**: a typed field used on an entry of another section |
+| `KILN199` | **error**: a `Replication.Extension<T>` value type outside its supported rule |
 | `KL213` | a registry-only data pack whose `clients` differs from what its fields need ([Registries](/kiln/wiki/registries#what-players-see-clients)) |
 | `KILN034` | **error**: an `OnBoot` that never runs (no `"boot"` in kiln.mod.json and no `<KilnBoot>`), or the run-time `Blocks.Define` in boot code |
 | `KILN035` | a tick, world or service API in boot code (`OnBoot`) |
@@ -116,7 +123,15 @@ Adjust rules in `.editorconfig` (`dotnet_diagnostic.KILN105.severity = error`, o
 `#pragma warning disable KILN101`. `<KilnAnalyzers>false</KilnAnalyzers>` turns them off. They can't see everything, so
 `reload-test` still finds real leaks.
 
+## Experimental APIs
+
+`KILNX031` covers registries. `KILNX033` covers the rebuilt game-look UI, its widgets, menu sections, mod icons and
+`UiKit`. They require an explicit opt-in while the APIs settle; this does not claim real-game verification.
+To use the UI surface, add `<NoWarn>$(NoWarn);KILNX033</NoWarn>` to the project. For registries use the same form
+with `KILNX031`.
+
 ## Manifest checks
 
-The build checks the manifest with the code that loads it: `KILN001` invalid (names the field), `KILN002` wrong `entryAssembly`,
+The SDK's MSBuild checks use `KILN001` to `KILN032` (with further build checks such as `KILN036` and `KILN037`).
+The manifest checks include: `KILN001` invalid (names the field), `KILN002` wrong `entryAssembly`,
 `KILN003` a warning (unknown key, short version), `KILN004` unknown service.
