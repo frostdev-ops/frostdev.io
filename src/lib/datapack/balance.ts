@@ -22,7 +22,9 @@ export interface BalanceField extends Field {
 }
 
 const titles: Record<string, string> = {
-  skillPointsPerLevel: 'Skill points per level',
+  skillPointsPerLevel: 'Skill points per level-up',
+  'skillPoints.shroudRoot': 'Skill points per Shroud Root',
+  'skillPoints.elixirWell': 'Skill points per Elixir Well',
   levelCap: 'Player level cap',
   xpPerLevel: 'Experience per level',
   xpCurve: 'Experience curve',
@@ -31,14 +33,14 @@ const titles: Record<string, string> = {
   waterSourcesPerFlameLevel: 'Water sources per Flame level',
 };
 const words = (key: string) => titles[key] ?? (key[0].toUpperCase() + key.slice(1)).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-const progression = new Set(['levelCap', 'skillPointsPerLevel', 'xpPerLevel', 'xpCurve']);
+const progression = new Set(['levelCap', 'skillPoints', 'skillPointsPerLevel', 'xpPerLevel', 'xpCurve']);
 const baseBuilding = new Set(['altarsPerFlameLevel', 'waterSourcesPerFlameLevel', 'fogResistance']);
 
 function flatten(fields: Record<string, SchemaField>, prefix = '', group = ''): BalanceField[] {
   const result: BalanceField[] = [];
   for (const [key, row] of Object.entries(fields)) {
     const path = prefix ? prefix + '.' + key : key;
-    const label = prefix ? prefix.split('.').map(words).join(' · ') + ' · ' + words(key) : words(key);
+    const label = titles[path] ?? path.split('.').map(words).join(' · ');
     const area = group || (progression.has(key) ? 'Player progression' : baseBuilding.has(key) ? 'Flame & bases' : key === 'fishing' ? 'Fishing' : 'Equipment');
     if (row.type === 'struct' && row.fields) {
       result.push(...flatten(row.fields, path, area));
@@ -54,7 +56,7 @@ function flatten(fields: Record<string, SchemaField>, prefix = '', group = ''): 
   return result;
 }
 
-const first = ['skillPointsPerLevel', 'levelCap'];
+const first = ['skillPoints.shroudRoot', 'skillPoints.elixirWell', 'skillPointsPerLevel', 'levelCap'];
 export const balanceFields = flatten(schema.fields);
 balanceFields.sort((a, b) => (first.indexOf(b.path) < 0 ? -1 : first.length - first.indexOf(b.path)) -
   (first.indexOf(a.path) < 0 ? -1 : first.length - first.indexOf(a.path)));

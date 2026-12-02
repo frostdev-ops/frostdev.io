@@ -2,7 +2,7 @@ import type { ErrorObject, ValidateFunction } from 'ajv';
 import { getNodeValue, parseTree, printParseErrorCode, type Node, type ParseError } from 'jsonc-parser';
 import { fieldsFor, matchingEntries, type Catalog } from './catalog.ts';
 import { balanceFieldFor, balanceValueError } from './balance.ts';
-import { balanceApiSupport, balanceEdits, catalogSection, changesIn, definitions, isNumericField, isObject, type Pack } from './content.ts';
+import { apiSupportsPatch, balanceEdits, catalogSection, changesIn, definitions, hasSkillRewards, isNumericField, isObject, skillRewardApiPatch, type Pack } from './content.ts';
 import { validateLauncherPack, validateManifest, validatePack } from './validators.generated.js';
 import { safeIdError, validApiVersion, versionError } from './manifest.ts';
 
@@ -287,15 +287,18 @@ export function lintPack(pack: Pack, manifest: Pack, catalog: Catalog, validateR
     }
   }
   const balance = balanceEdits(pack);
-  if (balance.length && typeof manifest.apiVersion === 'string') {
-    const support = balanceApiSupport(manifest.apiVersion);
-    if (support === false) issues.push(error('kiln.mod.json › apiVersion', 'Progression settings need Kiln API 0.2.17 or newer. Update the minimum API in Pack settings.'));
-    else if (support === undefined) issues.push(warning('kiln.mod.json › apiVersion', 'This API range came from Pack settings or the imported manifest. Check that it requires Kiln API 0.2.17 or newer for progression changes.'));
+  const skillRewards = hasSkillRewards(pack);
+  if ((balance.length || skillRewards) && typeof manifest.apiVersion === 'string') {
+    const minimum = skillRewards ? skillRewardApiPatch : 17;
+    const support = apiSupportsPatch(manifest.apiVersion, minimum);
+    const subject = skillRewards ? 'Root, well and knowledge rewards' : 'Progression settings';
+    if (support === false) issues.push(error('kiln.mod.json › apiVersion', `${subject} need Kiln API 0.2.${minimum} or newer. Update the minimum API in Pack settings.`));
+    else if (support === undefined) issues.push(warning('kiln.mod.json › apiVersion', `Check that this API range requires Kiln API 0.2.${minimum} or newer for these changes.`));
   }
   if (Object.hasOwn(pack, 'gearRules') && manifest.boot !== true && manifest.boot !== 'required') {
     issues.push(warning('kiln.mod.json › boot', 'Gear rules need startup rules enabled in Pack settings.'));
   }
-  if (balance.length && (manifest.side !== 'both' || manifest.clients !== 'mod')) {
+  if ((balance.length || skillRewards) && (manifest.side !== 'both' || manifest.clients !== 'mod')) {
     issues.push(warning('kiln.mod.json', 'For multiplayer, install this balance pack on the server and every client. Choose Client and server and Require this mod.'));
   }
   for (const edit of balance) {

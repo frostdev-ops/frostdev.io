@@ -7,6 +7,7 @@ import { gunzipSync, inflateRawSync } from 'node:zlib';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { applyPublicNames, examples, fieldsFor, matchingEntries, numericResult, readCatalog, searchEntries, usePublicDropSources } from './catalog.ts';
 import { changesIn, fieldDraft, fieldValue, formatJson, initialSettings, manifestFor, putChange, removeChange, starters } from './content.ts';
+import { balanceFields } from './balance.ts';
 import { lintPack, parsePack } from './lint.ts';
 import { launcherDatapack, launcherDatapackUrl, launcherPayloadError } from './launcher.ts';
 import { archiveManifest, exportPackZip, openPackJson, openPackZip } from './import.ts';
@@ -603,6 +604,41 @@ test('guided progression writes a balance registry edit and keeps other registry
   assert.ok(lintPack(pack, manifest, examples, validateRegistry).some(issue => issue.path.includes('Skill points per level') && issue.severity === 'error'));
   removeChange(pack, saved);
   assert.deepEqual(pack.registry, { final: [neighbor] });
+});
+
+test('the first progression controls export the 2/4/3 skill reward example', () => {
+  const [root, well, level] = balanceFields;
+  assert.deepEqual([root, well, level].map(field => [field.path, field.group]), [
+    ['skillPoints.shroudRoot', 'Player progression'], ['skillPoints.elixirWell', 'Player progression'],
+    ['skillPointsPerLevel', 'Player progression'],
+  ]);
+  const pack = { format: 1 };
+  const rewards = [[root.path, 2], [well.path, 4], [level.path, 3]];
+  for (const [selector, body] of rewards) putChange(pack, { section: 'balance', selector, body });
+  assert.deepEqual(pack.registry.alter, rewards.map(([field, op]) => ({ registry: 'balance', select: { id: 'game:balance' }, field, op })));
+  const manifest = defaultManifest(pack);
+  assert.equal(manifest.apiVersion, '0.2.38');
+  assert.equal(manifest.clients, 'mod');
+  assert.deepEqual(lintPack(pack, manifest, examples, validateRegistry), []);
+  assert.ok(lintPack(pack, { ...manifest, apiVersion: '0.2.37' }, examples, validateRegistry)
+    .some(issue => issue.severity === 'error' && issue.path.endsWith('apiVersion')));
+  const manifestText = formatJson(manifest);
+  const packText = formatJson(pack);
+  const link = launcherDatapackUrl(manifestText, packText, validateRegistry);
+  assert.match(link, /^kiln:\/\/datapack\/v1\/[\w-]+$/);
+  assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link.split('/').at(-1), 'base64url'))), { manifest: manifestText, pack: packText });
+  putChange(pack, { section: 'balance', selector: root.path, body: 256 });
+  assert.ok(lintPack(pack, manifest, examples, validateRegistry).some(issue => issue.severity === 'error' && issue.path.includes('Shroud Root')));
+});
+
+test('adding skill rewards does not change an imported pack’s Gate generation', () => {
+  const pack = { format: 1, registry: { alter: [{ registry: 'balance', select: 'game:balance', field: 'skillPoints.shroudRoot', op: 2 }] } };
+  const upgraded = original => manifestFor(initialSettings, pack, false, original);
+  assert.deepEqual([upgraded({ apiVersion: '0.2.17' }).apiVersion, upgraded({ apiVersion: '0.2.17' }).gate], ['0.2.38', 0]);
+  assert.equal(upgraded({ apiVersion: '0.2.17', gate: 1 }).gate, 1);
+  assert.equal(upgraded({ apiVersion: '0.2.37', gate: 0 }).gate, 0);
+  assert.equal(upgraded({ apiVersion: '0.2.37' }).gate, undefined);
+  assert.equal(upgraded({ apiVersion: '0.2.17', kilnBuild: { api: '0.2.37' } }).gate, undefined);
 });
 
 test('drop labels distinguish shared sources, unlinked tables and unavailable metadata', () => {

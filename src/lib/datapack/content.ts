@@ -80,11 +80,17 @@ export function definitions(pack: Pack, section: Category): Json[] {
   return isObject(page) && Array.isArray(page.add) ? page.add : [];
 }
 
-export function balanceApiSupport(version: string): boolean | undefined {
+export function apiSupportsPatch(version: string, minimum: number): boolean | undefined {
   const plain = version.match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(-[\w.-]+)?(?:\+[\w.-]+)?$/i);
   if (!plain) return undefined;
   const [major, minor, patch] = plain.slice(1, 4).map(part => Number(part ?? 0));
-  return major > 0 || minor > 2 || minor === 2 && (patch > 17 || patch === 17 && !plain[4]);
+  return major > 0 || minor > 2 || minor === 2 && (patch > minimum || patch === minimum && !plain[4]);
+}
+
+export const skillRewardApiPatch = 38;
+export function hasSkillRewards(pack: Pack): boolean {
+  return registryEdits(pack).some(({ registry, field }) =>
+    registry === 'knowledge' || registry === 'balance' && (field === 'skillPoints.shroudRoot' || field === 'skillPoints.elixirWell'));
 }
 
 export function manifestFor(settings: Settings, content: Pack | readonly Pack[], hasIcon: boolean, original?: Pack, originalHadGearRules = false): Pack {
@@ -93,11 +99,20 @@ export function manifestFor(settings: Settings, content: Pack | readonly Pack[],
   const newContent = packs.some(pack => (['items', 'recipes', 'templates', 'sequences', 'buffs', 'perks', 'skills'] as const)
     .some(section => definitions(pack, section).length > 0) || (isObject(pack.registry) && Array.isArray(pack.registry.add) && pack.registry.add.length > 0));
   const customItemIcon = packs.some(pack => definitions(pack, 'items').some(item => isObject(item) && typeof item.icon === 'string' && /\.png$/i.test(item.icon)));
-  const balance = packs.some(pack => balanceEdits(pack).length > 0);
+  const skillRewards = packs.some(hasSkillRewards);
+  const balance = skillRewards || packs.some(pack => balanceEdits(pack).length > 0);
   const clients = settings.clients === 'auto' ? balance || customItemIcon ? 'mod' : newContent ? 'kiln' : 'none' : settings.clients;
   const importedApi = typeof original?.apiVersion === 'string' ? original.apiVersion : undefined;
-  const apiVersion = settings.apiVersion.trim() || (balance && (!importedApi || balanceApiSupport(importedApi) === false) ? '0.2.17' : importedApi ?? '0.2');
+  const minimum = skillRewards ? skillRewardApiPatch : balance ? 17 : 0;
+  const apiVersion = settings.apiVersion.trim() ||
+    (minimum && (!importedApi || apiSupportsPatch(importedApi, minimum) === false) ? `0.2.${minimum}` : importedApi ?? '0.2');
   const extras = { ...original };
+  // Raising the required API for reward fields must not change an existing pack's relative operations.
+  const builtWith = isObject(original?.kilnBuild) && typeof original.kilnBuild.api === 'string' ? original.kilnBuild.api : undefined;
+  if (skillRewards && original && importedApi && apiVersion !== importedApi && original.gate === undefined &&
+      apiSupportsPatch(importedApi, 33) === false && (!builtWith || apiSupportsPatch(builtWith, 33) !== true)) {
+    extras.gate = 0;
+  }
   delete extras.icon;
   delete extras.clients;
   if (settings.boot === 'required') extras.boot = 'required';
@@ -124,12 +139,17 @@ export interface Change {
 
 const balanceTarget = 'game:balance';
 
-export function balanceEdits(pack: Pack): Pack[] {
-  if (!isObject(pack.registry)) return [];
+function registryEdits(pack: Pack): Pack[] {
+  const registry = pack.registry;
+  if (!isObject(registry)) return [];
   return ['add', 'alter', 'final'].flatMap(stage => {
-    const edits = (pack.registry as Pack)[stage];
-    return Array.isArray(edits) ? edits.filter(edit => isObject(edit) && edit.registry === 'balance').filter(isObject) : [];
+    const edits = registry[stage];
+    return Array.isArray(edits) ? edits.filter(isObject) : [];
   });
+}
+
+export function balanceEdits(pack: Pack): Pack[] {
+  return registryEdits(pack).filter(edit => edit.registry === 'balance');
 }
 
 function guidedBalanceEdit(edit: Json): edit is Pack & { field: string } {

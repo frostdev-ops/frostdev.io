@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { dropTemplateName, examples, fieldsFor, loadPublicCatalog, matchingEntries, numericResult, readCatalog, readableName, usePublicDropSources, type Catalog, type Entry } from '../../lib/datapack/catalog';
 import {
   balanceEdits, categories, catalogSection, changesIn, definitions, fieldDraft, fieldValue, formatJson, initialPack, initialSettings,
-  isObject, manifestFor, modId, recommendedFields, isNumericField, putChange, removeChange, scopeFor, starters,
+  hasSkillRewards, isObject, manifestFor, modId, recommendedFields, isNumericField, putChange, removeChange, scopeFor, starters,
   type Category, type Change, type DraftField, type Mode, type Operation, type Pack, type Settings,
 } from '../../lib/datapack/content';
 import { jsonLimit, lintPack, parsePack, type Issue } from '../../lib/datapack/lint';
@@ -430,7 +430,7 @@ const browseCopy: Partial<Record<Mode, [string, string]>> = {
   loot: ['Browse random loot', 'Pick an item to change its stacks in random loot.'],
   drops: ['Browse drop tables', 'Find a table by the enemies, containers, or plants that use it.'],
   templates: ['Browse creatures', 'Pick a creature to adjust its template.'],
-  balance: ['Progression & balance', 'Choose a game setting to change.'],
+  balance: ['Progression & balance', 'For example: 2 skill points per Shroud Root, 4 per Elixir Well, and 3 per level-up. Root and well rewards need Kiln 32.10 or newer.'],
   'new-item': ['Choose a base item', 'Your new item inherits the base item’s behavior, stats, and look.'],
   'new-recipe': ['Choose a crafting station', 'Craft by hand or use an existing workshop or recipe’s station.'],
 };
@@ -975,7 +975,7 @@ function refresh(renderSavedChanges = true) {
   }
   const packs = editablePacks();
   manifest = manifestFor(settings(), packs, !!packIcon, originalManifest, originalHadGearRules);
-  if (archive && !apiVersionInput.value.trim() && typeof originalManifest?.apiVersion === 'string' &&
+  if (archive && !packs.some(hasSkillRewards) && !apiVersionInput.value.trim() && typeof originalManifest?.apiVersion === 'string' &&
       [...archive.pack.content.values()].some(file => file.parsed?.pack && balanceEdits(file.parsed.pack).length) &&
       ![...archive.edits].some(([path, edit]) => JSON.stringify(balanceEdits(edit.parsed.pack ?? initialPack)) !==
         JSON.stringify(balanceEdits(archive?.pack.content.get(path)?.parsed?.pack ?? initialPack)))) {
