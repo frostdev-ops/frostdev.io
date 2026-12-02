@@ -2,7 +2,7 @@
 title: "Permissions"
 description: "Who may run which command and use which mod feature: permission nodes, groups, the server's user groups and permissions.json, for admins and for mods."
 status: "works"
-updated: "2026-11-17"
+updated: "2026-12-01"
 ---
 
 Kiln has one permission system for every mod, like Forge's PermissionAPI with LuckPerms-style groups. A mod names
@@ -76,6 +76,15 @@ Every chat command has a node, by default `<mod>.command.<name>`, at the command
 All of them are at the Admin level. `/help` in the game lists the commands you may run. The launcher's
 [Admin pages](/kiln/wiki/admin-pages) have a **Permissions** page: groups, user groups to Kiln groups, players' groups
 and rules, every registered node, and a check that explains why a player may or may not do something.
+
+## Game-build capability for admin rights
+
+`players.admin_rights` is a class-3 capability, not a permission node. It gates EMF's admin commands and
+`/talents <tree> grant` on builds whose game admin rights Kiln cannot read. Since 32.9, console and remote-tool talent
+grants use the normal admin check too; a tool without admin rights does not grant points.
+
+The Server settings page saves user-group rights under the game's own keys (since 32.2). If an older Kiln saved groups
+under keys the game ignored and the server has started since, open its settings and check each group's rights.
 
 ## For mods
 

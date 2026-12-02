@@ -1,0 +1,76 @@
+---
+title: "Starting without mods and backups"
+nav: "Starts and backups"
+description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
+status: "pending"
+updated: "2026-12-01"
+---
+
+**A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
+The game has no template for them without the mod. A backup lets you recover; it does not make that start safe.
+
+## An unverified game version
+
+Before loading mods on a version it has not verified, Kiln asks whether to continue. It warns that saves may not be
+safe and things may not work right. Since 0.2.0-dev.32.9 the question starts on **Yes, continue with mods** in the game,
+and **Continue** in the launcher.
+
+- **Yes / Continue** runs mods for this session. Features Kiln cannot use on that build stay off.
+- **No in the game** starts without mods. **Cancel in the launcher starts nothing.**
+- A start confirmed in the launcher does not ask again in the game. Starting from Steam asks in the game.
+- Dedicated servers do not ask: under the default policy they warn in the console and kiln.log and continue with mods.
+
+The policy is separate for client and server, in `kiln/kiln.json`:
+
+```json
+{ "client": { "policy": "ask" }, "server": { "policy": "ask" } }
+```
+
+`ask` is the default. `verified-only` keeps normal Kiln hooks and managed mods off on an unverified build;
+`any` skips the question. These choices do not prove a new game build works. See [Current status](/kiln/wiki/status).
+
+## Your game: launcher backups
+
+Since 0.2.0-dev.32.8, the launcher warns and backs up before starts where Kiln's mods are or may be off:
+**Vanilla**, **Without mods**, an unverified build under `verified-only`, and a start that may ask the question.
+
+The copy holds your saves **and Kiln's own records of each world**. In **Saves > Backups**, look for
+**before a start without mods** or **before an unverified start**. If the backup fails, the game does not start.
+The oldest recovery backup marked as a start without mods is kept until you delete it. Kiln copies the saves;
+it does not rewrite the game's save files to make this backup.
+
+**Steam's Play button cannot back up before the in-game question.** Answering No there has no launcher backup first.
+For a modded world, keep its mods on, or wait for a Kiln update that verifies the game version.
+
+To recover, close the game. In **Saves > Backups**, restore a copy from before the damaging start. The launcher keeps
+a copy of what it replaces. If Steam Cloud asks at the next start, keep the restored local files. Start with the mods
+loaded again, or the next save loses their content again.
+
+## Dedicated servers: backups before mods are off
+
+Since 0.2.0-dev.32.9, starts from the **Kiln Launcher**, **kilnctl run**, **start**, **supervise** and their restarts back
+up first when:
+
+- an unverified build has server policy `verified-only`;
+- Kiln lacks the server's symbol definitions;
+- the `kiln` folder and world records remain, but Kiln's proxy or core DLL is missing.
+
+The backup holds the server's save folder and `kiln/data/worlds`, `kiln/data/worldtables/worlds`,
+`kiln/data/kiln.build/regions` and `kiln/data/kiln.terrain`, with a checksum for each file. It goes beside the server's
+other backups, under `<server>-before-mods-off/<UTC time>/`.
+
+Kiln keeps ten: the first after the last start with mods, until you delete it, and the nine newest others. An unchanged
+save and set of world records reuse the newest copy, so a restart loop does not push older backups out.
+
+If copying fails, the server does not start. `kilnctl run` exits 1 and kilnctl's systemd unit does not restart it.
+Read the log, make space or fix the backup folder, or restore a start with mods. A host's panel or a server executable
+started directly makes **no Kiln backup** this way.
+
+Stop the server before restoring. On its **Backups** page choose the copy marked **before mods off**. The launcher checks
+the files, backs up what it replaces, and restores the save and Kiln records together. Start with mods again.
+
+## Verification limits
+
+The player backup and restore with Kiln's world records are not yet verified in a real game in the 32.8 notes.
+The unverified-version question and its No path also remain on the real-game check list. Dedicated-server backup
+rules are not a claim that a real modded world's recovery was tested.

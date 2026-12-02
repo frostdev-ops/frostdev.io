@@ -3,12 +3,18 @@ title: "Looks, themes and fonts"
 nav: "Looks and themes"
 description: "Kiln's windows in the player's chosen look, the colours of a look by role, your own theme and font for your mod's windows, and themes players can pick."
 status: "pending"
-updated: "2026-11-17"
+updated: "2026-12-01"
 ---
 
-New in 0.2.0-dev.29.16 (mod API 0.2.8). Kiln's own windows now wear the game's colours and font by default, and the
-player picks the look (see [Kiln in the game](/kiln/wiki/in-game#the-look-of-kilns-menus)). Mods' windows follow the
-player's look too, unless the mod gives them a theme of its own.
+Kiln's menu uses the game's font, panels, buttons and sounds. Mods can use those same pieces. A **Ui.Window built
+for mod API 0.2.35 or later** gets the game's ornamented frame in the player's default look, with its UI scale and
+blur behind interactive windows. A full-screen Ui.Screen takes the look without an outer frame. **Older mods keep
+their older colours-only look**, DPI sizing and no frame or blur. A custom theme or UiStyle.Kiln keeps a mod's own style.
+
+The player chooses look, text size, reduced motion and interface sounds under
+[Settings > Kiln](/kiln/wiki/kiln-menu#settings-and-keys). A non-interactive window never blurs the game; `Backdrop = false`
+keeps the world sharp for an interactive utility window too.
+
 
 ## The player's look is the default
 
@@ -24,6 +30,19 @@ window, `using (ui.Look(UiStyle.Game)) { ... }` switches the look for part of it
 
 Until the game's colours and font are read (and on a dedicated server), the game look uses a neutral dark stand-in, never
 Kiln's red.
+
+## Game-look widgets and tokens
+
+The rebuilt API is experimental **KILNX033**. Opt in with `<NoWarn>$(NoWarn);KILNX033</NoWarn>`.
+`UiGameLook.Tokens` supplies colours and metrics, with the player's text size, reduced motion and sound choice.
+`ui.TokenOverride(...)` changes tokens locally; `ui.TokenLook()` gives plain ImGui calls matching colours and spacing.
+
+Use `ActionButton`, `Toggle`, `CheckOption`, `ValueSlider`, list rows and game panels for new screens. `GameText` draws
+in the game's named text styles. The [UI kit](/kiln/wiki/ui-kit) builds the same book-and-inspector layout as Kiln's
+pages, with controller focus, badges and item slots. Assets are read from the player's game, never shipped by the mod.
+
+Toasts use their first line as the title and stack at the left; a server notice is under the compass. HUD lines keep
+clear of the game's own HUD. These rules apply to old mods too.
 
 ## Colours by role
 
@@ -77,8 +96,8 @@ Since 0.2.0-dev.29.15 a window can draw the game's own icon of an item, and sinc
 
 ## Not yet seen in a real game
 
-The new look, its settings and mods' themes were rendered with Kiln's preview tool using the game's real colours and
-fonts, and pass Kiln's tests, but nobody has seen them in the game yet. If a window looks wrong, send `kiln/logs/kiln.log`.
+The 32.x rebuild, window frames, blur, controller controls, new toast placement and old/new window compatibility have
+offline previews and tests, not a complete real-game pass. If a window looks wrong, send `kiln/logs/kiln.log`.
 
 The full guide is in Kiln's repository, `docs/kiln/ui.md` ("Looks and themes"), on
 [GitHub](https://github.com/frostdev-ops/kiln).

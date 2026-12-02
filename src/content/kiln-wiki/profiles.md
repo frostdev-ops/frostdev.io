@@ -3,13 +3,13 @@ title: "Profiles and mods"
 nav: "Profiles and mods"
 description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, update notices, rolling back an update, and mod settings in the launcher or in game."
 status: "works"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 ## Profiles
 
 Since 0.2.0-dev.24 there is no profile to set up. Kiln keeps your mods in one profile, **My mods**, by itself, and the
-launcher's main screen (**Play**) is one list of every mod you added, for whatever loader, each with an on/off switch.
+launcher's main screen (**Play**) is one list of every mod you added, for whatever loader, each with its icon as the on/off switch.
 Every game start uses that list, Steam's included. If you uninstall Kiln and install it again, the profile you used is
 loaded again, and a mod you drop goes into it.
 
@@ -50,7 +50,7 @@ and Saves tabs, or a **Library** page. Where those went:
 
 ## The list on Play
 
-One row per mod, by name: its switch, its kind (Kiln, EMF, EML, ShroudForge, SET, Greeneye, Flame, Native and so on),
+One row per mod, by name: its icon switch, its kind (Kiln, EMF, EML, ShroudForge, SET, Greeneye, Flame, Native and so on),
 its version, and a short note only when there is something to say ("Starts with your world", "Will not run",
 "Failed at the last start", "Left in the game folder"). The line above it counts every kind: "12 mods on, 3 off."
 
@@ -61,14 +61,15 @@ its version, and a short note only when there is something to say ("Starts with 
 - **Only partly runs** (0.2.0-dev.29.16): a mod that ships a modified EML loader with code of its own. Kiln runs its EML
   part, not that DLL, and says what doesn't run
   ([EML mods with a modified loader](/kiln/wiki/eml-shroudforge#eml-mods-with-a-modified-loader)).
-- **The switch.** Off keeps the mod in your list with its version and settings.
+- **The icon is the switch.** On glows softly; off is greyed with a struck-through mark. Off keeps the mod in your list
+  with its version and settings.
 - **The menu** (the three dots, or a right click on the row): Switch on/off, **Settings** (for mods that have them, such as
   ShroudForge's and Shroudtopia's), **Configs** (when the mod wrote a config file), **Cook again** (a Kiln mod with a
   cook recipe: [Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)), **Use &lt;version&gt;** (another
   version you have), **Roll back to &lt;version&gt;** ([after an update](#rolling-back-an-update)), **Replace DLL…** (a
   native DLL mod: [below](#replace-dll)), **Open folder**, **Remove &lt;version&gt;** (one of several versions) and
   **Remove**.
-- **Above the list:** **Filter** and **Kind** (with more than six rows), **All on** and **All off**, **Notes**, **Load
+- **Above the list:** **Filter** and **Kind** (with more than six rows), the **…** menu, **Notes**, **Load
   order**, **Engines** and **Add mods** (zip, 7z, rar and DLL files). Dropping a file anywhere on the window adds a mod
   too, switched on. Settings' **Switch new mods on** (on by default) decides that; switched off, new mods are added off.
   Since 0.2.0-dev.29.18 a newer file of a mod you have says "Updated Night Owl: 1.2.0 → 1.3.0" instead of "Added", on the
@@ -81,10 +82,9 @@ its version, and a short note only when there is something to say ("Starts with 
 - **What an add left out** (0.2.0-dev.29.10). When an add left a file out or found one not needed, its message stays
   until you close it. **Last adds** above the list shows your last 10 adds with those details, also after a restart, and
   `launcher.log` lists them, so a support report carries them.
-- **All on** and **All off** switch every mod the list shows, in one go. Narrow the list with **Filter** or **Kind**
-  first, and the buttons say **Shown on** and **Shown off**. **Undo** in the message after it (shown for 20 seconds) puts
-  the switches back; it leaves a mod you switched yourself since, and says so when the profile was changed or another one loaded
-  in between.
+- **All on** and **All off** are in the list's **…** menu. They affect the shown mods; filtering offers **Shown on** and
+  **Shown off**. **Undo** stays on the strip under the list for 20 seconds. The **…** menu also keeps
+  **Restore the mod set from before …** for recent bulk changes, including across a launcher restart, to restore them in one step.
 - **Load order** shows every mod that is on, in the order a start brings them up, then the ones that are on but don't
   load (with the reason) and the ones that are off. Its neighbours are **Native and DLLs**, **Engines** and **Configs**.
 - **Engines** shows which loader runs which kind of mod, how each did at the last start, and the other loaders found next
@@ -97,6 +97,12 @@ its version, and a short note only when there is something to say ("Starts with 
   ([ShroudForge's own loader](/kiln/wiki/eml-shroudforge#shroudforges-own-loader-in-the-game-folder)). When Shroudlink
   mods are on in your game but Shroudlink's client addon isn't, the list says the mods still run and that the in-game
   MODS tab needs the addon, and offers to switch the addon on when it is in the Library.
+
+### Mods that did not start
+
+After a start, Play shows **N mods did not start**, with each mod's name and a one-line reason. The game shows one
+notice at the first main menu. Read the reason; a listed mod is not necessarily a running mod.
+See [Tray and notices](/kiln/wiki/launcher-notices) for desktop updates while the launcher is out of sight.
 
 ### When Kiln stops the start
 
@@ -267,8 +273,7 @@ The library is where Kiln keeps every mod's files, by version. You don't open it
 (zip, 7z or rar), folder or DLL on the launcher window, or choose it with **Add mods** above the list on Play. The
 launcher identifies it (Kiln, DLL, EMF or [another framework](/kiln/wiki/other-mods)) and adds it to the list, switched
 on. What it accepts, and how mods with capitals in their id or a loader DLL in the package are handled:
-[Adding mods in the launcher](/kiln/wiki/other-mods#adding-mods-in-the-launcher). A mod for another framework is listed
-under its id in lower case, with its own id shown next to it.
+[Adding mods in the launcher](/kiln/wiki/other-mods#adding-mods-in-the-launcher). Mods are listed by their player-facing names, with ids in details or on hover.
 
 **Settings**, **Library** shows how many mods and versions it holds, its size on disk and its folder (**Open**).
 
@@ -311,11 +316,12 @@ Each mod has a commented JSON file in the profile's config folder. Change it:
 
 - in the launcher: **Configs** in the mod's menu on Play (it opens the config editor on that mod's file), or the
   **Configs** view next to **Load order**. ShroudForge and Shroudtopia mods also have **Settings** in their menu;
-- in game, in the **Kiln menu**: press **Insert**, or choose **Mods** in the main or pause menu, then **Config**.
+- in game, in the **Kiln menu**: press **Insert**, or choose **Mods** in the main or pause menu, then **Settings**.
 
-Kiln checks every value. Most apply at once; the form says which need a restart. In the game, **Apply** shows the
-applied values at once, and a slider has a number field beside it: type the value (on a wide range, a value such as 2.5
-is hard to reach by dragging).
+Settings lists **Kiln**, **Graphics**, then each mod. Changes apply as you make them: there is no Apply button.
+**Undo** takes back the last change, and values can be reset to defaults. **Modified** marks non-default settings;
+**Needs restart**, next to the name, marks a saved change waiting for the next launch. The side panel explains each
+setting. Click a slider's number for an exact value.
 
 Since 0.2.0-dev.29.16:
 
@@ -329,37 +335,9 @@ Since 0.2.0-dev.29.16:
 
 ## The Kiln menu
 
-<!-- shot: kiln-menu | The in-game Kiln menu, Mods tab -->
-
-| Tab | Shows |
-|---|---|
-| Mods | the mods of every framework: version, state, errors and settings. Its **Kiln settings** row has Kiln's own settings: **Look** (since 0.2.0-dev.29.16), **Language** and Kiln's configs |
-| Network | the server's Kiln version, mods and warnings |
-| Keys | key bindings: click one, then press the new key, a mouse side or middle button, or turn the wheel. **Reset** puts the default back; since 0.2.0-dev.29.9 **Unbind** leaves an action without a key (not Kiln's own menu key, which would lock the menu away) |
-| Graphics | since 0.2.0-dev.29.18: the frame cap, DLSS settings, the readout and the upscaler behind the game's FSR 3, with what runs now ([Graphics](/kiln/wiki/in-game#graphics)) |
-| Overlay | display scale and a test message |
-
-It works with gamepad, mouse and keyboard. Since 0.2.0-dev.29.16 Kiln's menus use the game's colours and font; pick
-another look under **Mods > Kiln settings > Look** or in the launcher's Settings (not yet checked in a real game). The
-look, chat history and Kiln's line in the main menu: [Kiln in the game](/kiln/wiki/in-game). The language:
-[Kiln in your language](/kiln/wiki/languages).
-
-**The mod manager in the main menu.** Since dev.22 **MODS** in the game's main menu opens this menu's Mods tab as a
-page in the game's own look. Its left column has **All mods**, **Needs attention** (only when a mod failed or its folder
-is missing) and one row per framework with its count. The middle column lists the mods with a state: Loaded, Waiting,
-Off, Failed, Not loaded or Missing, and has a search box (every word must match the name, id or framework). The right
-column shows the selected mod with the full reason and what to do about it. Escape, or B on a gamepad, goes back to the
-main menu. In a world, **Mods** in the pause menu, or Insert, opens the same list over the game. Where the game's menu
-page can't be used (another game build, say), **Mods** in the main menu opens that list over the game as well. The page
-itself has not been reported from a real client yet.
-
-Since dev.24 each ShroudForge mod has a page there with its switch, its settings and its buttons, and an EML mod that
-ShroudForge does not run says why. With ShroudForge mods on, Kiln's entries are in the main menu again (ShroudForge wraps
-the game's menu entries, and Kiln's were lost behind it); that was seen in a real game (Linux, Proton). A ShroudForge mod that does all its work at startup shows "applied" instead of "Waiting".
-Next to ReShade or another overlay the page is no longer empty; when Kiln still can't draw, kiln.log says why.
-
-A ShroudForge mod that shows **Waiting** says what it waits for in its details. SF Unlimited Flight, for one, waits
-whenever you are not gliding, and works only in a world your own game hosts.
+Since 0.2.0-dev.32.2 this is a full-screen page in the game's look, with **Mods, Settings, Keys, Server, Commands,
+Conflicts**, mods' own sections and **Tools**. Insert opens it; Esc or controller B goes back one step; Q/E or LB/RB
+switch sections. See [The Kiln menu](/kiln/wiki/kiln-menu) for the current layout, controller controls and settings.
 
 ### Menu entries of mods
 
@@ -369,7 +347,7 @@ entries while there are 3 or fewer and leaves the rest to the Mods page. The sam
 where it can't scroll.
 
 Every mod's entry is also on Kiln's **Mods** page under **Menu entries**, each doing what its row in the menu does.
-**Kiln settings** on that page has the choice, `modEntries`: **Auto** (the default: every entry where the pause menu
+**Settings > Kiln** has the choice, `modEntries`: **Auto** (the default: every entry where the pause menu
 scrolls, else as Few), **Few** (only while a menu has 3 or fewer), **Always** or **Never**.
 
 The scrolling was tried in one real game before 0.2.0-dev.27 shipped. Should it ever end the game, Kiln switches it off

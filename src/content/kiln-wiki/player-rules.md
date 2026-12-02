@@ -3,7 +3,7 @@ title: "Player rules and creative mode"
 nav: "Player rules, creative"
 description: "Let players fly and build anywhere, fly through walls with NoClip, change building costs and digging, keep health or water full, freeze the Shroud timer. /creative is one preset."
 status: "works"
-updated: "2026-11-15"
+updated: "2026-12-01"
 ---
 
 Some things the game decides for itself: where a player may fly and build, what building costs, how fast tools dig, how
@@ -81,6 +81,15 @@ stands, `NoClip.Available` and the capability `rules.noclip` whether this game b
 `PlayerNoClipEndedEvent` why it ended (`RuleEnded`, `Death`, `Teleport`, and since 0.2.0-dev.28 `Left`: the player
 left or their world closed while in NoClip; it comes when they are next in the world, with `RestoredTo` when Kiln
 moved them).
+
+Since 0.2.0-dev.32.9, `NoClip.SetQuietly(player, on)` makes the same change without routine activation/deactivation
+chat notices. It preserves the result message and safety notices when NoClip ends.
+
+## The Creative menu
+
+The host's **Creative > Items** page uses the game's item names, a separate category for character looks, and visual
+pickers for level, rarity, upgrades, gem slot and count. Items, Powers and World use the rebuilt 32.9 layout, sized to
+fit the screen at any Kiln size. This window is not yet verified in a running game. See [The Kiln menu](/kiln/wiki/kiln-menu).
 
 ## Rules from a mod
 

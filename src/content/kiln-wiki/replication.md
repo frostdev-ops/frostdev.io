@@ -3,7 +3,7 @@ title: "Replication: sidecars, watching and vanilla stand-ins"
 nav: "Replication"
 description: "Send your own small values on entities to Kiln clients, watch what the server sends each player, inspect the network from commands, and show players without your content a stand-in item."
 status: "pending"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Run on dedicated-server labs and offline tests. Not confirmed in a real game
@@ -98,7 +98,7 @@ Admin only, since they show what other players are sent. From chat, the server c
 | `repl capture <peer> <seconds>` | everything one peer is sent for 1 to 600 s into `kiln/logs/repl-<peer>-<utc>.jsonl` (at most 256 MiB) |
 | `repl component <name>` | the registry's facts about a component |
 
-The Kiln menu's Network page has a Replication section. A watch's details go to its file; `kiln.log` only gets a start and an end
+The [Kiln menu](/kiln/wiki/kiln-menu)'s **Tools > Status** page shows network counters. A watch's details go to its file; `kiln.log` only gets a start and an end
 line, without player names or bytes. Kiln hooks the game's send path only while something needs it, and a hook that faults switches itself off for the session.
 
 ## Vanilla stand-ins

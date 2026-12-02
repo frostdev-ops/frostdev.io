@@ -1,0 +1,78 @@
+---
+title: "The Kiln menu in the game"
+nav: "The Kiln menu"
+description: "Open the full-screen Kiln menu, change settings and keys, browse commands, inspect conflicts and use Creative's visual pickers."
+status: "pending"
+updated: "2026-12-01"
+---
+
+Press **Insert**, or choose **Mods** in the game's main or pause menu. Kiln's menu is a full-screen page in the game's
+look. **Esc** or the controller's **B** goes back one step: out of a question, back from a page, to the section list,
+then out of the menu. **Q / E** or **LB / RB** switches sections.
+
+## Sections
+
+| Section | What it shows |
+|---|---|
+| Mods | mods of every framework, their icons, versions, state and reasons for errors; select a mod for its actions and settings |
+| Settings | Kiln and Graphics first, then each mod; search by name |
+| Keys | bindings grouped by mod, with Keyboard and Controller columns; shared bindings are marked |
+| Server | the host, connection, mod sync, warnings and server mods; server windows you can choose to open |
+| Commands | in a world only: the server's commands you may use |
+| Conflicts | what mods change, which value wins and why; names first, raw details on demand |
+| Mods' own sections | up to two per mod, between Conflicts and Developer; the list scrolls when needed |
+| Tools (Developer) | Log, Hooks and Status, including network counters and a test notice |
+
+A mod's page shows player-facing names. Its ids and folder appear on demand, not as a second line under every name.
+The launcher handles mod versions and updates.
+
+## Settings and keys
+
+Changes apply as you make them: there is **no Apply button**. **Undo** takes back the last change.
+**Reset to defaults** asks first and can be undone too. **Modified** marks non-default settings; **Needs restart**
+marks a value saved for the next launch. A setting is one row, with its explanation in the side panel.
+Server-locked values are read-only when you join someone else's world.
+
+Under **Settings > Kiln**, choose text size (80–140 %), blur (On, Dim only, Off), reduced motion, interface sounds,
+look, language and controller glyphs. Automatic glyphs currently show Xbox buttons; choose PlayStation or Nintendo
+Switch yourself when needed. **Match game UI scale** follows the game's own scale by default.
+
+On **Keys**, select a cell and press its new key or button. Reset restores a default; Unbind removes a binding.
+The menu's own binding cannot be removed. The hint bar follows the input device you use; the right stick scrolls.
+
+## Commands
+
+Search commands or select one mod. The server sends only the commands and arguments your permissions allow.
+Commands of other loaders are not listed. A server without the list says so; `/help` still works.
+
+- **Copy** copies the shown line, placeholders included.
+- **Use** keeps the words before the first argument and closes the menu. Open empty chat within 30 seconds to fill
+  in the rest. Kiln never sends it for you and never replaces a line you already started.
+- Use needs **Chat completion** on and a server whose commands start with `/`.
+- The **Commands** binding on Keys has no default key.
+
+## Creative
+
+The host's **Creative** menu uses the same UI kit. **Items** fits the display and Kiln size, shows the game's item
+names and puts character looks such as “Beard: Full” in their own category. Level, rarity, upgrades, gem slot and
+count use visual pickers. **Powers** and **World** use the same rebuilt layout.
+
+Creative mode's rules and permissions are separate: see [Player rules and creative mode](/kiln/wiki/player-rules).
+
+## Notices
+
+Kiln and mods' notices stack at the left, clear of the game's HUD; a server notice appears under the compass.
+Reduced motion shows them without sliding or fading.
+
+After a start, the launcher Play page shows **N mods did not start**, with each mod's name and a one-line reason.
+The game shows one notice at the first main menu. A mod may need an update from its author for this game build,
+or may have failed while starting. Read its reason rather than assuming every installed mod ran.
+
+An unverified game version asks whether to continue with mods; the question starts on **Yes, continue with mods**.
+See [Starting without mods and backups](/kiln/wiki/backups) before choosing No for a modded world.
+
+## What is not verified in a real game
+
+The rebuilt menu, frames, blur, notices, controller navigation, Commands, mods' own sections and Creative's rebuilt
+window have offline rendering, host or unit checks, not a complete real-game pass. The mod-start notice is also
+unverified in a running game. See [Current status](/kiln/wiki/status#untested-in-a-real-game).

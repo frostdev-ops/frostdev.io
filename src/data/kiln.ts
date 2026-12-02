@@ -4,10 +4,10 @@ export const kilnSource = 'https://github.com/frostdev-ops/kiln';
 // The Kiln wiki's sections and page order. Each slug is a Markdown file in src/content/kiln-wiki/; the wiki pages
 // fail the build when a file is missing here or a slug has no file, so the two lists cannot drift.
 export const kilnWikiSections = [
-  { id: 'players', title: 'Players', pages: ['install', 'profiles', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
+  { id: 'players', title: 'Players', pages: ['install', 'profiles', 'kiln-menu', 'launcher-notices', 'backups', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
   { id: 'crucible', title: 'Crucible modpacks', pages: ['crucible-share', 'crucible-install', 'pack-studio', 'crucible-website'] },
   { id: 'servers', title: 'Server admins', pages: ['dedicated-servers', 'servers', 'permissions', 'admin-pages'] },
-  { id: 'modding', title: 'Modding', pages: ['first-mod', 'code-mods', 'hooks', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
+  { id: 'modding', title: 'Modding', pages: ['first-mod', 'code-mods', 'hooks', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
   {
     id: 'gameplay',
     title: 'Gameplay',
@@ -22,6 +22,8 @@ export const kilnWikiSections = [
       'taming',
       'creature-ai',
       'abilities',
+      'damage',
+      'map',
       'impact',
       'progression',
       'mod-values',
@@ -38,7 +40,7 @@ export const kilnWikiSections = [
       'world-progress',
     ],
   },
-  { id: 'looks', title: 'Looks and sound', pages: ['game-ui', 'ui-looks', 'ui-blocks', 'drawing', 'camera', 'screen-effects', 'assets', 'models', 'model-physics', 'shaders', 'sounds'] },
+  { id: 'looks', title: 'Looks and sound', pages: ['game-ui', 'ui-looks', 'ui-kit', 'ui-blocks', 'drawing', 'camera', 'screen-effects', 'assets', 'models', 'model-physics', 'shaders', 'sounds'] },
   { id: 'devkit', title: 'Dev kit', pages: ['dev-kit', 'cli', 'lint', 'vscode', 'catalogs', 'testing', 'hot-reload', 'debugging'] },
   { id: 'reference', title: 'Reference', pages: ['forge', 'dinput8-chain', 'status'] },
 ] as const;
@@ -68,13 +70,9 @@ export const kilnWikiOrder = kilnWikiSections.flatMap((section) => section.pages
 export const kilnApi = '/kiln/api/';
 export const kilnApiService = (assembly: string) => `${kilnApi}api/services/${assembly}.html`;
 
-// Services whose API reference page comes only with the dev.32 DocFX site: the one served under /kiln/api/ is still the
-// 0.2.0-dev.31.x release's, which has no page for them, so a wiki chip would 404. Until the dev.32 site is published (the
-// beta 1 release), the chip points at the same service's file in the agent skill, marked beta. Delete the entry then.
-export const kilnApiBeta: Record<string, string> = {
-  'Kiln.Pets': '/kiln/agents/kiln-modding/references/api-pets.md',
-  'Kiln.Taming': '/kiln/agents/kiln-modding/references/api-taming.md',
-};
+// Optional overrides for a service not yet in the released API reference. Dev.32's Pets and Taming use
+// their released service pages, not the old beta skill mirror.
+export const kilnApiBeta: Record<string, string> = {};
 
 // The API reference's service pages for each wiki page. Kiln's tools/docs-site/wiki.json links each service page to its
 // wiki pages; this is the same list the other way round. Keep the two in step (the wiki build fails on a slug with no page).
@@ -89,6 +87,9 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'creature-ai': ['Kiln.Creatures'],
   'creatures': ['Kiln.Creatures', 'Kiln.CreatureControl', 'Kiln.Spawn'],
   'data-packs': ['Kiln.Content'],
+  'damage': ['Kiln.Combat'],
+  'gate': ['Kiln.Gate'],
+  'map': ['Kiln.Map', 'Kiln.Markers'],
   'dev-kit': ['Kiln.DevTools'],
   'drawing': ['Kiln.Client'],
   'eml-shroudforge': ['Kiln.Eml'],
@@ -125,6 +126,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'testing': ['Kiln.Testing', 'Kiln.TestKit'],
   'ui-blocks': ['Kiln.Ui'],
   'ui-looks': ['Kiln.Ui'],
+  'ui-kit': ['Kiln.Ui'],
   'world-edits': ['Kiln.Build', 'Kiln.Queries', 'Kiln.Terrain'],
   'world-programs': ['Kiln.Systems', 'Kiln.Game'],
   'world-progress': ['Kiln.Quests'],

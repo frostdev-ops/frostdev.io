@@ -3,7 +3,7 @@ title: "Station tabs, inventory owners and menu extras"
 nav: "Station tabs and owners"
 description: "Lay out a station's crafting menu in tabs, ask what kind of inventory an entity is, list a base's chests, draw world markers over the game's menus, and give config sliders a step."
 status: "pending"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Station tabs: offline tests, host tests and a dedicated-server lab with fake
@@ -11,6 +11,9 @@ updated: "2026-11-23"
 > over menus and slider steps are not yet checked in a real game.
 
 Five small additions that came with the same release.
+
+**Updated-client limit:** the station stock screen is off on client builds 27063612 and 27054636.
+See [Build status](/kiln/wiki/status#still-off); station APIs and the stock screen are different features.
 
 ## Station tabs
 

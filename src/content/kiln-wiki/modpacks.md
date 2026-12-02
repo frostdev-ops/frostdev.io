@@ -3,7 +3,7 @@ title: "Join a modded server"
 nav: "Join a modded server"
 description: "What a modded server needs from your game, and how the launcher installs its modpack with your consent."
 status: "works"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 This page is about the modpack a **server** offers when you join it. For packs your friends share with a link or a
@@ -82,6 +82,12 @@ owner's settings.
 - **Server owners:** your modpack doesn't need building again for this update, but players need the updated launcher.
 
 Joining a server never checked these mods, and still doesn't. Not yet seen in a real game.
+
+## Put a pack on a server
+
+Since 32.3, a server admin can drop a `.kilnpack` or server modpack `.zip` onto that server's **Mods** page. Kiln adds
+only the server-side mods and lists why the others stay off. Settings, config overrides and the pack layer are not
+applied by a drop. See [Run a server](/kiln/wiki/servers#add-a-whole-modpack).
 
 ## Leaving a server
 

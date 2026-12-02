@@ -2,7 +2,7 @@
 title: "Talents"
 description: "Add nodes to the game's own skill tree, or give your mod a whole talent tree of its own."
 status: "works"
-updated: "2026-11-13"
+updated: "2026-12-01"
 ---
 
 > **Two fixes await a client retest:** keeping unlocks when a mod list moves a node, and German labels on a Kiln tree's screen. A Kiln
@@ -93,6 +93,24 @@ world: the screen shows a change at once, and it applies when you resume.
 
 In chat: `/talents`, `/talents <tree>`, `/talents <tree> unlock|lock <node>`, `/talents <tree> respec`. Admins:
 `/talents <tree> grant <points> [player]`.
+
+## Client skills: the player's own game
+
+Since **0.2.0-dev.32.9, mod API 0.2.37**, `ClientSkills.Unlock(node)`, `Unlearn(node)` and `ResetAll()` ask through the
+local player's own input, like the game's skill screens. The game checks links and points and pays the Runes for an
+unlearn or reset from the bag and base chests (including Kiln's respec sources), or refuses.
+
+**Hosted worlds only.** `ClientSkills.CanRequest` and `Capabilities.Why(ClientSkills.RequestCapability)` explain
+availability. A joined client is unavailable with a session reason: there is no proven per-action acknowledgement
+for safe successive requests. Do not promise a joined-player loadout manager.
+
+Read `ClientSkillRequestResult.Ok`, `Refusal` and `Reason`, then follow `Request` until `IsFinal`. One request at a time
+is shared by every mod. `Consumed` means the host handled it, not necessarily that it unlocked; read `ClientSkills.Find`
+or `Unlocked` afterwards. The `TalentLoadout` sample shows sequencing. `GameTree.GameRequest` is a clientless lab tool,
+not a way to change a real player's tree from the server. Client skill requests are not yet verified in a real game.
+
+`/talents <tree> grant` uses the normal admin check for the console and remote tools too. On a game build whose
+`players.admin_rights` capability is off, it is refused rather than bypassing that check.
 
 ## From code
 

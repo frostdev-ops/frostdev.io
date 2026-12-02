@@ -3,7 +3,7 @@ title: "Pack Studio: make your own modpack"
 nav: "Pack Studio"
 description: "Build a Crucible pack with optional mods, your settings, your own item and recipe changes, a test run, credits, and publish it as a link or for everyone."
 status: "works"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
 **Pack Studio** is the launcher's pack editor. Where [Share to Crucible](/kiln/wiki/crucible-share) shares your mods as
@@ -137,8 +137,7 @@ To make it:
    the game by itself, takes about a second, and never writes into the game folder.
 3. Open Pack Studio again: the pickers now list the game's items, recipes and stations.
 
-Build it again after a game update (`kiln catalog status` says when). A coming update makes the launcher do this by
-itself. More: [catalogs](/kiln/wiki/catalogs).
+Build it again after a game update (`kiln catalog status` says when). More: [catalogs](/kiln/wiki/catalogs).
 
 ## Load order and conflicts
 

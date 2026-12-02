@@ -3,7 +3,7 @@ title: "Mods for other frameworks"
 nav: "Other frameworks"
 description: "Kiln runs mods made for EML, ShroudForge, EMF, SET, Greeneye, Creative Mode, Shroudtopia, Enshwick, shroudlink and Enshrouded ModLoader, unchanged, next to Kiln mods."
 status: "partial"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 Kiln loads mods made for other Enshrouded mod frameworks without rewriting them. It supplies the runtimes listed
@@ -19,9 +19,9 @@ run on test servers. Where no player has seen it in the game yet, the table says
 | Framework | Its mods | What Kiln does | Status | What you do |
 |---|---|---|---|---|
 | **EML** (Enshrouded Mod Loader) 0.2.0 | data mods: stats, stacks, recipes, new items | runs EML's own code before the game starts. Installed by default | untested in game (works on test servers) | drop the mod in, or import it in the launcher. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
-| **ShroudForge** | Lua mods, with settings | ships ShroudForge's runtime and runs it. Installed by default. Your own ShroudForge can be used instead | untested in game (works on test servers) | drop the mod in, or import it. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
-| **EMF** 0.3.3 through 0.6.14 / API v46 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln. Installed by default | 76 full / 17 partial C slots; 49 functions of EMF 0.6.3 to 0.6.14 not yet; client checks remain | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
-| **SET** (Shrouded Engine Tweaks) 0.1.1 | Lua mods with windows and tweaks | runs SET's Lua API on Kiln, also on dedicated servers | server probe 39/0; API and client limits remain | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#set) |
+| **ShroudForge** 1.8.2 (bundled) | Lua mods, with settings | ships ShroudForge's runtime and runs it. Installed by default. Your own ShroudForge can be used instead | untested in game (works on test servers) | drop the mod in, or import it. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
+| **EMF** 0.3.3 through 0.6.22 / API v49 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln. Installed by default | 80 full / 19 partial / 45 unavailable C slots; client checks remain | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
+| **SET** (Shrouded Engine Tweaks) 0.2.0 | Lua mods with windows and tweaks | runs SET's Lua API on Kiln, also on dedicated servers | server probe 39/0; API and client limits remain | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#set) |
 | **Greeneye Loader** 1.2.2 | client mods: The Worst Map Mod, Find, Quick Deposit, Town Portals | gives them Greeneye's whole API. Works on Linux too | untested in game | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#greeneye-loader) |
 | **Flame** | Creative Mode | starts Creative Mode without its loader, from the game's `mods` folder | untested in game | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#creative-mode-flame) |
 | **Shroudtopia** 0.1.1 and 1.0 | minimaps, first-person view, older tweaks | gives them Shroudtopia's whole API | untested in game. Shroudweave's mods: untried | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#shroudtopia) |
@@ -207,22 +207,23 @@ mods in your [modpack](/kiln/wiki/modpacks).
 - **dev.22 was not run on Windows, on a Steam Deck or in a real client.** The copies for another framework's own loader,
   the drop-in switches, the game-folder list, packages shaped like the game folder and 7z and rar were tested with unit
   tests, Wine host tests with stand-in loader DLLs, and dedicated-server labs under Wine. One lab run used a real
-  ShroudForge loader build. [What works today](/kiln/wiki/status#new-in-020-dev22) has the checklist.
+  ShroudForge loader build. [Current status](/kiln/wiki/status#untested-in-a-real-game) has the checklist.
 - **Copies are made by the launcher.** Install another framework's own loader and start from Steam, and its copies are
   not there until you start once from the launcher's **Play**.
 - **dev.24 was not run on Windows or on a Steam Deck.** In a real game (Linux, Proton, one client) Kiln's entries in the
   main menu with ShroudForge mods on, W and S steering with ShroudForge's Unlimited Flight, and SET's tools were seen.
   Everything else was tested on Linux hosts, under Wine without a display and on dedicated test servers.
-  [What works today](/kiln/wiki/status#new-in-020-dev24) has the list.
+  [Current status](/kiln/wiki/status#untested-in-a-real-game) has the list.
 - **One failing mod in ShroudForge's startup pass** no longer costs you the others since 0.2.0-dev.29.18: the
   ShroudForge that comes with Kiln runs the pass once more without it, and the launcher names it
   ([ShroudForge mods](/kiln/wiki/eml-shroudforge#when-one-startup-mod-fails)).
 - **A loader that was already running.** Enshwick's own loader may see a mod copied while it was running only from the
   next start.
-- **EMF.** Kiln serves EMF 0.6.14's API v46 (since 0.2.0-dev.29.12; v42 since dev.28), so mods built
+- **EMF.** Kiln serves EMF 0.6.22's API v49, so mods built
   for EMF 0.6.3 and later start; 49 of the functions EMF added since 0.6.3 answer "not available" for now. Client-world
   programs and events (since 0.2.0-dev.29) have not run in a real game yet, and player-facing rendering/input and joined delivery remain unchecked. Mods
-  requesting above API v46 are refused.
+  requesting above API v49 are refused. Kiln bundles EMF's Lua host 1.43.0; Lua mods do not need a separately installed
+  EMF `lua` mod.
   [Mods built for EMF 0.6.3 to 0.6.8](/kiln/wiki/emf-mods#mods-built-for-emf-063-to-068).
 - **SET.** SET itself only runs in worlds you host. Kiln's dedicated-server probe passes 39/0; game options, `Admin.send`,
   ImGui Debug and SET's `settings.ini` editor remain unavailable. Kiln's tool windows still need client drawing/input
@@ -357,6 +358,9 @@ exe file in that case, and kiln.log names the places another mod patched:
 ```
 
 Tested on the client exe with those four places patched and on test servers. Not yet seen in a player's game: the guided check `00-sigdb.in-place-patches` (Creative Mode 3.2.0 with Multi Planter) confirms it.
+
+**Two auto-loot mods:** the launcher and support report warn when Kiln Auto Loot runs with Auto Loot Plus (Full or
+Lite) or XHL Auto Loot. Both act on the same loot; turn one off rather than running both.
 
 **Auto Loot Plus next to Ultimate ASI Loader** (0.2.0-dev.29). Both change the game's import table when they load, so
 their order matters. Kiln ships a `before` rule for the pair: Ultimate ASI Loader loads after Kiln and Auto Loot Plus

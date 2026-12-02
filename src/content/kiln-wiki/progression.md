@@ -3,7 +3,7 @@ title: "Progression"
 nav: "Progression"
 description: "Give experience, set levels, give skill points and unlock skills through the game's own rules."
 status: "works"
-updated: "2026-11-05"
+updated: "2026-12-01"
 ---
 
 Kiln uses the game's own rules, so players without Kiln see it all: the XP popup, the level-up, the points. New nodes and new
@@ -42,6 +42,9 @@ The admin **Players** page has Set level, Give XP, Give points and Respec (real 
 These reach the real Steam account: `/level` has unlocked real achievements, and restoring saves doesn't undo that.
 
 <!-- shot: admin-players | The admin Players page with the progression row -->
+
+For a local player's own skill changes, use [Client skills](/kiln/wiki/talents#client-skills-the-players-own-game):
+`ClientSkills.Unlock`, `Unlearn` and `ResetAll` follow the game's input and Rune costs, in hosted worlds only.
 
 ## Changing the game's nodes
 

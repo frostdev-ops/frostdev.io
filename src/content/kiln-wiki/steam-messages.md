@@ -3,7 +3,7 @@ title: "Steam messages: your own peer-to-peer traffic"
 nav: "Steam messages"
 description: "SteamMessages in Kiln.Network: a mod's own Steam networking messages between game processes, on Steam channels it leases, beside the game's connection. Opt in with \"steamMessages\": true."
 status: "partial"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A C# mod opts in with `"steamMessages": true` in its `kiln.mod.json`.
@@ -74,7 +74,7 @@ Steam is ready now. `SteamMessages.Status` is a snapshot that never throws. Both
 | `symbol-missing` | a function Kiln needs is missing from the game's Steam library; the row names it |
 | `service-missing` | the game's Steam library isn't loaded, or Kiln.Network did not start |
 | `service-older` | the Kiln runtime has no Steam messages (older than 0.2.0-dev.30.3) |
-| `policy` | Kiln started in safe idle |
+| `policy` | Kiln started without mods, for example under `verified-only` on an unverified build |
 
 When the row is off, `SteamMessages.Open` throws `KilnUnavailableException` naming `net.steam_messages`. In the
 test kit the row is offline, so `Open` throws there too.
