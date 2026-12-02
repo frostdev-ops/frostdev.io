@@ -27,7 +27,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/scripts" "$stage/vendor" "$stage/src/data"
 cp server/gallery.mjs server/mod-shell.mjs server/Dockerfile server/package.json server/package-lock.json "$stage/"
-cp server/gallery-admin.mjs "$stage/"
+cp server/gallery-admin.mjs server/security-requests.mjs "$stage/"
 cp -R server/admin "$stage/admin"
 cp scripts/looks.mjs "$stage/scripts/"
 cp -R vendor/glaze "$stage/vendor/"

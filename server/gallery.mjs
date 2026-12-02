@@ -42,6 +42,8 @@
 // A Look whose background is a video or animation file (file:<hash> in its code) is submitted with that file, cleaned by
 // Glaze's own reader (lib/media.js) and kept in media/ next to DB by its hash; a person always decides it, and while it is
 // published GET /glaze/looks/api/media/<hash> serves exactly that file (Glaze's "Use this Look" downloads it from there).
+// It also takes the review requests of frostdev.io/security (POST /security/api/request, server/security-requests.mjs), which
+// HQ lists; their links are never fetched.
 import crypto from 'node:crypto';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -53,6 +55,7 @@ import { pathToFileURL } from 'node:url';
 import { modShell } from './mod-shell.mjs';
 export { modShell, fitOutput, MOD_SHELL_TIMEOUT } from './mod-shell.mjs';
 import { galleryAdmin, adminFileType } from './gallery-admin.mjs';
+import { securityRequests, SECURITY_PATH } from './security-requests.mjs';
 
 const L = await import(pathToFileURL(path.resolve('scripts/looks.mjs')).href);
 
@@ -667,6 +670,7 @@ export function gallery({
   const sweep = () => {
     const t = now();
     admin.sweep();
+    security.sweep();
     q.expiredReviews.run(t);
     q.oldSalts.run(today(t));
     q.oldQuota.run(today(t - 2 * DAY));
@@ -1470,17 +1474,20 @@ export function gallery({
     if (ok && to === 'queued' && server.listening) drain();
     return ok;
   };
+  const clientKey = (req) => hmac(saltOf(today(now())), clientOf(req));
+  // frostdev.io/security's review requests: their own table, the same daily network key as the gallery's limits.
+  const security = securityRequests({ db, now, clientKey });
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
     permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, googleFetch,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
-    publicModCount: () => new Set(publicMods().map((r) => r.id)).size,
-    clientKey: (req) => hmac(saltOf(today(now())), clientOf(req)),
+    publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security,
   });
 
   const handle = async (req, res) => {
     let url;
     try { url = new URL(req.url, 'http://gallery'); } catch { return send(res, 400, { error: 'Bad request.' }); }
     if (['/hq', '/glaze/admin'].some((root) => url.pathname === root || url.pathname.startsWith(`${root}/`))) return admin.handle(req, res, url);
+    if (url.pathname === SECURITY_PATH) return security.handle(req, res, { readJson, send, siteOrigin });
     if (url.pathname === '/glaze/mods/api/blocklist') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'GET only.' }, { allow: 'GET, HEAD' });
       const body = blocklist();
