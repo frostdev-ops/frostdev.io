@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>Mock · Mods bar: genie into … (HTR idea)</title>
+<style>
+:root{
+  --k-bg-0:#080504;--k-bg-1:#110c09;--k-bg-2:#1a120e;--k-bg-3:#251a14;--k-well:#0a0705;
+  --k-line:#ffbe8c21;--k-line-strong:#ffbe8c42;--k-line-hot:#ffbe8c70;
+  --k-text-0:#f5e9db;--k-text-1:#dccbba;--k-text-2:#ab9682;--k-text-3:#7d6a5a;
+  --k-ember-300:#ffc38f;--k-ember-400:#ff8f45;--k-ember-500:#ff6a1a;--k-ember-600:#e5530a;
+  --k-radius-s:8px;--k-radius-m:13px;
+  --k-font-ui:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
+  --k-font-label:"Alegreya Sans SC","Alegreya Sans","Segoe UI",system-ui,sans-serif;
+  --fs:21px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1400px 700px at 25% -10%,#2a160c 0,var(--k-bg-0) 62%);color:var(--k-text-1);font:var(--fs)/1.4 var(--k-font-ui);min-height:100vh;overflow-x:hidden}
+header{padding:28px 40px 4px}
+h1{margin:0;font:600 30px var(--k-font-label);color:var(--k-text-0);letter-spacing:.02em}
+p.sub{margin:6px 0 0;color:var(--k-text-2);max-width:1100px;font-size:19px}
+.controls{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:18px 40px;color:var(--k-text-2);font-size:18px}
+.controls input[type=range]{width:420px;accent-color:var(--k-ember-500)}
+.controls button,.controls select{background:var(--k-bg-3);color:var(--k-text-0);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-s);padding:7px 14px;font:inherit;cursor:pointer}
+.controls button:hover{border-color:var(--k-line-hot)}
+.controls label{display:flex;gap:8px;align-items:center}
+.stage{padding:26px 40px 30px}
+.win{width:var(--w,1250px);background:linear-gradient(180deg,#140d0a,var(--k-bg-1));border:1px solid var(--k-line-strong);border-radius:var(--k-radius-m);padding:18px 20px 10px;box-shadow:0 24px 70px #000a,inset 0 1px 0 #ffbe8c10;position:relative}
+.wlabel{position:absolute;top:-26px;right:6px;font-size:14px;color:var(--k-text-3)}
+.row1{display:flex;gap:14px;margin-bottom:12px}
+.well{flex:1 1 160px;max-width:320px;background:var(--k-well);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-s);padding:9px 13px;font:500 17px var(--k-font-label);color:var(--k-text-3);letter-spacing:.06em}
+.select{background:var(--k-bg-2);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-s);padding:9px 13px;font-size:18px;color:var(--k-text-1);min-width:140px}
+.bar{display:flex;align-items:center;gap:18px;white-space:nowrap;min-height:40px}
+.links{display:flex;gap:18px}
+.acts{display:flex;gap:18px;margin-left:auto;align-items:center}
+.k-link{color:var(--k-text-1);text-decoration:underline;text-decoration-color:var(--k-line-hot);text-underline-offset:5px;font:var(--fs) var(--k-font-ui);cursor:pointer;background:none;border:0;padding:0;white-space:nowrap}
+.k-link:hover{color:var(--k-ember-300)}
+.more{position:relative;width:40px;height:34px;display:grid;place-items:center;border-radius:var(--k-radius-s);border:1px solid transparent;color:var(--k-text-1);cursor:pointer;background:none;font-size:22px;letter-spacing:1px;transition:background .2s,border-color .2s,color .2s}
+.more:hover{border-color:var(--k-line-strong);background:var(--k-bg-2)}
+.more .dot{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--k-ember-500);box-shadow:0 0 8px var(--k-ember-500);opacity:0;transform:scale(0)}
+.more.has .dot{opacity:1;transform:scale(1);transition:opacity .2s,transform .35s cubic-bezier(.3,1.8,.5,1)}
+.more.gulp{animation:gulp .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes gulp{0%{transform:scale(1)}40%{transform:scale(1.06);color:var(--k-ember-300)}100%{transform:scale(1)}}
+.more .ring{position:absolute;inset:-1px;border-radius:var(--k-radius-s);pointer-events:none;opacity:0}
+.more.pulse .ring{animation:none}
+.more.pulse{animation:glow .9s ease-out 1}
+@keyframes ring{0%{opacity:.9;box-shadow:0 0 0 0 #ff6a1acc}100%{opacity:0;box-shadow:0 0 0 14px #ff6a1a00}}
+@keyframes glow{0%,20%{background:#ff6a1a14;border-color:#ff6a1a55;color:var(--k-ember-300)}100%{background:transparent;border-color:transparent}}
+.tip{position:absolute;bottom:calc(100% + 10px);right:0;background:var(--k-bg-3);border:1px solid var(--k-line-strong);color:var(--k-text-0);font-size:16px;padding:5px 10px;border-radius:var(--k-radius-s);white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.more:hover .tip{opacity:1;transform:none}
+.menu{position:absolute;top:calc(100% + 8px);right:0;background:var(--k-bg-2);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-m);padding:6px;min-width:250px;box-shadow:0 16px 44px #000c;z-index:5;display:none;text-align:left}
+.menu.open{display:block}
+.menu div{padding:7px 12px;border-radius:var(--k-radius-s);color:var(--k-text-1);font-size:18px}
+.menu div:hover{background:var(--k-bg-3);color:var(--k-text-0)}
+.menu hr{border:0;border-top:1px solid var(--k-line);margin:5px 3px}
+.menu .new{animation:menuin 1.2s ease-out}
+@keyframes menuin{0%,25%{background:#ff6a1a30;color:var(--k-ember-300)}100%{}}
+.list{margin-top:10px;border-top:1px solid var(--k-line)}
+.mod{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--k-line)}
+.mod .ic{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#3a2a46,#1d1730);border:1px solid var(--k-line-strong)}
+.mod .nm{color:var(--k-text-0)}
+.mod .kd{margin-left:auto;margin-right:48px;font:500 17px var(--k-font-label);color:#8cbbe3;letter-spacing:.05em}
+.mod .vr{color:var(--k-text-3);font-size:16px}
+#fx{position:absolute;left:0;right:0;top:-8px;bottom:-8px;width:100%;height:calc(100% + 16px);pointer-events:none;z-index:0}
+.bar{position:relative}.bar>*:not(#fx){position:relative;z-index:1}
+.note{color:var(--k-text-3);font-size:16px;padding:0 40px 40px;max-width:1200px}
+.note b{color:var(--k-text-2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mock: links that don't fit "genie" into the … menu</h1>
+  <p class="sub">Drag the width slider, or press <b>Play</b>. A link that no longer fits shrinks and collapses into an ember on its way into <b>…</b>, and it follows the button even while the window is still moving. <b>…</b> glows once softly and keeps a small dot. Widen again and links pour back out.</p>
+</header>
+<div class="controls">
+  <label>Window width <input id="w" type="range" min="620" max="1250" value="1250"> <span id="wv"></span></label>
+  <button id="play">▶ Play</button>
+  <label>Speed <select id="sp"><option value="1">1×</option><option value="0.5">½×</option><option value="0.2">Slow-mo</option></select></label>
+  <label><input id="rm" type="checkbox"> Reduced motion</label>
+</div>
+<div class="stage">
+  <div class="win" id="win"><span class="wlabel" id="wl"></span>
+    <div class="row1"><div class="well">FILTER</div><div class="select">Every kind ▾</div></div>
+    <div class="bar" id="bar"><canvas id="fx"></canvas>
+      <div class="links" id="links"></div>
+      <div class="acts" id="acts">
+        <button class="k-link">Notes (3)</button><button class="k-link">Last adds</button><button class="k-link">Add mods</button>
+        <button class="more" id="more" aria-label="More">⋯<span class="ring"></span><span class="dot"></span><span class="tip" id="tip">More</span>
+          <div class="menu" id="menu"></div></button>
+      </div>
+    </div>
+    <div class="list">
+      <div class="mod"><div class="ic"></div><span class="nm">Altar Cleanup</span><span class="kd">SHROUDFORGE</span><span class="vr">1.1.0 ⋯</span></div>
+      <div class="mod"><div class="ic"></div><span class="nm">Flamebound Ledger</span><span class="kd" style="color:#ff8f45">KILN</span><span class="vr">0.8.0 ⋯</span></div>
+      <div class="mod"><div class="ic"></div><span class="nm">Kiln Auto Loot</span><span class="kd" style="color:#ff8f45">KILN</span><span class="vr">0.2.20 ⋯</span></div>
+    </div>
+  </div>
+</div>
+<p class="note"><b>In the launcher:</b> the same bar logic decides what fits (KEEP_ORDER / useBarFit); only the transition is new. It plays only when the set of hidden links changes, never on every resize step, and the remaining links glide to their new places. Reduced motion: no genie, just the dot and the tooltip "More: …". <b>Mock only:</b> a static page in Kiln's colours, not launcher code.</p>
+<script>
+const ORDER=[{id:'updates',t:'Check for updates'},{id:'order',t:'Load order'},{id:'engines',t:'Engines'},{id:'catalog',t:'Catalog'}]; // display order
+const KEEP=['order','updates','engines','catalog']; // stays longest first
+const $=id=>document.getElementById(id);
+const win=$('win'),links=$('links'),more=$('more'),menu=$('menu'),tip=$('tip'),acts=$('acts'),w=$('w'),rm=$('rm'),sp=$('sp');
+const fx=$('fx'),cx=fx.getContext('2d');let dpr=1;
+// draw in page coordinates: re-fit the canvas to the bar and offset by its position every frame
+function sizeFx(){dpr=window.devicePixelRatio||1;const o=fx.getBoundingClientRect(),W=Math.round(o.width*dpr),H=Math.round(o.height*dpr);if(fx.width!==W||fx.height!==H){fx.width=W;fx.height=H}cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,W,H);cx.setTransform(dpr,0,0,dpr,-o.left*dpr,-o.top*dpr)}
+sizeFx();addEventListener('resize',sizeFx);
+let hidden=new Set(),lastNew=null;const flights=[];
+const measure=document.createElement('span');measure.className='k-link';measure.style.cssText='position:absolute;visibility:hidden;left:-9999px';document.body.appendChild(measure);
+const widthOf=t=>{measure.textContent=t;return measure.getBoundingClientRect().width};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function fitSet(){
+  const barW=win.clientWidth-40, actsW=acts.getBoundingClientRect().width+18;
+  let avail=barW-actsW;const keep=[];
+  for(const id of KEEP){const need=widthOf(ORDER.find(o=>o.id==id).t)+18;if(avail>=need){keep.push(id);avail-=need}else break;}
+  return new Set(ORDER.map(o=>o.id).filter(id=>!keep.includes(id)));
+}
+const landing=new Set();
+function renderLinks(){
+  links.innerHTML='';
+  for(const L of ORDER){if(hidden.has(L.id))continue;const b=document.createElement('button');b.className='k-link';b.dataset.id=L.id;b.textContent=L.t;if(landing.has(L.id))b.style.opacity='0';links.appendChild(b);}
+  const hid=ORDER.filter(o=>hidden.has(o.id));
+  tip.textContent=hid.length?'More: '+hid.map(o=>o.t).join(', '):'More';
+  menu.innerHTML=hid.map(o=>`<div class="${o.id===lastNew?'new':''}">${o.t}</div>`).join('')+(hid.length?'<hr>':'')+'<div>All on</div><div>All off</div>';
+}
+// remaining links glide instead of jumping (FLIP)
+function flip(mutate){
+  const before=new Map([...links.children].map(e=>[e.dataset.id,e.getBoundingClientRect().left]));
+  mutate();
+  if(rm.checked)return;
+  for(const e of links.children){const b=before.get(e.dataset.id);if(b==null)continue;const dx=b-e.getBoundingClientRect().left;if(Math.abs(dx)<.5)continue;
+    e.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:420/ +sp.value,delay:240/ +sp.value,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});}
+}
+// rasterise a link's text (normal + ember) for the genie
+function sprite(text){
+  const font=getComputedStyle(measure).font, pad=6;
+  const m=document.createElement('canvas').getContext('2d');m.font=font;
+  const tw=Math.ceil(m.measureText(text).width), th=Math.ceil(parseFloat(getComputedStyle(measure).fontSize)*1.5);
+  const mk=(color,glow)=>{const c=document.createElement('canvas');c.width=(tw+pad*2)*dpr;c.height=(th+pad*2)*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.font=font;g.textBaseline='middle';
+    if(glow){g.shadowColor=css('--k-ember-500');g.shadowBlur=3}g.fillStyle=color;g.fillText(text,pad,pad+th/2);
+    const fs=parseFloat(getComputedStyle(measure).fontSize);g.shadowBlur=0;g.fillStyle=glow?color:css('--k-line-hot');g.fillRect(pad,pad+th/2+fs*.35+5,tw,1);return c};
+  return {w:tw+pad*2,h:th+pad*2,pad,a:mk(css('--k-text-1'),false),b:mk(css('--k-ember-300'),true)};
+}
+const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), ease=t=>t*t*(3-2*t), inq=t=>t*t*t;
+// one flight: dir +1 = into …, -1 = out of … ; src/dst are functions returning live rects
+function fly(id,text,getFrom,getTo,dir,done){for(let i=flights.length-1;i>=0;i--)if(flights[i].id===id)flights.splice(i,1);flights.push({id,text,s:sprite(text),getFrom,getTo,dir,t0:performance.now(),D:620/ +sp.value,done,arrived:false});if(flights.length===1)requestAnimationFrame(tick)}
+function tick(now){
+  sizeFx();
+  for(let i=flights.length-1;i>=0;i--){const f=flights[i];let p=clamp((now-f.t0)/f.D);if(f.dir<0)p=1-p;
+    const from=f.getFrom(),to=f.getTo(); // live rects: the target follows the button as the window moves
+    // the text travels to the live button, shrinking and collapsing into an ember well before it gets there
+    const fx=from.left+from.width/2, fy=from.top+from.height/2, tx=to.left+to.width/2, ty=to.top+to.height/2;
+    const at=t=>{const m=io(t), lift=Math.sin(Math.PI*m)*Math.min(6,Math.abs(tx-fx)*.02);
+      return {x:fx+(tx-fx)*m, y:fy+(ty-fy)*m-lift}};
+    const c=clamp(p/.6), land=f.dir<0?ease(clamp(p/.14)):1;                       // collapse runs 5%..65% of the trip
+    const pos=at(p);
+    if(c<1){                                          // the text: shrinks, squeezes flat, warms, fades
+      const k=io(c), sx=1-.94*k, sy=1-.7*k, w=f.s.w*sx, h=f.s.h*sy, al=1-ease(clamp((c-.55)/.45));
+      cx.globalAlpha=land*al*(1-ease(clamp(c*1.4)));cx.drawImage(f.s.a,pos.x-w/2,pos.y-h/2,w,h);
+      cx.globalAlpha=land*al*ease(clamp(c*1.4));cx.drawImage(f.s.b,pos.x-w/2,pos.y-h/2,w,h);
+    }
+    const e=ease(clamp((c-.45)/.4)), fade=1-ease(clamp((p-.88)/.12)); // the ember: grows out of the collapse, fades into …
+    if(e>0&&fade>0){
+      for(let j=10;j>=0;j--){                          // short soft trail
+        const q=at(Math.max(0,p-j*.01)), r=(2.6-j*.16)*e, g=cx.createRadialGradient(q.x,q.y,0,q.x,q.y,r*3.2);
+        g.addColorStop(0,'rgba(255,214,160,1)');g.addColorStop(.3,'rgba(255,122,40,.85)');g.addColorStop(1,'rgba(255,90,20,0)');
+        cx.globalAlpha=fade*(j?.16*(1-j/11):1);cx.fillStyle=g;cx.beginPath();cx.arc(q.x,q.y,r*3.2,0,7);cx.fill();
+      }
+    }
+    cx.globalAlpha=1;
+    const raw=clamp((now-f.t0)/f.D);
+    if(f.dir>0&&!f.arrived&&raw>.9){f.arrived=true;gulp()}
+    if(f.dir<0&&!f.arrived&&raw>.86){f.arrived=true;f.reveal&&f.reveal(f.D*.14)}
+    if(raw>=1){flights.splice(i,1);f.done&&f.done();}
+  }
+  if(flights.length)requestAnimationFrame(tick);else sizeFx();
+}
+function gulp(){more.classList.remove('gulp');void more.offsetWidth;more.classList.add('gulp');more.classList.add('has');clearTimeout(gulp.t);gulp.t=setTimeout(()=>{more.classList.remove('pulse');void more.offsetWidth;more.classList.add('pulse');setTimeout(()=>more.classList.remove('pulse'),1000)},260)}
+function apply(){
+  win.style.setProperty('--w',w.value+'px');$('wv').textContent=w.value+' px';$('wl').textContent=w.value+' px window';
+  const next=fitSet();
+  const leaving=[...next].filter(id=>!hidden.has(id)), coming=[...hidden].filter(id=>!next.has(id));
+  if(!leaving.length&&!coming.length)return;
+  const snaps=leaving.map(id=>{const el=links.querySelector(`[data-id="${id}"]`);return el&&{id,r:el.getBoundingClientRect(),t:el.textContent}}).filter(Boolean);
+  flip(()=>{hidden=next;lastNew=leaving[0]||lastNew;renderLinks()});
+  if(rm.checked){more.classList.toggle('has',hidden.size>0);return;}
+  const moreR=()=>more.getBoundingClientRect();
+  // into …: start where the link was (fixed), end on the live button
+  snaps.forEach((s,i)=>{landing.delete(s.id);setTimeout(()=>{if(hidden.has(s.id))fly(s.id,s.t,()=>s.r,moreR,1)},i*60/ +sp.value)});
+  // out of …: start on the live button, land on the link's live place; the real link shows when it lands
+  // the target is looked up by id every frame: the bar is rebuilt while the window moves, so an element reference goes stale
+  const live=id=>()=>{const e=links.querySelector(`[data-id="${id}"]`);return e?e.getBoundingClientRect():moreR()};
+  for(const id of coming){const el=links.querySelector(`[data-id="${id}"]`);if(!el)continue;landing.add(id);el.style.opacity='0';
+    fly(id,el.textContent,live(id),moreR,-1,()=>{const e=links.querySelector(`[data-id="${id}"]`);if(e){e.style.transition='';e.style.opacity=''}});
+    flights[flights.length-1].reveal=ms=>{landing.delete(id);const e=links.querySelector(`[data-id="${id}"]`);if(e){e.style.transition=`opacity ${ms}ms linear`;e.style.opacity='1'}};}
+  if(!hidden.size)setTimeout(()=>more.classList.remove('has'),300/ +sp.value);
+}
+let raf;w.addEventListener('input',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(apply)});
+rm.addEventListener('change',()=>more.classList.toggle('has',hidden.size>0));
+// Play: a smooth drag narrow, pause, drag wide (so you can see the target tracking a moving button)
+$('play').onclick=()=>{const a=+w.max,b=+w.min,T=2200/ +sp.value,t0=performance.now();
+  const step=now=>{const k=clamp((now-t0)/T);const phase=k<.45?ease(k/.45):k<.55?1:1-ease((k-.55)/.45);w.value=Math.round(a+(b-a)*phase);apply();if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+more.addEventListener('click',e=>{menu.classList.toggle('open');e.stopPropagation()});
+document.addEventListener('click',()=>menu.classList.remove('open'));
+renderLinks();apply();
+</script>
+</body>
+</html>

@@ -30,5 +30,6 @@ Allow: /_site/
 Allow: /projects/
 Disallow: /
 Disallow: /kiln/ui-preview/
+Disallow: /kiln/mockups/
 
 Sitemap: https://frostdev.io/sitemap.xml
