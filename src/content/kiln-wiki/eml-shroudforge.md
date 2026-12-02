@@ -3,7 +3,7 @@ title: "EML and ShroudForge mods"
 nav: "EML and ShroudForge"
 description: "Kiln runs EML data mods and ShroudForge's Lua mods unchanged, with no extra loader and no Wine settings."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
 EML (the Enshrouded Mod Loader) and ShroudForge are the frameworks with the most Enshrouded mods. Both come with Kiln
@@ -161,6 +161,18 @@ Measured on a lab server under Wine, with 7.5 GiB of real server data. Not measu
 - Kiln's EML cache file (`kiln/eml/cache/files.json`) gains change stamps, and in dev.22 a list of the files it recorded
   without reading. An older Kiln still reads it, and may patch once more.
 
+## The live settings file
+
+In the launcher, **Mods > More > Settings** shows the `config.txt` or `config.ini` an EML, XHL or ShroudForge mod
+actually reads. It may be in the game folder, not your Library: Kiln keeps a copy you or the mod changed, and a folder
+you installed by hand wins over Kiln's managed copy. The card shows where the file is and which values differ from
+the package's default.
+
+**Use the package's default** keeps your file in `kiln/kept-mod-files` and puts the package's file in place. The notice
+has **Undo**, and **Put mine back** stays on the card. Kiln asks before replacing a file in a hand-installed folder
+and waits while the game runs. For a ShroudForge mod held at an old version because its "managed copy changed", using
+the default lets the update through. A startup mod then prepares its game data again at the next start.
+
 ## ShroudForge mods
 
 Kiln ships ShroudForge's runtime, built from Kiln's fork of ShroudForge. So ShroudForge mods run even if you never
@@ -190,8 +202,18 @@ ShroudForge installed for them. This is what broke steering with W and S on the 
 Flight; that steering was seen working in a real game (Linux, Proton). With ShroudForge mods on, Kiln's **Mods** entry
 is in the game's main menu again (also seen in a real game). In 0.2.0-dev.26 that entry was missing in every start in
 which Kiln ran ShroudForge; 0.2.0-dev.27 brings it back, with Kiln's ShroudForge and with **Use my installed
-ShroudForge**. Kiln brings ShroudForge 1.7.9; 1.8.0 is not released yet,
-and Kiln will support it when it is out.
+ShroudForge**. Kiln brings ShroudForge 1.8.2 (since 0.2.0-dev.32.8; Kiln's changes are kept).
+
+On a game build the bundled ShroudForge has no profile for, Kiln does not start it. `kiln.log` and the launcher's
+ShroudForge card explain why. With no ShroudForge startup mod on, it does not rewrite the game's data after an update.
+If an earlier version left empty `enshrouded_056.dat` to `enshrouded_063.dat`, they can be deleted or left in place;
+Steam's **Verify integrity of game files** restores the other files.
+
+**Known limits:** mods that ask for a minimum ShroudForge version are still refused by the bundled ShroudForge.
+The launcher does not list ShroudForge modpack folders yet.
+
+`kiln/state/shroudforge.json` records `startupPass`: `ran`, `reused`, `none` or `unknown`, with `startupPassAt`.
+`unknown` means Kiln cannot read the final pass record, not that the pass succeeded.
 
 How the launcher places the mods: it puts a profile's ShroudForge package in ShroudForge's mods folder as `<name>/`.
 ShroudForge drops every package whose id it finds twice, so when a folder there (your own copy) holds the same package
@@ -344,9 +366,11 @@ On a server where ShroudForge runs, each EML mod needs an `extended.mod.json` wi
 Since 0.2.0-dev.30.3 `kiln.log` names such mods at the start. The file and what to do:
 [EML mods on a server that runs ShroudForge](/kiln/wiki/dedicated-servers#eml-mods-on-a-server-that-runs-shroudforge).
 
-## When a game update breaks a package: effect replay (0.2.0-dev.32, beta 1)
+<a id="when-a-game-update-breaks-a-package-effect-replay-020-dev32-beta-1"></a>
 
-New in 0.2.0-dev.32 (beta 1, mod API 0.2.27, a test build on the launcher's beta channel). A ShroudForge or EML package changes the game's data with its own Lua, which names the game's types and paths. After a game update that Lua
+## When a game update breaks a package: effect replay (since 0.2.0-dev.32)
+
+Since 0.2.0-dev.32 (mod API 0.2.33). A ShroudForge or EML package changes the game's data with its own Lua, which names the game's types and paths. After a game update that Lua
 can fail, and the package then changes nothing until its author updates it. Kiln now **records each package's last effect** in terms of its
 [registries](/kiln/wiki/registries) (what the package changed, with the values it left), and for a package you **opt in**, applies that effect
 on a later game build where its Lua was not applied. Recording is on by default; replaying is your choice, per package.
@@ -387,8 +411,9 @@ bear 2.1 / beasts 2.2 asset packs. Each framework started once per run and each 
 boot committed 89 resources and added two items; the next reused identical patched resource hashes. Those checks verified
 the earlier Wine **Access denied** startup fix. They predate the final recovery guard and do not establish every mod pair.
 
-The bundled SF fork is pinned at `1ef3896068b9106a96743e55850b599d8cd08aad` (`1.7.9 kiln.1ef3896`). Its clean component
-was rebuilt with matching source/submodule records and licenses. Reader/publication/recovery hardening and native review
+The bundled SF fork is ShroudForge 1.8.2 with Kiln's changes (fork branch `kiln-dev32.8-sync`, `3e78236f`, since
+0.2.0-dev.32.8). The mixed-server checks above ran on earlier pins; the first was `1ef3896068b9106a96743e55850b599d8cd08aad`
+(`1.7.9 kiln.1ef3896`), whose clean component was rebuilt with matching source/submodule records and licenses. Reader/publication/recovery hardening and native review
 are complete; recovery checks cover refusal of linked staged paths. This source and build evidence is separate from the
 earlier mixed boots.
 

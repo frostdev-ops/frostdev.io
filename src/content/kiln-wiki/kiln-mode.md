@@ -3,7 +3,7 @@ title: "Kiln mode for ShroudForge mods"
 nav: "Kiln mode"
 description: "Kiln can run ShroudForge mods on its own interpreter. New in 0.2.0-dev.30.2 and off by default: how to turn it on, what works, what doesn't yet, and what a mod author can see."
 status: "pending"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.30.2.** Kiln mode is off by default and stays off unless you choose it. It passed Kiln's tests,
@@ -45,10 +45,12 @@ start, with its reason, and a dialog lists it before the game opens. Nothing is 
 
 | Works in kiln mode | Not yet |
 |---|---|
-| Settings, the startup pass, the Lua runtime | Mod keyboard shortcuts (`shroudforge.input`): they answer "not pressed" for now |
-| The mod menu key (F9 by default): Kiln's ShroudForge page with the mods of this start, their settings and their action buttons | In-game world changes (entity queries and writes, props, voxels, in-game asset reads): they answer "unavailable" |
-| Mod DLLs that Kiln has a reviewed rule for | A DLL Kiln has no reviewed rule for is skipped, with the reason |
-| The ShroudForge 1.7.9 mod API | Mods that need ShroudForge 1.8: they keep working on the default backend |
+| Settings, the startup pass, the Lua runtime | Reading and writing voxel cells; spawning, placing and destroying entities |
+| The mod menu key (F9 by default): Kiln's ShroudForge page with the mods of this start, their settings and their action buttons | `runtime.patch`, `runtime.assets` and the game's own functions (`runtime.functions.*`): they answer "unavailable" |
+| Mod keyboard shortcuts (`shroudforge.input`), from the keys the game window receives | A DLL Kiln has no reviewed rule for: it is skipped, with the reason |
+| Entity, component and attribute reads, plain component writes, named world settings and loaded resources, on the game builds Kiln has an exact engine profile for (on any other build they answer "not verified for game build ...") | Mods that need ShroudForge 1.8: they keep working on the default backend |
+
+Kiln mode speaks the ShroudForge 1.7.9 mod API and loads mod DLLs that Kiln has a reviewed rule for.
 
 A function Kiln does not provide yet gives ShroudForge's own "unavailable" answer: `nil` or `false` plus a reason,
 never a surprise `nil`. Guard optional features as you would for ShroudForge: ask `runtime.has` first, or wrap the
