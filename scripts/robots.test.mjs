@@ -61,11 +61,19 @@ test('the private Kiln statistics page is blocked, and the pages beside it are n
   for (const path of ['/kiln/status', '/kiln/wiki/status']) assert(crawlable(path), path);
 });
 
+test('the security reviews page and its reports are crawlable and in the sitemap; the request endpoint is not', () => {
+  const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  assert(paths.includes('/security'), 'Missing sitemap page: /security');
+  assert(paths.some((path) => path.startsWith('/security/reports/')), 'No security report in the sitemap');
+  for (const path of ['/security', '/security/', '/security/reports/cykelfar-waypoints-1-0-2', '/security/reports/cykelfar-waypoints-1-0-2/technical']) assert(crawlable(path), path);
+  for (const path of ['/security/api/request', '/security/api', '/securityx', '/security-other', '/security/other']) assert.equal(crawlable(path), false, path);
+});
+
 test('admin, APIs, submission pages and application routes remain blocked', () => {
   const blocked = ['/hq', '/hq/login', '/hq/api/stats/kiln', '/glaze/admin', '/glaze/admin/api', '/glaze/admin/callback',
     '/glaze/looks/submit', '/glaze/mods/submit', '/glaze/looks/api', '/glaze/looks/api/submit',
     '/glaze/mods/api', '/glaze/mods/api/mods', '/glaze/mods/api/blocklist',
-    '/glaze/mods/api/submit', '/api', '/login', '/dashboard', '/unknown'];
+    '/glaze/mods/api/submit', '/security/api/request', '/api', '/login', '/dashboard', '/unknown'];
   for (const path of blocked) {
     for (const suffix of ['', '/', '?preview=1']) {
       assert.equal(crawlable(path + suffix), false, path + suffix);

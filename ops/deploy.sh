@@ -38,6 +38,7 @@ const pages = ['', 'rimeward', 'rimewire', 'crosspane', 'glaze', 'glaze/privacy'
   'guides/loothing-raid-loot', 'guides/glaze-safari', 'guides/glaze-chrome',
   'kiln', 'kiln/datapack-generator', 'kiln/wiki', 'kiln/wiki/install', 'kiln/wiki/first-mod', 'kiln/wiki/status', 'kiln/agents', 'kiln/roadmap',
   'kiln/download', ...['windows', 'linux', 'deb', 'server', 'runtime'].map((target) => `kiln/download/${target}`),
+  'security', 'security/reports/cykelfar-waypoints-1-0-2', 'security/reports/cykelfar-waypoints-1-0-2/technical',
   ...['install', 'features', 'privacy', 'agents', 'mods-api', 'mods-widgets', 'relay', 'development', 'firefox-android'].map((doc) => `guides/glaze-${doc}`)];
 for (const page of pages) assert(statSync(`dist/${page ? page + '/' : ''}index.html`).size > 0);
 for (const file of ['robots.txt', 'sitemap.xml', 'ads.txt']) assert(statSync(`dist/${file}`).size > 0);
@@ -48,7 +49,7 @@ for (const shell of ['browse', 'pack', 'creator', 'missing']) assert(statSync(`d
 assert(statSync('dist/kiln/crucible/copyright/index.html').size > 0);
 for (const page of ['kiln/privacy', 'kiln/terms']) assert(readFileSync(`dist/${page}/index.html`, 'utf8').includes('id="crucible"'), `No Crucible section in ${page}`);
 const allowed = new Set(['index.html', '404.html', 'rimeward', 'rimewire', 'crosspane', 'glaze', 'kiln',
-  'privacy', 'guides', '_site', 'projects', 'robots.txt', 'sitemap.xml', 'ads.txt']);
+  'privacy', 'security', 'guides', '_site', 'projects', 'robots.txt', 'sitemap.xml', 'ads.txt']);
 for (const name of readdirSync('dist')) assert(allowed.has(name), `Unexpected static output: ${name}`);
 function inspect(path) {
   for (const name of readdirSync(path)) {
@@ -148,6 +149,7 @@ for origin in origin public; do
         /kiln /kiln/datapack-generator /kiln/wiki /kiln/wiki/install /kiln/wiki/first-mod /kiln/agents \
         /kiln/download /kiln/download/windows /kiln/download/linux /kiln/download/deb /kiln/download/server /kiln/download/runtime \
         /kiln/agents/kiln-modding.zip /kiln/agents/kiln-modding/SKILL.md \
+        /security /security/reports/cykelfar-waypoints-1-0-2 /security/reports/cykelfar-waypoints-1-0-2/technical \
         /robots.txt /sitemap.xml /ads.txt; do
         case "$route" in
             /) file=index.html ;;

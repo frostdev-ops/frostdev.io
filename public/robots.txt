@@ -23,6 +23,9 @@ Allow: /guides$
 Allow: /guides/
 Allow: /privacy$
 Allow: /privacy/$
+Allow: /security$
+Allow: /security/$
+Allow: /security/reports/
 Allow: /ads.txt$
 Allow: /robots.txt$
 Allow: /sitemap.xml$
