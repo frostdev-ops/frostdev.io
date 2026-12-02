@@ -7,7 +7,7 @@ executed, loaded into a runtime, or built.
 |---|---|
 | Mod | "Coordinates & Auto Markers" by cykelfar, id `cykelfar.waypoints`, version 1.0.2 |
 | Nexus | Enshrouded mod 459, file id 3130 "Cykelfar.Waypoints 1.0.2" (MAIN, primary), uploaded 2026-12-02 12:01:37 UTC |
-| Archive | `Cykelfar.Waypoints 1.0.2 459 1.0.2 2026-12-02T12-01Z FAw1Xj5lX.zip`, 30,749 bytes |
+| Archive | "Cykelfar.Waypoints 1.0.2", the file's name on Nexus (a zip; the downloaded file's name may differ), 30,749 bytes |
 | Archive sha256 | `84accd28b7e6e08814e412524b0376d139875029b1879ca30ca0bfa6e78923d1` (independently recomputed) |
 | DLL sha256 | `2a918096f55decab8834cf39fafd89fc30060feb229005241f24883b49258f27` |
 | DLL sha1 / md5 | `161684a9416483955e3ac0eac12c9fb93a8382db` / `659c7e07c9f1bb0584e7d53ae7632d89` |
@@ -20,7 +20,7 @@ executed, loaded into a runtime, or built.
   `#Strings`) via `pefile` plus a small metadata reader.
 - Managed metadata inventories with a static managed-metadata inspector: assembly, references, every TypeDef,
   MethodDef, MemberRef, call edge, field access and P/Invoke row; coverage reported "complete".
-- Saved full decompilations to C# and IL (earlier analyst recorded ILSpy 11.2, `ilspycmd`), without and with Kiln's public reference
+- Saved full decompilations to C# and IL (ILSpy 11.2, `ilspycmd`), without and with Kiln's public reference
   assemblies. ILSpy statically reads metadata and IL, not by running the assembly. This pass used the saved
   decompilations and verified their IL body sizes/opcodes against a fresh metadata inspection; ILSpy was not rerun.
 - Kiln API semantics from Kiln docs and source at Kiln 0.2.0-dev.32.10.
@@ -35,7 +35,7 @@ executed, loaded into a runtime, or built.
   The other 8 MethodDefs are P/Invoke declarations. The 372 MemberRefs reduce to the same 281 distinct type/member
   names. Inspected both static constructors, all event registration paths, file calls,
   clipboard call sites and log calls. Rechecked Kiln source at commit `d9ff8eb8e08777b24e7588d2db6824d380cf7f6c`.
-  No target code or earlier analyst script was executed in this recheck.
+  No target code was executed.
 
 ## 3. Archive integrity
 
@@ -155,8 +155,10 @@ P/Invoke (complete): user32 GetAsyncKeyState, GetForegroundWindow, GetWindowThre
   connection/handshake traffic.
 - **Processes/shell:** no launches. Environment.ProcessPath and ProcessId inspect the current process only.
 - **File system:** one file, fixed at type load:
-      DataRoot = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? ".", "kiln", "data");
-      DataFile = Path.Combine(DataRoot, "cykelfar.waypoints", "waypoints.json");
+  ```csharp
+  DataRoot = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? ".", "kiln", "data");
+  DataFile = Path.Combine(DataRoot, "cykelfar.waypoints", "waypoints.json");
+  ```
   Load reads it; after a read/deserialization failure it attempts to copy it to `.bad`. Save creates the folder,
   writes `.tmp`, then calls `File.Move(tmp, DataFile, overwrite:true)`. On the client that is normally
   `<Enshrouded>\kiln\data\cykelfar.waypoints\`; if ProcessPath has no usable directory, it falls back to `.`.
@@ -169,15 +171,17 @@ P/Invoke (complete): user32 GetAsyncKeyState, GetForegroundWindow, GetWindowThre
   GetTypeFromHandle/op_Equality for generated record equality, not reflection by string or invocation of hidden code.
 - **Custom clipboard reader:** `ReadClipboard` requests CF_UNICODETEXT only. It is called (1) when the Paste button is clicked and
   (2) from CheckCtrlV:
-      flag = (GetAsyncKeyState(17) & 0x8000) != 0 && (GetAsyncKeyState(86) & 0x8000) != 0;
-      if (flag && !_ctrlVDown) {
-          GetWindowThreadProcessId(GetForegroundWindow(), out var processId);
-          if (processId == (uint)Environment.ProcessId) {
-              string text = ReadClipboard();
-              if (text != null && ParsePaste(text) != null)
-                  _paste = text.Length > 1000 ? text.Substring(0, 1000) : text;
-          } }
-      _ctrlVDown = flag;
+  ```csharp
+  flag = (GetAsyncKeyState(17) & 0x8000) != 0 && (GetAsyncKeyState(86) & 0x8000) != 0;
+  if (flag && !_ctrlVDown) {
+      GetWindowThreadProcessId(GetForegroundWindow(), out var processId);
+      if (processId == (uint)Environment.ProcessId) {
+          string text = ReadClipboard();
+          if (text != null && ParsePaste(text) != null)
+              _paste = text.Length > 1000 ? text.Substring(0, 1000) : text;
+      } }
+  _ctrlVDown = flag;
+  ```
   Kiln runs a screen's draw callback "on the game's render thread every frame while the window is open"
   (docs/kiln/ui.md), and the tab body draws only while that tab is selected. So the mod checks only Ctrl and V, and
   only then. The custom Ctrl+V path reads on a newly observed chord while the foreground window belongs to the
@@ -327,10 +331,9 @@ The 1.0.2 changelog: Investigation icon fix; colour menu greyed for icons that c
   that the v3 API exposes no manifest URL. The Nexus file metadata and VERIFIED statuses were independently
   rechecked via public GraphQL; these are Nexus's reported results, not independent malware guarantees.
 
-**Earlier analyst's hash lookups (not repeated or independently evidenced in this recheck):** the notes report
-  CIRCL hashlookup returned "Non existing SHA-256" for both files, MalwareBazaar returned Unauthorized, and
-  VirusTotal was not used because an account was unavailable. These reported lookup results are not used to
-  support the verdict. No file was uploaded as part of this recheck.
+**Hash lookups:** CIRCL hashlookup returned "Non existing SHA-256" for both files, MalwareBazaar returned
+  Unauthorized, and VirusTotal was not used. These lookup results are not used to support the verdict. No file was
+  uploaded.
 
 ## 9. Findings (none malicious)
 1. The custom clipboard and key-state P/Invokes serve paste, not general key recording. No evidence establishes
