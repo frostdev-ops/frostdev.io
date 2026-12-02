@@ -1,0 +1,250 @@
+---
+import KilnLayout from '../../layouts/KilnLayout.astro';
+import Icon from '../../components/datapack/Icon.astro';
+import Icons from '../../components/datapack/Icons.astro';
+import { categories, starters } from '../../lib/datapack/content';
+import '../../styles/datapack.css';
+---
+
+<KilnLayout
+  title="Data Pack Generator — Kiln"
+  description="Build Kiln data packs for Enshrouded. Edit stacks, recipes and loot, preview the JSON, and download a mod you can import into Kiln."
+  path="/kiln/datapack-generator"
+  image="/projects/kiln/datapack-forge.webp"
+>
+  <div class="datapack" id="datapack">
+    <Icons />
+    <section class="dp-hero" aria-labelledby="dp-title">
+      <picture class="dp-hero-art">
+        <source media="(max-width: 620px)" srcset="/projects/kiln/datapack-forge-small.webp" />
+        <img src="/projects/kiln/datapack-forge.webp" alt="" width="1272" height="848" fetchpriority="high" />
+      </picture>
+      <div class="dp-embers" aria-hidden="true">
+        {Array.from({length: 6}, () => <i />)}
+      </div>
+      <div class="dp-hero-content">
+        <p class="dp-signature"><a href="/kiln"><img src="/projects/kiln/kiln-mark.svg" width="24" height="24" alt="" /> Kiln</a><span></span> Enshrouded</p>
+        <h1 id="dp-title">Data Pack <em>Generator</em></h1>
+        <p>Browse Enshrouded’s game data, make changes, and download a pack for Kiln.</p>
+        <a class="dp-guide" href="/kiln/wiki/data-packs">Read the data pack guide <Icon name="external" size={15} /></a>
+      </div>
+    </section>
+
+    <noscript><p class="dp-notice">Enable JavaScript to use the generator in your browser.</p></noscript>
+
+    <div class="dp-toolbar">
+      <nav class="dp-categories" aria-label="Game data">
+        {[
+          ['items', 'Items', 'stack'], ['recipes', 'Recipes', 'hammer'], ['loot', 'Random loot', 'gem'],
+          ['drops', 'Drop tables', 'box'], ['templates', 'Creatures', 'paw'], ['balance', 'Progression', 'growth'],
+        ].map(([id, name, glyph]) => (
+          <button type="button" data-category={id} aria-pressed={id === 'items'}><Icon name={glyph} size={17} />{name}</button>
+        ))}
+        <div class="dp-more" id="dp-more">
+          <button type="button" id="dp-category-more" class="dp-more-trigger" aria-expanded="false" aria-controls="dp-more-choices">
+            <span id="dp-more-label">More</span><Icon name="chevron" size={14} />
+          </button>
+          <div id="dp-more-choices" class="dp-more-choices" hidden>
+            {[
+              { id: 'data', title: 'Game data', entries: [
+                ['gear', categories.gear, 'sword'], ['buffs', categories.buffs, 'plus'], ['perks', categories.perks, 'gem'],
+                ['skills', categories.skills, 'growth'], ['sequences', categories.sequences, 'stack'],
+                ['arsenals', categories.arsenals, 'box'], ['itemdata', categories.itemdata, 'code'],
+              ] },
+              { id: 'create', title: 'Create', entries: [['new-item', 'New item', 'box'], ['new-recipe', 'New recipe', 'hammer']] },
+            ].map(group => (
+              <div class="dp-more-group" role="group" aria-labelledby={`dp-more-${group.id}`}>
+                <p id={`dp-more-${group.id}`}>{group.title}</p>
+                {group.entries.map(([id, name, glyph]) => (
+                  <button type="button" data-more-category={id} aria-pressed="false">
+                    <Icon name={glyph} size={16} /><span>{name}</span><Icon name="check" size={15} />
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </nav>
+      <div class="dp-segment" aria-label="Editing mode" role="group">
+        <button type="button" id="dp-mode-guided" aria-pressed="true">Builder</button>
+        <button type="button" id="dp-mode-json" aria-pressed="false"><Icon name="code" size={14} /> JSON</button>
+      </div>
+    </div>
+
+    <section class="dp-workspace" aria-label="Data pack workspace">
+      <section id="dp-library" class="dp-panel dp-library" aria-labelledby="dp-library-title">
+        <header class="dp-panel-head">
+          <div><h2 id="dp-library-title">Browse items</h2><p id="dp-library-caption">Choose an item to see what you can change.</p></div>
+          <div class="dp-library-tools"><span id="dp-library-total" class="dp-library-total" role="status">Loading catalog…</span><button type="button" class="dp-button dp-button-quiet" id="dp-library-scope" hidden></button></div>
+        </header>
+        <div class="dp-library-inner">
+          <div class="dp-library-filters">
+            <label class="dp-search-box"><span class="dp-sr-only">Filter entries by name</span><Icon name="search" size={17} /><input id="dp-browse-query" type="search" placeholder="Filter by name" autocomplete="off" /></label>
+            <label class="dp-select-filter"><span class="dp-sr-only">Filter by group</span><Icon name="filter" size={16} /><select id="dp-browse-kind"><option value="">All types</option></select></label>
+            <label class="dp-select-filter dp-sort-filter"><span class="dp-sr-only">Sort entries</span><Icon name="sort" size={16} /><select id="dp-browse-sort"><option value="game">Game names first</option><option value="asc">A–Z</option><option value="desc">Z–A</option></select></label>
+          </div>
+          <div class="dp-page-controls" id="dp-browse-pages" hidden>
+            <button type="button" class="dp-button dp-button-quiet" id="dp-browse-prev">Previous</button>
+            <span id="dp-browse-page" role="status"></span>
+            <button type="button" class="dp-button dp-button-quiet" id="dp-browse-next">Next <Icon name="arrow" size={14} /></button>
+          </div>
+          <ul id="dp-browse-grid" class="dp-browse-grid" aria-label="Available entries"></ul>
+          <details class="dp-catalog dp-catalog-details">
+            <summary>Use a different game build</summary>
+            <p id="dp-catalog-info">The public catalog loads automatically. You can also load a catalog built from your own game.</p>
+            <div class="dp-actions"><label class="dp-button dp-button-quiet dp-upload"><Icon name="upload" size={16} /> Load catalog<input type="file" id="dp-catalog-file" accept=".json,application/json" /></label></div>
+            <p class="dp-hint"><code>kiln catalog build</code> creates your catalog. <code>kiln catalog path</code> finds it. <a href="/kiln/wiki/catalogs">Catalog guide <Icon name="external" size={13} /></a></p>
+            <p class="dp-hint" id="dp-catalog-message" role="status"></p>
+          </details>
+        </div>
+      </section>
+      <div class="dp-side">
+      <div class="dp-panel dp-builder">
+        <header class="dp-panel-head"><div class="dp-panel-title"><Icon name="hammer" size={20} /><h2 id="dp-form-title">Make a change</h2></div></header>
+
+        <div class="dp-builder-body">
+          <div id="dp-guided">
+            <p id="dp-edit-empty" class="dp-edit-empty">Choose an item from the catalog to get started.</p>
+            <form id="dp-form" novalidate hidden>
+              <select id="dp-category" aria-label="Category" hidden>{Object.entries(categories).map(([id, name]) => <option value={id}>{name}</option>)}<option value="new-item">New item</option><option value="new-recipe">New recipe</option></select>
+              <div id="dp-picked" class="dp-picked"></div>
+              <input id="dp-selector" type="hidden" />
+              <div id="dp-balance-help" class="dp-balance-help" hidden>
+                <span class="dp-restart"><Icon name="alert" size={15} /> Requires restart</span>
+                <p id="dp-balance-description"></p>
+                <p class="dp-hint">For multiplayer, run the pack on the server and every client.</p>
+              </div>
+
+              <div id="dp-fields-wrap">
+                <div id="dp-fields"></div>
+                <button class="dp-button dp-button-quiet dp-add-field" type="button" id="dp-add-field"><Icon name="plus" size={15} /> Change another setting</button>
+              </div>
+
+              <div id="dp-definition" class="dp-definition" hidden>
+                <div class="dp-details-grid">
+                  <label><span id="dp-definition-label">Name your item</span><input id="dp-definition-display" maxlength="100" placeholder="Enter a name" /></label>
+                </div>
+                <div class="dp-definition-stacks" id="dp-recipe-stacks" hidden>
+                  <div class="dp-details-grid">
+                    <div class="dp-recipe-slot"><span>Ingredient</span><input id="dp-recipe-input" type="hidden" /><button type="button" class="dp-button dp-button-quiet" id="dp-browse-recipe-input" aria-controls="dp-browse-grid">Choose ingredient</button></div>
+                    <label>Ingredient amount<input id="dp-recipe-input-count" type="number" min="1" max="65535" value="1" /></label>
+                    <div class="dp-recipe-slot"><span>Result</span><input id="dp-recipe-output" type="hidden" /><button type="button" class="dp-button dp-button-quiet" id="dp-browse-recipe-output" aria-controls="dp-browse-grid">Choose result</button></div>
+                    <label>Result amount<input id="dp-recipe-output-count" type="number" min="1" max="65535" value="1" /></label>
+                  </div>
+                  <p class="dp-hint">For more ingredients or results, edit the recipe in JSON.</p>
+                </div>
+                <p class="dp-hint" id="dp-clone-hint">Your new item starts with the same stats, behavior, and look as the base item.</p>
+              </div>
+
+              <p class="dp-form-error" id="dp-form-error" role="alert"></p>
+              <div class="dp-form-actions">
+                <button class="dp-button dp-button-primary" type="submit"><Icon name="plus" size={16} /> <span id="dp-submit-label">Add change</span></button>
+                <button class="dp-button dp-button-quiet" type="button" id="dp-cancel-edit" hidden>Cancel edit</button>
+              </div>
+            </form>
+
+          </div>
+
+          <div id="dp-json-editor" hidden>
+            <div class="dp-label-row"><label for="dp-json" id="dp-json-label">content/changes.json</label></div>
+            <textarea id="dp-json" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="dp-json-help"></textarea>
+            <p class="dp-hint" id="dp-json-help">Edit any section Kiln supports. Comments are accepted.</p>
+            <p class="dp-form-error" id="dp-json-error" role="alert"></p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="dp-panel dp-results" aria-labelledby="dp-results-heading">
+        <header class="dp-panel-head">
+          <div class="dp-panel-title"><Icon name="file" size={20} /><h2 id="dp-results-heading" tabindex="-1">Your pack</h2></div>
+          <div class="dp-pack-tools">
+            <label class="dp-button dp-button-quiet dp-upload"><Icon name="upload" size={15} /> Open pack<input type="file" id="dp-pack-import" accept=".zip,.json,.jsonc,application/zip,application/json" aria-describedby="dp-pack-import-help dp-pack-import-status" /></label>
+            <span id="dp-change-count" class="dp-count" aria-label="Number of changes">0</span>
+          </div>
+        </header>
+        <div class="dp-preview">
+          <p class="dp-import-status dp-hint" id="dp-pack-import-help">Open a Kiln data pack ZIP or a content JSON file.</p>
+          <p class="dp-import-status dp-hint" id="dp-pack-import-status" role="status" hidden></p>
+          <div class="dp-pack-files" id="dp-pack-files" hidden>
+            <div class="dp-label-row"><label for="dp-content-files">Content file to edit</label><button type="button" class="dp-button dp-button-quiet" id="dp-close-archive">Close ZIP</button></div>
+            <select id="dp-content-files" aria-describedby="dp-content-files-hint"></select>
+            <p class="dp-hint" id="dp-content-files-hint"></p>
+          </div>
+            <section class="dp-changes" aria-labelledby="dp-changes-title">
+              <h3 id="dp-changes-title" class="dp-sr-only">Pack changes</h3>
+              <ul id="dp-changes"></ul>
+            </section>
+          <div class="dp-details">
+            <details class="dp-settings">
+              <summary>Pack settings <Icon name="chevron" size={14} /></summary>
+              <div class="dp-label-row"><label for="dp-name">Pack name</label><span class="dp-local" id="dp-save-status">Saved in this browser</span></div>
+              <input id="dp-name" placeholder="My data pack" maxlength="100" />
+              <div class="dp-details-grid">
+                <label>Mod ID<input id="dp-mod-id" autocomplete="off" maxlength="64" aria-describedby="dp-id-hint" /><small id="dp-id-hint">Generated from the pack name</small></label>
+                <label>Version<input id="dp-version" value="1.0.0" maxlength="80" /></label>
+                <label>Runs on<select id="dp-side"><option value="both">Client and server</option><option value="server">Server only</option><option value="client">Client only</option></select></label>
+                <label>Players joining a server<select id="dp-clients"><option value="auto">Automatic</option><option value="default">Kiln default</option><option value="none">Vanilla clients allowed</option><option value="kiln">Require Kiln</option><option value="mod">Require this mod</option></select></label>
+              </div>
+              <div class="dp-details-grid dp-compatibility-settings" id="dp-compatibility-settings" hidden>
+                <label>Minimum Kiln API<input id="dp-api-version" maxlength="160" placeholder="0.2" /></label>
+                <label>Startup rules<select id="dp-boot"><option value="auto">Automatic</option><option value="on">Skip failed startup rules</option><option value="required">Stop if startup rules fail</option><option value="off">Off</option></select></label>
+              </div>
+              <div class="dp-actions"><label class="dp-button dp-button-quiet dp-upload"><Icon name="image" size={16} /> <span id="dp-mod-icon-label">Add mod icon</span><input type="file" id="dp-mod-icon" accept=".png,image/png" /></label><button id="dp-remove-icon" class="dp-button dp-button-quiet" type="button" hidden>Remove icon</button><img id="dp-mod-icon-preview" class="dp-icon-preview" alt="Mod icon preview" width="34" height="34" hidden /></div>
+              <p class="dp-hint" id="dp-icon-hint">Optional PNG. A 256 × 256 image works best.</p>
+            </details>
+          </div>
+
+          <details class="dp-file-preview">
+            <summary>Preview generated JSON <Icon name="chevron" size={14} /></summary>
+          <div id="dp-preview-tabs" class="dp-preview-tabs" aria-label="Generated file" role="group">
+            <button type="button" id="dp-content-tab" aria-pressed="true">changes.json</button>
+            <button type="button" id="dp-manifest-tab" aria-pressed="false">kiln.mod.json</button>
+          </div>
+          <div class="dp-code">
+            <div class="dp-code-bar"><span><Icon name="code" size={15} /> <span id="dp-file-path">content/changes.json</span></span><button class="dp-icon-button" id="dp-copy" type="button" aria-label="Copy JSON" title="Copy JSON"><Icon name="copy" size={16} /></button></div>
+            <pre tabindex="0" aria-label="Generated JSON"><code id="dp-code"></code></pre>
+          </div>
+          </details>
+          <div class="dp-checkbox">
+            <div class="dp-check-head"><span id="dp-check-icon" class="dp-check-icon"><Icon name="check" size={16} /></span><div><h3 id="dp-check-title">Checking your pack</h3><p id="dp-check-summary" role="status">Kiln schema</p></div></div>
+            <ul id="dp-issues" hidden></ul>
+          </div>
+          <div class="dp-export">
+            <button type="button" id="dp-add-to-kiln" class="dp-button dp-button-primary" disabled><Icon name="external" size={17} /> Add to Kiln</button>
+            <button type="button" id="dp-download" class="dp-button dp-button-quiet" disabled><Icon name="download" size={17} /> Download ZIP</button>
+            <button type="button" id="dp-download-json" class="dp-button dp-button-quiet" disabled>JSON only</button>
+          </div>
+          <p class="dp-hint dp-export-hint" id="dp-launcher-status" role="status">Review the install or update in a launcher that supports website imports. You can also download the ZIP and drop it onto Add mods in Kiln.</p>
+          <p class="dp-sr-only" id="dp-feedback" role="status"></p>
+        </div>
+      </aside>
+      </div>
+    </section>
+    <dialog class="dp-open-dialog" id="dp-open-confirm" aria-labelledby="dp-open-confirm-title" aria-describedby="dp-open-confirm-copy">
+      <form method="dialog">
+        <h2 id="dp-open-confirm-title">Open another pack?</h2>
+        <p id="dp-open-confirm-copy"></p>
+        <div class="dp-form-actions">
+          <button type="submit" class="dp-button dp-button-quiet" value="cancel" autofocus>Keep current pack</button>
+          <button type="submit" class="dp-button dp-button-primary" id="dp-open-confirm-action" value="open">Open pack</button>
+        </div>
+      </form>
+    </dialog>
+    <details class="dp-starters">
+      <summary>Presets</summary>
+      <div class="dp-starter-grid">
+        {starters.map(({ id, title, description, icon }) => (
+          <button type="button" class="dp-starter" data-starter={id}>
+            <span class="dp-glyph"><Icon name={icon} size={23} /></span>
+            <span><strong>{title}</strong><small>{description}</small></span>
+            <Icon name="arrow" size={16} />
+          </button>
+        ))}
+      </div>
+    </details>
+  </div>
+</KilnLayout>
+
+<script>
+  import '../../scripts/kiln/datapack-generator';
+</script>

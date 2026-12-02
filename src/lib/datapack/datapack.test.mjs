@@ -1,0 +1,312 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { strToU8, unzipSync, zipSync } from 'fflate';
+import { applyPublicNames, examples, fieldsFor, matchingEntries, numericResult, readCatalog, searchEntries, usePublicDropSources } from './catalog.ts';
+import { changesIn, fieldDraft, fieldValue, formatJson, initialSettings, manifestFor, putChange, removeChange, starters } from './content.ts';
+import { lintPack, parsePack } from './lint.ts';
+import { launcherDatapackUrl } from './launcher.ts';
+import { archiveManifest, exportPackZip, openPackJson, openPackZip } from './import.ts';
+import { validateRegistry } from './registry-validator.generated.js';
+
+const catalog = readCatalog({
+  format: 1,
+  kind: 'kiln.catalog',
+  game: { side: 'client', build: 'test' },
+  sections: {
+    items: [
+      { name: 'Material_T1_Wood_Logs', id: '0x2b0cf1d5', displayName: 'Wood Logs', maxStack: 250, icon: 'wood.webp' },
+      { name: 'Ammo_Arrow_T1_Flint', id: '0xd83c909a', displayName: 'Flint Arrow', icon: 'arrow.webp' },
+    ],
+    recipes: [{ name: 'Ammo_Arrow_T1_Flint', outputs: [{ item: 'Ammo_Arrow_T1_Flint', count: 10 }] }],
+    drops: [{ guid: '00645e44-6e5d-49f7-a153-2632a611d1f9' }],
+  },
+  fields: { items: [{ path: 'maxStackSize', kind: 'uint16' }, { path: 'itemId', writable: false }] },
+});
+const defaultManifest = pack => manifestFor(initialSettings, pack, false);
+
+test('opening an editable pack ZIP preserves its changes, metadata, and icon', () => {
+  const pack = { format: 1, recipes: { '*': { outputs: { mul: 2 } } } };
+  const manifest = { ...defaultManifest(pack), name: 'Faster crafting', id: 'faster-crafting', version: '2.0.0', apiVersion: '0.2.40', description: 'Craft twice as much', icon: 'mod-icon.png' };
+  const icon = Uint8Array.of(1, 2, 3);
+  const files = {
+    'faster-crafting/kiln.mod.json': strToU8(formatJson(manifest)),
+    'faster-crafting/content/changes.json': strToU8(formatJson(pack)),
+    'faster-crafting/mod-icon.png': icon,
+  };
+  const opened = openPackZip(zipSync(files));
+  assert.equal(opened.content.get(opened.firstFile).text, formatJson(pack));
+  assert.equal(opened.settings.id, 'faster-crafting');
+  assert.deepEqual(opened.icon, icon);
+  assert.deepEqual(manifestFor({ ...opened.settings, version: '2.1.0' }, pack, true, opened.manifest), { ...manifest, version: '2.1.0' });
+  assert.throws(() => openPackZip(zipSync({ ...files, 'faster-crafting/kiln.mod.json': strToU8(formatJson({ ...manifest, entryAssembly: 'mod.dll' })) })), /data-only/);
+  assert.throws(() => openPackZip(zipSync({ ...files, 'faster-crafting/content/changes.json': new Uint8Array(512 * 1024 + 1) })), /up to 512 KiB/);
+  assert.deepEqual(openPackJson('{"format":1}'), { text: '{"format":1}', hasGearRules: false });
+  assert.throws(() => openPackJson('[]'), /must be a JSON object/);
+});
+
+test('ZIP export replaces only edited content files and keeps the original manifest, paths, assets, and folders', () => {
+  const root = 'release/Forge Pack/';
+  const original = {
+    [root + 'kiln.mod.json']: strToU8('// keep manifest formatting\r\n{"id":"forge","version":"1","apiVersion":"0.2","icon":"images/icon.png",}'),
+    [root + 'content/01-items.json']: strToU8('{ "format": 1 }\n'),
+    [root + 'content/02-recipes.json']: strToU8('{ "format": 1 }\n'),
+    [root + 'content/03-untouched.json']: strToU8('\uFEFF// keep this comment\r\n  {"format":1}\r\n'),
+    [root + 'content/04-unreadable.json']: Uint8Array.of(255, 1, 64),
+    [root + 'content/05-large.json']: new Uint8Array(512 * 1024 + 1),
+    [root + 'images/icon.png']: Uint8Array.of(2, 253, 254, 255),
+    [root + 'assets/shader.bin']: Uint8Array.of(6, 8, 231, 4),
+    [root + 'assets/rules.json']: strToU8('{ "data": true }'),
+    [root + 'notes/']: new Uint8Array(),
+    'release/README.txt': strToU8('Keep the release readme.'),
+  };
+  const opened = openPackZip(zipSync(original));
+  assert.equal(opened.content.size, 5);
+  assert.equal(opened.content.get(root + 'content/04-unreadable.json').text, undefined);
+  assert.equal(opened.content.get(root + 'content/05-large.json').text, undefined);
+  assert.equal(opened.canSendDirectly, false);
+  assert.equal(opened.iconPath, root + 'images/icon.png');
+  const edits = new Map([
+    [root + 'content/01-items.json', '{"format":1,"items":{"*":{"maxStackSize":400}}}\n'],
+    [root + 'content/02-recipes.json', '{"format":1,"recipes":{"*":{"outputs":{"mul":2}}}}\n'],
+    [root + 'content/03-untouched.json', opened.content.get(root + 'content/03-untouched.json').text],
+  ]);
+  const manifest = archiveManifest(opened, manifestFor(opened.settings, { format: 1 }, true, opened.manifest), opened.settings, false);
+  const result = unzipSync(exportPackZip(opened, edits, manifest));
+  assert.deepEqual(result, { ...original,
+    [root + 'content/01-items.json']: strToU8(edits.get(root + 'content/01-items.json')),
+    [root + 'content/02-recipes.json']: strToU8(edits.get(root + 'content/02-recipes.json')),
+  });
+  const renamedSettings = { ...opened.settings, version: '2.0.0' };
+  const renamed = archiveManifest(opened, manifestFor(renamedSettings, { format: 1 }, false, opened.manifest), renamedSettings, true);
+  const withoutIcon = unzipSync(exportPackZip(opened, edits, renamed, null));
+  assert.equal(withoutIcon[opened.iconPath], undefined);
+  assert.deepEqual(withoutIcon[root + 'assets/shader.bin'], original[root + 'assets/shader.bin']);
+  assert.deepEqual(openPackZip(zipSync(withoutIcon)).manifest, { id: 'forge', version: '2.0.0', apiVersion: '0.2' });
+  assert.throws(() => openPackZip(zipSync({ ...original, '../outside.txt': strToU8('unsafe') })), /invalid file path/);
+  assert.throws(() => openPackZip(zipSync({ ...original, [root + 'content/01-ITEMS.json']: strToU8('{}') })), /duplicate file paths/);
+});
+
+test('opening a ZIP keeps implicit client admission and fail-closed boot even after edits', () => {
+  const changes = { format: 1, gearRules: { example: {} } };
+  const manifest = { id: 'boot-example', name: 'Boot example', version: '1.1.0', apiVersion: '0.2', side: 'both', boot: 'required' };
+  const manifestJsonc = '// Kiln JSONC manifest\n' + formatJson(manifest).replace(/\n}\n$/, ',\n}\n');
+  const opened = openPackZip(zipSync({ 'kiln.mod.json': strToU8(manifestJsonc), 'content/changes.json': strToU8(formatJson(changes)) }));
+  assert.equal(opened.settings.clients, 'default');
+  assert.deepEqual(manifestFor(opened.settings, changes, false, opened.manifest), manifest);
+  const edited = { ...changes, items: { 'Material_T1_Wood_Logs': { maxStackSize: 500 } } };
+  assert.deepEqual(manifestFor(opened.settings, edited, false, opened.manifest), manifest);
+  assert.deepEqual(manifestFor({ ...opened.settings, clients: 'mod' }, edited, false, opened.manifest), { ...manifest, clients: 'mod' });
+  assert.throws(() => openPackJson(formatJson(manifest)), /mod manifest/);
+  assert.throws(() => openPackJson('{"kind":"kiln.catalog","format":1}'), /game catalog/);
+  assert.equal(lintPack(manifest, defaultManifest({}), catalog)[0].severity, 'error');
+});
+
+test('adding gear rules or progression to an imported pack sets the required compatibility defaults', () => {
+  const source = { ...defaultManifest({ format: 1 }), apiVersion: '0.1' };
+  const changes = { format: 1 };
+  putChange(changes, { section: 'balance', selector: 'skillPointsPerLevel', body: 4 });
+  assert.equal(manifestFor(initialSettings, changes, false, source).apiVersion, '0.2.17');
+  const ranged = manifestFor(initialSettings, changes, false, { ...source, apiVersion: '>=0.1 <1' });
+  assert.equal(ranged.apiVersion, '>=0.1 <1');
+  assert.ok(lintPack(changes, ranged, catalog).some(issue => issue.severity === 'warning' && issue.path.endsWith('apiVersion')));
+  const gear = { format: 1, gearRules: { example: {} } };
+  assert.equal(manifestFor(initialSettings, gear, false, source).boot, true);
+  assert.equal(manifestFor(initialSettings, gear, false, source, true).boot, undefined);
+  const explicitOff = manifestFor(initialSettings, gear, false, { ...source, boot: false });
+  assert.equal(explicitOff.boot, false);
+  assert.ok(lintPack(gear, explicitOff, catalog).some(issue => issue.severity === 'warning' && issue.path.endsWith('boot')));
+  assert.equal(manifestFor({ ...initialSettings, boot: 'on' }, gear, false, explicitOff).boot, true);
+});
+
+test('a launcher link carries the same pack and manifest, with a ZIP fallback for oversized data', () => {
+  const pack = { format: 1, recipes: { '*': { outputs: { mul: 2 } } } };
+  const manifest = manifestFor({ ...initialSettings, name: 'Recettes de braise · Édition' }, pack, false);
+  const manifestText = formatJson(manifest);
+  const packText = formatJson(pack);
+  const link = launcherDatapackUrl(manifestText, packText);
+  assert.match(link, /^kiln:\/\/datapack\/v1\/[\w-]+$/);
+  assert.deepEqual(JSON.parse(gunzipSync(Buffer.from(link.split('/').at(-1), 'base64url'))), { manifest: manifestText, pack: packText });
+  assert.equal(launcherDatapackUrl(manifestText, formatJson({ ...pack, extra: 'a'.repeat(512 * 1024) })), undefined);
+  assert.equal(launcherDatapackUrl(manifestText, formatJson({ ...pack, extra: randomBytes(8192).toString('hex') })), undefined);
+});
+
+test('all documented presets create a clean format 1 pack', () => {
+  const pack = { format: 1 };
+  for (const { category, selector, fields } of starters) {
+    putChange(pack, { section: category, selector, body: Object.fromEntries(fields.map(field => [field.path, fieldValue(field)])) });
+  }
+  assert.deepEqual(lintPack(pack, defaultManifest(pack), catalog), []);
+  assert.deepEqual(parsePack(formatJson(pack)).pack, pack);
+  assert.equal(changesIn(pack).length, 3);
+});
+
+test('Kiln warning-only annotations do not prevent export', () => {
+  const pack = { format: 1, templates: { add: [{ guid: 'ddb7e57a-5940-481b-8ea3-5996d7a988e9', base: 'Npc_Crafter_Hunter', name: 'modpack_hunter', displayName: 'Test Hunter' }] } };
+  const issues = lintPack(pack, defaultManifest(pack), catalog);
+  assert.equal(issues.some(issue => issue.severity === 'error'), false);
+  assert.ok(issues.some(issue => issue.severity === 'warning' && issue.path.endsWith('displayName') && issue.message.includes('ignored on templates')));
+});
+
+test('reserved ID namespaces and versions Kiln cannot parse block export', () => {
+  const pack = { format: 1, recipes: { '*': { outputs: { mul: 2 } } } };
+  const base = defaultManifest(pack);
+  for (const [key, value] of [['id', 'native.example'], ['version', '1.0.0-01'], ['version', '999999999999.1.1']]) {
+    const issues = lintPack(pack, { ...base, [key]: value }, catalog);
+    assert.ok(issues.some(issue => issue.severity === 'error' && issue.path.endsWith(key)), value);
+  }
+  assert.deepEqual(lintPack(pack, { ...base, version: '1.0.0-beta-2.0+098' }, catalog), []);
+});
+
+test('public Buffs, Sequences, Arsenals and Item data have readable settings without a local catalog', () => {
+  for (const [section, path] of [['buffs', 'defaultLifeTime'], ['sequences', 'length'], ['arsenals', 'attacks[*].description.maxRange'], ['itemdata', 'impactValues.ManaCost']]) {
+    const field = fieldsFor(examples, section).find(field => field.path === path);
+    assert.ok(field?.label, section);
+    assert.equal(fieldValue({ path, op: 'set', value: '2' }, field), 2);
+  }
+  const publicCatalog = readCatalog({ format: 1, kind: 'kiln.catalog', game: { side: 'client' }, sections: {
+    arsenals: [{ id: '0x6f36e11d', guid: 'bc353fa3-a6ad-43c4-a4db-7e5829e39549', templates: ['Base_Enemy_Fogger_Ranger', 'Enemy_Fogger_Ranger'] }],
+  } });
+  const arsenal = publicCatalog.sections.get('arsenals')[0];
+  assert.equal(arsenal.displayName, 'Fogger Ranger');
+  assert.equal(arsenal.key, 'bc353fa3-a6ad-43c4-a4db-7e5829e39549');
+});
+
+test('colliding names select the exact catalog entry by ID', () => {
+  const name = 'Enemy_Skeleton_Elite_Melee01_Dungeon_Hound';
+  const ids = ['0x85760262', '0x51a6025f'];
+  const index = { format: 1, kind: 'kiln.catalog', game: { build: '1' }, sections: { templates: ids.map(id => ({ name, id })) } };
+  const result = applyPublicNames(index, undefined);
+  const rows = result.sections.get('templates');
+  assert.deepEqual(rows.map(row => [row.key, row.variant]), ids.map(id => [id, id]));
+  assert.equal(rows[0].displayName, rows[1].displayName);
+  assert.deepEqual(matchingEntries(result, 'templates', ids[1]), [rows[1]]);
+});
+
+test('reads the Kiln catalog and resolves names, IDs, wildcards and localized result titles', () => {
+  assert.equal(searchEntries(catalog, 'items', 'wood logs')[0].name, 'Material_T1_Wood_Logs');
+  assert.match(searchEntries(catalog, 'recipes', 'flint arrow')[0].art, /assets\.kiln\.nexus\/v1\/items\/latest\/Ammo_Arrow_T1_Flint\.webp$/);
+  assert.equal(matchingEntries(catalog, 'items', '0X2B0CF1D5').length, 1);
+  assert.equal(matchingEntries(catalog, 'items', String(0x2b0cf1d5)).length, 1);
+  assert.equal(matchingEntries(catalog, 'items', 'material_?1_*').length, 1);
+  assert.equal(matchingEntries(catalog, 'drops', '00645*').length, 1);
+  assert.equal(numericResult(250, { mul: 4, max: 600 }), 600);
+  assert.equal(numericResult(250, { mul: 0.5, raiseOnly: true }), 250);
+});
+
+test('editing and deleting a guided change preserves unrelated and advanced sections', () => {
+  const pack = parsePack('{"format":1,"items":{"__proto__":{"maxStackSize":10}},"options":{"stackGuard":true}}').pack;
+  assert.equal(Object.getPrototypeOf(pack.items), Object.prototype);
+  const [first] = changesIn(pack);
+  assert.equal(first.selector, '__proto__');
+  putChange(pack, { ...first, body: { maxStackSize: 12 } });
+  assert.equal(pack.items.__proto__.maxStackSize, 12);
+  removeChange(pack, first);
+  assert.deepEqual(pack, { format: 1, options: { stackGuard: true } });
+  for (const value of [{ mul: 2, max: 4 }, { reset: true }, '100', ['+Run']]) {
+    assert.deepEqual(fieldValue(fieldDraft('field', value)), value);
+  }
+});
+
+test('JSON with comments works, with paths for syntax faults and duplicate keys', () => {
+  assert.equal(parsePack('{"format":1,// comment\n"items":{}}').pack.format, 1);
+  assert.match(parsePack('{"format":1,}').issues[0].path, /line 1/);
+  assert.match(parsePack('{"format":1,\n"format":2}').issues[0].message, /appears twice/);
+  assert.match(parsePack('{"example":1e999}').issues[0].message, /finite/);
+  assert.match(parsePack('{"a":' + '['.repeat(50_000) + '0' + ']'.repeat(50_000) + '}').issues[0].message, /too deeply/);
+});
+
+test('lint flags invalid pack/manifest values and catalog misses', () => {
+  const invalid = { format: 2, items: { Ghost: { maxStackSize: -1 } } };
+  const findings = lintPack(invalid, { ...defaultManifest(invalid), version: 'one' }, catalog);
+  assert.ok(findings.some(issue => issue.path.includes('format')));
+  assert.ok(findings.some(issue => issue.path.includes('version')));
+  assert.ok(findings.some(issue => issue.path.includes('maxStackSize')));
+  const unknown = { items: { Ghost: { maxStackSize: 1 } } };
+  assert.deepEqual(lintPack(unknown, defaultManifest(unknown), examples), []);
+  assert.ok(lintPack(unknown, defaultManifest(unknown), catalog).some(issue => issue.severity === 'warning' && issue.path.includes('Ghost')));
+  const readOnly = { items: { Material_T1_Wood_Logs: { itemId: 1 } } };
+  assert.ok(lintPack(readOnly, defaultManifest(readOnly), catalog).some(issue => issue.severity === 'error'));
+});
+
+test('new definitions configure clients and retain their supplied GUIDs', () => {
+  const pack = { format: 1 };
+  const guid = '7d3e9b52-1c84-4f0a-a6d7-5e2b8c9f1a03';
+  const item = { section: 'items', selector: 'Tool', index: 0, body: { guid, name: 'MyPack_Tool', base: 'Material_T1_Wood_Logs' } };
+  putChange(pack, item);
+  putChange(pack, { ...item, body: { ...item.body, displayName: 'Updated Tool' } });
+  assert.equal(pack.items.add[0].guid, guid);
+  assert.equal(defaultManifest(pack).clients, 'kiln');
+  assert.deepEqual(lintPack(pack, defaultManifest(pack), catalog), []);
+  assert.equal(manifestFor(initialSettings, { gearRules: {} }, true).boot, true);
+  assert.equal(manifestFor(initialSettings, pack, true).icon, 'mod-icon.png');
+});
+
+test('registry validation uses the separately compiled Kiln definition', () => {
+  const pack = { registry: { alter: [{ registry: 'nonexistent' }] } };
+  const findings = lintPack(pack, defaultManifest(pack), examples, validateRegistry);
+  assert.ok(findings.some(issue => issue.severity === 'error' && issue.path.includes('registry')));
+  const valid = { registry: { alter: [] } };
+  assert.deepEqual(lintPack(valid, defaultManifest(valid), examples, validateRegistry), []);
+});
+
+test('case-insensitive Kiln enum values stay accepted in the browser', () => {
+  const pack = { creatures: { variants: [{ id: 'test', base: 'Enemy_Vukah_Melee', faction: 'VUKAH', features: ['-fleeHOME'] }] } };
+  assert.deepEqual(lintPack(pack, defaultManifest(pack), examples), []);
+});
+
+test('the public catalog joins localized names by numeric item ID and creature template', () => {
+  const index = {
+    format: 1, kind: 'kiln.catalog', game: { side: 'client', build: '1287369' },
+    sections: {
+      items: [{ name: 'Material_T1_Wood_Logs', id: '0x2b0cf1d5' }, { name: 'Unknown_Item', id: '0x1' }],
+      templates: [{ name: 'Enemy_Boss_GiantLizard', id: '0x2' }],
+    },
+  };
+  const remote = { format: 1, build: '1287369', names: { items: { [Number('0x2b0cf1d5')]: 'Wood Logs' }, creatures: { Enemy_Boss_GiantLizard: 'Fell Wispwyvern' } } };
+  const result = applyPublicNames(index, remote);
+  const wood = matchingEntries(result, 'items', 'Material_T1_Wood_Logs')[0];
+  assert.equal(wood.displayName, 'Wood Logs');
+  assert.match(wood.art, /\/items\/1287369\/Material_T1_Wood_Logs\.webp$/);
+  const creature = searchEntries(result, 'templates', 'fell wispwyvern')[0];
+  assert.match(creature.art, /\/creatures\/1287369\/Enemy_Boss_GiantLizard@128\.webp$/);
+  assert.equal(searchEntries(result, 'items', 'unknown item')[0].displayName, 'Unknown Item');
+});
+
+test('guided progression writes a balance registry edit and keeps other registry edits', () => {
+  const neighbor = { registry: 'balance', select: { id: 'game:balance' }, field: 'levelCap', op: 60 };
+  const pack = { format: 1, registry: { final: [neighbor] } };
+  putChange(pack, { section: 'balance', selector: 'skillPointsPerLevel', body: 4 });
+  assert.deepEqual(pack.registry.alter, [{ registry: 'balance', select: { id: 'game:balance' }, field: 'skillPointsPerLevel', op: 4 }]);
+  const manifest = defaultManifest(pack);
+  assert.equal(manifest.apiVersion, '0.2.17');
+  assert.equal(manifest.clients, 'mod');
+  assert.equal(manifest.side, 'both');
+  assert.deepEqual(lintPack(pack, manifest, examples, validateRegistry), []);
+  const [saved] = changesIn(pack);
+  putChange(pack, { ...saved, body: 1001 });
+  assert.ok(lintPack(pack, manifest, examples, validateRegistry).some(issue => issue.path.includes('Skill points per level') && issue.severity === 'error'));
+  removeChange(pack, saved);
+  assert.deepEqual(pack.registry, { final: [neighbor] });
+});
+
+test('drop labels distinguish shared sources, unlinked tables and unavailable metadata', () => {
+  const guid = 'a20e8eae-7833-462e-9ea9-59d1e17a1b98';
+  const unnamed = '03269f6c-914d-42ed-ba4b-cf4109410767';
+  const input = sections => ({ format: 1, kind: 'kiln.catalog', game: { side: 'client', build: '1287369' }, sections });
+  const source = readCatalog(input({ drops: [
+    { guid, namedBy: ['lootcontainer_enemy_scavenger_melee01', 'lootcontainer_enemy_scavenger_ranger02'] },
+    { guid: unnamed, namedBy: [] },
+  ] }));
+  const local = readCatalog(input({ drops: [{ guid }, { guid: unnamed }] }));
+  assert.equal(local.sections.get('drops')[0].kind, 'Source data unavailable');
+  const [first, second] = usePublicDropSources(local, source).sections.get('drops');
+  assert.equal(first.key, guid);
+  assert.equal(first.displayName, 'Scavenger Melee 01');
+  assert.equal(first.kind, 'Enemy drops');
+  assert.equal(first.dropSources.length, 2);
+  assert.equal(second.kind, 'No linked template');
+  const differentBuild = { ...local, build: 'other' };
+  assert.equal(usePublicDropSources(differentBuild, source), differentBuild);
+});

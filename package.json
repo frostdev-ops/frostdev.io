@@ -13,10 +13,17 @@
     "build": "astro build",
     "preview": "astro preview",
     "test:gallery": "node --test server/gallery.test.mjs server/gallery.regression.test.mjs server/decoder.regression.test.mjs server/livebg.regression.test.mjs server/mods.test.mjs server/admin.test.mjs",
-    "test:crucible": "node --test src/lib/crucibleResume.test.mjs src/lib/crucibleView.test.mjs"
+    "test:crucible": "node --test src/lib/crucibleResume.test.mjs src/lib/crucibleView.test.mjs",
+    "predev": "node scripts/compile-kiln-datapack-schemas.mjs",
+    "precheck": "node scripts/compile-kiln-datapack-schemas.mjs",
+    "prebuild": "node scripts/compile-kiln-datapack-schemas.mjs",
+    "test:datapack": "node scripts/compile-kiln-datapack-schemas.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/lib/datapack/datapack.test.mjs"
   },
   "dependencies": {
+    "ajv": "^8.20.0",
     "astro": "7.3.1",
+    "fflate": "^0.8.3",
+    "jsonc-parser": "^3.3.1",
     "just-bash": "3.6.0",
     "three": "0.180.0"
   },

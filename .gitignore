@@ -10,3 +10,5 @@ dist/
 .claude/
 .rimewire/journal/
 !src/content/glaze-docs/agents.md
+
+/src/lib/datapack/*.generated.js
