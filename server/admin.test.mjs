@@ -831,8 +831,14 @@ test('security requests: listed to a session only, links as data; status, report
   assert.deepEqual(list.counts, { new: 1, accepted: 0, declined: 0, done: 0 });
   assert.deepEqual(list.limits, { perNetwork: 3, perDay: 50, open: 500 });
   assert.equal(list.requests.length, 1);
-  assert.deepEqual(list.requests[0], { id: ref, created: clock, updated: clock, name: HOSTILE, link, version: '1.0.2', why: HOSTILE,
+  assert.equal(list.filter, 'waiting');
+  assert.equal(list.next, null);
+  assert.deepEqual(list.requests[0], { id: ref, created: clock, updated: clock, decided: clock, name: HOSTILE, link, version: '1.0.2', why: HOSTILE,
     contactKind: 'email', contact: 'player@example.org', status: 'new', report: '', note: '' });
+  // a filter and a cursor from the query, checked; anything else is refused
+  assert.equal((await (await request('/api/security?filter=done', who)).json()).requests.length, 0);
+  assert.equal((await (await request('/api/security?filter=all', who)).json()).requests.length, 1);
+  for (const q of ['filter=spam', 'filter=__proto__', 'before=nope', `before=${clock}.sr_x`]) assert.equal((await request(`/api/security?${q}`, who)).status, 400, q);
   assert.equal((await (await request('/api/data', who)).json()).securityNew, 1);
 
   const change = (id, body, over = {}) => request(`/api/security/${id}`, { method: 'POST', origin: ORIGIN, ...who, body, ...over });
@@ -859,6 +865,8 @@ test('security requests: listed to a session only, links as data; status, report
   assert.equal(out.request.note, 'Published.');
   r = await change(ref, { note: 'Checked twice.' });
   assert.equal((await r.json()).request.status, 'done');
+  assert.equal((await (await request('/api/security', who)).json()).requests.length, 0, 'a done request leaves Waiting');
+  assert.deepEqual((await (await request('/api/security?filter=done', who)).json()).requests.map((x) => x.id), [ref]);
   const audit = g.db.prepare("SELECT action, kind, id, reason FROM admin_audit WHERE kind = 'security' ORDER BY seq").all().map((a) => ({ ...a }));
   assert.deepEqual(audit, [
     { action: 'security: marked request accepted', kind: 'security', id: ref, reason: '' },
@@ -870,7 +878,9 @@ test('security requests: listed to a session only, links as data; status, report
 
   // deletion, for a person's request to delete it
   assert.equal((await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, cookie: who.cookie, body: {} })).status, 403);
-  assert.equal((await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} })).status, 200);
+  const deleted = await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} });
+  assert.equal(deleted.status, 200);
+  assert.deepEqual((await deleted.json()).counts, { new: 0, accepted: 0, declined: 0, done: 0 });
   assert.equal(g.db.prepare('SELECT COUNT(*) n FROM security_requests').get().n, 0);
   assert.equal((await request(`/api/security/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} })).status, 404);
   assert.equal(g.db.prepare("SELECT action FROM admin_audit WHERE kind = 'security' ORDER BY seq DESC").get().action, 'security: deleted request');

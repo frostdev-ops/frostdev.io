@@ -19,8 +19,12 @@ export const SECURITY_PER_DAY = 50;
 // Requests waiting for a decision (new or accepted) at once; above it the form says to try later.
 export const SECURITY_OPEN_MAX = 500;
 export const SECURITY_STATUSES = ['new', 'accepted', 'declined', 'done'];
-// A declined request is deleted this long after the decision; a done one loses its contact details then.
+// Counted from the request's last status change (`decided`), never from a later edit of its report or note: a declined
+// request is deleted SECURITY_KEEP after the decision and a done one loses its contact details then; a done request
+// itself is deleted SECURITY_DONE_KEEP after it was marked done (the published review is the lasting record).
+// New and accepted requests wait for a decision; there are at most SECURITY_OPEN_MAX of them.
 export const SECURITY_KEEP = 30 * 864e5;
+export const SECURITY_DONE_KEEP = 365 * 864e5;
 export const SECURITY_NOTE_MAX = 500;
 // A hidden field people never see or fill in (the page's honeypot). A request that fills it is answered as if it were
 // accepted and dropped.
@@ -28,6 +32,11 @@ export const SECURITY_HONEYPOT = 'website';
 export const SECURITY_ID = /^sr_[a-z2-7]{12}$/;
 // A report on this site, /security/reports/<slug> (src/data/securityReviews.json).
 export const SECURITY_REPORT = /^\/security\/reports\/[a-z0-9][a-z0-9-]{0,79}$/;
+// HQ's list: which statuses each filter shows, filtered in SQL, newest first, a page at a time. A page's `next` is the
+// cursor for the one after it: the last request's created time and id.
+export const SECURITY_FILTERS = { waiting: ['new', 'accepted'], new: ['new'], accepted: ['accepted'], declined: ['declined'], done: ['done'], all: SECURITY_STATUSES };
+export const SECURITY_PAGE = 50;
+export const SECURITY_CURSOR = /^(\d{1,15})\.(sr_[a-z2-7]{12})$/;
 
 const DAY = 864e5;
 const today = (t) => new Date(t).toISOString().slice(0, 10);
@@ -100,26 +109,30 @@ export function securityRequests({ db, now = () => Date.now(), clientKey }) {
   db.exec(`CREATE TABLE IF NOT EXISTS security_requests (id TEXT PRIMARY KEY, created INTEGER NOT NULL, name TEXT NOT NULL,
       link TEXT NOT NULL, version TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '', contact_kind TEXT NOT NULL DEFAULT '',
       contact TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', report TEXT NOT NULL DEFAULT '',
-      note TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS security_requests_status ON security_requests (status, updated);
+      note TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, decided INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS security_requests_list ON security_requests (status, created, id);
+    CREATE INDEX IF NOT EXISTS security_requests_decided ON security_requests (status, decided);
     CREATE TABLE IF NOT EXISTS quota (kind TEXT NOT NULL, key TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, key, day));`);
   const q = Object.fromEntries(Object.entries({
     used: 'SELECT n FROM quota WHERE kind = ? AND key = ? AND day = ?',
     take: 'INSERT INTO quota (kind, key, day, n) VALUES (?, ?, ?, 1) ON CONFLICT (kind, key, day) DO UPDATE SET n = n + 1',
     open: "SELECT COUNT(*) n FROM security_requests WHERE status IN ('new', 'accepted')",
-    insert: `INSERT INTO security_requests (id, created, name, link, version, why, contact_kind, contact, status, updated)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+    insert: `INSERT INTO security_requests (id, created, name, link, version, why, contact_kind, contact, status, updated, decided)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
     byId: 'SELECT * FROM security_requests WHERE id = ?',
-    list: 'SELECT * FROM security_requests ORDER BY created DESC, id LIMIT 1000',
+    // four status slots (a filter's statuses, repeated to fill them); the cursor is created and id of the last one shown
+    page: `SELECT * FROM security_requests WHERE status IN (?, ?, ?, ?) AND (created < ? OR (created = ? AND id < ?))
+      ORDER BY created DESC, id DESC LIMIT ?`,
     counts: 'SELECT status, COUNT(*) n FROM security_requests GROUP BY status',
-    update: 'UPDATE security_requests SET status = ?, report = ?, note = ?, updated = ? WHERE id = ?',
+    update: 'UPDATE security_requests SET status = ?, report = ?, note = ?, updated = ?, decided = ? WHERE id = ?',
     remove: 'DELETE FROM security_requests WHERE id = ?',
     oldCounts: "DELETE FROM quota WHERE kind IN ('security', 'security-all') AND day < ?",
-    oldDeclined: "DELETE FROM security_requests WHERE status = 'declined' AND updated <= ?",
-    oldContacts: "UPDATE security_requests SET contact_kind = '', contact = '' WHERE status = 'done' AND contact != '' AND updated <= ?",
+    oldDeclined: "DELETE FROM security_requests WHERE status = 'declined' AND decided <= ?",
+    oldContacts: "UPDATE security_requests SET contact_kind = '', contact = '' WHERE status = 'done' AND contact != '' AND decided <= ?",
+    oldDone: "DELETE FROM security_requests WHERE status = 'done' AND decided <= ?",
   }).map(([k, sql]) => [k, db.prepare(sql)]));
   const tx = (fn) => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
-  const view = (r) => ({ id: r.id, created: r.created, updated: r.updated, name: r.name, link: r.link, version: r.version, why: r.why,
+  const view = (r) => ({ id: r.id, created: r.created, updated: r.updated, decided: r.decided, name: r.name, link: r.link, version: r.version, why: r.why,
     contactKind: r.contact_kind, contact: r.contact, status: r.status, report: r.report, note: r.note });
   const untilTomorrow = (t) => String(Math.max(60, Math.ceil((Date.parse(today(t)) + DAY - t) / 1000)));
 
@@ -141,7 +154,7 @@ export function securityRequests({ db, now = () => Date.now(), clientKey }) {
       q.take.run('security', key, day);
       q.take.run('security-all', '', day);
       const id = newId();
-      q.insert.run(id, t, v.name, v.link, v.version, v.why, v.contactKind, v.contact, t);
+      q.insert.run(id, t, v.name, v.link, v.version, v.why, v.contactKind, v.contact, t, t);
       return { id };
     });
     if (result.error) return send(res, result.status, { error: result.error }, result.status === 429 ? { 'retry-after': untilTomorrow(t) } : {});
@@ -151,15 +164,29 @@ export function securityRequests({ db, now = () => Date.now(), clientKey }) {
   return {
     handle,
     limits: { perNetwork: SECURITY_PER_NETWORK, perDay: SECURITY_PER_DAY, open: SECURITY_OPEN_MAX },
-    /** Housekeeping, with the gallery's: yesterday's counts, declined requests and finished requests' contact details. */
+    /** Housekeeping, with the gallery's (hourly): past days' counts, then what has been decided long enough ago. */
     sweep: () => {
       const t = now();
       q.oldCounts.run(today(t));
       q.oldDeclined.run(t - SECURITY_KEEP);
       q.oldContacts.run(t - SECURITY_KEEP);
+      q.oldDone.run(t - SECURITY_DONE_KEEP);
     },
     // HQ's side (gallery-admin.mjs): everything is the owner's to read; nothing is sent anywhere.
-    list: () => q.list.all().map(view),
+    /** One page of a filter, newest first: → { requests, next } (next: the cursor for the page after it, or null),
+     *  or { error } for an unknown filter or a malformed cursor. */
+    list: ({ filter = 'waiting', before = '', limit = SECURITY_PAGE } = {}) => {
+      const statuses = Object.hasOwn(SECURITY_FILTERS, filter) ? SECURITY_FILTERS[filter] : null;
+      if (!statuses) return { error: `The filter is one of ${Object.keys(SECURITY_FILTERS).join(', ')}.` };
+      const cursor = before ? SECURITY_CURSOR.exec(before) : null;
+      if (before && !cursor) return { error: 'That page cursor isn’t valid.' };
+      const n = Math.max(1, Math.min(SECURITY_PAGE, Math.trunc(Number(limit)) || SECURITY_PAGE));
+      const slots = [0, 1, 2, 3].map((i) => statuses[Math.min(i, statuses.length - 1)]);
+      const at = cursor ? Number(cursor[1]) : Number.MAX_SAFE_INTEGER, id = cursor ? cursor[2] : '';
+      const rows = q.page.all(...slots, at, at, id, n + 1);
+      const more = rows.length > n, shown = rows.slice(0, n), last = shown.at(-1);
+      return { requests: shown.map(view), next: more ? `${last.created}.${last.id}` : null };
+    },
     counts: () => Object.fromEntries(SECURITY_STATUSES.map((s) => [s, 0]).concat(q.counts.all().map((r) => [r.status, r.n]))),
     get: (id) => { const r = SECURITY_ID.test(id) ? q.byId.get(id) : null; return r ? view(r) : null; },
     /** → { value } the updated request, { error } for a 400, or null when there is no such request. */
@@ -172,7 +199,9 @@ export function securityRequests({ db, now = () => Date.now(), clientKey }) {
       if (report === null || (report && !SECURITY_REPORT.test(report))) return { error: 'The report is a page on this site: /security/reports/<slug>, or empty.' };
       const note = b.note === undefined ? r.note : typeof b.note === 'string' ? clean(b.note, true) : null;
       if (note === null || length(note) > SECURITY_NOTE_MAX) return { error: `The note is text, at most ${SECURITY_NOTE_MAX} characters.` };
-      q.update.run(status, report, note, now(), id);
+      const t = now();
+      // only a change of status restarts the retention clock; editing the report or note does not
+      q.update.run(status, report, note, t, status === r.status ? r.decided : t, id);
       return { value: view(q.byId.get(id)), was: r.status };
     },
     remove: (id) => SECURITY_ID.test(id) && q.remove.run(id).changes === 1,

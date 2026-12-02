@@ -371,7 +371,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         if (del) {
           if (!security.remove(id)) return reply(res, 404, { error: 'No such request.' });
           audit(session.email, 'security: deleted request', 'security', id, '', '');
-          return reply(res, 200, { ok: true });
+          return reply(res, 200, { ok: true, counts: security.counts() });
         }
         const changed = security.update(id, await readJson(req, 4096));
         if (!changed) return reply(res, 404, { error: 'No such request.' });
@@ -403,10 +403,14 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return reply(res, 200, text);
     }
     if (p === '/api/glaze') return reply(res, 200, glazeNumbers());
-    // Review requests from frostdev.io/security, newest first. Their links are data: HQ shows them as text.
+    // Review requests from frostdev.io/security, newest first, one filter a page at a time (`?filter=`, `?before=` the
+    // previous page's `next`). Their links are data: HQ shows them as text.
     if (p === '/api/security') {
       if (!security) return reply(res, 404, { error: 'Not found.' });
-      return reply(res, 200, { requests: security.list(), counts: security.counts(), limits: security.limits });
+      const filter = url.searchParams.get('filter') || 'waiting', before = url.searchParams.get('before') || '';
+      const page = security.list({ filter, before });
+      if (page.error) return reply(res, 400, { error: page.error });
+      return reply(res, 200, { filter, ...page, counts: security.counts(), limits: security.limits });
     }
     if (p === '/api/data') {
       // shortcut: lists fit in one response today; page in SQL when the gallery holds thousands of submissions.

@@ -9,8 +9,8 @@ import path from 'node:path';
 import { after, afterEach, test } from 'node:test';
 import { gallery } from './gallery.mjs';
 import {
-  checkSecurityRequest, SECURITY_BODY_MAX, SECURITY_FIELDS, SECURITY_KEEP, SECURITY_OPEN_MAX, SECURITY_PATH, SECURITY_PER_DAY,
-  SECURITY_PER_NETWORK,
+  checkSecurityRequest, SECURITY_BODY_MAX, SECURITY_DONE_KEEP, SECURITY_FIELDS, SECURITY_KEEP, SECURITY_OPEN_MAX, SECURITY_PAGE,
+  SECURITY_PATH, SECURITY_PER_DAY, SECURITY_PER_NETWORK, securityRequests,
 } from './security-requests.mjs';
 
 const ORIGIN = 'https://frostdev.io';
@@ -32,6 +32,8 @@ const post = async (body, { ip = `203.0.113.${++ipSeq % 250}`, origin = ORIGIN, 
 };
 const rows = () => g.db.prepare('SELECT * FROM security_requests ORDER BY created, id').all();
 const quota = () => g.db.prepare("SELECT * FROM quota WHERE kind LIKE 'security%'").all();
+// HQ's side of the same table (gallery-admin.mjs calls these through the gallery's instance)
+const hq = () => securityRequests({ db: g.db, now: () => clock, clientKey: () => '' });
 
 test('the checks: required fields, http(s) links only, lengths, contact choices, nothing unasked kept', () => {
   assert.deepEqual(checkSecurityRequest(good()).value, { name: 'Coordinates & Auto Markers', link: 'https://www.nexusmods.com/enshrouded/mods/459',
@@ -80,7 +82,7 @@ test('an accepted request is stored with only the form’s fields; nothing about
   assert.equal(r.headers.get('access-control-allow-origin'), null);
   const [row] = rows();
   assert.deepEqual({ ...row }, { id: r.body.ref, created: clock, name: 'Coordinates & Auto Markers', link: 'https://www.nexusmods.com/enshrouded/mods/459',
-    version: '1.0.2', why: 'Chrome blocked the download.', contact_kind: 'discord', contact: 'someone_42', status: 'new', report: '', note: '', updated: clock });
+    version: '1.0.2', why: 'Chrome blocked the download.', contact_kind: 'discord', contact: 'someone_42', status: 'new', report: '', note: '', updated: clock, decided: clock });
   // the daily count is a keyed hash, never the address
   const counts = quota();
   assert.equal(counts.length, 2);
@@ -163,8 +165,8 @@ test('rate limits: per network per UTC day, an IPv6 /64 as one network, all netw
   // the waiting list: new and accepted requests at once
   clock += 864e5;
   g.sweep();
-  const insert = g.db.prepare("INSERT INTO security_requests (id, created, name, link, status, updated) VALUES (?, ?, 'x', 'https://example.com/', 'accepted', ?)");
-  for (let i = rows().length; i < SECURITY_OPEN_MAX; i++) insert.run(`sr_test${i}`, clock, clock);
+  const insert = g.db.prepare("INSERT INTO security_requests (id, created, name, link, status, updated, decided) VALUES (?, ?, 'x', 'https://example.com/', 'accepted', ?, ?)");
+  for (let i = rows().length; i < SECURITY_OPEN_MAX; i++) insert.run(`sr_test${i}`, clock, clock, clock);
   const full = await post(good(), { ip: '192.0.2.200' });
   assert.equal(full.status, 503);
   assert.equal(quota().length, 0, 'a full list uses up nothing');
@@ -172,8 +174,9 @@ test('rate limits: per network per UTC day, an IPv6 /64 as one network, all netw
 
 test('kept for as long as it is needed: declined requests go after 30 days, done ones lose their contact details', async () => {
   await start();
+  const h = hq();
   for (const status of ['new', 'accepted', 'declined', 'done']) assert.equal((await post(good({ name: status }))).status, 201);
-  for (const r of rows()) g.db.prepare('UPDATE security_requests SET status = ? WHERE id = ?').run(r.name, r.id);
+  for (const r of rows()) if (r.name !== 'new') assert.ok(h.update(r.id, { status: r.name, ...(r.name === 'done' && { report: '/security/reports/x' }) }).value);
   clock += SECURITY_KEEP - 1;
   g.sweep();
   assert.equal(rows().length, 4);
@@ -185,6 +188,87 @@ test('kept for as long as it is needed: declined requests go after 30 days, done
   assert.equal(left.done.contact_kind, '');
   assert.equal(left.new.contact, 'someone_42');
   assert.equal(left.accepted.contact, 'someone_42');
+  // a done request itself goes a year after it was marked done; waiting ones stay until decided
+  clock += SECURITY_DONE_KEEP - SECURITY_KEEP - 1;
+  g.sweep();
+  assert.equal(rows().length, 3);
+  clock += 1;
+  g.sweep();
+  assert.deepEqual(rows().map((r) => r.name).sort(), ['accepted', 'new']);
+});
+
+test('retention counts from the decision: editing the note or report later does not postpone it, a new decision does', async () => {
+  await start();
+  const h = hq(), DAY = 864e5;
+  for (const name of ['declined', 'done', 'redecided']) assert.equal((await post(good({ name }))).status, 201);
+  const id = Object.fromEntries(rows().map((r) => [r.name, r.id]));
+  const decidedAt = clock;
+  assert.equal(h.update(id.declined, { status: 'declined', note: 'Not a mod we can get.' }).value.decided, decidedAt);
+  assert.equal(h.update(id.done, { status: 'done', report: '/security/reports/x' }).value.decided, decidedAt);
+  h.update(id.redecided, { status: 'declined' });
+  // day 29: notes and the report edited, the status unchanged
+  clock = decidedAt + 29 * DAY;
+  const edited = h.update(id.declined, { note: 'Edited on day 29.' }).value;
+  assert.equal(edited.updated, clock);
+  assert.equal(edited.decided, decidedAt);
+  assert.equal(h.update(id.done, { note: 'Edited on day 29.', report: '/security/reports/y' }).value.decided, decidedAt);
+  // ...while a reopened and again declined request starts over from the new decision
+  h.update(id.redecided, { status: 'accepted' });
+  assert.equal(h.update(id.redecided, { status: 'declined' }).value.decided, clock);
+  // day 31: the sweep goes by the decision, not by the edits
+  clock = decidedAt + 31 * DAY;
+  g.sweep();
+  const left = Object.fromEntries(rows().map((r) => [r.name, r]));
+  assert.deepEqual(Object.keys(left).sort(), ['done', 'redecided']);
+  assert.equal(left.done.contact, '');
+  assert.equal(left.done.note, 'Edited on day 29.');
+  assert.equal(left.redecided.contact, 'someone_42');
+  clock = decidedAt + (29 + 30) * DAY;
+  g.sweep();
+  assert.deepEqual(rows().map((r) => r.name), ['done']);
+});
+
+test('HQ pages each filter in SQL, newest first: older waiting requests stay reachable behind newer finished ones', async () => {
+  await start();
+  const h = hq();
+  const insert = g.db.prepare(`INSERT INTO security_requests (id, created, name, link, status, updated, decided)
+    VALUES (?, ?, ?, 'https://example.com/', ?, ?, ?)`);
+  const id = (i) => `sr_${[...i.toString(2).padStart(12, '0')].map((bit) => (bit === '1' ? 'b' : 'a')).join('')}`;
+  // three old waiting requests, then 1,200 newer done ones; two share a created time with one another (ties go by id)
+  const base0 = clock - 1e7;
+  insert.run('sr_waitaaaaaaa', base0, 'old new', 'new', base0, base0);
+  insert.run('sr_waitbbbbbbb', base0, 'old accepted', 'accepted', base0, base0);
+  insert.run('sr_waitccccccc', base0 - 1, 'older new', 'new', base0, base0);
+  for (let i = 0; i < 1200; i++) insert.run(id(i), base0 + 1 + Math.floor(i / 2), `done ${i}`, 'done', clock, clock);
+  const waiting = h.list({ filter: 'waiting' });
+  assert.deepEqual(waiting.requests.map((r) => r.id), ['sr_waitbbbbbbb', 'sr_waitaaaaaaa', 'sr_waitccccccc']);
+  assert.equal(waiting.next, null);
+  assert.deepEqual(h.list({ filter: 'new' }).requests.map((r) => r.name), ['old new', 'older new']);
+  assert.deepEqual(h.list({ filter: 'accepted' }).requests.map((r) => r.name), ['old accepted']);
+  // every request once, in order, a page at a time
+  for (const [filter, total] of [['all', 1203], ['done', 1200]]) {
+    const seen = [];
+    let page = h.list({ filter });
+    for (;;) {
+      assert.ok(page.requests.length <= SECURITY_PAGE);
+      seen.push(...page.requests);
+      if (!page.next) break;
+      page = h.list({ filter, before: page.next });
+    }
+    assert.equal(seen.length, total, filter);
+    assert.equal(new Set(seen.map((r) => r.id)).size, total, `${filter}: no request twice`);
+    for (let i = 1; i < seen.length; i++) {
+      const a = seen[i - 1], b = seen[i];
+      assert.ok(a.created > b.created || (a.created === b.created && a.id > b.id), `${filter}: newest first`);
+    }
+  }
+  assert.equal(h.list({ filter: 'all', limit: 5 }).requests.length, 5);
+  assert.equal(h.list({ filter: 'all', limit: 10_000 }).requests.length, SECURITY_PAGE);
+  assert.match(h.list({ filter: 'spam' }).error, /filter/);
+  assert.match(h.list({ filter: 'toString' }).error, /filter/);
+  for (const before of ['1', 'x.sr_aaaaaaaaaaaa', `${clock}.sr_AAAAAAAAAAAA`, `${clock}.sr_aaaa' OR 1=1 --`, `1${'0'.repeat(20)}.sr_aaaaaaaaaaaa`]) {
+    assert.match(h.list({ filter: 'all', before }).error, /cursor/, before);
+  }
 });
 
 test('the requested link is never fetched by the server', async () => {
