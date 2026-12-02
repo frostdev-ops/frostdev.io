@@ -3,14 +3,17 @@ title: "NPC speech and dialogue"
 nav: "NPC dialogue"
 description: "Put your own lines in the game's speech bubble over a villager or craftsperson, and in its dialogue menu: greetings, farewells, the line it speaks when you open the menu, and topics on its talk page."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
 > **Bubbles: since 0.2.0-dev.31.16 (mod API 0.2.23).** Their replacement lines were seen in a real game (Marshall's Living
-> Larder on 31.19). **Greeting picks, farewells, the menu's line and talk pages are new in 0.2.0-dev.32 (beta 1, mod API
-> 0.2.27)**, a test build: switch the launcher's **Channel** (Settings, Launcher updates) to the test builds to try them. They ran on a
+> Larder on 31.19). **Greeting picks, farewells, the menu's line and talk pages ship since 0.2.0-dev.32
+> (mod API 0.2.33).** They ran on a
 > dedicated lab server with lab peers and bots and in tests on fake dialogue windows, **not in a real game yet**: the first menu
 > before the host has answered, a per-player budget and a farewell NPC are what is still to be seen.
+
+Kiln provides the **framework for NPC-dialogue mods**; it adds no conversations of its own. Players see nothing new
+until they install a mod that uses it.
 
 A friendly NPC (a villager such as Ramone or Hannah, a craftsperson such as the Blacksmith, an assistant) says things in two
 places: a **speech bubble** over its head when you look at it or walk up, and a **dialogue menu** when you press E. Your mod can put

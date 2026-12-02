@@ -3,13 +3,15 @@ title: "Pets: owned creatures that follow you"
 nav: "Pets"
 description: "Give a player a pet that follows, fights, goes down and is revived: how to define one, what Kiln keeps for you, what your mod decides, and what players see."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
-> **New in 0.2.0-dev.32 (beta 1, mod API 0.2.27).** Beta 1 is a test build: switch the launcher's **Channel** (Settings,
-> Launcher updates) to the test builds to try it. Pets ran on dedicated lab servers with bots and in Kiln's tests. **No player has
+> **Since 0.2.0-dev.32 (mod API 0.2.33).** Pets ran on dedicated lab servers with bots and in Kiln's tests. **No player has
 > seen them in a real game yet**: the pet bar, the markers, the animation, long attack orders, anchors at login and walking over
 > rough terrain are still to be checked.
+
+Kiln provides the **framework for pet mods**; it adds no pets of its own. Players see nothing new until they install a
+mod that uses it.
 
 A pet is a creature that belongs to one character. It follows its owner, fights what the owner's mod lets it fight, and when it
 is hurt past its health it **goes down** instead of dying; the owner can **revive** it. Kiln keeps all the machinery: the saved
@@ -53,11 +55,11 @@ does the same and answers with a `PetDefinitionResult`: `Ok`, a `Refusal` to dec
 
 | Choice | What you set | If you say nothing |
 |---|---|---|
-| The body | a game creature's id (`game:...`) or a creature block of your own | required. **Only enemy creatures that walk**: no wildlife, farm animals or flyers |
+| The body | a game creature's id (`game:...`) or a creature block of your own | required. walking enemies, wildlife and farm animals; no bosses, villagers or flying bodies |
 | Level and size | fixed, the owner's level at the tame, or at each summon; scale 0.25 to 4 | level 1, scale 1 |
 | Following | stay-close distance, when it runs, when it catches up to its owner, how long stuck before that | 3 m, runs past 10 m, catches up past 60 m or after 5 s stuck |
 | Who it fights | the creature factions it may fight; players and other players' pets: off, or by your rule | Fogger, Vukah, Scavenger, WildBeast, Skeleton, Cyclops, Drak, Ancients; no PvP |
-| Going down | a recovery anchor where it fell, gone until summoned, or released for good | a recovery anchor |
+| Going down | a recovery anchor where it fell, an optional decorative body, gone until summoned, or released for good | a recovery anchor |
 | Reviving | allowed or not, channel time, range, health it returns with, one plain item as cost, what cancels it | allowed, 3 s, 3 m, half health, free, moving or being hurt cancels |
 | How many | per character, live per character, live per world | 32, 1, 16 |
 | The bar | a row in the owner's pet bar, a marker on the recovery anchor | both on |
@@ -67,6 +69,20 @@ In C# a duration is a `TimeSpan` (`ChannelDuration`, `StuckAfter`, `RepathInterv
 
 Players are always protected by default: a pet never harms a player and a player never harms a pet, until your mod says
 otherwise for two characters.
+
+## Wildlife, adoption and a mod's own brain
+
+Walking wildlife and farm animals can follow and stay, but never fight: attack orders answer `CannotFight`.
+`Pets.Adopt(owner, definition, creature, PetRequest.New())` turns an existing creature of the definition's kind into
+a pet; `PetAdoptOptions` controls keeping health, removing the source and summoning. The mod chooses who may adopt it.
+`NativeTamedEvent.TamedBy` names the player whose petting Kiln observed, or null when it saw none.
+
+A creature block with its own `Brain` can use `PetMovementMode.Brain` (`"movement": { "mode": "brain" }`). Its brain
+reads `npc.Pet` and `npc.PetOwner` and handles following, staying and attacks. Kiln still protects it, catches it up
+when allowed and retires it on going down. Without Brain mode, Kiln's follower runs instead.
+
+Patch #2 adds **Pipsqueak**, a piglet, to the game content pet and taming mods can use. Kiln provides the framework,
+not a pet mod that automatically gives it to you.
 
 ## Give, summon, order, revive
 
@@ -127,6 +143,10 @@ say so) or leaving cancels it and takes nothing. At the end the cost is taken **
 inventories with a receipt, and the pet is back with the health fraction you chose. A cost that cannot be taken (the item
 is missing from the game) is your mod's error in `kiln.log`, and that pet's revives are refused with nothing taken.
 
+A mod can choose `PetDownedOutcome.Body`: an inert decorative body at the recovery anchor in its Dead pose.
+`PetSnapshot.DownedBody` identifies it. It has collision and lasts only until revive, dismiss, owner logout or removal;
+it is not saved. Where it cannot be made, the bodyless anchor remains. The pose still needs a real-client check.
+
 ## Fights between players: your rule
 
 PvP is off. To allow consensual duels, give the pets `"pvp": "byModRule"` and call `Pets.SetHostile(a, b, true)` for two
@@ -138,7 +158,7 @@ decision. The `PetsSample` in Kiln's repository has a `/pet duel` command that d
 A pet walks routes next to its owner only where Kiln has a **measured clearance profile** for its creature's body at its scale on
 the running game build; otherwise it still follows by catching up to its owner on safe ground. Kiln ships profiles for the creatures it
 measured and for bodies three or more creatures share (most walking enemies at their normal size). A game update retires them until
-a Kiln update measures again. A creature of your own needs a profile of your own, made in a lab with a Kiln source checkout on Linux
+a Kiln update measures again. **On Patch #2 builds, pets may teleport to catch up instead of walking** until that measurement is done. A creature of your own needs a profile of your own, made in a lab with a Kiln source checkout on Linux
 (`tools/pets-clearance/calibrate.sh`, [the guide](https://github.com/frostdev-ops/kiln)); a body wider than 2 m or taller than 3 m
 cannot get one.
 
@@ -155,9 +175,8 @@ it per pet (`PetHudPolicy`), a player can hide it on their own game (`PetsClient
 - **Records are per world.** A pet does not follow a character into another world.
 - **A pet is saved** (its id, definition, life, wish, order, level, health share, anchor), never its body. A pet whose mod is not
   loaded stays in the save, dormant, and returns when the mod does.
-- **Not possible yet:** a body left lying when a pet goes down, flying pets, wildlife and farm animals as bodies, pets that cross
-  worlds.
+- **Not possible yet:** flying pets, wildlife or farm pets that fight, a decorative body without collision or lasting
+  through logout, and pets that cross worlds.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/pets.md` (a walkthrough first, then the reference) and `docs/kiln/services/pets.md`
-(the contract, every event and every reason), on [GitHub](https://github.com/frostdev-ops/kiln). The API reference chips under the title are the service pages; until the reference of beta 1 is published, the `Kiln.Pets` chip opens the
-[agent skill's pets file](/kiln/agents/kiln-modding/references/api-pets.md), which lists the members. Related: [Taming](/kiln/wiki/taming), [Creatures](/kiln/wiki/creatures), [Multiplayer](/kiln/wiki/multiplayer).
+(the contract, every event and every reason), on [GitHub](https://github.com/frostdev-ops/kiln). The API reference chips under the title open the service reference. Related: [Taming](/kiln/wiki/taming), [Creatures](/kiln/wiki/creatures), [Multiplayer](/kiln/wiki/multiplayer).

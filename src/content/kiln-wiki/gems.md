@@ -3,7 +3,7 @@ title: "Gems and the Shroud Forge"
 nav: "Gems"
 description: "Change the game's gems, make new ones with their own effects, run the Shroud Forge's actions from code, give rings and armour a socket, and offer chest gems at the forge."
 status: "pending"
-updated: "2026-11-17"
+updated: "2026-12-01"
 ---
 
 New in 0.2.0-dev.29.11 (mod API 0.2.5), with chest gems at the forge in 0.2.0-dev.29.15 (mod API 0.2.7, GitHub #61).
@@ -16,7 +16,8 @@ game. With one:
 - **Chest gems at the forge** (29.15, seen in a real game): on a server whose mod offers them, the gems in your chests show in the forge's
   own GEMS list after your own, and you can insert, upgrade and recycle them without moving them first. The mod can
   let a chest or your base's Magic chests pay the essence. This needs Kiln 0.2.0-dev.29.15 or newer in your own game;
-  without it the forge works as usual.
+  it also needs a game build where the sources screen is available. Without that, the forge works as usual.
+  The Gem Forge sources screen stays off on client builds 27054636 and 27063612: Patch #2 changed the forge's price check.
 - **A removed mod's gem** stays in your inventory or socket as `[Missing: ...]` after a restart. It no longer turns into
   its base gem: a gem whose effect was the mod's code does nothing; a copy of a game gem keeps that gem's effect with
   the game's numbers.

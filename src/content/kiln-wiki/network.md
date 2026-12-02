@@ -3,7 +3,7 @@ title: "Network: channels and the join"
 nav: "Network"
 description: "Your mod's own messages between server and players, who is connected, how a joining player's mods are checked, and network.json."
 status: "works"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 Kiln.Network is Forge's SimpleChannel and join handshake for Enshrouded. It rides on the game's own connection: no
@@ -12,6 +12,9 @@ extra port, nothing to open in a firewall. Players without Kiln never see Kiln's
 For what a player needs to join and what server admins set, see [Multiplayer](/kiln/wiki/multiplayer) and
 [Run a server](/kiln/wiki/servers). This page is the code and the reference. For Steam's own peer-to-peer messages,
 outside the game's connection (0.2.0-dev.30.3), see [Steam messages](/kiln/wiki/steam-messages).
+
+**Updated-client limit:** the network client guard and disconnect handling are off on client builds 27063612 and
+27054636. Other channel support is not the same as those guards; see [Build status](/kiln/wiki/status#still-off).
 
 ## A channel
 
@@ -121,6 +124,19 @@ complete before admission timed out", so update both sides.
 | `modpack` | null | `{url, sha256, name?, version?, size?}`: where players get the mods |
 | `advertise` | true | send the server's name, modpack and required mods with a welcome or refusal |
 
+## Commands channel
+
+`kiln:commands` v1 is optional. A player opening the menu's Commands page asks the server for the list; messages are
+at most 64 KiB, with one request per two seconds per player. The server filters it by that player's permissions.
+`NetChannel.Ready` lets a mod tell whether its channel is ready. Every message Kiln drops is recorded in kiln.log.
+
+## Receive budget on dedicated servers
+
+Since 32.9, server builds 27054986 and 26430253 end one receive step after 512 packets or 25 ms so sending gets a
+turn. This does not empty an already-full pool. If kiln.log says **the game's network session looks stuck**, restart
+the server. `tick-stats.jsonl` has a `net` section for pool use and network errors. The budget has not been observed
+during a real stall with players connected.
+
 ## Limits
 
 - One frame carries up to 8000 bytes; Kiln splits bigger messages and puts them together again, up to
@@ -139,4 +155,4 @@ The wire format, the lab tests and every detail of the hold are in Kiln's reposi
 
 Lab tests on a dedicated server with fake clients cover the handshake, messages both ways, big messages, flooding,
 every policy, players without Kiln and hot reloads. In a real game: the handshake on a hosted world and a dedicated
-server, NetSample's ping (26 to 29 ms), the refusal with its message and a rejoin, and the Kiln menu's **Network** tab.
+server, NetSample's ping (26 to 29 ms), the refusal with its message and a rejoin, and the Kiln menu's server information (now on the **Server** page).

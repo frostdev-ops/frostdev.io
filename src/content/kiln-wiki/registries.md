@@ -3,11 +3,11 @@ title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
 status: "pending"
-updated: "2026-11-28"
+updated: "2026-12-01"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17), experimental; twelve more registries, views and `Registries.Reauthor` in
-> 0.2.0-dev.32 (beta 1, a test build, mod API 0.2.27).** The registry types carry the diagnostic `KILNX031` and may change in any
+> **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since
+> 0.2.0-dev.32 (mod API 0.2.33).** The registry types carry the diagnostic `KILNX031` and may change in any
 > release until each registry is marked stable; at API 1.0.0 the stable ones are frozen (additive only). Edits ran on dedicated
 > servers and in offline tests. **Not yet seen in a real game client.**
 
@@ -26,14 +26,23 @@ Registries hold data only. [Data packs](/kiln/wiki/data-packs), [game data](/kil
 | `loot` | random loot, one entry per item | stack sizes, rarities |
 | `drops` | the game's drop tables | each entry's item, count, chance and weight |
 | `balance` | one entry, `game:balance` | experience and levels, flame altars, water sources, build-zone sizes, fog resistance, durability, sockets, perk costs |
-| `creatures`, `arsenals`, `perks`, `skills`, `stations`, `buffs`, `abilities`, `world`, `difficulty`, `limits`, `lootRules`, `randomLoot` | dev.32 | creature values, enemy attacks, perk values, skill costs, stations, buff lengths, ability timing, the world's build rules, difficulty bounds, game limits and how loot rolls: [The dev.32 registries](/kiln/wiki/new-registries), [Loot odds and levels](/kiln/wiki/loot-rules) |
+| `creatures`, `arsenals`, `perks`, `skills`, `stations`, `storage`, `materials`, `terrainMaterials`, `spawns`, `buffs`, `abilities`, `impacts`, `world`, `difficulty`, `limits`, `lootRules`, `randomLoot` | dev.32 | creature values, enemy attacks, perk values, skill costs, stations, buff lengths, ability timing, the world's build rules, difficulty bounds, game limits and how loot rolls: [The dev.32 registries](/kiln/wiki/new-registries), [Loot odds and levels](/kiln/wiki/loot-rules) |
+
+**Recipe unlock caveat (32.9):** a Kiln recipe with `"unlock": "always"` appears in the game's crafting list only
+after the character picks up one of its ingredients in that world. This is the game's rule. Use a talent, NPC or quest
+unlock if players must see the recipe from the start.
+
+The 32.x registries also include `movement`, `difficultyPresets`, the client-owned `difficultyUi`, `fog`, `mapZoom`,
+`intro` and `mapMarkerLooks`, and the Gate's asset and instance registries. See [New registries](/kiln/wiki/new-registries)
+for scope and timing; `personalPins` and local camera, UI and sound are not server-authored definitions.
 
 ## Ids
 
 An id is `<namespace>:<name>`, lower case, never reused. The game's entries are `game:<stable name>`: an item's debug name
 in lower case (`Material_T1_Wood_Logs` is `game:material_t1_wood_logs`), a recipe's likewise, a loot entry has its item's
 id. Your own entries are `<your mod id>:<name>`; the namespaces `game` and `kiln` are reserved. When a game update renames
-an entry, Kiln keeps the id it had, so your edit still finds it. An entry a game update removes refuses every edit that
+an entry, Kiln keeps the id it had, so your edit still finds it. **Patch #2 limit:** renamed content ids resolve on
+dedicated servers, but not yet on hosting clients. An entry a game update removes refuses every edit that
 names it. `registry.Items.Select("game:material_*")` lists the entries that match a pattern.
 
 ## Edit from C#
@@ -67,7 +76,7 @@ public sealed class Stacks : Mod
 ```
 
 **`Registries` since dev.32.** The entry class was `Registry` in dev.31, which is also the name of its namespace, so code inside a
-`Kiln.*` namespace needed an alias (`using DataRegistry = Kiln.Registry.Registry;`). Beta 1 names it `Registries`, with the same
+`Kiln.*` namespace needed an alias (`using DataRegistry = Kiln.Registry.Registry;`). Dev.32 names it `Registries`, with the same
 members. A mod built for dev.31 keeps building and running: `Registry` is still there, marked obsolete (a warning that names
 `Registries`), and it goes no earlier than 1.0. The loot field `ItemLootEntry.FixedRarity` has the same treatment: the new name is
 `Rarity` (a `RegistryRarity?`, null for none). The creature kind and an arsenal's attack element are `RegistryCreatureKind` and
@@ -105,7 +114,7 @@ Each field says so in its page, on its C# property and in `RegistrySchema`:
 | `restart` | after a game restart: the game reads it once | the whole `balance` table |
 
 A later point never writes a restart field: it answers `RestartRequired`. A field Kiln hasn't traced yet ships with the
-cautious value and an unproven mapping; in this release only `items.fuel.burnTime` and the damage of simple perks are in that state.
+cautious value and an unproven mapping; the refused fields include `items.fuel.burnTime` and the five unused simple-perk damage kinds listed below.
 
 ## Transactions: Registries.Change
 
@@ -171,7 +180,8 @@ Every start runs three passes across **all** mods, in the load order players see
 final.
 
 - The later mod wins, and the report says it overrode the earlier.
-- Relative edits stack ("composed"): ×4 then ×2 is ×8.
+- Relative edits follow the [Gate generation](/kiln/wiki/gate#generations): generation 1 stacks on the value beneath
+  it; generation 0 keeps the game-value base.
 - `exclusive` on an edit makes any other mod's edit of that field a conflict: the later one is refused whole.
 - `yield` applies an edit only where no earlier writer set the field.
 - A mod's final pass sees add and alter, never other mods' finals.
@@ -184,6 +194,9 @@ edit was refused. The same facts are in `kiln/state/registry.json` (the live val
 `overridden`, `composed`, `exclusive`, `yielded`, refused edits with a reason, written at start and again at each world
 load) and a short list in `kiln.log`. Check a field before relying on it:
 `Capabilities.Is("registry.items.power")`.
+
+`Registries.Outcomes()` returns the calling mod's written fields and refusals, with the winning mod and applied state.
+It parses the report each time and is callable on the tick or the mod's own threads.
 
 ## From a data pack
 
@@ -211,7 +224,7 @@ A plain `op` sets the value; an object is `mul`, `add`, `min`, `max`, `raiseOnly
 a list of fixed length is edited one element at a time (`xpPerLevel[2]`). Fields that apply now or at world load follow
 a pack's hot reload; adds and removes wait for a restart.
 
-Two shapes new in dev.32 (beta 1). **`select` can be just the id or pattern as a plain string** (`"select": "game:material_t1_*"`); the
+Two shapes available since dev.32. **`select` can be just the id or pattern as a plain string** (`"select": "game:material_t1_*"`); the
 object form (`id`, `has`, `where`) still works. **An appended list element names a struct of its own as a nested object**, as the C#
 types show it: `{ "item": "game:material_stone", "count": { "min": 1, "max": 3 }, "chance": 0.5 }` appends a drop entry (the dotted
 leaf `"count.min"` of earlier packs still reads; one element names a leaf once). In C#, one element of a plain list is set by index
@@ -287,12 +300,13 @@ journal, replay after a real game update and on a joined client.
 
 ## What is unproven and what is refused
 
-- **Item removal works on the current game build** (server 1287369): its drop-table rows are proven, so a hide of an item also
+- **Item removal needs proven drop tables on the running build** ([build status](/kiln/wiki/status#game-builds-and-what-works)): on a measured build, hiding an item also
   hides the recipes that depend on it and sets its direct-drop slots to chance and weight 0. A game build Kiln has not proven yet
   refuses it **whole** with `drop tables not proven on this build` and nothing of that removal applies. Hiding loot and recipes
   alone always works.
-- **One field is off on the current build:** `items.fuel.burnTime` (no game code reads an item's burn time, so an edit would change
-  nothing) and the damage of simple perks (`perks.damage.*`: Kiln has not traced when the game reads it). Every edit of them is
+- **These fields are refused:** `items.fuel.burnTime` (no game code reads an item's burn time, so an edit would change
+  nothing), plus `perks.damage.healing`, `.wood`, `.stone`, `.metal` and `.explosion` (the game never reads these
+  from a perk). Every edit of those fields is
   refused with the reason. The fields that were unproven in dev.31 (`items.block`, `items.comfort`, the `loot` rarity fields) are
   mapped now.
 - **Whole-number storage.** A fractional value for a field the game stores as a whole number isn't rounded: it is

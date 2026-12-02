@@ -3,7 +3,7 @@ title: "Tasks: work off the game thread"
 nav: "Tasks"
 description: "Run a mod's heavy work (a search, path finding, a big calculation, files, the network) on Kiln's worker threads, and hand the result back to the game's tick in small pieces."
 status: "pending"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.29.18** (mod API 0.2.10). Not yet checked in a real game: the C# side of tasks, the hops back to
@@ -414,8 +414,8 @@ if (tasks && tasks->header.size >= 56)   /* submit_in was appended: check the si
   real game has run them yet.
 - The exit order has run under Wine in Kiln's tests, not on native Windows.
 - A stack overflow in a native task body is not yet confirmed contained on native Windows.
-- The world reads and writes work only on the exact game builds Kiln knows: dedicated server 26430253 and client
-  26430625. Other builds answer `Unavailable`. The task pool itself doesn't depend on the game build.
+- The world reads and writes need an exact profile of the running build: `WorldConcurrent.IsAvailable` and the
+  capability reason say whether it is supported. Other builds answer `Unavailable`. The task pool itself doesn't depend on the game build.
 
 The full guide is in Kiln's repository, `docs/kiln/modding/tasks.md`, and the pool's contract (limits, states, settings,
 exit, the native table) in `docs/kiln/services/tasks.md`, on [GitHub](https://github.com/frostdev-ops/kiln).

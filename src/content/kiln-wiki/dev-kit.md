@@ -2,7 +2,7 @@
 title: "The dev kit"
 description: "Kiln.Sdk, project templates, the kiln command, a linter, analyzers, a VS Code extension, a debugger and game-id constants."
 status: "works"
-updated: "2026-11-17"
+updated: "2026-12-01"
 ---
 
 | Part | For |
@@ -22,11 +22,12 @@ is the local package "feed"; pass it to `kiln new` with `--feed <folder>` or set
 
 ## Kiln.Sdk
 
-Use the full version from your MDK pack (`0.2.0-dev.29.16` for this release, mod API 0.2.8); local packs have their own
-version.
+Use the full version from your MDK pack (`0.2.0-dev.32.9` for this release, mod API 0.2.37); local packs have their own
+version. A mod using APIs newer than 0.2.36 declares `"apiVersion": "0.2.37"` and needs Kiln
+0.2.0-dev.32.9 or later. Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.29.16">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.32.9">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
@@ -87,6 +88,8 @@ The `kiln` command drives the targets, which also work alone: `dotnet build -t:K
 | `items` | new items and recipes, with icons | both, mod |
 | `creature` | a creature clone with level, scale and spawning | both, kiln |
 | `ability` | an ability; `impact=true` adds a program | both, none |
+| `spell` | a staff spell from typed blocks and JSON | both, kiln |
+| `vfx` | an effect from typed blocks and JSON, with a PNG and keys to play it | both, mod |
 | `ui` | a game UI overlay | client, mod |
 | `model` | a glTF model and its recipe | both, mod |
 | `body` | a creature with its own skinned body, animations, AI and attack | both, mod |
@@ -119,6 +122,12 @@ date.
 `dotnet new` makes new GUIDs each time. Recreate a project under the same name and a world that saw the first keeps its items as
 placeholders. Use a fresh world or another name.
 
+## Current UI tools
+
+The game-look widgets and `UiKit` let a mod build windows from the same pieces as Kiln's own pages. They are
+experimental (`KILNX033`); opt in with `<NoWarn>$(NoWarn);KILNX033</NoWarn>`. `UiKit` needs the 32.9 MDK and
+mod API 0.2.37. See [Game UI](/kiln/wiki/game-ui#the-game-look-and-ui-kit).
+
 ## Samples
 
 The SDK download has sample mods, each for one topic. New in 0.2.0-dev.27, each holding to
@@ -146,5 +155,9 @@ before defining).
 New in 0.2.0-dev.29.11 ([Gems](/kiln/wiki/gems)): `GemSample` (the Gem of Deep Cuts, a Gem of Bleeding copy with its
 own icon and texts, from a data pack alone, and an opt-in tweak of the game's Gem of Bleeding) and `GemEffects`
 (`Gems.Register` with C# effects: the Gem of Frostbite slows on a critical hit, the Gem of Renewal heals on a kill).
+
+The dev.32 samples also include `RegistryEdits` (registry changes), `TamingSample` (the framework for a mod's taming
+steps), `MapActionsSample` (a mod's actions on the world map) and `TalentLoadout` (the player's own talent changes
+through `ClientSkills`, hosted worlds only).
 
 If you rebuild Kiln's packages without changing their version, clear `~/.nuget/packages/kiln.*` first.

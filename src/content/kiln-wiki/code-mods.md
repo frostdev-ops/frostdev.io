@@ -1,8 +1,8 @@
 ---
 title: "Code mods"
-description: "The Mod class, the tick thread, events, configs, commands, permissions, saved data, other mods, what a call does when it cannot work, and what waits for a game test."
+description: "The Mod class, the tick thread, events, configs, commands, permissions, saved data, other mods, what a call does when it cannot work, game-build capabilities and ownership of live changes."
 status: "works"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 ## The mod
@@ -156,6 +156,9 @@ Each part of the game is a service. List the ones you use in `KilnServices`:
 | Ui, Client, Network | [game UI](/kiln/wiki/game-ui), [looks and themes](/kiln/wiki/ui-looks), [multiplayer](/kiln/wiki/multiplayer), [channels](/kiln/wiki/network) |
 | Assets, Audio | [icons and textures](/kiln/wiki/assets), [sounds](/kiln/wiki/sounds) |
 
+A mod using the 32.9 APIs declares `"apiVersion": "0.2.37"` and needs Kiln 0.2.0-dev.32.9 or later. Mods using older
+APIs keep loading unchanged.
+
 ## When a call cannot work
 
 Since 0.2.0-dev.27 every service answers the same way (mod API 0.2.2):
@@ -179,23 +182,20 @@ Results are kiln results (`IKilnResult`, with `Ok` and `Reason`), and the analyz
 capability nobody checks ([KILN120 and KILN121](/kiln/wiki/lint#c-analyzers)). Members carry what they need
 (`[RequiresCapability]`, `[ServerOnly]`, `[TickThreadOnly]`, `[AnyThread]`).
 
-### Built, waiting for a game test
+<a id="built-waiting-for-a-game-test"></a>
 
-In 0.2.0-dev.28 some of what the release built could only be confirmed in a real game, and shipped switched off until it
-had been ("held"). **Since 0.2.0-dev.29 nothing ships held:** every capability is on, subject to its normal
-dependencies, sides and faults, and `Capabilities.Is` and `KilnUnavailableException` no longer say "game test pending".
-What only a real game can confirm is listed in the release notes under "On, not yet confirmed in a real game", and on
-[What works today](/kiln/wiki/status#on-not-yet-confirmed-in-a-real-game). Report a problem with what you saw, kiln.log
-and, if you ran a guided check, its ledger.
+### Game builds and live changes
 
-The mechanism stays for a later release. A held capability would read `unavailable` with the reason `policy` and the
-text `game test pending:` followed by the guided checks that open it; `Capabilities.IsHeld(name)` and
-`Capability.IsHeld` tell "built, not tested yet" from "does not work here", and `"preview"` in `kiln.json` (`true`, or a
-list of names) switches one on for a test. None is needed now: if you added `"preview"` for dev.28, leaving it does no
-harm, and a name in it that nothing holds is a warning in kiln.log.
+A capability can be off on a game build Kiln has not measured it on. `Capabilities.Is` says whether it is on;
+`Capabilities.Why` and kiln.log give the reason. An unverified game version asks before loading mods; a dedicated
+server warns and continues under the default policy. See [After a game update](/kiln/wiki/install#after-a-game-update).
+The release notes distinguish lab or offline evidence from features not yet seen in a real game.
 
-Two rows dev.28 held are not features of this build: `mods.boot.vfx` (staging VFX or materials in `OnBoot`) and
-`repl.client` (receiving replication has no implementation yet). Both read unavailable with the reason.
+**The Gate** tracks a mod's live changes: values it holds or writes on creatures, characters, gear and the world.
+They are saved with the world and normally undone when the mod is removed, unless the mod asks to keep them.
+An offline player's change waits until that player joins; a mod that fails to load has its saved values set aside for
+the session, not reverted. A hot reload keeps the mod's holds and writes, and a later removal still puts them back.
+A mod built for mod API 0.2.33 or later is Gate generation 1; `"gate": 1` in the manifest declares it explicitly.
 
 ## Weather
 

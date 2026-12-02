@@ -2,7 +2,7 @@
 title: "Icons and textures"
 description: "Your own PNG icons, retextures of the game's images, and new or overridden resources, with no game file changed."
 status: "works"
-updated: "2026-11-17"
+updated: "2026-12-01"
 ---
 
 Kiln serves your files to the game from memory, like a resource pack. No game file changes.
@@ -59,6 +59,12 @@ sample `BlobCatalog` adds `/blobs`.
 answers a mod's registered blob at once, and a game blob once the game has opened its content index; until then it is
 null, as for a hash no blob has. `AssetsCatalogChangedEvent` with reason `Ready` says when to try again. A game blob is
 read from its file on the calling thread, so keep it off a frame.
+
+## Asset layers and overrides
+
+Since 0.2.0-dev.32, `Assets.Registry()` lists every asset a mod layers, the asset served and any conflict. The
+experimental `AssetRegistry.Override` serves a file from your assets folder or another asset of the same kind.
+This is separate from a mod's list icon; see [The manifest](/kiln/wiki/manifest).
 
 ## Limits
 

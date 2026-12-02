@@ -2,7 +2,7 @@
 title: "Debugging"
 description: "Why a mod didn't load, the support report to send, the fault policy, crash reports, the game's impact memory, and breakpoints in a running server."
 status: "works"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
 ## Start with kiln.log
@@ -26,9 +26,9 @@ Data packs log problems per file.
 `echo mods > kiln/control/m.cmd` writes each mod's state, error, load order and cost to `kiln/control/m.result.json`.
 `kiln/logs/mods.txt` always holds the current list. In code: `Mods.All`.
 
-In the game, **MODS** in the main menu opens the mod manager: the mods of every framework (Kiln, EMF, EML, ShroudForge,
-SET, Greeneye and the rest) with their state and the reason, a search box and a **Needs attention** filter for mods that
-failed or are missing. See [The Kiln menu](/kiln/wiki/profiles#the-kiln-menu). The launcher's **Logs** page shows the
+In the game, **Mods** in the main menu opens [the Kiln menu](/kiln/wiki/in-game#the-kiln-menu): the mods of every
+framework (Kiln, EMF, EML, ShroudForge, SET, Greeneye and the rest), their state and reason, a search and filters for
+framework and state, including **Error** and **Needs restart**. The launcher's **Logs** page shows the
 same per framework, under **Engines**.
 
 | State | Means |
@@ -55,6 +55,9 @@ launcher's **Logs** page and the admin **Crashes** page.
 
 | Symptom | Likely cause |
 |---|---|
+| Play shows "N mods did not start" | a mod needs an update from its author for this game build, or failed while starting. Its line gives the reason; the game shows one notice at the first main menu |
+| the game freezes at its first loading screen on Linux with NVIDIA | the updated game can freeze under Xwayland, with or without Kiln. Add `PROTON_ENABLE_WAYLAND=1 %command%` to Enshrouded's launch options in Steam |
+| kiln.log warns "the game's network session looks stuck" | the game's packet pool is already full. Restart the server; the receive budget cannot empty it ([Dedicated servers](/kiln/wiki/dedicated-servers#the-network-receive-budget-020-dev329)) |
 | "wrong thread" | a service called from a timer or `Task.Run`; post back first |
 | the server stutters | something blocks the tick thread |
 | a content change isn't reapplied at world load | made in `OnLoad`; use `Content.OnReady` |
@@ -92,13 +95,19 @@ and what the last start did. If you help someone, ask them to send that zip.
   `kiln-report-<date>.zip`. **Copy summary** copies a few lines for a forum post. It works with no game found yet, and on
   a server's Logs page. Since 0.2.0-dev.29.18 **Send to Kiln support** there posts it for you in #support on the Kiln
   Discord, after showing exactly what goes ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)).
+  A report can also be sent without a Discord sign-in where the service offers it (since 0.2.0-dev.32.2).
 - **Servers and manual installs:** `kilnctl report [NAME] [--dir D] [--out FILE] [--print]`. `NAME` is a server
   instance, `--dir` a server or game folder. With neither it uses the game Steam knows. `--print` writes the summary to
   the terminal instead of a zip.
 
-It only reads. Nothing is written to the game folder, and the game may be running.
+It only reads. Nothing is written to the game folder, and the game may be running. The report also warns when
+Kiln Auto Loot runs with Auto Loot Plus (Full or Lite) or XHL Auto Loot: both try to smash or loot the same things.
+Turn one off.
 
 **In the zip:**
+- the end of enabled mods' own `.log` and `.log.old` files in their data folders (since 0.2.0-dev.32.3), including
+  profile-specific data and game folders on `\\?\` paths. Names, paths and IDs are cleaned like the other logs;
+  **What's in this report** lets you leave them out. Saved data, worlds and settings from those folders are not included;
 - `summary.txt`: the findings in plain sentences (for example "3 mods in the game folder are not loaded by the profile
   'My mods'", with the fix), then the system, the game, Kiln in the game, the profile and the last start;
 - `report.json`: the same findings for tools;
@@ -109,7 +118,8 @@ It only reads. Nothing is written to the game folder, and the game may be runnin
   0.2.0-dev.29.17 `kilnctl tick-compare BEFORE AFTER [--json]` compares two such files: per-world step time, steps over
   budget, and each mod's share (GitHub #57). Since 0.2.0-dev.29.19 a single-player world's pauses (the game's menu
   open) go into their own `paused_ms` field instead of reading as stalls, and each world's minute line ends with the
-  fill of the game's [impact memory](#the-games-impact-memory);
+  fill of the game's [impact memory](#the-games-impact-memory). Since 0.2.0-dev.32.9 its `net` section gives packet
+  pool use and the game's network error counts;
 - since 0.2.0-dev.29.8, `kiln/state/hooks.json` has a `codePatches` list: each place where the game's code in memory
   differs from the game file, which module changed it, and for a redirected call what it called before. It finds two
   mods that change the same spot;

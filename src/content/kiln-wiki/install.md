@@ -1,10 +1,12 @@
 ---
 title: "Install Kiln"
-description: "Install Kiln for Enshrouded, import downloaded mod archives, play with or without mods, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
+description: "Install Kiln for Enshrouded, import downloaded mod archives, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-11-19"
+updated: "2026-12-01"
 ---
 
+> **Current release: Kiln 0.2.0-dev.32.9.** Mod API 0.2.37; MDK 0.2.0-dev.32.9. Dev.32 is on the release channel.
+>
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
 > Also on [GitHub](https://github.com/frostdev-ops/kiln/releases) and [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301).
@@ -16,9 +18,8 @@ updated: "2026-11-19"
   Debian 12, Arch.
 - The **Kiln Launcher** ([download](/kiln/download)): AppImage or .deb on Linux, an installer on Windows. It includes the Kiln runtime.
 
-Any Windows user name and game folder name works, including Cyrillic, Chinese and accented letters. Before dev.22 such
-a name crashed the quests part at boot, kept SET mods from loading and stopped build regions from saving. That fix was
-tested under Wine with such paths, not on a Windows PC.
+Any Windows user name and game folder name works, including Cyrillic, Chinese and accented letters. That was tested
+under Wine with such paths, not on a Windows PC.
 
 ## Install
 
@@ -32,17 +33,35 @@ tested under Wine with such paths, not on a Windows PC.
 
 <!-- shot: launcher-play | The launcher's Play page: every mod in one list, with Just once above it -->
 
-Play is one list of every mod you added, for every loader, and the mods you put into the game folder by hand. Each row
-has an on/off switch where Kiln can switch it, and a menu (the three dots, or a right click) with the mod's settings,
+Play is one list of every mod you added, for every loader, and the mods you put into the game folder by hand. The mod's
+own icon is its on/off switch where Kiln can switch it: an icon that is on glows softly, one that is off is greyed out
+with a small struck-through mark. Each row also has a menu (the three dots, or a right click) with the mod's settings,
 its versions, its folder and **Remove**. Removing is one click, unless you switch on **Type a mod's name to remove it**
 in Settings. There is no profile to set up: Kiln keeps your mods in one profile, **My mods**, by itself. Saved sets of
 mods are in Settings ([Profiles and mods](/kiln/wiki/profiles)).
 
+**All on** and **All off** are in the list's **…** menu, not beside the other buttons, so one stray click no longer
+switches everything. After a bulk change, **Undo** shows on the strip under the list for 20 seconds. The same menu
+offers **Restore the mod set from before …** for your last few bulk changes (All off, All on, a restart), which puts the
+whole set back in one step.
+
+**The Play page shows the game build you have now** and says "verified" only when Kiln knows that build. Mods that need
+a cook are cooked again once after each game update.
+
+**When mods did not start.** After a start, the Play page shows "N mods did not start", with each mod's name and a
+one-line reason ("Needs an update from its author for this game build", "Failed while starting"). The game shows one
+notice about it at the first main menu. The launcher shows the same thing in a desktop notice while it is hidden
+([The tray and notices](#the-tray-and-notices)).
+
 Steam's Play button also starts Kiln, with the mods you switched on in the launcher.
 
+Since 0.2.0-dev.32.3, each successful game start through the launcher sends one background request with only its
+update channel: no account, identifier, mod list, game or server name. It does not delay the start, and refused starts
+and dedicated servers do not send it. The site keeps daily totals, not addresses. See [Privacy](/kiln/privacy).
+
 **Language and look** (0.2.0-dev.29.16). The launcher's **Settings**, **Language** picks the launcher's language
-(System by default) and Kiln's language in the game (the game's by default): English, and since 0.2.0-dev.29.18
-Simplified Chinese ([Kiln in your language](/kiln/wiki/languages)). **Settings** also has Kiln's in-game look
+(System by default) and Kiln's language in the game (the game's by default): English, Simplified Chinese and nine more
+([Kiln in your language](/kiln/wiki/languages)). **Settings** also has Kiln's in-game look
 ([Kiln in the game](/kiln/wiki/in-game)) and, since 0.2.0-dev.29.18, a **Graphics** card for Kiln's frame cap, DLSS
 settings, readout and the upscaler behind the game's FSR 3 ([Graphics](/kiln/wiki/in-game#graphics)).
 
@@ -76,7 +95,7 @@ report as Steam's copy.
   through Steam**, on the game folder's line on Play.
 - On Linux Kiln makes one Wine prefix per game, at the first start, in `~/.local/share/kiln-prefixes/`; the saves of that
   copy live in it. The first start takes longer. Steam Deck Game Mode is not covered.
-- A game build Kiln doesn't know starts with Kiln idle: no mods load, and Play says so.
+- A game build Kiln has not verified asks first, as on any other copy ([A game version Kiln has not verified](#a-game-version-kiln-has-not-verified)).
 
 Not yet checked in a real game.
 
@@ -149,6 +168,25 @@ gets a download link instead.
 The **Runtime** page also updates, rolls back and uninstalls Kiln. A dropped zip there is only for rollback or test builds.
 If you uninstall Kiln and install it again, the profile you used is loaded again, and a mod you drop goes into it.
 
+**Kiln Launcher is already running.** If you start a second launcher while another one still holds the launcher's data
+folder, it says so and offers to show the first one, close it and continue, try again or quit. An older launcher can only be
+closed, not shown.
+
+## The tray and notices
+
+Since 0.2.0-dev.32.9 the launcher has a tray icon and desktop notices, so a launcher that is hidden, minimised or behind
+the game can still tell you what matters. Both are in **Settings**, **General**.
+
+- **Keep running in the tray when closed** is off until you turn it on. Then closing the window hides the launcher, and
+  the tray icon offers **Open Kiln Launcher**, **Play**, **Check for updates** and **Quit**. Closing the window quits the
+  launcher when this is off.
+- **Desktop notices** are on by default, and only show while the launcher is out of sight. They say when a Kiln or mod
+  update is ready, when mods did not start, and when the game updated to a version Kiln has not verified. Each event
+  shows once, and a click brings the launcher forward.
+- The Steam Deck's Game Mode has neither. On GNOME the tray needs the AppIndicator extension.
+
+Not yet tried on a real Windows or Linux desktop.
+
 ## On Linux (Proton)
 
 GE-Proton 11-11 and newer load Kiln with no launch options, and so do some recent Valve Proton builds (seen with Proton
@@ -178,6 +216,11 @@ name too (`powrprof=n,b`); the launcher's notes name it.
 **Without Kiln's launcher** (Bottles, Lutris or plain Wine), set `dinput8` to native, builtin
 (`WINEDLLOVERRIDES="dinput8=n,b"`, or in the runner's DLL overrides), and `xinput9_1_0` too with Ultimate ASI Loader.
 Without it the game starts without Kiln, and `kiln/logs/proxy.log` isn't written.
+
+**The game freezes at its first loading screen (Linux with an NVIDIA card).** Since the game's update of 2026-12-01 the
+game can wait forever for its window under Xwayland. This is the game, not Kiln: it stops the same way without Kiln. Add
+`PROTON_ENABLE_WAYLAND=1 %command%` to Enshrouded's launch options in Steam (with the override above, put both before
+`%command%`). Wine's own Wayland driver then avoids the wait.
 
 ### A black launcher window
 
@@ -266,8 +309,10 @@ tab (between Editor and Help) bring the [Kiln Discord](https://discord.gg/7pjr8S
 - **Your support posts and their replies** show on the page, with a number in the header for new replies. Each post has
   Open in Discord, It's fixed and Delete my post. A system notification for replies is a switch, off until you turn it
   on.
-- **Signing in.** Sending needs a Discord sign-in through frostdev.io: your browser on the desktop, a QR code for your
-  phone on the Deck. The launcher keeps only a Kiln key for it, never your Discord password or a Discord token.
+- **Signing in.** Posting under your Discord account needs a Discord sign-in through frostdev.io: your browser on the desktop, a QR code
+  for your phone on the Deck. The launcher keeps only a Kiln key for it, never your Discord password or a Discord token.
+  Since 0.2.0-dev.32.2 you can also send a report without a Discord sign-in, where the support service offers it: the
+  public post names nobody, and the zip goes to the Kiln team only.
 - **Rich Presence** shows "Playing Kiln, Enshrouded with Kiln, 12 mods on" and the time on your Discord profile while
   you play, through the Discord app on your PC. It is off until you turn it on and never shows server, world, character
   or mod names.
@@ -338,9 +383,8 @@ Since 0.2.0-dev.29.19 a mod's **Updates** dialog in this build offers only GitHu
 saved before stays saved, with a note that this build doesn't check it, and the daily update check no longer mentions a
 Nexus Mods sign-in.
 
-A future Nexus-enabled build will use browser authorization with OAuth 2.0 + PKCE. The registration request has been sent;
-approval, public client ID, scopes, redirect configuration and real-provider sign-in/refresh/sign-out/download proof remain
-pending. Personal API keys are not a fallback. The older key flow belongs to dev.19 and earlier, not this build.
+Nexus browser authorization (OAuth 2.0 + PKCE) is not available in this build. Registration approval, the public
+client ID, scopes, redirect configuration and real-provider sign-in/refresh/sign-out/download proof remain pending. Personal API keys are not a fallback. The older key flow belongs to dev.19 and earlier, not this build.
 
 **Mod authors:** publish an archive with `kiln.mod.json` at its root or in one folder, as `kiln pack` makes it. Keep its
 version and the Nexus file version aligned, list Kiln and other requirements on the download page, and keep `dependencies`
@@ -355,7 +399,20 @@ in the manifest for Kiln's check. Players of this build download and import that
 | Vanilla | nothing, as if Kiln weren't installed. It warns first |
 | Without mods | Kiln, no mods |
 
-To play with another set of mods, load that profile in Settings, Profiles. Since dev.24 there is no "play a profile once".
+To play with another set of mods, load that profile in Settings, Profiles. There is no "play a profile once".
+
+Four starts load no mods, and each says so plainly before it starts: **Vanilla**, **Without mods**, a game version Kiln has
+not verified when the build policy is verified-only, and **No** at the unverified-version question
+([below](#a-game-version-kiln-has-not-verified)).
+
+**A modded world loses what mods added when it is loaded without them.** The game has no block, prop or item that a mod
+added, drops them as the world loads, and saves without them: about 30 seconds later they are gone (a mod's chests and
+what is in them, for one). So the launcher backs up first. Before every such start from the launcher (since
+0.2.0-dev.32.8) it copies your saves and Kiln's own records of each world (**Saves**, **Backups**, labelled "before a
+start without mods"). If that backup fails, the launcher does not start the game and says why. The oldest such backup is
+kept until you delete it. A **No** answered in the game itself, after a start from Steam's Play button, cannot back up
+first, and the question says so. To keep a modded world, answer Yes (or Continue in the launcher), or wait for the Kiln
+update that verifies the new game version.
 
 Since 0.2.0-dev.29.4 **Vanilla** and **Without mods** refuse to start while a loader Kiln placed in the game folder is
 still there (Ultimate ASI Loader, a `powrprof.dll` plugin loader): the game would load it anyway. Switch that mod off and
@@ -370,8 +427,17 @@ also delete `~/.local/share/kiln`, `~/.config/kiln`, `~/.local/state/kiln` and `
 
 ## Your saves
 
-Kiln never writes your saves. The **Saves** page backs them up and restores them (never while the game runs); its list
-says which backups are the game's and which are Kiln's. The **Editor** page changes a save only when you use it:
+Kiln never writes your saves. The **Saves** page backs them up (it copies them) and restores them, never while the game
+runs; its list says which backups are the game's and which are Kiln's. The **Editor** page changes a save only when you
+use it.
+
+**To get a world's Kiln content back** after a start without mods: close the game and don't load that world again.
+In the launcher, open **Saves**, **Backups**, pick the newest backup from before that start ("before a start without
+mods") and press **Restore**. Your saves as they are now are backed up first, so a restore can be undone. A restore puts
+back the save files and Kiln's world records. If Steam Cloud asks which copy to keep at the next start, pick the local
+one. Then start with mods.
+
+The editor's rules:
 
 - Your changes stay when you leave the page. The editor asks before it drops them, for another character and for
   **Discard**. (Closing the desktop window with unsaved changes doesn't ask yet.)
@@ -380,6 +446,8 @@ says which backups are the game's and which are Kiln's. The **Editor** page chan
 - An item that stacks takes any amount up to 65,535, which is what the save holds, with a note when that is above the
   game's stack size (a mod can raise stack sizes).
 - A save with items from a mod that is gone opens read-only.
+- It opens characters the new game saved (since 0.2.0-dev.32.8). An item it does not know is described as "an item Kiln
+  does not know yet" (a newer game, a DLC, or a mod that is not installed).
 
 ## Steam and the game
 
@@ -395,5 +463,28 @@ says which backups are the game's and which are Kiln's. The **Editor** page chan
 
 ## After a game update
 
-On a build Kiln doesn't know yet, its hooks and C# mods stay off and the game runs as normal. EML data mods, which need
-no hooks, still apply.
+Kiln knows a list of game versions it has measured. When Enshrouded updates, there is a gap until a Kiln release knows the
+new version. Mods re-cook once after each game update.
+
+### A game version Kiln has not verified
+
+Since 0.2.0-dev.32.6 an unverified game version no longer turns your mods off. Before Kiln loads any mod, the game
+asks:
+
+> This game version is not verified by Kiln yet (build ...). Saves may not be safe and things may not work right.
+> Continue with mods anyway?
+
+- **Yes, continue with mods** is the first answer (since 0.2.0-dev.32.9), in the game and in the launcher, so Enter
+  continues with mods. Anything Kiln cannot use on that build stays off.
+- **No** starts the game without mods, and says so (see [Play without mods](#play-without-mods)). Chained DLL mods
+  (EML and EMF's loader, ShroudLink's client addon, native mods) stay off too.
+- A start from the launcher asks once, in the launcher; pressing Continue there means the game does not ask again. A start
+  from Steam's Play button asks in the game.
+- **Dedicated servers never stop on it.** They warn in the console and in kiln.log and run with mods.
+- To opt out, set `"policy": "verified-only"` in the `client` or `server` section of `kiln/kiln.json`: Kiln then stays
+  idle on an unverified version. `"any"` skips the question. The default is `"ask"`.
+
+Kiln also leaves single features off on a game build where it has not measured them, and names each one in kiln.log with
+the reason. After the update of 2026-12-01 these stay off on the updated client (builds 27054636 and 27063612): the
+station stock screen, the ammo reveal, the Gem Forge sources screen, the network client guard and disconnect handling,
+and terraforming tool checks and tool wear on a hosting client.

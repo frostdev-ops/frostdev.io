@@ -2,7 +2,7 @@
 title: "Building blocks"
 description: "Say what you mean: a spell, a sword, a potion, a status, a creature. Kiln picks the game data, the ids and the programs."
 status: "works"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 > **Works** since 0.2.0-dev.14: on test servers, and much of it seen in the game (spells, abilities, items, creature rules,
@@ -232,6 +232,7 @@ Blocks.Define("ember-sword", new WeaponBlock
   `ToolWearRuleChangedEvent` comes once for every change, in order, also for rules a native plugin sets. Rules last while
   the game runs and go with their mod. Dedicated servers have it, and since 0.2.0-dev.29 a world a player hosts too
   (on, not yet confirmed in a real game). Its hooks go in when a mod first sets a valid rule, not at the start.
+  Tool wear and terraforming tool checks stay off on hosting clients on builds 27054636 and 27063612.
   For example `Tool = new ToolBlock { Harvests = Harvest.Stone, Power = 18, WearPerDebit = 7 }`.
 - **Weapon moves: follow-ups (0.2.0-dev.28).** A weapon's `Moves` can say where its follow-up windows lead.
   `MoveBlock.FollowUps` points a window the motion already has (`Primary`, `Heavy`, `Block`, `Parried`) at another move

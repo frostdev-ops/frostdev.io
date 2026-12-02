@@ -3,12 +3,12 @@ title: "World reads and writes from tasks"
 nav: "World from tasks"
 description: "Read entities and components from a Kiln task's worker with checked copies, and change a plain component between frames by compare-exchange. Normal Kiln API since 0.2.0-dev.30.7."
 status: "pending"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.29.18** (mod API 0.2.10); no longer experimental since 0.2.0-dev.30.7 (mod API 0.2.16). Not yet checked in a real game: the reads and writes have
 > run only in Kiln's tests, against stand-ins for the game. They work only on the exact game builds Kiln knows,
-> dedicated server 26430253 and client 26430625; other builds answer `Unavailable`.
+> reported by `WorldConcurrent.IsAvailable`; other builds answer `Unavailable`.
 
 `WorldConcurrent` (in Kiln.World) lets a [task](/kiln/wiki/tasks) read the world from its worker instead of hopping to
 the tick for every look. Every read copies the bytes and checks the entity again around the copy, so you get a whole
@@ -231,8 +231,8 @@ kiln.Entities.BusyWrites = 1;                                        // the next
 ## Not yet checked
 
 - The reads and writes have run only in Kiln's tests, against stand-ins for the game. No real game has run them yet.
-- They work only on dedicated server 26430253 and client 26430625. Other builds answer `Unavailable`, and a game update
-  turns them off until Kiln knows the new build.
+- They need an exact profile: `WorldConcurrent.IsAvailable` and the capability reason say whether the running build
+  is supported. Other builds answer `Unavailable`; do not infer support from the release version alone.
 - How long a write holds the gate on native Windows under load has not been measured yet.
 
 The reference is in Kiln's repository, `docs/kiln/services/world.md` ("World reads from task threads" and "World writes

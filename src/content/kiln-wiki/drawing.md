@@ -3,7 +3,7 @@ title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
 status: "pending"
-updated: "2026-11-23"
+updated: "2026-12-01"
 ---
 
 > **New in 0.2.0-dev.16, not yet seen in the game.** It passes its tests (projection, the time budget, dispatch). Nobody
@@ -40,6 +40,11 @@ private void OnFrame(RenderFrameEvent e)
 Your drawing sits over the game's picture, its HUD and menus, and under Kiln's own windows, HUD lines and toasts. It
 goes away when your mod unloads.
 
+Since 0.2.0-dev.32.2, `RenderDraw.GameText(x, y, text, GameTextStyle, size, align)` draws text in one of the
+game's styles. `UiDraw.CharacterPreview` and `RenderDraw.CharacterPreview` draw a preview created by
+`Ui.CreateCharacterPreview`. For the game-look widgets and the 32.9 UI kit, see
+[Game UI](/kiln/wiki/game-ui#the-game-look-and-ui-kit).
+
 ## Rules of the render thread
 
 - Don't touch the game from the handler. Read what your mod keeps, and use `Client.Post` to act on the game.
@@ -51,7 +56,7 @@ With no subscribers, render events ask for no extra frames.
 
 ## Outlines on entities
 
-> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** On the current game client (build 26430625). Not checked in a real game yet.
+> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** On the game client builds Kiln has mapped; `Ui.World.OutlinesAvailable` says whether yours is. Not checked in a real game yet.
 
 `Ui.World.Outline(entity, options)` lights an entity's model with the game's own highlight, the outline the game draws
 around the building cursor's target: the chests that just received items, or where a searched item lies (GitHub #111,

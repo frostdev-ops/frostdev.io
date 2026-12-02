@@ -3,10 +3,11 @@ title: "Building input: build as the local player"
 nav: "Building input"
 description: "BuildingInput in Kiln.Client: select, place, remove, undo and dismantle through the local player's own building input. The server still checks permissions, resources and range. New in 0.2.0-dev.30.3."
 status: "partial"
-updated: "2026-11-21"
+updated: "2026-12-01"
 ---
 
-> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A supported Kiln API on the current game client (build 26430625).
+> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A supported Kiln API on the game client builds Kiln has mapped
+> (`BuildingInput.Available` says whether yours is).
 > Kiln hooks the game's building input only when a mod first uses it, so nothing changes for players without such a
 > mod. Tested with Kiln's host tests, C# tests and Windows tests of the input path; **not checked in a real game yet**.
 > If a mod builds the wrong thing, or nothing, tell us with your kiln.log.
@@ -28,16 +29,22 @@ To change the world from the server, without a player, use [World edits](/kiln/w
 
 ## Ask first
 
+**Building for you no longer depends on your crosshair** (since 0.2.0-dev.32.2). For a mod that places, removes or dismantles for
+you (More Flame Altars' placement from a view from above, for one), only the mod's spot counts, even if your real
+crosshair points at the sky or at a spot the game cannot build on. The game still checks everything about that
+spot itself: your reach, the base, the space being free, materials and permissions. A mod should check the surface itself
+before it places. Not yet tried with the crosshair on the sky in a real game.
+
 `BuildingInput.Available` is true when the capability `client.building_input` is available and this Kiln has the
 calls. `Capabilities.Why("client.building_input")` says why not:
 
 | Row | Why |
 |---|---|
-| `available` | a game client on a build Kiln has mapped: today client 26430625 |
+| `available` | a game client on a build Kiln has mapped (the release notes list the builds Kiln is measured on) |
 | `symbol-missing` | Kiln has not mapped the building input for this exact client build (an older or newer game update) |
 | `wrong-side` | a dedicated server |
 | `service-missing` | Kiln.Client did not start |
-| `policy` | Kiln started in safe idle |
+| `policy` | Kiln started in safe idle (the build policy is `verified-only` on an unverified version, or you answered No at its question), or a game build record holds this feature off, with its reason |
 
 When the row is off, every call throws `KilnUnavailableException` naming `client.building_input`. A mod that can't do
 anything without it names `client.building_input` in `KilnFeatures`, so Kiln doesn't load it where the row is off
