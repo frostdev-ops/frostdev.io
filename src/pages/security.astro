@@ -1,0 +1,311 @@
+---
+// frostdev.io/security: what a frostdev security review is, the audited files (src/data/securityReviews.json, checked by
+// src/lib/securityReviews.ts) with their reports, how to check a file's SHA-256, and the form that asks for a review. The
+// form posts to the gallery server (server/security-requests.mjs, POST /security/api/request), which never fetches the
+// link; requests are handled in HQ (docs/hq.md). docs/public-pages.md, Security reviews, has the rest.
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import { securityReviews, verdicts, reportPath, technicalPath, longDate, bytes } from '../lib/securityReviews';
+import { SECURITY_FIELDS, SECURITY_HONEYPOT, SECURITY_PER_NETWORK } from '../../server/security-requests.mjs';
+import '../styles/products.css';
+import '../styles/security.css';
+
+const max = SECURITY_FIELDS;
+---
+
+<MarketingLayout title="Security reviews — Frostdev" description="We read mods and files people worry about, without running them, and publish what we find with the SHA-256 of the exact file. See the audited files or ask for a review." path="/security">
+  <div class="product-page security-page">
+    <section class="product-hero product-hero-demo" aria-labelledby="security-title">
+      <div class="product-intro">
+        <p class="product-eyebrow">frostdev · Security reviews</p>
+        <h1 class="product-title" id="security-title">Read before you <span class="glint">run.</span></h1>
+        <p class="product-lead">When a mod or file worries people, we take it apart and read what it does without running it. Then we publish what we found, with the SHA-256 of the exact file we checked, so you can tell whether your copy is that file.</p>
+        <div class="product-actions">
+          <a class="product-button" href="#audited">Audited files <span aria-hidden="true">↓</span></a>
+          <a class="product-button secondary" href="#request">Ask for a review</a>
+          <a class="product-button secondary" href="#check-sha256">Check a file’s SHA-256</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="product-section" aria-labelledby="about-title">
+      <div class="product-section-heading">
+        <p class="product-eyebrow">What a review is</p>
+        <h2 id="about-title">One file, read closely.</h2>
+        <p>A review answers one question about one file: does its code do anything harmful or hidden, and does it do what its description says?</p>
+      </div>
+      <div class="product-grid">
+        <article class="product-card">
+          <span class="sr-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg></span>
+          <h3>How it’s done</h3>
+          <p>We download the file from its official page, record its SHA-256 and take it apart without ever running it:</p>
+          <ul>
+            <li>the archive’s contents, byte by byte;</li>
+            <li>the code, decompiled and read in full;</li>
+            <li>what it can reach: the internet, other programs, your files, the registry, the clipboard;</li>
+            <li>hidden data, code loaded later and text meant to mislead.</li>
+          </ul>
+        </article>
+        <article class="product-card">
+          <span class="sr-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h6" /></svg></span>
+          <h3>What you get</h3>
+          <p>A report in plain words for players, technical notes with the evidence for those who want it, and a verdict for that exact file. A clean result says <strong>“No malicious behavior found”</strong>: what we found, never a promise.</p>
+        </article>
+        <article class="product-card">
+          <span class="sr-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6.5v5.2c0 4.6 3.4 8.4 8 9.8 4.6-1.4 8-5.2 8-9.8V6.5z" /><path d="M12 8v5M12 16.5v.01" /></svg></span>
+          <h3>Its limits</h3>
+          <ul>
+            <li><strong>That file only.</strong> Other versions, and copies from other sites, are not covered.</li>
+            <li><strong>Read, not run.</strong> Reading can miss bugs, and doesn’t show how a file behaves on every system.</li>
+            <li><strong>Not a guarantee.</strong> A review is not a promise of safety. Game mods usually run with the game’s access to your PC, so get them from their author’s own page.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="product-section" id="audited" aria-labelledby="audited-title">
+      <div class="product-section-heading">
+        <p class="product-eyebrow">Audited files</p>
+        <h2 id="audited-title">What we’ve reviewed.</h2>
+        <p>Newest first. Each result covers the file with the SHA-256 shown; <a class="sr-inline-link" href="#check-sha256">here’s how to check yours</a>.</p>
+      </div>
+      <ol class="sr-list" reversed>
+        {securityReviews.map((r) => (
+          <li class="sr-entry">
+            <div class="sr-entry-head">
+              <div>
+                <h3><a href={reportPath(r)}>{r.name} <span class="sr-version">{r.version}</span></a></h3>
+                <p class="sr-byline">{r.kind} by {r.author} · reviewed <time datetime={r.reviewed}>{longDate(r.reviewed)}</time></p>
+              </div>
+              <span class="sr-verdict" data-tone={verdicts[r.verdict].tone}>{verdicts[r.verdict].label}</span>
+            </div>
+            <p class="sr-summary">{r.summary}</p>
+            <dl class="sr-facts">
+              <dt>Source</dt>
+              <dd><a href={r.source.url} rel="noopener">{r.source.label}</a></dd>
+              <dt>File</dt>
+              <dd>{r.download.name}<small>{[r.download.note, bytes(r.download.bytes)].filter(Boolean).join(' · ')}</small></dd>
+              <dt>SHA-256</dt>
+              <dd><code class="sr-hash">{r.download.sha256}</code></dd>
+              {r.main && <>
+                <dt>Main file</dt>
+                <dd><code>{r.main.name}</code><small>{bytes(r.main.bytes)}, inside the download</small></dd>
+                <dt>Its SHA-256</dt>
+                <dd><code class="sr-hash">{r.main.sha256}</code></dd>
+              </>}
+            </dl>
+            <p class="sr-links">
+              <a class="product-button" href={reportPath(r)}>Read the report <span aria-hidden="true">→</span></a>
+              {r.technical && <a href={technicalPath(r)}>Technical notes</a>}
+              <a href="#check-sha256">How to check the SHA-256</a>
+            </p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="product-section product-split" id="check-sha256" aria-labelledby="sha-title">
+      <div class="product-section-heading">
+        <p class="product-eyebrow">Check a file yourself</p>
+        <h2 id="sha-title">Is your copy the file we checked?</h2>
+        <p>A file’s SHA-256 is a fingerprint of its exact bytes. If yours matches the value in the list, it is the file we reviewed. Renaming a file does not change its hash.</p>
+      </div>
+      <div class="product-panel">
+        <ol class="sr-steps">
+          <li>Download the file only from the <strong>source</strong> in the list, the page its author publishes it on.</li>
+          <li>
+            Get its SHA-256 and compare it with the value in the list:
+            <div class="sr-commands">
+              <div class="sr-command"><span>Windows: PowerShell in your Downloads folder</span><pre><code>Get-FileHash "&lt;file name&gt;.zip" -Algorithm SHA256</code></pre></div>
+              <div class="sr-command"><span>Windows: or Command Prompt</span><pre><code>certutil -hashfile "&lt;file name&gt;.zip" SHA256</code></pre></div>
+              <div class="sr-command"><span>Linux and Steam Deck</span><pre><code>sha256sum "&lt;file name&gt;.zip"</code></pre></div>
+            </div>
+          </li>
+          <li>If the value is the same, the file matches the one we checked. If it differs, the review does not cover it, even if the version shown is the same.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="product-section" id="request" aria-labelledby="request-title">
+      <div class="product-section-heading">
+        <p class="product-eyebrow">Ask for a review</p>
+        <h2 id="request-title">Worried about a file?</h2>
+        <p>Tell us what it is and where it’s published. Send a link, never the file itself.</p>
+      </div>
+      <div class="sr-request">
+        <form class="sr-form product-panel" id="sr-form" method="post" novalidate>
+          <div class="field">
+            <label for="sr-name">Mod or file name</label>
+            <input id="sr-name" name="name" type="text" required maxlength={max.name} autocomplete="off" aria-describedby="sr-name-error" />
+            <p class="error" id="sr-name-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="sr-link">Link to the download</label>
+            <input id="sr-link" name="link" type="url" inputmode="url" required maxlength={max.link} autocomplete="off" spellcheck="false" placeholder="https://www.nexusmods.com/…" aria-describedby="sr-link-help sr-link-error" />
+            <p class="help" id="sr-link-help">The page it’s published on, starting with https:// or http://. We get the file from there ourselves.</p>
+            <p class="error" id="sr-link-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="sr-version">Version <span class="opt">(optional)</span></label>
+            <input id="sr-version" name="version" type="text" maxlength={max.version} autocomplete="off" aria-describedby="sr-version-error" />
+            <p class="error" id="sr-version-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="sr-why">Why should we look at it? <span class="opt">(optional)</span></label>
+            <textarea id="sr-why" name="why" rows="4" maxlength={max.why} aria-describedby="sr-why-help sr-why-count sr-why-error"></textarea>
+            <div class="sr-help-row">
+              <p class="help" id="sr-why-help">For example, a warning you saw, with its exact words.</p>
+              <p class="sr-count" id="sr-why-count" aria-live="polite">0 / {max.why}</p>
+            </div>
+            <p class="error" id="sr-why-error" role="alert"></p>
+          </div>
+          <fieldset class="field">
+            <legend>Can we reach you about it? <span class="opt">(optional)</span></legend>
+            <div class="sr-choices">
+              <label class="sr-choice"><input type="radio" name="contactKind" value="" checked /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>No, thanks</label>
+              <label class="sr-choice"><input type="radio" name="contactKind" value="discord" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z" /></svg>Discord</label>
+              <label class="sr-choice"><input type="radio" name="contactKind" value="email" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>Email</label>
+            </div>
+            <label for="sr-contact" class="sr-only">Your Discord name or email address</label>
+            <input id="sr-contact" name="contact" type="text" maxlength={max.contact} autocomplete="off" spellcheck="false" disabled placeholder="Choose Discord or email first" aria-describedby="sr-contact-help sr-contact-error" />
+            <p class="help" id="sr-contact-help">Only to ask or tell you about this request. Leave it out and we’ll just publish the result here.</p>
+            <p class="error" id="sr-contact-error" role="alert"></p>
+          </fieldset>
+          <div class="sr-trap" aria-hidden="true">
+            <label for="sr-website">Leave this field empty</label>
+            <input id="sr-website" name={SECURITY_HONEYPOT} type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          <div class="product-actions">
+            <button type="submit" class="product-button" id="sr-submit">Send request</button>
+          </div>
+          <div role="status" aria-live="polite"><div class="sr-status" id="sr-status" hidden></div></div>
+          <noscript><p class="help">Sending needs JavaScript. You can also email the same details to <a class="looks-link" href="mailto:admin@frostdev.io?subject=Security%20review%20request">admin@frostdev.io</a>.</p></noscript>
+        </form>
+
+        <aside class="sr-side" aria-label="About requests">
+          <div class="product-panel">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6" /></svg>What happens next</h3>
+            <ul>
+              <li>There is no timeline. We read every request, but we can’t promise when, or whether, we’ll review a file.</li>
+              <li>We may decline a request, for example when we can’t get the file from its official page, or it’s outside what we can review.</li>
+              <li>When we review a file, the result is published here, in the list above. We don’t send results privately.</li>
+            </ul>
+          </div>
+          <div class="product-panel sr-warn">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.01" /></svg>Please don’t upload files</h3>
+            <p>Send a link only. Downloads are untrusted, so we fetch a file ourselves from the page it’s published on and only take it apart in isolation. Our server never opens or fetches the link you send.</p>
+          </div>
+          <div class="product-panel">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" /></svg>What we keep</h3>
+            <p>Only what you type here. A declined request is deleted 30 days after the decision; when a review is published, your contact details are deleted 30 days later. Your network address counts toward the limit of {SECURITY_PER_NETWORK} requests a day only as a keyed hash, deleted when the day ends (UTC). <a href="/privacy#security-requests">Privacy</a> has the details, including how to have a request deleted.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</MarketingLayout>
+
+<script>
+  // The limits are the server's (server/security-requests.mjs SECURITY_FIELDS), written into each field's maxlength.
+  const API = '/security/api/request';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const form = $<HTMLFormElement>('sr-form');
+  const button = $<HTMLButtonElement>('sr-submit');
+  const statusBox = $<HTMLElement>('sr-status');
+  const contact = $<HTMLInputElement>('sr-contact');
+  const why = $<HTMLTextAreaElement>('sr-why');
+  const FIELDS = ['name', 'link', 'version', 'why', 'contact'] as const;
+  type Field = (typeof FIELDS)[number];
+  const input = (f: Field) => $<HTMLInputElement>(`sr-${f}`);
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  const chars = (s: string) => [...s].length;
+  const limit = (f: Field) => input(f).maxLength;
+  const kind = () => (form.querySelector<HTMLInputElement>('input[name="contactKind"]:checked')?.value || '') as '' | 'discord' | 'email';
+
+  const show = (kindOf: 'ok' | 'error', ...nodes: Node[]) => {
+    statusBox.dataset.kind = kindOf;
+    statusBox.replaceChildren(...nodes);
+    statusBox.hidden = false;
+    statusBox.scrollIntoView({ block: 'nearest' });
+  };
+  const problems = (list: Partial<Record<Field, string>>) => {
+    for (const f of FIELDS) {
+      const message = list[f] || '';
+      $(`sr-${f}-error`).textContent = message;
+      if (message) input(f).setAttribute('aria-invalid', 'true'); else input(f).removeAttribute('aria-invalid');
+    }
+    const first = FIELDS.find((f) => list[f]);
+    if (first) input(first).focus();
+    return !first;
+  };
+
+  // The contact field follows the choice: off for "No, thanks", an email or a Discord name otherwise.
+  const follow = () => {
+    const k = kind();
+    contact.disabled = !k;
+    contact.type = k === 'email' ? 'email' : 'text';
+    contact.inputMode = k === 'email' ? 'email' : 'text';
+    contact.placeholder = k === 'email' ? 'you@example.com' : k === 'discord' ? 'your Discord username' : 'Choose Discord or email first';
+    contact.setAttribute('aria-label', k === 'email' ? 'Your email address' : k === 'discord' ? 'Your Discord username' : 'Contact');
+    if (!k) { contact.value = ''; $('sr-contact-error').textContent = ''; contact.removeAttribute('aria-invalid'); }
+  };
+  for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="contactKind"]')) radio.addEventListener('change', () => { follow(); if (kind()) contact.focus(); });
+  follow();
+  const count = () => { $('sr-why-count').textContent = `${chars(why.value)} / ${why.maxLength}`; };
+  why.addEventListener('input', count);
+  count();
+
+  // The same checks as the server, so most problems show before anything is sent; the server checks again.
+  const check = () => {
+    const list: Partial<Record<Field, string>> = {};
+    const value = (f: Field) => input(f).value.trim();
+    if (!value('name')) list.name = 'Give the mod or file’s name.';
+    const link = value('link');
+    let url: URL | null = null;
+    try { url = new URL(link); } catch { /* not a URL */ }
+    if (!link) list.link = 'Give the link to the page it’s published on.';
+    else if (!url || !/^https?:$/.test(url.protocol) || /\s/.test(link)) list.link = 'Give the address of the download page, starting with https:// or http://.';
+    for (const f of FIELDS) if (!list[f] && chars(value(f)) > limit(f)) list[f] = `At most ${limit(f)} characters.`;
+    if (kind() && !value('contact')) list.contact = kind() === 'email' ? 'Give your email address, or choose “No, thanks”.' : 'Give your Discord name, or choose “No, thanks”.';
+    else if (kind() === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(value('contact'))) list.contact = 'That isn’t an email address.';
+    return list;
+  };
+
+  let sending = false;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (sending) return;
+    statusBox.hidden = true;
+    if (!problems(check())) return;
+    sending = true;
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    const body = {
+      name: input('name').value, link: input('link').value.trim(), version: input('version').value, why: why.value,
+      contactKind: kind(), contact: kind() ? contact.value : '', website: $<HTMLInputElement>('sr-website').value,
+    };
+    try {
+      let r: Response | null = null;
+      try { r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); } catch { r = null; }
+      const answer = r ? await r.json().catch(() => ({})) : {};
+      if (r?.status === 201) {
+        form.reset();
+        follow(); count();
+        const ref = el('p', 'Your reference: ');
+        ref.append(el('code', typeof answer.ref === 'string' ? answer.ref.slice(0, 20) : ''));
+        show('ok', el('h3', 'Thanks, we have your request.'),
+          el('p', 'There’s no set timeline, and we may decline it. If we review the file, the result is published on this page.'),
+          ref, el('p', 'Keep the reference if you might want the request deleted later.'));
+        return;
+      }
+      if (r?.status === 422 && answer.problems && typeof answer.problems === 'object') {
+        problems(Object.fromEntries(FIELDS.filter((f) => typeof answer.problems[f] === 'string').map((f) => [f, String(answer.problems[f]).slice(0, 200)])));
+        show('error', el('p', 'Fix the marked fields; nothing was sent.'));
+      } else if (r && (r.status === 429 || r.status === 503) && typeof answer.error === 'string') show('error', el('p', answer.error.slice(0, 200)));
+      else show('error', el('p', 'The server isn’t answering, so nothing was sent. Try again later, or email the details to admin@frostdev.io.'));
+    } finally {
+      sending = false;
+      button.disabled = false;
+      button.textContent = 'Send request';
+    }
+  });
+</script>
