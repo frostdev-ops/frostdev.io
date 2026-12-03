@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { parseRequests, requestList, STATUSES } from './requests.mjs';
+import { applyDecisions, decisionTag, ownerStamp, parseRequests, requestList, STATUSES } from './requests.mjs';
 
 const HOSTILE = '<img src=x onerror="alert(1)"></script><script>alert(2)</script>';
 const LIST = `# Kiln request list
@@ -284,4 +284,164 @@ test('large text and malformed brackets parse and tokenize without blocking the 
   `], { encoding: 'utf8', timeout: 3000 });
   assert.ifError(run.error);
   assert.equal(run.status, 0, run.stderr);
+});
+
+// ---- decisions made in HQ: stable ids, the tags they write, and the edit itself ------------------------------------------
+const DECIDE = `# Kiln request list
+
+One line per request.
+
+## Waiting for the owner
+- 12-02 Pebble (#suggestions 1000000000000000001): **shared progression between players** like another mod.
+- **[OWNER CALL] kiln#44 bisdot: standalone command browser** (comment 2026-11-30 5:04 am EST): a window of commands.
+- **[OWNER CALL, morning]** **Jace's report, group C** (Jace #mod-dev 1000000000000000002): judgment calls.
+  - a note below it
+- **[PROPOSED · dev.32 (owner to pick) · NOTE 11-30 7:35 am: see the brief]** 2026-11-29 · work-yy · Kiln keeps a player's config.
+- **[ROUTING · owner 11-29 8:25 pm]** Kiln 31.35 is the LAST dev.31 patch.
+- **[LATER, MAYBE (owner 12-01 2:40 pm); no lane]** (12-01 10:32 am, Soma, #general 1000000000000000003) After a game update, show per mod whether it works.
+- **[OWNER OK 12-02 · lane chat-offline]** **Better chat**: offline chat too.
+- **[DONE 12-02: merged 32.11]** **Items received: exact "replaces" link** (from a review).
+  - **[NEW, owner picks]** **Replace: allow gear with an empty gem slot** (work-zz follow-up).
+- **[CLOSED 11-30 not planned]** **kiln#165 (Dark-X): Gear Up settings** (11-29 3:46 am).
+(Owner 11-29 8:25 pm via work-zz: a note, not a request.)
+
+## Owner's answers 2026-11-30 ~9:25 pm (direct terminal answers)
+- PICKED: modpack onto a server.
+
+## 12-01 1:02 pm: ewabx (#bug-reports thread 1000000000000000006): keep playing modded when Steam updates the game
+- His words: stay on the old version.
+
+## Greeneye row 10 leftovers (gel-rtt, 12-03) — NEED OWNER OK FOR REA (brief forbids REA)
+Built some; not built the rest.
+
+## Kindred Flame field asks (work-af, 12-03 ~11 am) — mod works around all; low urgency
+- one ask
+`;
+const AT = Date.parse('2026-12-03T20:40:00Z'); // 3:40 pm Eastern
+const decide = parseRequests(DECIDE, { modified: MODIFIED });
+const card = (needle) => decide.entries.find((e) => e.text.includes(needle) || (e.kind === 'topic' && e.text.startsWith(`## ${needle}`))) || assert.fail(`no card ${needle}`);
+const lineWith = (text, needle) => text.split('\n').find((l) => l.includes(needle));
+
+test('ids name the entry, not its status, section or notes: retagging, moving and appending keep them', () => {
+  const changed = DECIDE
+    .replace('- **[OWNER CALL] kiln#44', '- **[OWNER GO 12-03 · lane cmd-browser] [was: OWNER CALL]** **kiln#44')
+    .replace('- 12-02 Pebble', '- **[PICKED UP 12-03 · lane progression]** 12-02 Pebble')
+    .replace('## 12-01 1:02 pm: ewabx (#bug-reports thread 1000000000000000006): keep playing modded when Steam updates the game',
+      '## [DONE in 32.15] 12-01 1:02 pm: ewabx (#bug-reports thread 1000000000000000006): keep playing modded when Steam updates the game — PICKED UP 12-03: lane steam-old')
+    .replace('  - a note below it', '  - a note below it\n  - and another, added later\n  more text on its own line');
+  // the "Jace" request moved to another section
+  const moved = changed.replace(/^- \*\*\[OWNER CALL, morning\]\*\*.*\n  - a note below it\n  - and another, added later\n  more text on its own line\n/m, '')
+    .replace('## Owner\'s answers', `- **[OWNER CALL, morning]** **Jace's report, group C** (Jace #mod-dev 1000000000000000002): judgment calls.\n\n## Owner's answers`);
+  assert.notEqual(moved, changed);
+  const after = parseRequests(moved, { modified: MODIFIED }).entries;
+  for (const needle of ['kiln#44 bisdot', 'shared progression', 'keep playing modded', "Jace's report"]) {
+    const was = decide.entries.find((e) => e.text.includes(needle)), now = after.find((e) => e.text.includes(needle));
+    assert.equal(now.id, was.id, needle);
+  }
+  assert.equal(after.find((e) => e.text.includes('kiln#44 bisdot')).status, 'picked');
+  // new words are a new request
+  assert.notEqual(parseRequests(DECIDE.replace('standalone command browser', 'standalone command finder'), { modified: MODIFIED }).entries.find((e) => e.text.includes('kiln#44')).id, card('kiln#44').id);
+  // entries named alike: -2 in file order, still unique
+  const twice = parseRequests('## Waiting for the owner\n- **[OWNER CALL]** same words\n- same words\n', { modified: MODIFIED }).entries.sort((a, b) => a.line - b.line);
+  assert.deepEqual(twice.map((e) => e.id.length), [10, 12]);
+  assert.equal(twice[1].id, `${twice[0].id}-2`);
+});
+
+test('decisions: the HQ tags read as their status; only requests waiting, put off or unknown can be decided', () => {
+  const read = (line) => parseRequests(`## Waiting for the owner\n${line}\n`, { modified: MODIFIED }).entries[0];
+  assert.equal(decisionTag('approve', AT), 'OWNER GO via HQ 12-03 3:40 pm');
+  assert.equal(decisionTag('decline', AT), 'DECLINED via HQ 12-03 3:40 pm');
+  assert.equal(decisionTag('later', AT), 'LATER via HQ 12-03 3:40 pm');
+  for (const [tag, status, later] of [['OWNER GO via HQ 12-03 3:40 pm', 'picked', false], ['DECLINED via HQ 12-03 3:40 pm', 'declined', false], ['LATER via HQ 12-03 3:40 pm', 'declined', true]]) {
+    for (const md of [`- **[${tag}]** a request`, `- **[${tag}]** **[was: OWNER CALL, morning]** a request`]) {
+      const e = read(md);
+      assert.equal(e.status, status, md); assert.equal(e.later, later, md); assert.equal(e.decidable, later, md);
+    }
+    const heading = parseRequests(`## [${tag}] 12-03 9:12 am: Hadley (#general): a tracker\n`, { modified: MODIFIED }).entries[0];
+    assert.equal(heading.status, status); assert.equal(heading.later, later);
+  }
+  // Eastern time, standard and daylight, midnight and noon
+  assert.equal(ownerStamp(Date.parse('2026-12-04T05:05:00Z')), '12-04 12:05 am');
+  assert.equal(ownerStamp(Date.parse('2026-07-04T16:00:00Z')), '07-04 12:00 pm');
+  const decidable = Object.fromEntries(decide.entries.map((e) => [e.title, e.decidable]));
+  assert.deepEqual(Object.entries({
+    'shared progression between players': true, 'kiln#44 bisdot: standalone command browser': true, "Jace's report, group C": true,
+    'Replace: allow gear with an empty gem slot': true, 'Better chat': false, 'Items received: exact "replaces" link': false,
+    'kiln#165 (Dark-X): Gear Up settings': false, 'keep playing modded when Steam updates the game': true, 'Greeneye row 10 leftovers': true,
+    'Kindred Flame field asks': true,
+  }).filter(([title, want]) => decidable[title] !== want), []);
+  assert.equal(card('LATER, MAYBE').later, true); assert.equal(card('LATER, MAYBE').decidable, true);
+  assert.equal(card('ROUTING').status, 'other'); assert.equal(card('ROUTING').decidable, true);
+  assert.equal(card('(Owner 11-29').kind, 'note'); assert.equal(card('(Owner 11-29').decidable, false, 'a note is not a request');
+  assert.equal(decide.entries.find((e) => e.kind === 'log').decidable, false, 'nor is a decision log');
+});
+
+test('applyDecisions changes only the entry\'s first line: the new tag first, its waiting tag replaced, the rest kept', () => {
+  const ds = [
+    ['shared progression', 'approve'], ['kiln#44 bisdot', 'later'], ["Jace's report", 'approve'], ['NOTE 11-30', 'decline'], ['ROUTING', 'approve'],
+    ['LATER, MAYBE', 'approve'], ['Replace: allow gear', 'decline'], ['keep playing modded', 'approve'], ['Greeneye', 'later'], ['Kindred Flame', 'decline'],
+  ].map(([needle, decision], i) => ({ seq: i + 1, card: card(needle).id, decision, at: AT }));
+  const { text, results } = applyDecisions(DECIDE, ds, { modified: MODIFIED });
+  assert.deepEqual(results.map((r) => r.outcome), ds.map(() => 'applied'));
+  const want = {
+    'shared progression': '- **[OWNER GO via HQ 12-03 3:40 pm]** 12-02 Pebble (#suggestions 1000000000000000001): **shared progression between players** like another mod.',
+    // the tag opened a bold run that went on into the title: the title stays bold
+    'kiln#44 bisdot': '- **[LATER via HQ 12-03 3:40 pm]** **kiln#44 bisdot: standalone command browser** (comment 2026-11-30 5:04 am EST): a window of commands.',
+    // a waiting tag that says more than its status is kept, marked as what it was
+    "Jace's report": "- **[OWNER GO via HQ 12-03 3:40 pm]** **[was: OWNER CALL, morning]** **Jace's report, group C** (Jace #mod-dev 1000000000000000002): judgment calls.",
+    'NOTE 11-30': "- **[DECLINED via HQ 12-03 3:40 pm]** **[was: PROPOSED · dev.32 (owner to pick) · NOTE 11-30 7:35 am: see the brief]** 2026-11-29 · work-yy · Kiln keeps a player's config.",
+    // a tag with no status stays as it is
+    ROUTING: '- **[OWNER GO via HQ 12-03 3:40 pm]** **[ROUTING · owner 11-29 8:25 pm]** Kiln 31.35 is the LAST dev.31 patch.',
+    'LATER, MAYBE': '- **[OWNER GO via HQ 12-03 3:40 pm]** **[was: LATER, MAYBE (owner 12-01 2:40 pm); no lane]** (12-01 10:32 am, Soma, #general 1000000000000000003) After a game update, show per mod whether it works.',
+    'Replace: allow gear': '  - **[DECLINED via HQ 12-03 3:40 pm]** **Replace: allow gear with an empty gem slot** (work-zz follow-up).',
+    // headings write tags plain, as the file does; a status suffix stays
+    'keep playing modded': '## [OWNER GO via HQ 12-03 3:40 pm] 12-01 1:02 pm: ewabx (#bug-reports thread 1000000000000000006): keep playing modded when Steam updates the game',
+    Greeneye: '## [LATER via HQ 12-03 3:40 pm] Greeneye row 10 leftovers (gel-rtt, 12-03) — NEED OWNER OK FOR REA (brief forbids REA)',
+    'Kindred Flame': '## [DECLINED via HQ 12-03 3:40 pm] Kindred Flame field asks (work-af, 12-03 ~11 am) — mod works around all; low urgency',
+  };
+  for (const [needle, line] of Object.entries(want)) assert.equal(lineWith(text, needle), line, needle);
+  const a = DECIDE.split('\n'), b = text.split('\n');
+  assert.equal(b.length, a.length);
+  assert.deepEqual(a.map((l, i) => (l === b[i] ? null : i + 1)).filter(Boolean), results.map((r) => r.line).sort((x, y) => x - y), 'nothing but the decided lines');
+  const after = parseRequests(text, { modified: MODIFIED });
+  assert.deepEqual(after.entries.map((e) => e.id).sort(), decide.entries.map((e) => e.id).sort(), 'every id is kept');
+  const status = (needle) => after.entries.find((e) => e.id === card(needle).id);
+  assert.equal(status('shared progression').status, 'picked'); assert.equal(status('NOTE 11-30').status, 'declined');
+  assert.equal(status('kiln#44 bisdot').later, true); assert.equal(status('keep playing modded').status, 'picked');
+  assert.equal(status('Greeneye').later, true); assert.equal(status('Kindred Flame').status, 'declined');
+  assert.match(status("Jace's report").text, /a note below it/);
+  // again: each is already there, nothing changes
+  const again = applyDecisions(text, ds, { modified: MODIFIED });
+  assert.equal(again.text, text); assert.deepEqual(again.results.map((r) => r.outcome), ds.map(() => 'already'));
+  // a later decision on a card put off from HQ replaces that tag, with no "was" for it
+  const relater = applyDecisions(text, [{ seq: 50, card: card('kiln#44 bisdot').id, decision: 'approve', at: AT + 86400e3 }], { modified: MODIFIED });
+  assert.equal(lineWith(relater.text, 'kiln#44 bisdot'), '- **[OWNER GO via HQ 12-04 3:40 pm]** **kiln#44 bisdot: standalone command browser** (comment 2026-11-30 5:04 am EST): a window of commands.');
+  const reagain = applyDecisions(relater.text, [{ seq: 51, card: card("Jace's report").id, decision: 'decline', at: AT }], { modified: MODIFIED });
+  assert.equal(reagain.results[0].outcome, 'not-open', 'an approved card is not open any more');
+});
+
+test('applyDecisions reports what it cannot place and never guesses', () => {
+  const one = (d) => applyDecisions(DECIDE, [{ seq: 7, at: AT, ...d }], { modified: MODIFIED });
+  for (const [d, outcome] of [
+    [{ card: 'AAAAAAAAAA', decision: 'approve' }, 'not-found'],
+    [{ card: card('Better chat').id, decision: 'approve' }, 'not-open'],
+    [{ card: card('Gear Up settings').id, decision: 'later' }, 'not-open'],
+    [{ card: card('(Owner 11-29').id, decision: 'approve' }, 'not-open'],
+    [{ card: card('shared progression').id, decision: 'remove' }, 'not-found'],
+  ]) {
+    const out = one(d);
+    assert.equal(out.results[0].outcome, outcome, JSON.stringify(d));
+    assert.equal(out.text, DECIDE, 'untouched');
+  }
+  // the entry was edited (its words changed) since HQ's copy: not found, not matched to something close
+  const edited = DECIDE.replace('shared progression between players', 'shared progression between all players');
+  const out = applyDecisions(edited, [{ seq: 8, card: card('shared progression').id, decision: 'approve', at: AT }], { modified: MODIFIED });
+  assert.equal(out.results[0].outcome, 'not-found'); assert.equal(out.text, edited);
+  // CRLF files keep their line ends; a lone CR (which the parser reads as a line break) is refused
+  const crlf = DECIDE.replace(/\n/g, '\r\n');
+  const done = applyDecisions(crlf, [{ seq: 9, card: card('shared progression').id, decision: 'approve', at: AT }], { modified: MODIFIED });
+  assert.equal(done.results[0].outcome, 'applied');
+  assert.equal(done.text, crlf.replace('- 12-02 Pebble', '- **[OWNER GO via HQ 12-03 3:40 pm]** 12-02 Pebble'));
+  const lone = applyDecisions(DECIDE.replace('One line per request.', 'One line\rper request.'), [{ seq: 10, card: card('shared progression').id, decision: 'approve', at: AT }], { modified: MODIFIED });
+  assert.equal(lone.results[0].outcome, 'unexpected');
 });

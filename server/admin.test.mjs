@@ -1,7 +1,7 @@
 // Local HTTP Google fake and real gallery/SQLite/bundle reader. No credentials or external services.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { after, afterEach, test } from 'node:test';
 import vm from 'node:vm';
 import { gallery, fromEnv, modFacts } from './gallery.mjs';
 import { adminFileType, galleryAdmin } from './gallery-admin.mjs';
+import { FAILURES, requestDecisions } from './request-decisions.mjs';
 import { checkCode, describe, glaze } from '../scripts/looks.mjs';
 
 const ORIGIN = 'https://frostdev.io', ROOT = '/hq', CALLBACK = '/glaze/admin/callback';
@@ -1075,7 +1076,7 @@ test('requests UI: player text stays text, only https and issue links become lin
     document: { createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag), createTextNode: (t) => { const n = new Node('#text'); n.textContent = t; return n; } },
     location: { hash: '#requests', assign() {} },
     fetch: async (url) => { assert.equal(url, '/hq/api/requests'); return Response.json(list); },
-    console,
+    console, setTimeout, clearTimeout,
   });
   vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
   vm.runInContext(readFileSync('server/admin/requests.js', 'utf8'), context);
@@ -1137,4 +1138,228 @@ test('requests UI: player text stays text, only https and issue links become lin
   pending[4](Response.json({ error: 'Older failure' }, { status: 503 }));
   await olderView;
   assert.ok(host.textContent.includes('Picked one'), 'an obsolete view response cannot replace the latest view');
+});
+
+// ---- deciding requests in HQ (server/request-decisions.mjs, POST /hq/api/requests/decision) ---------------------------
+test('requests: a decision needs a session, Origin and CSRF, is checked, and shows on its card until the PC writes it', async () => {
+  const stats = mkdtempSync(path.join(tmp, 'stats-'));
+  const file = path.join(stats, 'requests', 'REQUESTS.md');
+  mkdirSync(path.dirname(file));
+  let version = 1796300000;
+  const list = (md) => { writeFileSync(file, md); utimesSync(file, ++version, version); };
+  const LIST = `## Waiting for the owner\n- 12-02 Pebble (#general 1000000000000000001): **${HOSTILE}** asks.\n- **[OWNER OK 12-02 · lane x-y]** **Picked one**: going.\n`
+    + '- **[LATER, MAYBE]** **Put off**: maybe.\n- **[CLOSED]** **Closed one**: no.\n(Owner 11-29: a note.)\n';
+  list(LIST);
+  await start({ statsDir: stats });
+  const who = await login();
+  const get = async () => (await request('/api/requests', who)).json();
+  const first = await get();
+  const card = (needle, l = first) => l.entries.find((e) => e.text.includes(needle));
+  const [waiting, picked, later, closed, note] = ['Pebble', 'Picked one', 'Put off', 'Closed one', 'a note'].map((n) => card(n));
+  assert.deepEqual([waiting, picked, later, closed, note].map((e) => e.decidable), [true, false, true, false, false]);
+  assert.deepEqual(first.unplaced, []);
+  const post = (body, over = {}) => request('/api/requests/decision', { method: 'POST', origin: ORIGIN, ...who, body, ...over });
+  const go = { id: waiting.id, decision: 'approve' };
+
+  // the same gate as every HQ change
+  assert.equal((await request('/api/requests/decision', { method: 'POST', origin: ORIGIN, body: go })).status, 401);
+  assert.equal((await post(go, { csrf: 'x'.repeat(43) })).status, 403);
+  assert.equal((await post(go, { csrf: undefined })).status, 403);
+  assert.equal((await post(go, { origin: 'https://frostdev.io.evil.example' })).status, 403);
+  assert.equal((await post(go, { origin: undefined })).status, 403);
+  assert.equal((await request('/api/requests/decision', who)).status, 404, 'GET is not a decision');
+  // checked: the body, the id, the decision
+  assert.equal((await post('id=1', { headers: { 'content-type': 'text/plain' } })).status, 415);
+  assert.equal((await post('{"id":')).status, 400);
+  assert.equal((await post({ ...go, pad: 'x'.repeat(2000) })).status, 413);
+  for (const body of [{}, [], { id: waiting.id }, { decision: 'approve' }, { ...go, decision: 'remove' }, { ...go, decision: 'APPROVE' }, { ...go, id: 7 },
+    { ...go, id: `${waiting.id}x` }, { ...go, id: '../../etc/passwd' }, { ...go, note: 'hi' }, { ...go, decision: ['approve'] }]) {
+    assert.equal((await post(body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await post({ id: 'AAAAAAAAAA', decision: 'approve' })).status, 404);
+  assert.equal((await post({ id: 'AAAAAAAAAA', decision: 'undo' })).status, 404);
+  assert.equal((await post({ id: picked.id, decision: 'decline' })).status, 409);
+  assert.equal((await post({ id: closed.id, decision: 'approve' })).status, 409);
+  assert.equal((await post({ id: note.id, decision: 'approve' })).status, 409);
+  assert.equal(g.db.prepare('SELECT COUNT(*) n FROM request_decisions').get().n, 0, 'nothing refused was kept');
+
+  // approve: answered with the card's decision, shown on its card, written to Activity
+  const r = await post(go);
+  assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'no-store');
+  const made = await r.json();
+  assert.equal(made.id, waiting.id);
+  assert.deepEqual({ ...made.decision, seq: 0 }, { seq: 0, decision: 'approve', at: clock, by: EMAIL, state: 'waiting' });
+  let now = await get();
+  assert.deepEqual(card('Pebble', now).decision, made.decision);
+  assert.equal(card('Pebble', now).status, 'waiting', 'the file still says waiting: the card keeps its status');
+  assert.equal(card('Picked one', now).decision, undefined);
+  assert.deepEqual(now.counts, first.counts);
+  assert.deepEqual(g.db.prepare("SELECT email, action, id, reason FROM admin_audit WHERE kind = 'requests'").all().map((a) => ({ ...a })),
+    [{ email: EMAIL, action: 'requests: approved request', id: waiting.id, reason: HOSTILE }]);
+  // change it, then undo it
+  assert.equal((await (await post({ id: waiting.id, decision: 'later' })).json()).decision.decision, 'later');
+  assert.equal((await post({ id: later.id, decision: 'approve' })).status, 200, 'a put-off request can be decided');
+  assert.deepEqual(await (await post({ id: waiting.id, decision: 'undo' })).json(), { id: waiting.id, decision: null });
+  assert.equal(card('Pebble', await get()).decision, undefined);
+  assert.equal((await post({ id: waiting.id, decision: 'undo' })).status, 404, 'nothing to undo');
+
+  // the PC takes the decisions: no undo, no change; then it acknowledges one and can't place the other
+  assert.equal((await post(go)).status, 200);
+  const pc = requestDecisions({ db: g.db, now: () => clock });
+  const taken = pc.claim();
+  assert.deepEqual(taken.map((d) => d.card).sort(), [waiting.id, later.id].sort());
+  now = await get();
+  assert.equal(card('Pebble', now).decision.state, 'writing');
+  assert.equal((await post({ id: waiting.id, decision: 'undo' })).status, 409);
+  assert.equal((await post({ id: waiting.id, decision: 'decline' })).status, 409);
+  pc.ack([taken.find((d) => d.card === waiting.id).seq]);
+  pc.fail(taken.find((d) => d.card === later.id).seq, 'not-found');
+  now = await get();
+  assert.equal(card('Pebble', now).decision, undefined, 'written: the file is the record now');
+  assert.deepEqual({ state: card('Put off', now).decision.state, failure: card('Put off', now).decision.failure }, { state: 'failed', failure: FAILURES['not-found'] });
+  // the synced list no longer has that card: its decision is listed apart, with its title
+  list(LIST.replace('- **[LATER, MAYBE]** **Put off**: maybe.\n', ''));
+  now = await get();
+  assert.equal(card('Put off', now), undefined);
+  assert.deepEqual(now.unplaced.map((u) => [u.card, u.title, u.state]), [[later.id, 'Put off', 'failed']]);
+  // a waiting decision whose card went away can still be undone
+  list(`${LIST}- **[OWNER CALL]** **Brand new**: asks.\n`);
+  const fresh = card('Brand new', await get());
+  assert.equal(card('Put off', await get()).decision.state, 'failed', 'back in the list: back on its card');
+  assert.equal((await post({ id: fresh.id, decision: 'decline' })).status, 200);
+  list(LIST);
+  assert.deepEqual((await get()).unplaced.map((u) => [u.title, u.state]), [['Brand new', 'waiting']]);
+  assert.equal((await post({ id: fresh.id, decision: 'undo' })).status, 200);
+  assert.equal((await post({ id: fresh.id, decision: 'approve' })).status, 404, 'a decision needs its card');
+
+  // rate limit: per account, per 10 minutes
+  let status = 200, n = 0;
+  while (status === 200 && n < 500) { status = (await post({ id: waiting.id, decision: n % 2 ? 'undo' : 'later' })).status; n++; }
+  assert.equal(status, 429); assert.ok(n > 100 && n < 130, String(n));
+  const limited = await post({ id: waiting.id, decision: 'undo' });
+  assert.equal(limited.status, 429); assert.equal(limited.headers.get('retry-after'), '600');
+  clock += 10 * 60e3 + 1;
+  assert.notEqual((await post({ id: waiting.id, decision: 'undo' })).status, 429, 'the window moves on');
+
+  // shipped in the image, and the CLI the PC runs in it
+  assert.match(readFileSync('server/Dockerfile', 'utf8'), /COPY [^\n]*\brequest-decisions\.mjs/);
+  assert.match(readFileSync('ops/deploy-gallery.sh', 'utf8'), /cp [^\n]*server\/request-decisions\.mjs/);
+});
+
+test('requests UI: Approve, Decline and Later act in one click, offer Undo until the PC takes it, and keep focus', async () => {
+  let focused = null;
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.dataset = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.open = false; this.hidden = false; this.isConnected = true; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    set innerHTML(_) { throw new Error('untrusted markup sink'); }
+    append(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this.children.push(...nodes); }
+    replaceChildren(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this._text = ''; this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5)] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
+    async fire(type) { for (const fn of this.events[type] || []) await fn({ preventDefault() {}, target: this }); }
+    focus() { focused = this; }
+  }
+  const entry = (over) => ({ id: 'AAAAAAAAAA', line: 1, section: 'Waiting for the owner', kind: 'bullet', title: `First ${HOSTILE}`, who: '', where: { kind: '', label: '' },
+    date: null, at: null, status: 'waiting', statusLabel: 'Waiting for the owner', later: false, decidable: true, tags: [], issues: [], text: 'text', ...over });
+  let list = { synced: new Date().toISOString(), modified: new Date().toISOString(), intro: '', counts: { waiting: 2, picked: 1, done: 0, declined: 1, other: 0 }, unplaced: [],
+    entries: [entry({}), entry({ id: 'BBBBBBBBBB', title: 'Second' }),
+      entry({ id: 'CCCCCCCCCC', title: 'Picked', status: 'picked', statusLabel: 'Owner OK / picked up', decidable: false }),
+      entry({ id: 'DDDDDDDDDD', title: 'Put off', status: 'declined', statusLabel: 'Declined / not now', later: true })] };
+  const posts = [], gets = [], timers = [], toasts = [], counts = [];
+  let hold = null;
+  const context = vm.createContext({
+    document: { createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag), createTextNode: (t) => { const n = new Node('#text'); n.textContent = t; return n; },
+      get activeElement() { return focused; }, hidden: false },
+    location: { hash: '#requests', assign() {} },
+    fetch: async (url, init = {}) => {
+      if (url === '/hq/api/requests') { gets.push(url); return Response.json(structuredClone(list)); }
+      assert.equal(url, '/hq/api/requests/decision');
+      const body = JSON.parse(init.body);
+      posts.push({ method: init.method, headers: init.headers, body });
+      if (hold) await hold.promise;
+      if (body.id === 'BBBBBBBBBB') return Response.json({ error: 'The decision on this request is being written to the list right now.' }, { status: 409 });
+      return Response.json({ id: body.id, decision: body.decision === 'undo' ? null : { seq: posts.length, decision: body.decision, at: 1, by: EMAIL, state: 'waiting' } });
+    },
+    console, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: () => {},
+  });
+  vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
+  vm.runInContext(readFileSync('server/admin/requests.js', 'utf8'), context);
+  const host = new Node('section');
+  const head = (...parts) => { const n = new Node('div'); n.append(...parts.filter((p) => typeof p === 'string' || p instanceof Object)); return n; };
+  await context.HQRequests.view(host, { csrf: () => 'session-csrf', toast: (t, error) => toasts.push([t, !!error]), head, onCount: (n) => counts.push(n) });
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  const cardOf = (id) => all(host).find((n) => n.tagName === 'li' && all(n).some((c) => c.tagName === 'h3' && c.attrs.id === `rq-t-${id}`));
+  const buttonsOf = (id) => all(cardOf(id)).filter((n) => n.tagName === 'button').map((b) => b.textContent);
+  const press = (id, label) => all(cardOf(id)).find((n) => n.tagName === 'button' && n.textContent === label).fire('click');
+
+  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Approve', 'Decline', 'Later']);
+  const group = all(cardOf('AAAAAAAAAA')).find((n) => n.attrs.role === 'group');
+  assert.equal(group.attrs['aria-describedby'], 'rq-t-AAAAAAAAAA', 'the buttons are described by the card title');
+  assert.ok(!all(host).some((n) => n.tagName === 'input' && n.attrs.type !== 'search') && !all(host).some((n) => n.tagName === 'textarea'), 'no text to type');
+  await all(host).find((n) => n.tagName === 'button' && n.textContent.startsWith('All')).fire('click');
+  assert.deepEqual(buttonsOf('CCCCCCCCCC'), [], 'a picked request has no buttons');
+  assert.deepEqual(buttonsOf('DDDDDDDDDD'), ['Approve', 'Decline'], 'a put-off one is not put off again');
+  assert.ok(cardOf('DDDDDDDDDD').textContent.includes('Later / not now'));
+  assert.deepEqual(counts, [2]);
+  assert.equal(timers.length, 0, 'nothing pending: no polling');
+
+  // one click: the card says so at once, focus lands on Undo, the server gets { id, decision } with the CSRF token
+  hold = Promise.withResolvers();
+  const clicked = press('AAAAAAAAAA', 'Approve');
+  await Promise.resolve();
+  assert.ok(cardOf('AAAAAAAAAA').textContent.includes('Approved, saving…'));
+  assert.equal(focused.textContent, 'Undo approval'); assert.equal(focused.attrs['aria-disabled'], 'true', 'focusable, not clickable, while saving');
+  await press('AAAAAAAAAA', 'Undo approval'); // ignored while saving
+  hold.resolve(); hold = null;
+  await clicked;
+  assert.deepEqual(posts.map((p) => p.body), [{ id: 'AAAAAAAAAA', decision: 'approve' }]);
+  assert.equal(posts[0].method, 'POST'); assert.equal(posts[0].headers['x-csrf-token'], 'session-csrf'); assert.equal(posts[0].headers['content-type'], 'application/json');
+  assert.ok(cardOf('AAAAAAAAAA').textContent.includes('Approved, being added to the list.'));
+  assert.ok(cardOf('AAAAAAAAAA').className.includes('decided approve'));
+  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Undo approval']);
+  assert.equal(focused.textContent, 'Undo approval'); assert.equal(focused.attrs['aria-disabled'], undefined);
+  assert.deepEqual(toasts.at(-1), [`Approved: First ${HOSTILE}. Being added to the list.`, false]);
+  assert.equal(counts.at(-1), 1, 'the rail counts what is still undecided');
+  assert.equal(timers.at(-1).ms, 20e3, 'looks again while a decision is on its way');
+
+  // Undo: the buttons come back and focus is on Approve
+  await press('AAAAAAAAAA', 'Undo approval');
+  assert.deepEqual(posts.at(-1).body, { id: 'AAAAAAAAAA', decision: 'undo' });
+  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Approve', 'Decline', 'Later']);
+  assert.equal(focused.textContent, 'Approve'); assert.equal(focused.attrs['data-rq-id'], 'AAAAAAAAAA');
+  assert.equal(counts.at(-1), 2);
+  // Later, then the poll: the PC has taken it (no Undo), focus stays put
+  await press('AAAAAAAAAA', 'Later');
+  assert.ok(cardOf('AAAAAAAAAA').textContent.includes('Put off for later, being added to the list.'));
+  list = structuredClone(list);
+  list.entries[0].decision = { seq: 9, decision: 'later', at: 1, by: EMAIL, state: 'writing' };
+  const before = gets.length;
+  await timers.at(-1).fn();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(gets.length, before + 1);
+  assert.ok(cardOf('AAAAAAAAAA').textContent.includes('Put off for later, being written into the list now.'));
+  assert.deepEqual(buttonsOf('AAAAAAAAAA'), [], 'too late to undo');
+
+  // refused (409): said so, and the list is loaded again
+  const gotBefore = gets.length;
+  await press('BBBBBBBBBB', 'Decline');
+  assert.deepEqual(toasts.at(-1), ['The decision on this request is being written to the list right now.', true]);
+  assert.equal(gets.length, gotBefore + 1);
+  assert.deepEqual(buttonsOf('BBBBBBBBBB'), ['Approve', 'Decline', 'Later']);
+
+  // a decision the PC couldn't write: why, and the buttons again; one whose card is gone: listed apart, with Undo
+  list = structuredClone(list);
+  list.entries[1].decision = { seq: 10, decision: 'approve', at: 1, by: EMAIL, state: 'failed', failure: FAILURES['not-found'] };
+  list.unplaced = [{ card: 'EEEEEEEEEE', title: `Gone ${HOSTILE}`, seq: 11, decision: 'decline', at: 1, by: EMAIL, state: 'waiting' }];
+  await all(host).find((n) => n.tagName === 'button' && n.textContent === 'Refresh').fire('click');
+  assert.ok(cardOf('BBBBBBBBBB').textContent.includes(FAILURES['not-found']));
+  assert.deepEqual(buttonsOf('BBBBBBBBBB'), ['Approve', 'Decline', 'Later']);
+  const box = all(host).find((n) => n.className === 'warn rq-unplaced-box');
+  assert.equal(box.hidden, false);
+  assert.ok(box.textContent.includes(`Gone ${HOSTILE}`)); assert.ok(box.textContent.includes('Declined, being added to the list.'));
+  await all(box).find((n) => n.tagName === 'button' && n.textContent === 'Undo decline').fire('click');
+  assert.deepEqual(posts.at(-1).body, { id: 'EEEEEEEEEE', decision: 'undo' });
+  assert.equal(box.hidden, true);
+  assert.ok(!all(host).some((n) => n.tagName === 'a' && /javascript:/.test(n.attrs.href || '')));
 });

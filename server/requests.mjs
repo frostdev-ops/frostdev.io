@@ -28,7 +28,7 @@ export const STATUSES = {
 
 // Status words, the earliest in a tag or heading wins ("[DONE …] [OWNER GO …]" is done; "NEED OWNER OK" is waiting).
 const WORDS = [
-  ['declined', /\b(?:CLOSED|DECLINED|DROPPED|REJECTED)\b|\bnot planned\b|\blater, maybe\b|\bNO for now\b|\bnot now\b/gi],
+  ['declined', /\b(?:CLOSED|DECLINED|DROPPED|REJECTED)\b|\bnot planned\b|\blater, maybe\b|\bLATER via HQ\b|\bNO for now\b|\bnot now\b/gi],
   ['done', /\b(?:DONE|FIXED|SHIPPED|PUBLISHED|MERGED|COVERED)\b/gi],
   ['waiting', /\bNEED OWNER OK\b|\bOWNER CALL\b|\bOWNER:|\bPROPOSED\b|\bowner picks\b|\bowner to pick\b|\bowner decides\b|\bwaiting for (?:the )?owner\b|\bNEW, owner\b/gi],
   ['picked', /\bOWNER[ -](?:OK|GO|YES|PICK|RULE|ORDER)\b|\bHTR PICK\b|\bPICKED\b|\bAPPROVED\b|\bQUEUED\b|\bPRIORITY\b|\bBLOCKED\b|\bstanding go\b|\bsent to work-|\bhanded to\b|\bPASSED to\b|\blanes? [a-z0-9]+(?:-[a-z0-9]+)+|\b3\d\.\d{1,2} target\b/gi],
@@ -241,12 +241,16 @@ export function parseRequests(markdown, { modified = Date.now() } = {}) {
     sectionCard.lines.push(bullet ? `- ${text}` : text);
   });
 
+  // An entry's id is a hash of the words that name it (its first line or heading, as plain text, without its leading tags
+  // or a heading's status suffix), not of its section, status or notes: retagging it, moving it to another section and
+  // adding notes below it keep the id, so a decision made in HQ finds it again on the PC (ops/requests-apply.mjs).
+  // Entries named alike take -2, -3 … in file order.
   const seen = new Map();
   const out = entries.map((e) => build(e, modified)).filter(Boolean).map((e) => {
-    const base = crypto.createHash('sha256').update(`${e.section}\n${e.firstLine}`).digest('base64url').slice(0, 10);
+    const base = crypto.createHash('sha256').update(e.identity).digest('base64url').slice(0, 10);
     const k = (seen.get(base) || 0) + 1;
     seen.set(base, k);
-    const { firstLine, ...rest } = e;
+    const { identity, ...rest } = e;
     return { id: k > 1 ? `${base}-${k}` : base, ...rest };
   });
   out.sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity) || b.line - a.line);
@@ -258,6 +262,8 @@ export function parseRequests(markdown, { modified = Date.now() } = {}) {
 function build(e, modified) {
   const body = e.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   let tags = [], title = '', who = null, meta = '', dateInfo = null, statusText = '', key = null;
+  // what names the entry (its id): the first line, or the heading, without its status
+  let identity = '';
   if (e.kind === 'topic' || e.kind === 'log') {
     const lead = leadingTags(e.heading);
     tags = lead.tags;
@@ -265,6 +271,7 @@ function build(e, modified) {
     // a status written after the title: " — PICKED UP …", ": APPROVED by the owner …"
     const suffix = e.kind === 'topic' && /(?:\s+—\s+|:\s+)((?:PICKED|APPROVED|NEED OWNER|OWNER|DONE|CLOSED|DECLINED|DROPPED|\d+\.\d+ target|mod works around).*)$/.exec(rest);
     if (suffix) { tags = [...tags, suffix[1]]; rest = rest.slice(0, suffix.index); }
+    identity = e.kind === 'log' ? plainText(e.heading) : plainText(rest);
     const dated = /^((?:\d{4}-)?\d{2}-\d{2}(?:\s+~?\d{1,2}:\d{2}\s*(?:am|pm))?(?:\s+\([^)]*\))?):\s+/i.exec(rest);
     if (dated) { dateInfo = findDate(dated[1], modified); rest = rest.slice(dated[0].length); }
     const asked = /^(.+?) \(([^)]*)\):\s+(.+)$/.exec(rest);
@@ -296,10 +303,12 @@ function build(e, modified) {
     title = titleOf(body);
     key = 'other';
     meta = body.slice(0, 300);
+    identity = plainText(e.lines[0] || '');
   } else {
     const first = e.lines.join(' ');
     const lead = leadingTags(first);
     tags = lead.tags;
+    identity = plainText(leadingTags(e.lines[0] || '').rest) || plainText(lead.rest).slice(0, 300);
     let rest = lead.rest;
     if (lead.openBold) rest = `**${rest}`;
     const restFlat = flat(rest);
@@ -360,8 +369,10 @@ function build(e, modified) {
   const detail = detailOf(key, statusText || '');
   // a picked request's lane is often named further down ("PICKED UP 12-02 by work-2e: lane foreign-overlap-warn")
   if (key === 'picked' && !detail.lane) { const lane = LANE.exec(body)?.[1]; if (lane) detail.lane = lane; }
+  // put off rather than declined: "later, maybe", "LATER via HQ", "not now"
+  const later = key === 'declined' && /\blater\b|\bnot now\b|\bNO for now\b/i.test(statusText || '');
   return {
-    firstLine: e.lines[0] || e.heading || '',
+    identity: identity || plainText(e.lines[0] || e.heading || ''),
     line: e.line,
     section: e.section,
     kind: e.kind,
@@ -372,6 +383,10 @@ function build(e, modified) {
     at: dateInfo ? dateInfo.at : null,
     status: key,
     statusLabel: STATUSES[key],
+    later,
+    // the owner can approve, decline or put it off from HQ (request-decisions.mjs): a request (not a note or a decision
+    // log) that waits, is put off, or has no known status
+    decidable: (e.kind === 'bullet' || e.kind === 'topic') && (key === 'waiting' || key === 'other' || later),
     ...detail,
     tags,
     issues,
@@ -396,4 +411,87 @@ export function requestList(statsDir) {
     cache = { mtime: st.mtimeMs, size: st.size, value };
     return value;
   };
+}
+
+// ---- decisions made in HQ, written into the file on the owner's PC (request-decisions.mjs, ops/requests-apply.mjs) -----
+export const DECISION_TAGS = { approve: 'OWNER GO', decline: 'DECLINED', later: 'LATER' };
+// the status each decision leaves the entry in (LATER is a put-off "declined", like "later, maybe")
+const DECIDED = { approve: 'picked', decline: 'declined', later: 'declined' };
+const OWN_TAG = /^(?:OWNER GO|DECLINED|LATER) via HQ \d{2}-\d{2} \d{1,2}:\d{2} [ap]m$/;
+// A waiting or put-off tag that says nothing but its status goes; one that says more ("OWNER CALL, morning", "PROPOSED ·
+// dev.32 (owner to pick) · NOTE …") stays after the new tag as "[was: …]", so no note is lost.
+const BARE = /^(?:OWNER CALL|NEED OWNER OK|PROPOSED|NEW, owner picks|owner picks|owner to pick|owner decides|LATER, MAYBE|later|not now|NO for now)$/i;
+const PUT_OFF = /\blater\b|\bnot now\b|\bNO for now\b/i;
+
+/** A time on the owner's clock as the file writes it: "12-03 3:40 pm" (US Eastern, 12-hour). */
+export function ownerStamp(ms) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', hour: 'numeric',
+    minute: '2-digit', hour12: true }).formatToParts(new Date(ms)).map(({ type, value }) => [type, value]));
+  return `${p.month}-${p.day} ${p.hour}:${p.minute} ${p.dayPeriod.toLowerCase()}`;
+}
+/** "OWNER GO via HQ 12-03 3:40 pm", "DECLINED via HQ …", "LATER via HQ …": the tag a decision writes. */
+export const decisionTag = (decision, at) => `${DECISION_TAGS[decision]} via HQ ${ownerStamp(at)}`;
+
+/** A line's leading tags as written: { tags, rest }, rest with "**" put back when a bold run opened before the tags goes on. */
+function splitLead(s) {
+  const tags = [];
+  let i = 0, bold = false;
+  for (;;) {
+    const j = i + /^\s*/.exec(s.slice(i))[0].length;
+    const tag = /^\[([^\]]*)\](?!\()/.exec(s.slice(j));
+    if (tag) { tags.push(tag[1]); i = j + tag[0].length; continue; }
+    if (s.startsWith('**', j) && (bold || /^\s*\[[^\]]*\](?!\()/.test(s.slice(j + 2)))) { bold = !bold; i = j + 2; continue; }
+    return { tags, rest: `${bold ? '**' : ''}${s.slice(j)}` };
+  }
+}
+
+/** The entry's first line (or heading text) with the decision's tag in front, its waiting or put-off tags replaced. */
+function retag(text, tag, heading) {
+  const { tags, rest } = splitLead(text);
+  const kept = [];
+  for (const t of tags) {
+    const words = flat(t), status = tagStatus(words);
+    const open = status === 'waiting' || (status === 'declined' && PUT_OFF.test(words)) || OWN_TAG.test(words);
+    if (!open) kept.push(t);
+    else if (!OWN_TAG.test(words) && !BARE.test(words)) kept.push(/^was: /.test(words) ? t : `was: ${t}`);
+  }
+  // headings write their tags plain, as the file does; bullets bold them
+  const lead = [tag, ...kept].map((t) => (heading ? `[${t}]` : `**[${t}]**`)).join(' ');
+  return rest ? `${lead} ${rest}` : lead;
+}
+
+/**
+ * Writes decisions made in HQ into the list's text: decisions [{ seq, card, decision: approve|decline|later, at }], in
+ * order. Each finds its entry by id in the text as it is now and puts the decision's tag (decisionTag) first on the entry's
+ * first line or heading, replacing its waiting or put-off tag and keeping everything else. Only that line changes; the
+ * text is parsed again to check the entry kept its id and got the decision's status. Nothing is guessed: an entry that
+ * isn't there, or isn't waiting for a decision any more, is left alone and reported.
+ * Returns { text, results: [{ seq, outcome, title, line, status }] }; outcome is applied, already (the entry carries this
+ * decision's tag: written by an earlier run), not-found, not-open (decided in the file meanwhile) or unexpected.
+ */
+export function applyDecisions(markdown, decisions, { modified = Date.now() } = {}) {
+  let lines = String(markdown).split('\n');
+  // the parser reads a lone CR as a line break: its line numbers would not be these
+  const lone = lines.some((l) => l.slice(0, -1).includes('\r'));
+  const results = [];
+  for (const d of decisions) {
+    const tag = decisionTag(d.decision, d.at);
+    const entry = !lone && Object.hasOwn(DECIDED, d.decision) && parseRequests(lines.join('\n'), { modified }).entries.find((e) => e.id === d.card);
+    if (!entry) { results.push({ seq: d.seq, outcome: lone ? 'unexpected' : 'not-found' }); continue; }
+    const base = { seq: d.seq, title: entry.title, line: entry.line, status: entry.status };
+    if (entry.tags[0] === tag) { results.push({ ...base, outcome: 'already' }); continue; }
+    if (!entry.decidable) { results.push({ ...base, outcome: 'not-open' }); continue; }
+    const raw = lines[entry.line - 1], cr = raw.endsWith('\r') ? '\r' : '';
+    const m = (entry.kind === 'topic' ? /^(##\s+)(.*)$/ : /^(\s*(?:- )?)(.*)$/).exec(cr ? raw.slice(0, -1) : raw);
+    const next = [...lines];
+    if (m) next[entry.line - 1] = `${m[1]}${retag(m[2], tag, entry.kind === 'topic')}${cr}`;
+    const check = m && parseRequests(next.join('\n'), { modified }).entries.find((e) => e.id === d.card);
+    if (!check || check.line !== entry.line || check.tags[0] !== tag || check.status !== DECIDED[d.decision] || check.later !== (d.decision === 'later')) {
+      results.push({ ...base, outcome: 'unexpected' });
+      continue;
+    }
+    lines = next;
+    results.push({ ...base, outcome: 'applied', status: check.status });
+  }
+  return { text: lines.join('\n'), results };
 }

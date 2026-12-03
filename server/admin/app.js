@@ -43,7 +43,7 @@
   const securityCount = (n) => { $('count-security').textContent = n ? String(n) : ''; };
   // Kiln requests waiting for the owner beside their name in the rail
   const requestsCount = (n) => { $('count-requests').textContent = n ? String(n) : ''; };
-  const requestsCtx = () => ({ toast, head, onCount: requestsCount });
+  const requestsCtx = () => ({ csrf: () => csrf, toast, head, onCount: requestsCount });
   const money = (n) => `$${(Number(n) || 0).toFixed(Number(n) >= 100 ? 0 : 2)}`;
   const ago = (iso) => {
     const s = (Date.now() - Date.parse(iso)) / 1000;
