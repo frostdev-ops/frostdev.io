@@ -174,7 +174,8 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
   (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`), 413, 415, 422 with `problems` keyed by field
   (`schema`, `summary`, `contact`, `created`, `glaze.version`, …), 429 with `retry-after`, 503 when full.
   `POST /glaze/reports/api/delete` `{ ref, token }` (at most 1 KiB) answers `200 { ok: true }`, or one 404 for an unknown
-  report and a wrong token alike.
+  report and a wrong token alike. The Origin check identifies the browser's extension scheme. It cannot authenticate a
+  particular Glaze installation.
 - **Limits**: 5 reports a UTC day from one network (the gallery's keyed daily network hash, never kept with a report),
   200 a day in all, at most 2000 kept and 1 GiB kept (a 503 above either).
 - **Filters**: Open (new and investigating), New, Investigating, Fixed, Closed, All; 50 a page, newest first, Show older
