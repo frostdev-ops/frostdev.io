@@ -1383,6 +1383,7 @@ test('the overview updates when the gallery poll changes only the report count',
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(element('count-reports').textContent, '3');
   assert.equal(values.at(-1), '3');
+});
 
 // ---- Kiln's request list in HQ (server/requests.mjs, server/admin/requests.js, ops/requests-sync.sh) ------------------
 test('requests: the list is private, read from STATS_DIR/requests, and never a statistics file or a public path', async () => {
