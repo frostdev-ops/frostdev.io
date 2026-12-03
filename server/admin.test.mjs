@@ -1313,3 +1313,37 @@ test('refreshing a selected report discards a copy deleted by the student', asyn
   assert.ok(!host.textContent.includes(report.summary));
   assert.match(host.textContent, /No such report/);
 });
+
+test('late report responses cannot replace the current selection or its list', async () => {
+  const a = { id: 'gr_aaaaaaaaaaaa', status: 'new', summary: 'First report' };
+  const b = { id: 'gr_bbbbbbbbbbbb', status: 'fixed', summary: 'Second report' };
+  const waiting = Promise.withResolvers(), started = Promise.withResolvers();
+  const { host, view } = reportsScreen(async url => {
+    if (url.endsWith(a.id)) { started.resolve(); return waiting.promise; }
+    if (url.endsWith(b.id)) return Response.json({ report: b, body: {} });
+    return Response.json({ reports: url.endsWith('open') ? [a] : [b], counts: { new: 1, fixed: 1 } });
+  });
+  const first = view(a.id);
+  await started.promise;
+  await view(b.id, 'fixed');
+  waiting.resolve(Response.json({ report: a, body: {} }));
+  await first;
+  assert.ok(host.textContent.includes(b.summary));
+  assert.ok(!host.textContent.includes(a.summary), 'selection and actions must still belong to the second report');
+});
+
+test('late pagination cannot append old rows to a different report filter', async () => {
+  const a = { id: 'gr_aaaaaaaaaaaa', status: 'new', summary: 'Earlier open row' };
+  const waiting = Promise.withResolvers();
+  const { host, view } = reportsScreen(async url => {
+    if (url.includes('before=')) return waiting.promise;
+    return Response.json({ reports: [], next: url.endsWith('open') ? 'cursor' : null, counts: { new: 1 } });
+  });
+  await view('');
+  const find = n => typeof n === 'object' && (n.tagName === 'button' && n.textContent === 'Show older' ? n : n.children.map(find).find(Boolean));
+  const paging = find(host).events.click();
+  await view('', 'closed');
+  waiting.resolve(Response.json({ reports: [a], next: null, counts: { new: 1 } }));
+  await paging;
+  assert.ok(!host.textContent.includes(a.summary));
+});
