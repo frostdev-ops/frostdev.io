@@ -419,3 +419,14 @@ test('private notes disappear with a report and never become permanent Activity 
   await g.ready;
   assert.deepEqual(audit(), ['', ''], 'older installations also discard report note copies');
 });
+
+test('a failed Activity write rolls back the report action', async () => {
+  const owner = await startWithoutListener();
+  const { ref } = await (await localRequest(REPORTS_SUBMIT, JSON.stringify(report()))).json();
+  const route = `/hq/api/glaze-reports/${ref}`;
+  g.db.exec("CREATE TEMP TRIGGER refuse_audit BEFORE INSERT ON admin_audit BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+  assert.equal((await localRequest(route, '{"status":"fixed"}', owner)).status, 500);
+  assert.equal(g.reports.get(ref)?.status, 'new');
+  assert.equal((await localRequest(route + '/delete', '{}', owner)).status, 500);
+  assert.ok(g.reports.get(ref));
+});
