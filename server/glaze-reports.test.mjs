@@ -269,6 +269,9 @@ test('retention: fixed and closed reports go 30 days after that status, every re
 
 test('the CLI prints a report as stored and one line per report, by filter', async () => {
   await start();
+  // The separate CLI process checks expiry against the real clock.
+  const sentAt = Date.now();
+  clock = sentAt;
   const a = (await submit()).body.ref;
   clock += 1000;
   const b = (await submit(report({ summary: 'Second\nmore', glaze: { version: '4.0.12', browser: 'Firefox 140' } }))).body.ref;
@@ -279,9 +282,9 @@ test('the CLI prints a report as stored and one line per report, by filter', asy
   assert.deepEqual(JSON.parse(one.stdout), report());
   const open = cli('--glaze-reports');
   assert.equal(open.status, 0, open.stderr);
-  assert.equal(open.stdout, `${b}\t2026-12-03T12:00:01.000Z\tnew\t4.0.12\t"Firefox 140"\t"Second"\n`);
+  assert.equal(open.stdout, `${b}\t${new Date(clock).toISOString()}\tnew\t4.0.12\t"Firefox 140"\t"Second"\n`);
   const all = cli('--glaze-reports', 'all').stdout.trim().split('\n');
-  assert.deepEqual(all.map((l) => l.split('\t').slice(0, 3)), [[b, '2026-12-03T12:00:01.000Z', 'new'], [a, '2026-12-03T12:00:00.000Z', 'fixed']]);
+  assert.deepEqual(all.map((l) => l.split('\t').slice(0, 3)), [[b, new Date(clock).toISOString(), 'new'], [a, new Date(sentAt).toISOString(), 'fixed']]);
   assert.equal(all[1].split('\t')[5], JSON.stringify('The grades page stays blank after I open a course.'));
   assert.equal(cli('--glaze-reports', 'fixed').stdout.trim().split('\t')[0], a);
   const none = cli('--glaze-report', 'gr_aaaaaaaaaaaa');
@@ -332,6 +335,7 @@ test('nginx passes both endpoints POST only, sized to the limit, without cookies
 
 test('the CLI prints a report nested too deeply to indent as it was stored', async () => {
   await start();
+  clock = Date.now();
   const deep = `${'['.repeat(400000)}${']'.repeat(400000)}`;
   const text = JSON.stringify(report({ sections: { deep: 0 } })).replace('"deep":0', `"deep":${deep}`);
   const r = await submit(text);
@@ -467,4 +471,27 @@ test('mail skips a queued report deleted while the preceding message is in fligh
   proceed.resolve();
   await sending;
   assert.deepEqual(messages.map(m => m.match(/Subject: Glaze report (\w+)/)[1]), [first.id]);
+});
+
+test('retention deadlines apply to reads, notifications and reopening between sweeps', async () => {
+  const owner = await startWithoutListener();
+  const ids = [];
+  for (const status of ['new', 'fixed', 'closed']) {
+    const { ref } = await (await localRequest(REPORTS_SUBMIT, JSON.stringify(report()))).json();
+    ids.push(ref);
+    g.reports.update(ref, { status });
+    g.db.prepare('UPDATE glaze_reports SET created = ?, decided = ?, unmailed = 1 WHERE id = ?').run(
+      Date.now() - (status === 'new' ? REPORT_KEEP : REPORT_DONE_KEEP), Date.now() - REPORT_DONE_KEEP, ref);
+  }
+  for (const id of ids) {
+    assert.equal((await localRequest(`/hq/api/glaze-reports/${id}/download`, undefined, owner)).status, 404);
+    assert.equal(g.reports.get(id), null);
+    assert.equal(g.reports.update(id, { status: 'investigating' }), null);
+    assert.ok(!g.reports.notification(id));
+  }
+  assert.deepEqual(g.reports.list({ filter: 'all' }).reports, []);
+  assert.deepEqual(g.reports.counts(), { new: 0, fixed: 0, investigating: 0, closed: 0 });
+  assert.deepEqual(g.reports.unmailed(), []);
+  g.sweep();
+  assert.equal(rows().length, 0);
 });
