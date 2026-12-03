@@ -1,0 +1,11 @@
+# Writes the owner's decisions from frostdev HQ into Kiln's request list (ops/requests-apply.mjs; installed by
+# ops/requests-apply.mjs --install, started every minute by frostdev-requests-apply.timer).
+[Unit]
+Description=Write frostdev HQ's request decisions into Kiln's request list (REQUESTS.md)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env node %h/.local/share/frostdev-hq/requests-apply.mjs
+Nice=10
+TimeoutStartSec=180

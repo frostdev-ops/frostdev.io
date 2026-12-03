@@ -1,0 +1,13 @@
+# Looks for the owner's decisions in frostdev HQ about every minute (ops/requests-apply.mjs). A run with nothing to do
+# is one ssh call and prints nothing.
+[Unit]
+Description=Write frostdev HQ's request decisions into Kiln's request list every minute
+
+[Timer]
+OnStartupSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=frostdev-requests-apply.service
+
+[Install]
+WantedBy=timers.target
