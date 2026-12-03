@@ -194,7 +194,7 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
   `POST /hq/api/glaze-reports/<ref>` (`status`, `note`), `POST /hq/api/glaze-reports/<ref>/delete`; POSTs need HQ's
   Origin and CSRF checks.
 - **Mail**: with `MAIL_URL` and `MAIL_FROM` set, each new report mails `MAIL_TO` once: subject `Glaze report <ref>`, the
-  version, browser and system, and the HQ link. Never the summary, the contact or anything else in the report. A failed
+  numeric Glaze release, recognized browser and system labels, and the HQ link. Free-form labels stay in HQ. A failed
   mail is tried again with the hourly mail run.
 - **Retention**: a report expires 30 days after it is marked fixed or closed, or 180 days after submission, whichever
   comes first. Editing a note does not extend either deadline. HQ, the CLI and mail exclude expired reports immediately.

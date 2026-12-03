@@ -113,10 +113,18 @@ export function checkReport(body) {
   return { value: { summary, contact, version: glaze.version, browser: glaze.browser, os: glaze.os, channel: glaze.channel, lms } };
 }
 
-/** The mail the owner gets for a new report: no summary, contact or report content, only where to read it. */
+// Only known product names and numeric releases can leave HQ in notification metadata.
+// Keep unfamiliar client labels in the report, where the maintainer can read them as plain text.
+const mailVersion = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
+const mailBrowser = /^(Chrome|Chromium|Edge|Firefox|Safari|Brave|Opera|Vivaldi|Arc)(?: (\d{1,4})(?:\.\d{1,6}){0,3})?$/i;
+const mailSystem = /^(macOS|Windows|Linux|Android|iOS|iPadOS|ChromeOS|Chrome OS)(?: (\d{1,4}(?:\.\d{1,4})?)(?:\.\d{1,6}){0,2})?$/i;
+const productLabel = (value, pattern) => {
+  const match = pattern.exec(value);
+  return match ? [match[1], match[2]].filter(Boolean).join(' ') : '—';
+};
 export const reportMail = (r, { siteOrigin, from, to }) => ({
   from, to, subject: `Glaze report ${r.id}`,
-  text: [`Version: ${r.version || '—'}`, `Browser: ${r.browser || '—'}`, `System: ${r.os || '—'}`, '', `${siteOrigin}/hq#glaze/reports/all/${r.id}`, ''].join('\n'),
+  text: [`Version: ${mailVersion.test(r.version) ? r.version : '—'}`, `Browser: ${productLabel(r.browser, mailBrowser)}`, `System: ${productLabel(r.os, mailSystem)}`, '', `${siteOrigin}/hq#glaze/reports/all/${r.id}`, ''].join('\n'),
 });
 
 /**
