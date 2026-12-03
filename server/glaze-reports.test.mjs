@@ -319,3 +319,14 @@ test('nginx passes both endpoints POST only, sized to the limit, without cookies
   assert.match(readFileSync('server/Dockerfile', 'utf8'), /COPY glaze-reports\.mjs \.\//);
   assert.match(readFileSync('ops/deploy-gallery.sh', 'utf8'), /cp server\/glaze-reports\.mjs "\$stage\/"/);
 });
+
+test('the CLI prints a report nested too deeply to indent as it was stored', async () => {
+  await start();
+  const deep = `${'['.repeat(400000)}${']'.repeat(400000)}`;
+  const text = JSON.stringify(report({ sections: { deep: 0 } })).replace('"deep":0', `"deep":${deep}`);
+  const r = await submit(text);
+  assert.equal(r.status, 201);
+  const one = spawnSync(process.execPath, ['server/gallery.mjs', '--glaze-report', r.body.ref], { env: { ...process.env, DB: dbFile }, encoding: 'utf8', maxBuffer: 8 << 20 });
+  assert.equal(one.status, 0, one.stderr.slice(0, 300));
+  assert.equal(one.stdout.trim(), text);
+});
