@@ -32,8 +32,16 @@
   const when = (t) => (t ? new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
   const stamp = (t) => (Number.isFinite(t) ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
   const button = (label, cls, fn) => { const b = el('button', { type: 'button', class: cls, text: label }); b.addEventListener('click', () => fn(b)); return b; };
-  // JSON a report can nest too deeply to print with indents (or at all): the next best, then a word
-  const json = (v, indent) => { try { return JSON.stringify(v, null, indent) ?? 'null'; } catch { try { return JSON.stringify(v); } catch { return 'Too deeply nested to show here; Download has it.'; } } };
+  const PREVIEW_ROWS = 200;
+  const truncated = () => el('p', { class: 'sub', text: `Showing the first ${PREVIEW_ROWS}. Download includes the rest.` });
+  // Bound indentation as well as the number of DOM nodes. Narrow, nested data can grow quadratically with indentation.
+  const shallow = (v, depth = 0) => v === null || typeof v !== 'object' || (depth < 10 && Object.values(v).every(x => shallow(x, depth + 1)));
+  const json = (v, indent) => {
+    try {
+      const compact = JSON.stringify(v) ?? 'null';
+      return indent && compact.length < 16384 && shallow(v) ? JSON.stringify(v, null, indent) : compact;
+    } catch { return 'Too deeply nested to show here; Download has it.'; }
+  };
   const text = (v) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : json(v));
   /** Opens a filter (and a report): through the address, or at once when the address is already that. */
   const go = (f, r = '') => {
@@ -137,18 +145,24 @@
 
   function logTable(entries) {
     const list = entries.filter((e) => e && typeof e === 'object' && !Array.isArray(e));
-    const contexts = [...new Set(list.map((e) => text(e.c)))].sort();
+    const distinct = new Set();
+    for (const e of list) {
+      distinct.add(text(e.c));
+      if (distinct.size > PREVIEW_ROWS) break;
+    }
+    const contexts = [...distinct].slice(0, PREVIEW_ROWS).sort();
     const body = el('tbody');
     const count = el('span', { class: 'sub' });
     const fill = () => {
       const needle = logs.search.toLowerCase();
       const hits = list.filter((e) => (!logs.level || e.l === logs.level) && (!logs.context || text(e.c) === logs.context)
         && (!needle || `${text(e.m)}\n${text(e.s)}\n${text(e.c)}`.toLowerCase().includes(needle)));
-      body.replaceChildren(...hits.map((e) => el('tr', { class: `gr-${LEVELS.includes(e.l) ? e.l : 'other'}` },
+      body.replaceChildren(...hits.slice(0, PREVIEW_ROWS).map((e) => el('tr', { class: `gr-${LEVELS.includes(e.l) ? e.l : 'other'}` },
         el('td', { class: 'gr-time', text: stamp(e.t) }), el('td', {}, el('span', { class: 'gr-level', text: text(e.l) })), el('td', { class: 'gr-ctx', text: text(e.c) }),
         el('td', { class: 'gr-msg' }, el('span', { text: text(e.m) }), e.s ? el('details', {}, el('summary', { text: 'Stack' }), el('pre', { text: text(e.s) })) : null),
         el('td', { class: 'gr-n', text: Number.isFinite(e.n) && e.n > 1 ? `×${fmt(e.n)}` : '' }))));
-      count.textContent = `${fmt(hits.length)} of ${fmt(list.length)}`;
+      count.textContent = hits.length > PREVIEW_ROWS ? `First ${PREVIEW_ROWS} of ${fmt(hits.length)} matches. Search or download for more.`
+        : `${fmt(hits.length)} of ${fmt(list.length)}`;
     };
     const select = (label, key, options) => {
       const s = el('select', { 'aria-label': label }, el('option', { value: '', text: `Every ${label.toLowerCase()}` }), ...options.map((o) => el('option', { value: o, text: o })));
@@ -162,6 +176,7 @@
     fill();
     return el('section', { class: 'gr-section' }, el('h3', { text: 'Log' }),
       el('div', { class: 'gr-tools' }, select('Level', 'level', LEVELS), select('Context', 'context', contexts), search, count),
+      distinct.size > PREVIEW_ROWS ? el('p', { class: 'sub', text: 'Search includes every context.' }) : null,
       el('div', { class: 'gr-scroll' }, el('table', { class: 'gr-table gr-logs' },
         el('thead', {}, el('tr', {}, ...['Time', 'Level', 'Context', 'Message', ''].map((h) => el('th', { scope: 'col', text: h })))), body)));
   }
@@ -169,13 +184,21 @@
   /** Settings as rows of a dotted key and its value. */
   function settingsTable(settings) {
     const rows = [];
+    let more = false;
     const walk = (v, key, depth) => {
-      if (v && typeof v === 'object' && !Array.isArray(v) && depth < 6 && Object.keys(v).length) { for (const [k, x] of Object.entries(v)) walk(x, key ? `${key}.${k}` : k, depth + 1); return; }
+      if (rows.length >= PREVIEW_ROWS) { more = true; return; }
+      if (v && typeof v === 'object' && !Array.isArray(v) && depth < 6 && Object.keys(v).length) {
+        for (const [k, x] of Object.entries(v)) {
+          walk(x, (key ? `${key}.${k}` : k).slice(0, 512), depth + 1);
+          if (more) break;
+        }
+        return;
+      }
       rows.push(el('tr', {}, el('th', { scope: 'row', text: key }), el('td', { text: text(v) })));
     };
     walk(settings, '', 0);
     return el('section', { class: 'gr-section' }, el('h3', { text: 'Settings' }),
-      el('div', { class: 'gr-scroll' }, el('table', { class: 'gr-table gr-kv' }, el('tbody', {}, ...rows))));
+      el('div', { class: 'gr-scroll' }, el('table', { class: 'gr-table gr-kv' }, el('tbody', {}, ...rows))), more ? truncated() : null);
   }
 
   function detail() {
@@ -209,7 +232,8 @@
       Array.isArray(sections.logs) ? logTable(sections.logs) : null,
       sections.settings && typeof sections.settings === 'object' ? settingsTable(sections.settings) : null,
       rest.length ? el('section', { class: 'gr-section' }, el('h3', { text: 'Sections' }),
-        ...rest.map(([k, v]) => el('details', { class: 'gr-json' }, el('summary', { text: k }), el('pre', { text: json(v, 2) })))) : null);
+        ...rest.slice(0, PREVIEW_ROWS).map(([k, v]) => el('details', { class: 'gr-json' }, el('summary', { text: k }), el('pre', { text: json(v, 2) }))),
+        rest.length > PREVIEW_ROWS ? truncated() : null) : null);
     node.focusTarget = { first: actions[0], title };
     return node;
   }
