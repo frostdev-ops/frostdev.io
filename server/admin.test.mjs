@@ -1347,3 +1347,15 @@ test('late pagination cannot append old rows to a different report filter', asyn
   await paging;
   assert.ok(!host.textContent.includes(a.summary));
 });
+
+test('wide report sections have a bounded preview and retain a full download', async () => {
+  const report = { id: 'gr_aaaaaaaaaaaa', status: 'new', summary: 'Large diagnostic' };
+  const entries = Array.from({ length: 650 }, (_, i) => ['item-' + i, i]);
+  const sections = { logs: entries.map(([key]) => ({ c: key, m: 'message' })), settings: Object.fromEntries(entries), ...Object.fromEntries(entries) };
+  const { host, view } = reportsScreen(async url => Response.json(url.includes('?') ? { reports: [report], counts: { new: 1 } } : { report, body: { sections } }));
+  await view(report.id);
+  const count = (node, tag) => typeof node === 'object' ? Number(node.tagName === tag) + node.children.reduce((n, c) => n + count(c, tag), 0) : 0;
+  for (const tag of ['tr', 'option', 'details']) assert.ok(count(host, tag) < 600, 'bounded ' + tag);
+  assert.match(host.textContent, /Download/);
+  assert.match(host.textContent, /650/);
+});
