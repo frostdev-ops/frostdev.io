@@ -504,3 +504,18 @@ test('creation dates use ISO calendar dates and reject rollover', () => {
     assert.ok(checkReport(report({ created })).value, created);
   }
 });
+
+test('unexpected failures on public and HQ report writes do not print database diagnostics', async t => {
+  const owner = await startWithoutListener();
+  const { ref } = await (await localRequest(REPORTS_SUBMIT, JSON.stringify(report()))).json();
+  const logger = t.mock.method(console, 'error', () => {});
+  for (const operation of ['INSERT', 'UPDATE', 'DELETE']) {
+    g.db.exec(`CREATE TEMP TRIGGER refuse_${operation} BEFORE ${operation} ON glaze_reports BEGIN SELECT RAISE(ABORT, 'private diagnostic'); END`);
+  }
+  for (const [route, body, headers] of [[REPORTS_SUBMIT, report(), {}], [`/hq/api/glaze-reports/${ref}`, { note: 'x' }, owner]]) {
+    const r = await localRequest(route, JSON.stringify(body), headers);
+    assert.equal(r.status, 500);
+    assert.doesNotMatch(await r.text(), /private diagnostic/);
+  }
+  assert.equal(logger.mock.callCount(), 0);
+});
