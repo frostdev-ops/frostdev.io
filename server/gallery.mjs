@@ -766,10 +766,15 @@ export function gallery({
     req.on('aborted', () => reject(fail(400, 'Upload interrupted.')));
     req.on('error', reject);
   });
-  const readJson = async (req, max = BODY_MAX) => {
+  const readJson = async (req, max = BODY_MAX, withSource = false) => {
     if (typeOf(req) !== 'application/json') throw fail(415, 'Send JSON.');
     const body = await readBody(req, max);
-    try { const v = JSON.parse(body.toString('utf8')); if (!v || typeof v !== 'object' || Array.isArray(v)) throw 0; return v; } catch { throw fail(400, 'That is not a JSON object.'); }
+    try {
+      const source = withSource ? new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(body) : body.toString('utf8');
+      const value = JSON.parse(source);
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
+      return withSource ? { value, source } : value;
+    } catch { throw fail(400, 'That is not a JSON object.'); }
   };
   // The visitor's cookie, or a new one to set: random 128 bits, kept here only as a keyed hash. The Looks API and the mods
   // API each have their own (the same name, scoped to its path).
@@ -1727,10 +1732,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const text = g.reports.text(arg);
     g.db.close();
     if (text === null) failCli(new Error(`${arg}: no such report`));
-    let out = text;
-    // indented when it can be; a report nested too deeply for that prints as stored
-    try { out = JSON.stringify(JSON.parse(text), null, 2); } catch { /* as stored */ }
-    console.log(out);
+    process.stdout.write(text + '\n');
   } else if (cmd === '--glaze-reports' && (!arg || Object.hasOwn(REPORT_FILTERS, arg))) {
     const g = reportsOnly();
     const { reports: rows } = g.reports.list({ filter: arg || 'open', limit: Infinity });

@@ -170,11 +170,11 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
       }
       return send(res, 200, { ok: true });
     }
-    const body = await readJson(req, REPORT_BODY_MAX);
+    const { value: body, source: text } = await readJson(req, REPORT_BODY_MAX, true);
     const checked = checkReport(body);
     if (checked.problems) return send(res, 422, { error: 'This report isn’t complete; nothing was sent.', problems: checked.problems });
     const t = now(), day = today(t), key = clientKey(req), v = checked.value;
-    const text = JSON.stringify(body), size = Buffer.byteLength(text);
+    const size = Buffer.byteLength(text);
     const result = tx(() => {
       if ((q.used.get('glaze-report', key, day)?.n || 0) >= REPORTS_PER_NETWORK) return { status: 429, error: `Glaze can send ${REPORTS_PER_NETWORK} reports a day from one network. Try again tomorrow (UTC).` };
       if ((q.used.get('glaze-report-all', '', day)?.n || 0) >= REPORTS_PER_DAY) return { status: 429, error: 'We’ve had a lot of reports today. Try again tomorrow (UTC).' };
