@@ -1359,3 +1359,26 @@ test('wide report sections have a bounded preview and retain a full download', a
   assert.match(host.textContent, /Download/);
   assert.match(host.textContent, /650/);
 });
+
+test('the overview updates when the gallery poll changes only the report count', async () => {
+  const values = [], nodes = new Map();
+  const node = () => ({ childNodes: [], classList: { add() {}, remove() {} }, append() {}, prepend() {}, replaceChildren() {},
+    addEventListener() {}, setAttribute() {}, removeAttribute() {} });
+  const element = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
+  let onData;
+  const data = { csrf: 'csrf', email: EMAIL, looks: [], mods: [], glazeReportsNew: 0 };
+  const context = vm.createContext({
+    document: { body: node(), getElementById: element, querySelector: element }, window: { addEventListener() {} }, location: { hash: '#overview' },
+    HQCharts: { el: node, fmt: String, compact: String, tile(label, value) { if (label === 'New reports') values.push(value); return node(); } },
+    HQGallery: { data: () => data, start: async ctx => { onData = ctx.onData; onData(data); }, show() {} },
+    fetch: async () => Response.json({}, { status: 404 }), setInterval() {},
+  });
+  vm.runInContext(readFileSync('server/admin/app.js', 'utf8'), context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(values, ['0']);
+  data.glazeReportsNew = 3;
+  onData(data);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('count-reports').textContent, '3');
+  assert.equal(values.at(-1), '3');
+});
