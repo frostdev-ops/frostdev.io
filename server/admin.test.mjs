@@ -1266,3 +1266,27 @@ test('glaze reports UI: report content stays text, logs filter, actions ask wher
   assert.ok(focused.textContent.startsWith('All'));
   assert.deepEqual(toasts, ['Marked investigating.', 'Note saved.', 'Marked fixed.', 'Report deleted.']);
 });
+
+test('glaze reports UI: a section nested too deeply to pretty-print still draws, with the rest of the report', async () => {
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.isConnected = true; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this._text = ''; this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener() {} focus() {}
+  }
+  const ref = 'gr_aaaaaaaaaaaa';
+  const report = { id: ref, created: 1, updated: 1, decided: 1, status: 'new', version: '4.0.13', browser: 'Chrome 143', os: 'Windows 11', channel: 'other', lms: '', size: 1, note: '', summary: 'Deep', contact: '' };
+  const deep = JSON.parse(`${'['.repeat(400000)}${']'.repeat(400000)}`);
+  const context = vm.createContext({ document: { createElement: (tag) => new Node(tag) }, location: { hash: '' }, URL, console,
+    fetch: async (url) => (url.includes('?') ? Response.json({ reports: [report], next: null, counts: { new: 1 }, limits: {} })
+      : { ok: true, status: 200, json: async () => ({ report, body: { schema: 1, sections: { deep, features: { grades: 'error' } } } }) }) });
+  vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
+  vm.runInContext(readFileSync('server/admin/reports.js', 'utf8'), context);
+  const host = new Node('section');
+  await context.HQReports.view(host, { csrf: () => '', toast() {}, head: () => new Node('div'), onCount() {} }, { filter: 'open', ref });
+  assert.ok(host.textContent.includes('"grades": "error"'), 'the other sections draw');
+  assert.ok(host.textContent.includes('deep'));
+});
