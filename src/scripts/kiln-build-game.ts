@@ -444,31 +444,42 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
         while (acc >= stepTime()) { advance(); acc -= stepTime(); }
         if (state !== 'play') { if (segs.every((s) => s.r >= ROWS - 1)) hatch(); return; }
         const kx = (held('ArrowRight', 'd') ? 1 : 0) - (held('ArrowLeft', 'a') ? 1 : 0), ky = (held('ArrowDown', 's') ? 1 : 0) - (held('ArrowUp', 'w') ? 1 : 0);
-        if (kx || ky) { pointer.follow = false; me.x += kx * 330 * dt; me.y += ky * 260 * dt; }
+        if (kx || ky) { pointer.follow = false; me.x += kx * 440 * dt; me.y += ky * 340 * dt; }
         else if (pointer.follow || pointer.on) {
-          const dx = pointer.x - me.x, dy = pointer.y - me.y, d = Math.hypot(dx, dy), m = Math.min(d, 520 * dt);
+          // the spark sits under the pointer (very fast, not instant, so it cannot skip through the wyrm)
+          const dx = pointer.x - me.x, dy = pointer.y - me.y, d = Math.hypot(dx, dy), m = Math.min(d, 2600 * dt);
           if (d > 0.5) { me.x += (dx / d) * m; me.y += (dy / d) * m; }
         }
         me.x = Math.max(12, Math.min(W - 12, me.x)); me.y = Math.max(ZONE * CH + 10, Math.min(H - 12, me.y));
-        if ((held(' ') || pointer.on) && cool <= 0 && shots.length < 2) { cool = 0.11; shots.push({ x: me.x, y: me.y - 14 }); sound.play('shot'); }
+        // a steady stream: fast sparks, several in the air, so holding fire never stalls while they cross the field
+        if ((held(' ') || pointer.on) && cool <= 0 && shots.length < 4) { cool = 0.075; shots.push({ x: me.x, y: me.y - 14 }); sound.play('shot'); }
         const f = acc / stepTime();
-        for (const s of shots) {
-          s.y -= 640 * dt;
+        const strike = (s: Shot): boolean => {
           const k = key(Math.floor(s.x / CW), Math.floor(s.y / CH));
-          if (nubs.has(k)) {
-            const hp = nubs.get(k)! - 1; s.y = -99;
+          if (s.y >= 0 && nubs.has(k)) {
+            const hp = nubs.get(k)! - 1;
             if (hp <= 0) { nubs.delete(k); add(1); puff(cx(k % COLS), cy(Math.floor(k / COLS)), 6, false, 0.5); sound.play('wall'); } else nubs.set(k, hp);
-            continue;
+            return true;
           }
           for (const g of segs) {
             const p = at(g, f);
-            if (g.v !== 0 && Math.hypot(p.x - s.x, p.y - s.y) < 13) {
+            if (g.v !== 0 && Math.abs(p.x - s.x) < 12 && Math.abs(p.y - s.y) < 12) {
               const head = isHead(g);
               if (head) add(50, p.x, p.y); else add(10);
               puff(p.x, p.y, 14, true, 0.8); shake = Math.min(1, shake + 0.15); sound.play(head ? 'boom' : 'crack');
               if (g.r < ROWS - 1 && !nubs.has(key(g.c, g.r))) nubs.set(key(g.c, g.r), 3);
-              g.v = 0; s.y = -99; break;
+              g.v = 0; return true;
             }
+          }
+          return false;
+        };
+        for (const s of shots) {
+          // travel in short hops so a fast spark never jumps over a cell
+          let left = 1150 * dt;
+          while (left > 0 && s.y > -10) {
+            const hop = Math.min(8, left);
+            left -= hop; s.y -= hop;
+            if (strike(s)) { s.y = -99; break; }
           }
         }
         shots = shots.filter((s) => s.y > -10);
@@ -488,11 +499,12 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
           const p = at(g, f), head = isHead(g), r = head ? 12 : 10.5, pulse = 0.85 + 0.15 * Math.sin(t * 6 + g.c);
           const body = ctx.createRadialGradient(p.x - 3, p.y - 3, 1, p.x, p.y, r);
           body.addColorStop(0, '#fff1c4'); body.addColorStop(0.45, head ? '#f9c74f' : '#ffa56b'); body.addColorStop(1, '#c93c00');
-          ctx.shadowColor = '#ff6a1a'; ctx.shadowBlur = 12 * pulse; ctx.fillStyle = body;
-          ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
+          // a soft halo drawn as plain circles: canvas shadows on every segment cost too much on slower machines
+          ctx.fillStyle = `rgba(255,106,26,${0.16 * pulse})`; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.7, 0, TAU); ctx.fill();
+          ctx.fillStyle = body; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
           if (head) { ctx.fillStyle = '#2a0d00'; ctx.beginPath(); ctx.arc(p.x + g.dir * 4 - 3, p.y - 2, 1.9, 0, TAU); ctx.arc(p.x + g.dir * 4 + 3, p.y - 2, 1.9, 0, TAU); ctx.fill(); }
         }
-        for (const s of shots) streak(s.x, s.y + 20, s.x, s.y);
+        for (const s of shots) streak(s.x, s.y + 30, s.x, s.y);
         if (state === 'play' && dead <= 0 && (safe <= 0 || blink())) flame(me.x, me.y, -Math.PI / 2, 0.95);
       },
     };
