@@ -1,0 +1,10 @@
+# Syncs Kiln's request list to frostdev HQ whenever the file is written (ops/requests-sync.sh).
+[Unit]
+Description=Watch Kiln's request list (REQUESTS.md) for frostdev HQ
+
+[Path]
+PathChanged=/mnt/Dongus/kiln-wave/REQUESTS.md
+Unit=frostdev-requests-sync.service
+
+[Install]
+WantedBy=default.target

@@ -16,6 +16,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 | Kiln · Downloads | `/hq#kiln` | `kiln.json` (Cloudflare, [Kiln download statistics](kiln-download-stats.md)), Nexus and GitHub from `public.json` |
 | Kiln · Active users | `/hq#active` | `active.json`: the launcher's update checks per day and (Kiln 0.2.0-dev.32.3 on) its game starts, a line and a tile of their own (Cloudflare, [Kiln download statistics](kiln-download-stats.md)) beside ShroudForge's public update-check counter on GitHub, with both trends and when they would meet (`server/admin/versus.js`) |
 | Kiln · Crucible | `/hq#crucible` (`#kiln/crucible` too) | Crucible's local admin API through `/hq/api/crucible/...` (below) |
+| Kiln · Requests | `/hq#requests` | The request list `REQUESTS.md`, synced from the owner's PC (Requests, below) |
 | Glaze · Numbers | `/hq#glaze` | `public.json` (Chrome Web Store, Firefox Add-ons, GitHub releases) and the gallery's own records (`/hq/api/glaze`) |
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |
 | Glaze · Activity | `/hq#activity` | The audit log of every decision |
@@ -65,13 +66,50 @@ nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
   lines. GitHub's open issue count includes pull requests. The Chrome Web Store has no API: the count comes from its
   listing page and is reported as an error when the page stops saying it.
 - `server/gallery-admin.mjs` serves HQ: the sign-in, the session, the review (unchanged), Crucible's admin routes
-  (`/hq/api/crucible/...`, above), `GET /hq/api/stats/<name>`
+  (`/hq/api/crucible/...`, above), Kiln's request list (`GET /hq/api/requests`, Requests below), `GET /hq/api/stats/<name>`
   (only `kiln`, `site`, `public` and `status`, read from `STATS_DIR`) and `GET /hq/api/glaze` (counts by status, the
   last 30 days' submissions and how they ended, the review models' cost over those days, today's review allowance,
   whether review mail is on). The page is `server/admin/` (`index.html`, `style.css`, `app.js` for the shell and
-  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `security.js` for security requests, `viewer.js`); no inline script or style, no outside resources.
+  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `requests.js` for the request list, `security.js` for security requests, `viewer.js`); no inline script or style, no outside resources.
 - Chart colors are fixed per kind of program and were checked with the dataviz palette validator for the dark
   surface: people `#139fd2`, launcher updates `#d95926`, tools `#9085e9`, automated `#c98500`.
+
+## Requests
+
+`/hq#requests` shows Kiln's request list, the hand-kept `/mnt/Dongus/kiln-wave/REQUESTS.md` on the owner's PC, one card
+per request: title, who asked and where (GitHub, Discord or Nexus; `kiln#NNN` and `GH #NNN` link to the issue), the date,
+a status chip and the full text, collapsed. Tabs count each status (Waiting for the owner first, the default), a search
+box narrows them, newest first. The rail and the overview show how many wait for the owner. It is read-only: requests are
+added and decided in the file.
+
+- **Sync.** `ops/requests-sync.sh` copies the file to loothing-vps as
+  `/var/lib/frostdev-stats/out/requests/REQUESTS.md` with `meta.json` (the file's own modification time), each written to
+  a temporary file and moved into place, over ssh (`loothing-vps`, BatchMode). `ops/requests-sync.sh --install` puts the
+  script in `~/.local/share/frostdev-hq/` and three user units in `~/.config/systemd/user/`:
+  `frostdev-requests-sync.path` (a sync whenever the file is written), `frostdev-requests-sync.timer` (every 10 minutes,
+  the fallback) and `frostdev-requests-sync.service` (the oneshot both start). Check with
+  `systemctl --user status frostdev-requests-sync.path frostdev-requests-sync.timer` and
+  `journalctl --user -u frostdev-requests-sync.service -n 5`. "Updated … ago" on the page is the upload's time, so more
+  than half an hour means the sync stopped (the page says so).
+- **Parsing** (`server/requests.mjs`, on the server, kept until the file changes): in the "Waiting for the owner",
+  "Picked by the owner" and "Done" sections (and the bullets above them) every top-level bullet is a request, as is a
+  sub-bullet with its own `[TAG]`; a plain paragraph there is a note. Any other `## heading` is one request with its lines
+  as text, except lines starting with a `[TAG]` or `(<date>, …)`, which are requests of their own. The owner's answer and
+  decision logs (`Owner's answers …`, `OWNER DECISIONS`, `OWNER PICKS`) are one card each, with the same exception.
+- **Status**: the first `[TAG]` with a status word (or a heading's ` — PICKED UP …` / `: APPROVED …`), its earliest word
+  winning; then clear phrases in the text (the last one wins, as notes are appended); then the section. Waiting for the
+  owner: `OWNER CALL`, `OWNER:`, `PROPOSED`, `NEW, owner picks`, `owner to pick`, `NEED OWNER OK`, "Owner decides", and
+  anything with no decision. Owner OK / picked up (with the lane and Kiln or mod version when named): `OWNER OK/GO/YES/
+  PICK/RULE`, `HTR PICK`, `PICKED UP`, `APPROVED`, `QUEUED`, `PRIORITY`, `BLOCKED`, the 11-28 lane codes (`[A4 …]`,
+  `[LL …]`), "sent to work-…", "lane x-y", "standing go". Done / shipped (with the version): `DONE`, `FIXED`,
+  `PUBLISHED`, `MERGED`, `COVERED`, "shipped in". Declined / not now: `CLOSED`, `DROPPED`, "not planned", "later, maybe".
+  Other: notes, the decision logs and tags with no status word (`[ROUTING …]`). Nothing is dropped: every line of the file
+  is in some card.
+- **Private.** The file names players, Discord message ids and internal notes. It is served only by
+  `GET /hq/api/requests` behind HQ's sign-in (the same session check as every HQ route; `401` without it), from the
+  statistics folder the container mounts read-only; `/api/stats/` does not serve it and nginx serves nothing from
+  `/var/lib/frostdev-stats`. The page puts every string in as text; only bold, code, https links and issue numbers become
+  elements.
 
 ## Crucible
 
@@ -184,4 +222,4 @@ in the rail and a tile on the overview.
   `/opt/frostdev-stats` when it is gone (that emptied the Kiln page twice, on 2026-11-15 and 2026-11-18).
 - Cloudflare keeps 31 days: a gap shorter than that fills itself on the next run.
 - A new token: edit `/etc/frostdev-stats.env`, then `systemctl start frostdev-stats.service`.
-- Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`).
+- Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`, `server/requests.test.mjs`).

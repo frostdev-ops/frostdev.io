@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { requestList } from './requests.mjs';
 
 const ROOT = '/hq';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
@@ -35,14 +36,14 @@ const ASSETS = {
   '': ['index.html', 'text/html; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
-  '/security.js': ['security.js', 'text/javascript; charset=utf-8'],
+  '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/requests.js': ['requests.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
 const PUBLIC_ASSETS = new Set(['/style.css', '/frostdev-icon.webp']);
 const FILTER_HASH = '(?:/(?:pending|review|published|declined|removed|all))?';
 const RETURN_HASHES = [
-  /^#(?:overview|kiln|active|kiln\/crucible|crucible|glaze|site|security|activity)$/,
+  /^#(?:overview|kiln|active|kiln\/crucible|crucible|requests|glaze|site|security|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
 ];
@@ -153,6 +154,8 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     CREATE TABLE IF NOT EXISTS admin_audit (seq INTEGER PRIMARY KEY, email TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL,
       id TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT NOT NULL);`);
   const sql = (s) => db.prepare(s);
+  // Kiln's request list (requests.mjs): synced from the owner's PC into STATS_DIR/requests/, parsed here, signed-in only
+  const requests = requestList(statsDir);
   const flowColumns = new Set(sql('PRAGMA table_info(admin_flows)').all().map(({ name }) => name));
   for (const column of ['return_hash', 'previous_session']) {
     if (!flowColumns.has(column)) db.exec(`ALTER TABLE admin_flows ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
@@ -403,6 +406,11 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return reply(res, 200, text);
     }
     if (p === '/api/glaze') return reply(res, 200, glazeNumbers());
+    if (p === '/api/requests') {
+      let list;
+      try { list = requests(); } catch { return reply(res, 500, { error: 'The request list couldn’t be read.' }); }
+      return list.error ? reply(res, list.status, { error: list.error }) : reply(res, 200, list);
+    }
     // Review requests from frostdev.io/security, newest first, one filter a page at a time (`?filter=`, `?before=` the
     // previous page's `next`). Their links are data: HQ shows them as text.
     if (p === '/api/security') {

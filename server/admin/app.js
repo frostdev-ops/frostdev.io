@@ -1,5 +1,6 @@
 /* frostdev HQ, the shell: the rail, the routes and the views that are not the gallery's review (gallery.js),
-   Crucible's moderation (crucible.js) or frostdev.io/security's review requests (security.js) — the overview, Kiln's
+   Crucible's moderation (crucible.js), Kiln's request list (requests.js) or frostdev.io/security's review requests
+   (security.js) — the overview, Kiln's
    downloads, Glaze's numbers and the site's page views. Their numbers come from stats/collect.mjs's files
    (/hq/api/stats/<name>) and the gallery's own records (/hq/api/glaze). Text from data goes in as text only. */
 'use strict';
@@ -8,8 +9,8 @@
   const C = globalThis.HQCharts;
   const { el, fmt, compact, spark, tile, dayLabel } = C;
   const $ = (id) => document.getElementById(id);
-  const VIEWS = ['overview', 'kiln', 'active', 'crucible', 'glaze', 'site', 'security', 'gallery', 'activity'];
-  const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', active: 'nav-active', crucible: 'nav-crucible', glaze: 'nav-glaze', site: 'nav-site', security: 'nav-security', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
+  const VIEWS = ['overview', 'kiln', 'active', 'crucible', 'requests', 'glaze', 'site', 'security', 'gallery', 'activity'];
+  const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', active: 'nav-active', crucible: 'nav-crucible', requests: 'nav-requests', glaze: 'nav-glaze', site: 'nav-site', security: 'nav-security', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
   let csrf = '', gallery = null, route = { view: 'overview' }, needsShown = -1;
   const cache = {};
   const explorers = {}, explorerState = {};
@@ -28,7 +29,8 @@
   const get = async (name, fresh = false) => {
     const hit = cache[name];
     if (hit && !fresh && Date.now() - hit.at < 600e3) return hit.value;
-    const value = await (name === 'crucible' ? crucibleStats() : api(name === 'glaze' ? '/api/glaze' : `/api/stats/${name}`)).catch((e) => ({ __error: e.message }));
+    const value = await (async () => (name === 'crucible' ? crucibleStats() : name === 'requests' ? { waiting: await globalThis.HQRequests.count(requestsCtx()) }
+      : api(name === 'glaze' ? '/api/glaze' : `/api/stats/${name}`)))().catch((e) => ({ __error: e.message }));
     cache[name] = { at: Date.now(), value };
     return value;
   };
@@ -39,6 +41,9 @@
   const crucibleStats = async () => { const s = await globalThis.HQCrucible.stats(crucibleCtx()); crucibleCount(s); return s; };
   // frostdev.io/security's new review requests beside their name in the rail
   const securityCount = (n) => { $('count-security').textContent = n ? String(n) : ''; };
+  // Kiln requests waiting for the owner beside their name in the rail
+  const requestsCount = (n) => { $('count-requests').textContent = n ? String(n) : ''; };
+  const requestsCtx = () => ({ toast, head, onCount: requestsCount });
   const money = (n) => `$${(Number(n) || 0).toFixed(Number(n) >= 100 ? 0 : 2)}`;
   const ago = (iso) => {
     const s = (Date.now() - Date.parse(iso)) / 1000;
@@ -89,7 +94,7 @@
 
   // ---- overview ----------------------------------------------------------------------------------------------------
   async function overview(host) {
-    const [kiln, site, pub, status, glaze, crucible] = await Promise.all(['kiln', 'site', 'public', 'status', 'glaze', 'crucible'].map((n) => get(n)));
+    const [kiln, site, pub, status, glaze, crucible, requests] = await Promise.all(['kiln', 'site', 'public', 'status', 'glaze', 'crucible', 'requests'].map((n) => get(n)));
     const g = gallery?.data();
     const kilnDays = ok(kiln) ? perDay(kiln, ['browser', 'launcher', 'tool']) : [];
     const siteDays = ok(site) ? perDay(site, ['browser']) : [];
@@ -106,6 +111,8 @@
         numberTile('Kiln', 'Downloads, 30 days', ok(kiln) ? sum(kilnDays) : null, { values: kilnDays, note: 'People, launcher updates and tools on frostdev.io.', href: '#kiln' }),
         numberTile('Kiln', 'Crucible reports', ok(crucible) ? crucible.openReports : null, { href: '#crucible', attention: ok(crucible) && crucible.openReports > 0,
           note: ok(crucible) ? `${fmt(crucible.packs.public)} public packs · ${fmt(crucible.installsToday)} installs today` : crucible?.setup === false ? 'Not set up: CRUCIBLE_ADMIN_SECRET is missing.' : 'Crucible isn’t answering.' }),
+        numberTile('Kiln', 'Requests waiting', ok(requests) ? requests.waiting : null, { href: '#requests', attention: ok(requests) && requests.waiting > 0,
+          note: ok(requests) && requests.waiting !== null ? 'Requests in REQUESTS.md with no decision yet.' : 'The request list hasn’t been synced.' }),
         numberTile('Kiln', 'Nexus downloads', nexus?.downloads ?? null, { values: nexusDays, note: nexus ? `${fmt(nexus.endorsements || 0)} endorsements · ${nexus.version || ''}` : '', href: '#kiln' }),
         numberTile('Glaze', 'Chrome Web Store users', cws?.users ?? null, { note: `Firefox daily users ${amo?.users != null ? fmt(amo.users) : '—'}`, href: '#glaze' }),
         numberTile('Glaze', 'Release downloads', ghGlaze?.downloads ?? null, { values: trend(pub, 'github:glaze', 'downloads'), note: 'Every GitHub release, all time.', href: '#glaze' }),
@@ -336,6 +343,9 @@
   // ---- Crucible: crucible.js draws it ----------------------------------------------------------------------------
   const crucibleView = (host) => globalThis.HQCrucible.view(host, crucibleCtx());
 
+  // ---- Kiln's request list: requests.js draws it -------------------------------------------------------------------
+  const requestsView = (host) => globalThis.HQRequests.view(host, requestsCtx());
+
   // ---- frostdev.io/security's review requests: security.js draws them ------------------------------------------------
   const securityView = (host) => globalThis.HQSecurity.view(host, { csrf: () => csrf, toast, head, onCount: securityCount });
 
@@ -369,7 +379,7 @@
   }
 
   // ---- routes ------------------------------------------------------------------------------------------------------
-  // #overview · #kiln · #active · #crucible · #glaze · #site · #security · #activity · #glaze/mods/<filter>/<id>/<hash> · #glaze/looks/<filter>/<id>
+  // #overview · #kiln · #active · #crucible · #requests · #glaze · #site · #security · #activity · #glaze/mods/<filter>/<id>/<hash> · #glaze/looks/<filter>/<id>
   // The old dashboard's #mods/... and #looks/... (emails already sent) still open their item.
   function readRoute() {
     let parts;
@@ -392,7 +402,7 @@
     return { view: VIEWS.includes(parts[0]) && parts[0] !== 'gallery' ? parts[0] : 'overview' };
   }
   const drawn = {};
-  const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, glaze: glazeView, site: siteView, security: securityView };
+  const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, requests: requestsView, glaze: glazeView, site: siteView, security: securityView };
   async function refreshView(view) {
     if (!Object.hasOwn(views, view)) return;
     const host = $(`view-${view}`);
@@ -406,7 +416,7 @@
     for (const v of VIEWS) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); node.hidden = route.view !== v; }
     const current = route.view === 'gallery' ? route.section : route.view;
     for (const [key, id] of Object.entries(NAV)) { const a = $(id); if (key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[current] || 'HQ'} · frostdev HQ`;
+    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[current] || 'HQ'} · frostdev HQ`;
     gallery?.show(route.view === 'gallery' || route.view === 'activity' ? route : null);
     await refreshView(route.view);
   }
@@ -435,6 +445,8 @@
   }) : Promise.resolve();
   // the gallery's data first: the overview counts what needs you
   started.finally(show);
+  // the rail's count of waiting requests, whichever view opens first
+  get('requests').catch(() => {});
   // numbers are collected once an hour: look again every ten minutes while the tab is open
   setInterval(() => { if (!document.hidden && Object.hasOwn(views, route.view)) { for (const k of Object.keys(cache)) delete cache[k]; refreshView(route.view); } }, 600e3);
 })();

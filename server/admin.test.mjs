@@ -1,7 +1,7 @@
 // Local HTTP Google fake and real gallery/SQLite/bundle reader. No credentials or external services.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -285,7 +285,7 @@ test('the old dashboard addresses send the browser to HQ; the OAuth callback sta
 test('every private route refuses without a session; sessions persist, expire and sign out with CSRF and Origin', async () => {
   await start();
   const look = seedLook(), mod = await seedMod();
-  const routes = ['/app.js', '/charts.js', '/gallery.js', '/api/glaze', '/api/stats/kiln', '/api/live', '/api/data', '/api/audit?before=20', `/api/looks/${look.id}`, `/api/mods/${mod.id}/${mod.hash}`,
+  const routes = ['/app.js', '/charts.js', '/gallery.js', '/requests.js', '/api/requests', '/api/glaze', '/api/stats/kiln', '/api/live', '/api/data', '/api/audit?before=20', `/api/looks/${look.id}`, `/api/mods/${mod.id}/${mod.hash}`,
     `/files/looks/${look.id}`, `/files/mods/${mod.id}/${mod.hash}?path=page.html`, `/bundles/mods/${mod.id}/${mod.hash}`, '/unknown'];
   for (const p of routes) {
     assert.equal((await request(p)).status, 401, p);
@@ -470,7 +470,8 @@ test('audit pages can reach older records and have no public route; nginx and Do
     assert.ok(!body.includes('Cookie ""'));
   }
   const docker = readFileSync('server/Dockerfile', 'utf8'), deploy = readFileSync('ops/deploy-gallery.sh', 'utf8');
-  assert.match(docker, /COPY gallery-admin\.mjs/); assert.match(docker, /COPY admin admin\//);
+  assert.match(docker, /COPY gallery-admin\.mjs/); assert.match(docker, /COPY admin admin\//); assert.match(docker, /COPY [^\n]*\brequests\.mjs/);
+  assert.match(deploy, /cp [^\n]*server\/requests\.mjs/);
   assert.match(deploy, /cp server\/gallery-admin\.mjs/); assert.match(deploy, /cp -R server\/admin/);
   assert.match(deploy, /-v \/var\/lib\/frostdev-stats\/out:\/stats:ro/); assert.match(deploy, /STATS_DIR=\/stats/);
   assert.doesNotMatch(conf, /auth_request|kiln-stats|_kiln_stats_session/, 'the old statistics page and its gate are gone');
@@ -1012,4 +1013,96 @@ test('security requests UI: hostile text stays text, the link is never an href, 
   assert.equal(focused.getAttribute('aria-pressed'), 'true');
   assert.ok(focused.textContent.startsWith('All'));
   assert.deepEqual(counts, [3, 2, 2, 3, 3]);
+});
+
+// ---- Kiln's request list in HQ (server/requests.mjs, server/admin/requests.js, ops/requests-sync.sh) ------------------
+test('requests: the list is private, read from STATS_DIR/requests, and never a statistics file or a public path', async () => {
+  const stats = mkdtempSync(path.join(tmp, 'stats-'));
+  await start({ statsDir: stats });
+  for (const p of ['/api/requests', '/requests.js']) {
+    assert.equal((await request(p)).status, 401, p);
+    assert.equal((await request(p, { cookie: `__Secure-fd_hq=${'a'.repeat(43)}` })).status, 401, p);
+  }
+  const who = await login();
+  const none = await request('/api/requests', who);
+  assert.equal(none.status, 404); assert.match((await none.json()).error, /hasn’t been synced/);
+  mkdirSync(path.join(stats, 'requests'));
+  writeFileSync(path.join(stats, 'requests', 'REQUESTS.md'), `## Waiting for the owner\n- 12-02 Pebble (#general 1000000000000000001): **${HOSTILE}** asks for kiln#7.\n`);
+  writeFileSync(path.join(stats, 'requests', 'meta.json'), JSON.stringify({ sourceModified: 1796300000 }));
+  const r = await request('/api/requests', who);
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^application\/json/); assert.equal(r.headers.get('cache-control'), 'no-store');
+  const list = await r.json();
+  assert.equal(list.entries.length, 1); assert.equal(list.counts.waiting, 1);
+  assert.equal(list.entries[0].title, HOSTILE, 'player text is data, passed on as written');
+  assert.deepEqual(list.entries[0].issues, [7]);
+  assert.equal(list.modified, new Date(1796300000e3).toISOString());
+  for (const p of ['/api/stats/requests', '/api/stats/REQUESTS', '/api/requests/../stats/kiln', '/requests/REQUESTS.md', '/api/requests.md']) assert.equal((await request(p, who)).status, 404, p);
+  assert.equal((await request('/api/requests', { ...who, method: 'POST', origin: ORIGIN, body: {} })).status, 404, 'read-only');
+  const html = await (await request('', who)).text();
+  for (const needle of ['/hq/requests.js', 'id="nav-requests"', 'id="count-requests"', 'id="view-requests"']) assert.ok(html.includes(needle), needle);
+  await at(`${ROOT}/login?returnTo=${encodeURIComponent('#requests')}`, { method: 'POST', origin: ORIGIN });
+  assert.equal(g.db.prepare('SELECT return_hash FROM admin_flows ORDER BY rowid DESC').get().return_hash, '#requests');
+  // the sync writes only under the statistics folder HQ mounts read-only, atomically, and the units call it
+  const sync = readFileSync('ops/requests-sync.sh', 'utf8');
+  assert.match(sync, /dest=\/var\/lib\/frostdev-stats\/out\/requests\n/);
+  assert.match(sync, /cat > \$dest\/\.REQUESTS\.md\.tmp/); assert.match(sync, /mv -f \$dest\/\.REQUESTS\.md\.tmp \$dest\/REQUESTS\.md/);
+  assert.match(sync, /BatchMode=yes/);
+  assert.match(readFileSync('ops/frostdev-requests-sync.path', 'utf8'), /PathChanged=\/mnt\/Dongus\/kiln-wave\/REQUESTS\.md/);
+  assert.match(readFileSync('ops/frostdev-requests-sync.timer', 'utf8'), /OnUnitActiveSec=10min/);
+  assert.doesNotMatch(readFileSync('ops/public-site.nginx.conf', 'utf8'), /frostdev-stats|REQUESTS/);
+});
+
+test('requests UI: player text stays text, only https and issue links become links, filters default to waiting, search narrows', async () => {
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.dataset = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.open = false; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    set innerHTML(_) { throw new Error('untrusted markup sink'); }
+    append(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this.children.push(...nodes); }
+    replaceChildren(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this._text = ''; this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5)] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
+    async fire(type) { for (const fn of this.events[type] || []) await fn({ preventDefault() {}, target: this }); }
+    focus() {}
+  }
+  const entry = (over) => ({ id: 'x', line: 1, section: 'Waiting for the owner', kind: 'bullet', title: HOSTILE, who: HOSTILE, where: { kind: 'discord', label: HOSTILE },
+    date: '2026-12-02', at: 1, status: 'waiting', statusLabel: 'Waiting for the owner', tags: [HOSTILE], issues: [12], text: '', ...over });
+  const text = `**${HOSTILE}** [click](javascript:alert(1)) [docs](https://frostdev.io/kiln) \`<b>code</b>\` kiln#12 and GH #13 ${HOSTILE}`;
+  const list = { synced: new Date().toISOString(), modified: new Date().toISOString(), intro: HOSTILE,
+    counts: { waiting: 1, picked: 1, done: 0, declined: 0, other: 0 },
+    entries: [entry({ id: 'a', text }), entry({ id: 'b', title: 'Picked one', status: 'picked', statusLabel: 'Owner OK / picked up', lane: 'map-178', version: '32.11', issues: [], tags: [], text: 'plain' })] };
+  const context = vm.createContext({
+    document: { createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag), createTextNode: (t) => { const n = new Node('#text'); n.textContent = t; return n; } },
+    location: { hash: '#requests', assign() {} },
+    fetch: async (url) => { assert.equal(url, '/hq/api/requests'); return Response.json(list); },
+    console,
+  });
+  vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
+  vm.runInContext(readFileSync('server/admin/requests.js', 'utf8'), context);
+  const host = new Node('section'), counts = [];
+  const head = (...parts) => { const n = new Node('div'); n.append(...parts.filter((p) => typeof p === 'string' || p instanceof Object)); return n; };
+  await context.HQRequests.view(host, { toast() {}, head, onCount: (n) => counts.push(n) });
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  assert.deepEqual(counts, [1]);
+  assert.ok(host.textContent.includes(HOSTILE));
+  assert.ok(!host.textContent.includes('Picked one'), 'Waiting for the owner is the default tab');
+  const links = all(host).filter((n) => n.tagName === 'a').map((n) => n.attrs.href);
+  assert.deepEqual(links.sort(), ['https://frostdev.io/kiln', 'https://github.com/frostdev-ops/kiln/issues/12', 'https://github.com/frostdev-ops/kiln/issues/12', 'https://github.com/frostdev-ops/kiln/issues/13']);
+  assert.equal(all(host).filter((n) => n.tagName === 'a' && n.textContent === HOSTILE).length, 0, 'a where label that is not a GitHub issue is not a link');
+  for (const a of all(host).filter((n) => n.tagName === 'a')) assert.equal(a.attrs.rel, 'noopener noreferrer');
+  assert.ok(host.textContent.includes('[click](javascript:alert(1))'), 'a non-https link stays text');
+  assert.equal(all(host).find((n) => n.tagName === 'code')?.textContent, '<b>code</b>');
+  assert.ok(all(host).some((n) => n.tagName === 'strong' && n.textContent === HOSTILE));
+  const details = all(host).find((n) => n.tagName === 'details');
+  assert.equal(details.open, false, 'the full text starts collapsed');
+  const tab = (label) => all(host).find((n) => n.tagName === 'button' && n.textContent.startsWith(label));
+  await tab('Owner OK').fire('click');
+  assert.ok(host.textContent.includes('Picked one')); assert.ok(host.textContent.includes('lane map-178 · 32.11'));
+  assert.equal(tab('Owner OK').attrs['aria-pressed'], 'true');
+  await tab('All').fire('click');
+  const search = all(host).find((n) => n.tagName === 'input');
+  search.value = 'map-178';
+  await search.fire('input');
+  assert.ok(host.textContent.includes('Picked one')); assert.ok(!host.textContent.includes('[click]'));
+  assert.ok(host.textContent.includes('1 match'));
 });
