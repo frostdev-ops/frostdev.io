@@ -1045,7 +1045,7 @@ test('requests: the list is private, read from STATS_DIR/requests, and never a s
   // the sync writes only under the statistics folder HQ mounts read-only, atomically, and the units call it
   const sync = readFileSync('ops/requests-sync.sh', 'utf8');
   assert.match(sync, /dest=\/var\/lib\/frostdev-stats\/out\/requests\n/);
-  assert.match(sync, /cat > \$dest\/\.REQUESTS\.md\.tmp/); assert.match(sync, /mv -f \$dest\/\.REQUESTS\.md\.tmp \$dest\/REQUESTS\.md/);
+  assert.match(sync, /mktemp -d \$dest\/\.upload\.XXXXXX/);
   assert.match(sync, /BatchMode=yes/);
   assert.match(readFileSync('ops/frostdev-requests-sync.path', 'utf8'), /PathChanged=\/mnt\/Dongus\/kiln-wave\/REQUESTS\.md/);
   assert.match(readFileSync('ops/frostdev-requests-sync.timer', 'utf8'), /OnUnitActiveSec=10min/);

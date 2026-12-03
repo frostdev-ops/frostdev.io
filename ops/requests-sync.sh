@@ -31,11 +31,14 @@ modified=$(stat -c %Y "$src")
 snap=$(mktemp)
 trap 'rm -f "$snap"' EXIT
 cp "$src" "$snap"
+# Each upload gets its own staging directory, including a manual run overlapping the service.
 # meta.json before REQUESTS.md: the server reads meta.json again only when REQUESTS.md changes.
 ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=10 -o LogLevel=ERROR "$host" \
     "set -e; umask 022; install -d -m 755 $dest
-     cat > $dest/.REQUESTS.md.tmp
-     printf '{\"sourceModified\":%d}\n' $modified > $dest/.meta.json.tmp
-     mv -f $dest/.meta.json.tmp $dest/meta.json
-     mv -f $dest/.REQUESTS.md.tmp $dest/REQUESTS.md" < "$snap"
+     tmp=\$(mktemp -d $dest/.upload.XXXXXX)
+     trap 'rm -rf -- \"\$tmp\"' EXIT
+     cat > \"\$tmp/REQUESTS.md\"
+     printf '{\"sourceModified\":%d}\n' $modified > \"\$tmp/meta.json\"
+     mv -f \"\$tmp/meta.json\" $dest/meta.json
+     mv -f \"\$tmp/REQUESTS.md\" $dest/REQUESTS.md" < "$snap"
 echo "requests-sync: $(wc -c < "$snap") bytes to $host:$dest"
