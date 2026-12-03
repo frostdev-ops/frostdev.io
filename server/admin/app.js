@@ -440,10 +440,11 @@
       if (!csrf) $('logout').disabled = false;
       csrf = d.csrf; $('email').textContent = d.email;
       securityCount(d.securityNew);
+      const reportsChanged = reportsNew !== (d.glazeReportsNew || 0);
       reportsCount(d.glazeReportsNew);
       // the overview's "Needs you" follows the gallery's own refreshes
       const needs = d.looks.filter((r) => r.status === 'pending').length + d.mods.filter((r) => r.status === 'pending').length;
-      if (route.view === 'overview' && drawn.overview && needs !== needsShown) overview($('view-overview')).catch(() => {});
+      if (route.view === 'overview' && drawn.overview && (needs !== needsShown || reportsChanged)) overview($('view-overview')).catch(() => {});
     },
   }) : Promise.resolve();
   // the gallery's data first: the overview counts what needs you
