@@ -1148,7 +1148,9 @@ export function gallery({
     for (const row of q.modUnmailed.all()) {
       try { await sendMail(mailUrl, mailForMod(row)); q.modMailed.run(row.hash); } catch (e) { console.error('gallery: mail:', e.message); }
     }
-    for (const row of reports.unmailed()) {
+    for (const { id } of reports.unmailed()) {
+      const row = reports.notification(id);
+      if (!row) continue;
       try { await sendMail(mailUrl, reportMail(row, { siteOrigin, from: mailFrom, to: mailTo })); reports.mailed(row.id); } catch (e) { console.error('gallery: mail:', e.message); }
     }
   }));

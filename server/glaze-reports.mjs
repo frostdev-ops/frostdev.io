@@ -142,7 +142,8 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
     counts: 'SELECT status, COUNT(*) n FROM glaze_reports GROUP BY status',
     update: 'UPDATE glaze_reports SET status = ?, note = ?, updated = ?, decided = ? WHERE id = ?',
     remove: 'DELETE FROM glaze_reports WHERE id = ?',
-    unmailed: `SELECT ${META} FROM glaze_reports WHERE unmailed = 1 ORDER BY created, id`,
+    unmailed: 'SELECT id FROM glaze_reports WHERE unmailed = 1 ORDER BY created, id',
+    notification: 'SELECT id, version, browser, os FROM glaze_reports WHERE id = ? AND unmailed = 1',
     mailed: 'UPDATE glaze_reports SET unmailed = 0 WHERE id = ?',
     oldCounts: "DELETE FROM quota WHERE kind IN ('glaze-report', 'glaze-report-all') AND day < ?",
     oldDone: "DELETE FROM glaze_reports WHERE status IN ('fixed', 'closed') AND decided <= ?",
@@ -202,7 +203,8 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
       q.old.run(t - REPORT_KEEP);
     },
     // The gallery's mailPending: reports whose mail hasn't gone out, and marking one sent.
-    unmailed: () => q.unmailed.all().map((r) => view(r)),
+    unmailed: () => q.unmailed.all(),
+    notification: (id) => q.notification.get(id),
     mailed: (id) => { q.mailed.run(id); },
     // HQ's side (gallery-admin.mjs) and the CLI: everything is the owner's to read; nothing is sent anywhere.
     /** One page of a filter, newest first: → { reports, next } (next: the cursor for the page after it, or null), or
