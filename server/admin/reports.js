@@ -31,7 +31,9 @@
   const when = (t) => (t ? new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
   const stamp = (t) => (Number.isFinite(t) ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
   const button = (label, cls, fn) => { const b = el('button', { type: 'button', class: cls, text: label }); b.addEventListener('click', () => fn(b)); return b; };
-  const text = (v) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : JSON.stringify(v));
+  // JSON a report can nest too deeply to print with indents (or at all): the next best, then a word
+  const json = (v, indent) => { try { return JSON.stringify(v, null, indent) ?? 'null'; } catch { try { return JSON.stringify(v); } catch { return 'Too deeply nested to show here; Download has it.'; } } };
+  const text = (v) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : json(v));
   /** Opens a filter (and a report): through the address, or at once when the address is already that. */
   const go = (f, r = '') => {
     const to = `#glaze/reports/${f}${r ? `/${r}` : ''}`;
@@ -202,7 +204,7 @@
       Array.isArray(sections.logs) ? logTable(sections.logs) : null,
       sections.settings && typeof sections.settings === 'object' ? settingsTable(sections.settings) : null,
       rest.length ? el('section', { class: 'gr-section' }, el('h3', { text: 'Sections' }),
-        ...rest.map(([k, v]) => el('details', { class: 'gr-json' }, el('summary', { text: k }), el('pre', { text: JSON.stringify(v, null, 2) ?? 'null' })))) : null);
+        ...rest.map(([k, v]) => el('details', { class: 'gr-json' }, el('summary', { text: k }), el('pre', { text: json(v, 2) })))) : null);
     node.focusTarget = { first: actions[0], title };
     return node;
   }
