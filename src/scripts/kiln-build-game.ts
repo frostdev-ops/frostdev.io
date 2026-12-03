@@ -451,10 +451,11 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
         acc += dt * (state === 'play' ? 1 : 0.5);
         while (acc >= stepTime()) { advance(); acc -= stepTime(); }
         if (state !== 'play') { if (segs.every((s) => s.r >= ROWS - 1)) hatch(); return; }
+        const fromX = me.x, fromY = me.y;
         const kx = (held('ArrowRight', 'd') ? 1 : 0) - (held('ArrowLeft', 'a') ? 1 : 0), ky = (held('ArrowDown', 's') ? 1 : 0) - (held('ArrowUp', 'w') ? 1 : 0);
         if (kx || ky) { pointer.follow = false; me.x += kx * 440 * dt; me.y += ky * 340 * dt; }
         else if (pointer.follow || pointer.on) {
-          // the spark sits under the pointer (very fast, not instant, so it cannot skip through the wyrm)
+          // the spark keeps up with the pointer; collisions below check its whole path
           const dx = pointer.x - me.x, dy = pointer.y - me.y, d = Math.hypot(dx, dy), m = Math.min(d, 2600 * dt);
           if (d > 0.5) { me.x += (dx / d) * m; me.y += (dy / d) * m; }
         }
@@ -492,7 +493,13 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
         }
         shots = shots.filter((s) => s.y > -10);
         segs = segs.filter((g) => g.v !== 0);
-        if (safe <= 0) for (const g of segs) { const p = at(g, f); if (Math.hypot(p.x - me.x, p.y - me.y) < 15) { hit(me.x, me.y); break; } }
+        if (safe <= 0) {
+          const dx = me.x - fromX, dy = me.y - fromY, travel2 = dx * dx + dy * dy;
+          for (const g of segs) {
+            const p = at(g, f), along = clamp(((p.x - fromX) * dx + (p.y - fromY) * dy) / (travel2 || 1), 0, 1);
+            if (Math.hypot(p.x - fromX - dx * along, p.y - fromY - dy * along) < 15) { hit(me.x, me.y); break; }
+          }
+        }
         if (!segs.length && dead <= 0) { nextHeat(); scatter(4); hatch(); }
       },
       draw() {
