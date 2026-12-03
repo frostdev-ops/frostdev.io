@@ -1501,9 +1501,7 @@ export function gallery({
     publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports,
   });
 
-  const handle = async (req, res) => {
-    let url;
-    try { url = new URL(req.url, 'http://gallery'); } catch { return send(res, 400, { error: 'Bad request.' }); }
+  const handle = async (req, res, url) => {
     if (['/hq', '/glaze/admin'].some((root) => url.pathname === root || url.pathname.startsWith(`${root}/`))) return admin.handle(req, res, url);
     if (url.pathname === SECURITY_PATH) return security.handle(req, res, { readJson, send, siteOrigin });
     if (url.pathname === REPORTS_SUBMIT || url.pathname === REPORTS_DELETE) return reports.handle(req, res, url, { readJson, send });
@@ -1572,11 +1570,14 @@ export function gallery({
   };
 
   const server = http.createServer((req, res) => {
-    handle(req, res).catch((e) => {
+    let url;
+    try { url = new URL(req.url, 'http://gallery'); } catch { return send(res, 400, { error: 'Bad request.' }); }
+    handle(req, res, url).catch((e) => {
       if (e.status === 413 || e.close) res.once('finish', () => req.socket.destroy());
       if (res.headersSent || res.destroyed) return;
       send(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong.', ...(e.extra || {}) });
-      if (!e.status) console.error('gallery:', e.message);
+      const reportRoute = url.pathname.startsWith('/glaze/reports/api/') || url.pathname.startsWith('/hq/api/glaze-reports');
+      if (!e.status && !reportRoute) console.error('gallery:', e.message);
     }).finally(() => {
       inFlight -= bodyReservations.get(req) || 0;
       bodyReservations.delete(req);
