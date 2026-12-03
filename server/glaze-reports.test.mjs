@@ -76,6 +76,13 @@ const send = async (p, body, { ip = `203.0.113.${++ipSeq % 250}`, origin = EXT, 
   return { status: r.status, headers: r.headers, body: await r.json() };
 };
 const submit = (body = report(), opts) => send(REPORTS_SUBMIT, body, opts);
+// A submit that declares `length` bytes and sends none of them: the status the server answers with.
+const declared = (length) => new Promise((resolve, reject) => {
+  const req = http.request(`${base}${REPORTS_SUBMIT}`, { method: 'POST', headers: { origin: EXT, 'content-type': 'application/json', 'content-length': length, 'x-real-ip': `203.0.113.${++ipSeq % 250}` } });
+  req.on('response', (r) => { r.resume(); req.destroy(); resolve(r.statusCode); });
+  req.on('error', (e) => reject(e));
+  req.flushHeaders();
+});
 const del = (body, opts) => send(REPORTS_DELETE, body, opts);
 const rows = () => g.db.prepare('SELECT * FROM glaze_reports ORDER BY created, id').all();
 const quota = () => g.db.prepare("SELECT * FROM quota WHERE kind LIKE 'glaze-report%'").all();
@@ -171,7 +178,8 @@ test('size: a report of exactly 1 MiB is taken, one byte more is 413; it goes th
   await start();
   assert.equal(REPORT_BODY_MAX, 1048576);
   assert.equal((await submit(sized(REPORT_BODY_MAX))).status, 201);
-  assert.equal((await submit(sized(REPORT_BODY_MAX + 1))).status, 413);
+  // The refusal comes from the declared length, before any of the body: sending one would race the server's close (EPIPE).
+  assert.equal(await declared(REPORT_BODY_MAX + 1), 413);
   assert.equal(rows().length, 1);
   // two Look uploads that have not finished hold the gallery's whole in-flight budget: a report waits its turn
   const holds = [0, 1].map(() => {
