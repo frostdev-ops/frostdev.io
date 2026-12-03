@@ -14,6 +14,7 @@
   const REF = /^gr_[a-z2-7]{12}$/;
   const LEVELS = ['error', 'warn', 'info'];
   let ctx = null, host = null, data = null, filter = 'open', ref = '', open = null;
+  let generation = 0, selection = 0, writing = null;
   // the open report's log filters
   let logs = { level: '', context: '', search: '' };
   // what draw() focuses afterwards: { ref } a report's first action, { filter: true }, { older: index }, { refresh: true },
@@ -64,26 +65,32 @@
 
   // ---- data ------------------------------------------------------------------------------------------------------------
   const query = (before) => `/api/glaze-reports?filter=${encodeURIComponent(filter)}${before ? `&before=${encodeURIComponent(before)}` : ''}`;
-  async function loadList() {
-    try { data = await call(query()); } catch (e) { data = { __error: e.message }; }
+  async function load() {
+    const current = ++generation;
+    if (writing) await writing.catch(() => {});
+    if (current !== generation) return false;
+    const read = path => call(path).catch(e => ({ __error: e.message }));
+    const [page, selected] = await Promise.all([read(query()), ref ? read(`/api/glaze-reports/${ref}`) : null]);
+    if (current !== generation) return false;
+    data = page;
+    open = selected;
     if (!data.__error) ctx.onCount?.(data.counts.new);
-  }
-  async function loadOpen() {
-    if (!ref) { open = null; return; }
-    if (open?.report?.id !== ref) logs = { level: '', context: '', search: '' };
-    try { open = await call(`/api/glaze-reports/${ref}`); } catch (e) { open = { __error: e.message, ref }; }
+    draw();
+    return true;
   }
   async function older(btn) {
+    const current = generation;
     btn.disabled = true;
     try {
       const out = await call(query(data.next));
+      if (current !== generation) return;
       const index = data.reports.length;
       data.reports.push(...out.reports.filter((r) => !data.reports.some((x) => x.id === r.id)));
       data.next = out.next; data.counts = out.counts;
       ctx.onCount?.(out.counts.new);
       refocus = { older: index };
       draw();
-    } catch (e) { ctx.toast(e.message, true); if (btn.isConnected) btn.disabled = false; }
+    } catch (e) { if (current === generation) { ctx.toast(e.message, true); btn.disabled = false; } }
   }
   /** A report changed or went: it stays while the filter still shows it (or wasn't in the list); else the next one in
    *  the list opens. */
@@ -95,34 +102,33 @@
     const next = data.reports[Math.min(Math.max(i, 0), data.reports.length - 1)];
     open = null;
     refocus = next ? { ref: next.id } : { filter: true };
-    if (next) { ref = next.id; go(filter, next.id); } else { ref = ''; go(filter); }
+    go(filter, next?.id);
   }
   async function change(btn, r, body, done) {
-    if (btn) btn.disabled = true;
+    if (writing || ref !== r.id || open?.report?.id !== r.id) return;
+    const current = ++generation;
+    btn.disabled = true;
     try {
-      const out = await call(`/api/glaze-reports/${r.id}`, { method: 'POST', body });
+      writing = call(`/api/glaze-reports/${r.id}${body ? '' : '/delete'}`, { method: 'POST', body });
+      const out = await writing;
+      if (current !== generation) return;
       ctx.toast(done);
       data.counts = out.counts;
       ctx.onCount?.(out.counts.new);
-      if (open?.report?.id === r.id) open.report = out.report;
-      settle(out.report, false);
-    } catch (e) { ctx.toast(e.message, true); }
-    finally { if (btn?.isConnected) btn.disabled = false; }
+      if (out.report && open?.report?.id === r.id) open.report = out.report;
+      settle(out.report || r, !body);
+    } catch (e) { if (current === generation) ctx.toast(e.message, true); }
+    finally { writing = null; if (btn.isConnected) btn.disabled = false; }
   }
   async function editNote(btn, r) {
+    const current = selection;
     const note = await ask({ title: 'Note', body: `Private, for ${r.id}. It is deleted with the report.`, confirm: 'Save', note: r.note || '' });
-    if (note !== null) await change(btn, r, { note }, 'Note saved.');
+    if (current === selection && note !== null) await change(btn, r, { note }, 'Note saved.');
   }
   async function remove(btn, r) {
+    const current = selection;
     if (!await ask({ title: 'Delete this report?', confirm: 'Delete', danger: true, body: `${r.id} and everything sent with it are deleted. It cannot be undone.` })) return;
-    btn.disabled = true;
-    try {
-      const out = await call(`/api/glaze-reports/${r.id}/delete`, { method: 'POST' });
-      ctx.toast('Report deleted.');
-      data.counts = out.counts;
-      ctx.onCount?.(out.counts.new);
-      settle(r, true);
-    } catch (e) { ctx.toast(e.message, true); if (btn.isConnected) btn.disabled = false; }
+    if (current === selection) await change(btn, r, null, 'Report deleted.');
   }
 
   // ---- the open report -------------------------------------------------------------------------------------------------
@@ -227,7 +233,7 @@
 
   function draw() {
     if (!host) return;
-    const refresh = button('Refresh', 'secondary', async (b) => { b.disabled = true; refocus = { refresh: true }; open = null; await loadList(); await loadOpen(); draw(); ctx.toast('Reports refreshed.'); });
+    const refresh = button('Refresh', 'secondary', async (b) => { b.disabled = true; refocus = { refresh: true }; if (await load() && !data.__error && !open?.__error) ctx.toast('Reports refreshed.'); });
     const head = ctx.head('Glaze', 'Reports', 'Diagnostic reports students sent from Glaze. Changes here are written to Activity.', refresh);
     if (!data || data.__error) {
       host.replaceChildren(head, el('p', { class: 'warn', text: `Reports: ${data?.__error || 'not loaded'}` }));
@@ -271,14 +277,25 @@
   }
 
   globalThis.HQReports = {
+    hide() {
+      ++generation; ++selection;
+      host?.replaceChildren();
+      host = null; data = null; open = null; refocus = null; ref = '';
+      logs = { level: '', context: '', search: '' };
+      rows.clear();
+    },
     /** ctx: { csrf(), toast(text, error), head(eyebrow, title, sub, ...extra), onCount(newReports) }; route: { filter, ref } */
     async view(target, c, route = {}) {
       ctx = c; host = target;
-      filter = Object.hasOwn(SHOWS, route.filter) ? route.filter : 'open';
-      ref = REF.test(route.ref || '') ? route.ref : '';
-      await loadList();
-      await loadOpen();
-      draw();
+      const nextRef = REF.test(route.ref || '') ? route.ref : '';
+      const nextFilter = Object.hasOwn(SHOWS, route.filter) ? route.filter : 'open';
+      if (ref !== nextRef) logs = { level: '', context: '', search: '' };
+      if (ref !== nextRef || filter !== nextFilter) {
+        ++selection;
+        host.replaceChildren(el('p', { text: 'Loading…' }));
+      }
+      filter = nextFilter; ref = nextRef;
+      await load();
     },
   };
 })();

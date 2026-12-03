@@ -413,6 +413,7 @@
   }
   async function show() {
     route = readRoute();
+    if (route.view !== 'reports') globalThis.HQReports?.hide();
     document.body.classList.remove('menu-open'); $('menu').setAttribute('aria-expanded', 'false');
     for (const v of VIEWS) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); node.hidden = route.view !== v; }
     const current = route.view === 'gallery' ? route.section : route.view;
