@@ -387,16 +387,16 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       if (report) {
         const [, ref, del] = report;
         if (del) {
-          if (!reports.remove(ref)) return reply(res, 404, { error: 'No such report.' });
-          audit(session.email, 'glaze-report: deleted', 'glaze-report', ref, '', '');
+          const removed = reports.remove(ref, () => audit(session.email, 'glaze-report: deleted', 'glaze-report', ref, '', ''));
+          if (!removed) return reply(res, 404, { error: 'No such report.' });
           return reply(res, 200, { ok: true, counts: reports.counts() });
         }
-        const changed = reports.update(ref, await readJson(req, 4096));
+        const changed = reports.update(ref, await readJson(req, 4096), (status, was) => {
+          audit(session.email, status === was ? 'glaze-report: updated note' : `glaze-report: marked ${status}`, 'glaze-report', ref, '', '');
+        });
         if (!changed) return reply(res, 404, { error: 'No such report.' });
         if (changed.error) return reply(res, 400, { error: changed.error });
-        const r = changed.value;
-        audit(session.email, r.status === changed.was ? 'glaze-report: updated note' : `glaze-report: marked ${r.status}`, 'glaze-report', ref, '', '');
-        return reply(res, 200, { report: r, counts: reports.counts() });
+        return reply(res, 200, { report: changed.value, counts: reports.counts() });
       }
       const action = /^\/api\/(looks|mods)\/([^/]+)(?:\/([\w-]{43}))?\/(approve|decline|remove|requeue)$/.exec(p);
       if (!action) return reply(res, 404, { error: 'Not found.' });

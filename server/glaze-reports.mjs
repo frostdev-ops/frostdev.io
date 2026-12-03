@@ -225,7 +225,7 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
     /** The report as stored: its JSON text, or null. */
     text: (id) => (REPORT_ID.test(id) ? q.body.get(id)?.body ?? null : null),
     /** → { value, was } the updated record, { error } for a 400, or null when there is no such report. */
-    update: (id, b) => {
+    update: (id, b, onUpdate) => tx(() => {
       const r = metaOf(id);
       if (!r) return null;
       const status = b.status === undefined ? r.status : b.status;
@@ -235,8 +235,13 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
       const t = now();
       // only a change of status restarts the retention clock; editing the note does not
       q.update.run(status, note, t, status === r.status ? r.decided : t, id);
+      onUpdate?.(status, r.status);
       return { value: view(metaOf(id), true), was: r.status };
-    },
-    remove: (id) => REPORT_ID.test(id) && q.remove.run(id).changes === 1,
+    }),
+    remove: (id, onRemove) => tx(() => {
+      if (!REPORT_ID.test(id) || q.remove.run(id).changes !== 1) return false;
+      onRemove?.();
+      return true;
+    }),
   };
 }
