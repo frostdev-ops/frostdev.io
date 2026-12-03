@@ -41,7 +41,8 @@
   // frostdev.io/security's new review requests beside their name in the rail
   const securityCount = (n) => { $('count-security').textContent = n ? String(n) : ''; };
   // Glaze's new diagnostic reports beside "Reports" in the rail
-  const reportsCount = (n) => { $('count-reports').textContent = n ? String(n) : ''; };
+  let reportsNew = null;
+  const reportsCount = (n) => { reportsNew = n || 0; $('count-reports').textContent = n ? String(n) : ''; };
   const money = (n) => `$${(Number(n) || 0).toFixed(Number(n) >= 100 ? 0 : 2)}`;
   const ago = (iso) => {
     const s = (Date.now() - Date.parse(iso)) / 1000;
@@ -115,8 +116,8 @@
         numberTile('frostdev.io', 'Page views, 30 days', ok(site) ? sum(siteDays) : null, { values: siteDays, note: 'People only; Glaze pages are never counted.', href: '#site' }),
         numberTile('frostdev.io', 'Security requests', g ? g.securityNew || 0 : null, { href: '#security', attention: !!g?.securityNew,
           note: g?.securityNew ? 'New review requests from frostdev.io/security.' : 'No new review requests.' }),
-        numberTile('Glaze', 'New reports', g ? g.glazeReportsNew || 0 : null, { href: '#glaze/reports/new', attention: !!g?.glazeReportsNew,
-          note: g?.glazeReportsNew ? 'Diagnostic reports sent from Glaze.' : 'No new reports.' }),
+        numberTile('Glaze', 'New reports', reportsNew, { href: '#glaze/reports/new', attention: !!reportsNew,
+          note: reportsNew ? 'Diagnostic reports sent from Glaze.' : 'No new reports.' }),
       ),
       el('div', { class: 'grid two' }, healthCard(status, pub, glaze, g), card('Projects', 'Where each one lives.', projects(ghKiln, ghGlaze))),
     );
