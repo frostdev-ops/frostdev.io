@@ -82,7 +82,7 @@ const sums = fileHref(release.files.sums);
         <h3>Linux</h3>
         <pre><code>sha256sum &lt;file&gt;</code></pre>
         <p>The same values are in <a href={sums}>SHA256SUMS</a>, a text file with one line per file of this release. Each line gives the path inside the release, such as <code>windows/</code> or <code>runtime/</code>.</p>
-        <p>Windows may warn that the publisher is unknown, because the installer is not code-signed yet. Compare the SHA-256 first. If it matches, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        <p>The installer is signed by James Kueller (Microsoft-verified). Windows may still warn on a new version until it builds reputation. Compare the SHA-256 first. If it matches, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
       </div>
     </section>
 
