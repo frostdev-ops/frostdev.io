@@ -156,11 +156,11 @@ and the stable links all read it through `src/lib/kilnDownloads.ts`. To publish 
    name, and a file the web server cannot read (not world-readable) is reported.
 3. Review `git diff src/data/kilnRelease.json`, then `npm run check && npm run build`. The build warns when a file in
    the data has no size or SHA-256 (the data was not generated from a real folder yet).
-4. Update the wiki and the Nexus-off note on `/kiln` for the release, and the roadmap: move the release from
-   `upcoming` to `released` in `src/data/kilnRoadmap.json` with what actually shipped (until then the page shows it as
-   released, on `kilnRelease.json`'s date, with its planned list), and mark the following release `next`. The released
-   entry may leave out `date` while it is the release `kilnRelease.json` names: it takes that date, and the build fails
-   if the release data does not name it yet. Commit and deploy.
+4. Update the wiki, the "Not finished" lists and the download note on `/kiln` for the release, and the roadmap: move
+   the release from `upcoming` to `released` in `src/data/kilnRoadmap.json` with what actually shipped (until then the
+   page shows it as released, on `kilnRelease.json`'s date, with its planned list), and mark the following release
+   `next`. The released entry may leave out `date` while it is the release `kilnRelease.json` names: it takes that
+   date, and the build fails if the release data does not name it yet. Commit and deploy.
 
 `/kiln/stats` is not a public page: it redirects to the owner's private dashboard, [frostdev HQ](hq.md) (`/hq#kiln`),
 which shows Kiln's download statistics ([Kiln download statistics](kiln-download-stats.md)). Neither is part of the

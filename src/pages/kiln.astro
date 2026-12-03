@@ -8,16 +8,20 @@ import { latestRelease, nextRelease, upcomingReleases } from '../lib/kilnRoadmap
 // release folder by scripts/kiln-release-data.mjs), also on GitHub and Nexus Mods. The #download section below shows the
 // main files; /kiln/download lists every file of the release. Facts follow Kiln's docs; the wiki carries the detail.
 // Screenshot slots: search for "shot:" here and in src/content/kiln-wiki/ (docs/public-pages.md).
-const features = [
+// Players' favourites first (Kiln's README, "What players love"), then what modders build with.
+const features: { title: string; text: string; link?: { href: string; label: string } }[] = [
+  { title: 'A mod menu in game', text: 'Press Insert: every mod, its settings and its keys in one menu, in the game’s own style. Controllers work too.' },
+  { title: 'Auto Loot and our mods', text: 'Walk, and the loot comes to you. Busy Hands, Dressed to Kill, Flamebound Ledger and more come from the Kiln team too.', link: { href: 'https://www.nexusmods.com/enshrouded/mods/355', label: 'Kiln Auto Loot on Nexus' } },
+  { title: 'Share mods with a code', text: 'Share to Crucible gives you a link or a code. A friend opens it in Kiln and gets the same mods.', link: { href: '/kiln/crucible', label: 'Browse Crucible' } },
+  { title: 'Data Pack Generator', text: 'Change items, recipes, loot and creatures on a web page, no code needed. Turn the pack off and the game’s values come back.', link: { href: '/kiln/datapack-generator', label: 'Open the generator' } },
+  { title: 'Save Editor', text: 'Edit your character in the launcher: gear, backpack, skills and knowledge. Kiln backs up the save before it writes.' },
+  { title: 'Craft from linked chests', text: 'With a storage mod, stations, the crafting menu and the dye screen use what’s in your linked chests, even in another base.' },
+  { title: 'Servers and admin tools', text: 'Make, update and run dedicated servers from the launcher, on Windows or Linux, or link a rented one. Players, console, backups and settings at a glance.' },
+  { title: 'Calm game updates', text: 'When the game updates, Kiln backs up your saves and asks before it runs mods on a version it hasn’t checked. The December 3 hotfix was supported the same day.' },
   { title: 'C# mods', text: 'Events, configs, commands, saved data. Hot reload on a running server.' },
-  { title: 'Data packs', text: 'Change items, recipes, loot, spells and creatures with JSON. It comes off with the mod.' },
-  { title: 'New content', text: 'New items and recipes, with your own icons, textures and weapon models.' },
+  { title: 'New content', text: 'New items and recipes with your own icons, textures and weapon models. New sounds, music and voice-over.' },
   { title: 'World edits', text: 'Terrain, props and schematics, saved by the game. Players without Kiln see them too.' },
-  { title: 'Creatures and abilities', text: 'Variants, AI tweaks, guards, key-bound abilities, new gameplay logic.' },
-  { title: 'Quests and NPCs', text: 'In the game’s own journal, NPC menu, map markers and voice. New NPCs join its roster.' },
-  { title: 'Talents', text: 'New nodes in the game’s tree, or a tree of your own. They follow the character.' },
-  { title: 'Sounds and voice', text: 'New sounds, music and voice-over per language, from your own audio files.' },
-  { title: 'Launcher and servers', text: 'Mod profiles, save backups, dedicated servers, live admin tools.' },
+  { title: 'Creatures, quests and talents', text: 'Creature variants and abilities. Quests and NPCs in the game’s own journal. New talent nodes, or a tree of your own.' },
 ];
 // The hero's code panel: real Kiln API.
 const k = (text: string) => `<span class="t-k">${text}</span>`;
@@ -39,15 +43,29 @@ const snippets = [
   ].join('\n') },
   { name: 'terminal', kind: 'shell', html: '<span class="t-c">$</span> kiln deploy --reload' },
 ];
-const pending = ['Windows PCs (standalone Windows binaries tested under Wine)', 'Hosted and joined multiplayer, including EMF taming and peer handshakes', 'EMF wheels, windows, custom portraits and input', 'New quest/dialogue presentation, skinned bodies, worn looks and shader visuals', 'The hook registry, chat fix and late-loaded DLL mods in a real client', 'The dev.22 mod loading: copies for other loaders, 7z and rar, the in-game mod manager and the EML first start, on Windows, a Steam Deck and a real client'];
-const building = ['Typed building blocks for items, spells, effects, world objects, quests and UI', 'glTF model and animation cooking, including retargeting', 'Skinned bodies and worn looks, checked on test servers', 'VFX, particles, materials and custom shader authoring; see the wiki for game-test limits'];
-const notBuilt = ['Ragdolls'];
+// From the newest release notes' "not yet seen in a running game" lines (32.13, 32.14) and Kiln's modding docs.
+const pending = [
+  'Portal mod tools: the game’s picture shown on screen or in the world, and a far area kept loaded for a player',
+  'Highlights and view moves on the game’s skill-tree page',
+  'Flame Altar mods: building inside an active altar, and base menus with more than 32 altars',
+  'Map reveal, map-marker rules, compass marks, key hints and outlines through walls',
+  'Shared quest, lore and map progress with players who join a server',
+  'Water depth readings for server mods',
+  'A dedicated server that keeps running while the Windows launcher updates itself',
+];
+const building = [
+  'Creature bodies and animations from glTF: they run on a server, not yet seen drawn in a game client',
+  'New moves in the player’s own animations: proven on a server, not yet in a game client',
+  'Cloth and bone chains on models, such as capes and tails',
+  'Your own particle shaders and material reskins',
+];
+const notBuilt = ['Ragdoll deaths: creatures have a death state only'];
 const download = fileHref;
 ---
 
 <KilnLayout
   title="Kiln — Mods for Enshrouded"
-  description="Kiln is an open-source mod framework and launcher for Enshrouded: C# mods with hot reload, data packs, new items, quests, NPCs, talents, servers and admin tools. Early access."
+  description="Kiln is an open-source mod framework and launcher for Enshrouded: one-click mod installs, an in-game mod menu, mod sharing with Crucible codes, dedicated servers and admin tools, and C# mods and data packs for modders. Early access."
   path="/kiln"
 >
   <div class="product-page kiln-page">
@@ -56,13 +74,13 @@ const download = fileHref;
         <p class="product-eyebrow">Kiln · Enshrouded</p>
         <img class="product-logo" src="/projects/kiln/kiln-lockup.svg" width="320" height="96" alt="Kiln" />
         <h1 class="product-title" id="kiln-title">Mods for Enshrouded.<br /><span>Server and client.</span></h1>
-        <p class="product-lead">A mod framework and launcher. C# mods, data packs and modded servers, from one app.</p>
+        <p class="product-lead">A mod framework and launcher. Install mods in one click. Play them with friends and on dedicated servers. Make your own.</p>
         <div class="product-actions">
           <a class="product-button" href="/kiln/download">Download <span aria-hidden="true">↓</span></a>
           <a class="product-button secondary" href="/kiln/wiki">Read the wiki <span aria-hidden="true">→</span></a>
           <a class="product-button secondary" href={kilnSource}>View on GitHub <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="product-meta">Early access {release.version} · Linux and Windows · Open source (MIT) · Free, and supported by players on <a href="https://ko-fi.com/frostdev_ops">Ko-fi</a></p>
+        <p class="product-meta">Early access {release.version} · Windows, Linux and Steam Deck · Open source (MIT) · Free, and supported by players on <a href="https://ko-fi.com/frostdev_ops">Ko-fi</a></p>
       </div>
       <figure class="kiln-code-panel" aria-label="A small Kiln mod: a C# event handler, a data pack and the hot reload command">
         {snippets.map((snippet) => (
@@ -78,7 +96,7 @@ const download = fileHref;
       <div class="product-section-heading">
         <p class="product-eyebrow">Works today</p>
         <h2 id="works-title">The whole game, moddable.</h2>
-        <p>Server, host and in-game checks cover different features. The wiki lists what each check proves.</p>
+        <p>What players use most, then what modders build with. The wiki says how each part was tested.</p>
       </div>
       {/* shot: product-launcher | The launcher's Play page, or a modded scene in game */}
       <div class="product-grid">
@@ -87,7 +105,7 @@ const download = fileHref;
             <span class="kiln-card-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
             <h3>{feature.title}</h3>
             <p>{feature.text}</p>
-            {feature.title === 'Data packs' && <a class="product-text-link" href="/kiln/datapack-generator">Open the generator <span aria-hidden="true">→</span></a>}
+            {feature.link && <a class="product-text-link" href={feature.link.href}>{feature.link.label} <span aria-hidden="true">{feature.link.href.startsWith('https:') ? '↗' : '→'}</span></a>}
           </article>
         ))}
       </div>
@@ -101,9 +119,9 @@ const download = fileHref;
       </div>
       <div class="product-panel">
         <ul class="kiln-safe">
-          <li><strong>Unknown game builds are left alone</strong><span>After a game update, Kiln’s hooks and C# mods stay off until Kiln supports the build.</span></li>
+          <li><strong>New game versions ask first</strong><span>The first time a new game version starts, Kiln backs up your saves. If Kiln hasn’t checked that version yet, the game asks before your mods run: Yes runs them for this session, No starts without them. The launcher asks the same with Continue and Cancel. Dedicated servers carry on with a warning.</span></li>
           <li><strong>Managed errors are isolated</strong><span>Reports help identify a failing C# handler. Native mods can still crash the game or server.</span></li>
-          <li><strong>Other frameworks</strong><span>EMF 0.6.0 / API v27 and other loaders’ mods, within the <a href="/kiln/wiki/other-mods">documented compatibility limits</a>. Closed-source DLL mods can load after Kiln.</span></li>
+          <li><strong>Other frameworks</strong><span>Mods for ShroudForge, EMF, EML, XHL and other loaders load next to Kiln mods, within the <a href="/kiln/wiki/other-mods">documented compatibility limits</a>. Stand-alone DLL mods load after Kiln.</span></li>
           <li><strong>Code mods run with the game’s access</strong><span>Kiln doesn’t sandbox C# mods, so install them from their author’s own page. Worried about one? We read mods people ask about and publish what we find in our <a href="/security">security reviews</a>.</span></li>
         </ul>
       </div>
@@ -163,6 +181,7 @@ const download = fileHref;
       <div class="product-section-heading">
         <p class="product-eyebrow">Not finished</p>
         <h2 id="progress-title">What’s still open.</h2>
+        <p>Built but not yet seen in a real game, or not built yet. The full list is in <a href="/kiln/wiki/status">What works today</a>.</p>
       </div>
       <h3 class="kiln-progress-label">Built, game test pending</h3>
       <ul class="kiln-progress">{pending.map((item) => <li>{item}</li>)}</ul>
@@ -186,7 +205,7 @@ const download = fileHref;
       <p class="product-meta">
         <a href="/kiln/download">All downloads</a> · <a href={release.github}>GitHub</a> · <a href={release.nexus}>Nexus Mods</a> · <a href={download(release.files.sums)}>Checksums</a> · <a href="/kiln/wiki/install">Install</a> · <a href="https://ko-fi.com/frostdev_ops">Support Kiln on Ko-fi</a>
       </p>
-      <p>In {release.version}, the Nexus Catalog, account sign-in and Mod Manager Download links are disabled while OAuth approval is pending. Download mod archives in your browser and drop them on the launcher, or choose them with Add mods. The launcher distributed on Nexus has no self-updater.</p>
+      <p>Add mods with the Mod Manager Download button on Nexus Mods, or drop a mod’s zip on the launcher. The Windows launcher and the AppImage update themselves. The .deb and the launcher from Nexus Mods don’t: download the new version when one comes out.</p>
     </section>
   </div>
 </KilnLayout>
