@@ -60,7 +60,7 @@ const LOG_HEADING = /OWNER DECISIONS|OWNER PICKS|OWNER ORDERS?\b|Owner's answers
 const GROUPS = [[/^Waiting for the owner/i, 'waiting'], [/^Picked by the owner/i, 'picked'], [/^Done\b/i, 'done']];
 
 const flat = (s) => s.replace(/\s+/g, ' ').trim();
-const plainText = (s) => flat(s.replace(/\*\*/g, '').replace(/`/g, '').replace(/\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '$1'));
+const plainText = (s) => flat(s.replace(/\*\*/g, '').replace(/`/g, '').replace(/\[([^\[\]]*)\]\((https?:[^)\s\[\]]+)\)/g, '$1'));
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n).replace(/\s+\S*$/, '')}…`);
 
 /** The tags at the start of a line ("**[A] [B]** rest" → { tags: ['A', 'B'], rest, openBold }). */
@@ -121,7 +121,7 @@ function personOf(paren) {
   const marked = WHERE.some(([, re]) => re.test(paren)) || DATE.test(paren) || /\bvia\b/.test(paren);
   if (!marked) return null;
   // names come first: "(Name, #channel id, date)"; a leading date may come before them ("(12-02, Nyssara)")
-  const cleaned = parts.map((part) => flat(part.replace(DATE, ' ').replace(/\bvia\b.*$/, '').replace(/\[[^\]]*\]\([^)]*\)/g, ' ').replace(/^~?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i, '')))
+  const cleaned = parts.map((part) => flat(part.replace(DATE, ' ').replace(/\bvia\b.*$/, '').replace(/\[[^\[\]]*\]\([^)\[\]]*\)/g, ' ').replace(/^~?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i, '')))
     .find(Boolean);
   if (!cleaned) return null;
   const first = cleaned.split(' ')[0];
@@ -177,7 +177,7 @@ export function parseRequests(markdown, { modified = Date.now() } = {}) {
   const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
   const entries = [];
   const intro = [];
-  let section = { kind: 'group', name: '', fallback: 'waiting' }, current = null, sectionCard = null, seenContent = false;
+  let section = { kind: 'group', name: '', fallback: 'waiting' }, current = null, sectionCard = null, seenContent = false, fence = null;
 
   const open = (line, kind, firstLine, extra = {}) => {
     current = { line, kind, section: section.name, fallback: section.fallback, lines: [firstLine], ...extra };
@@ -189,6 +189,19 @@ export function parseRequests(markdown, { modified = Date.now() } = {}) {
 
   lines.forEach((raw, i) => {
     const n = i + 1;
+    // Pasted examples belong to the current card, not to the document's headings or request bullets.
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(raw);
+    if (fence) {
+      current.lines.push(raw);
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
+      return;
+    }
+    if (marker) {
+      if (current) current.lines.push(raw);
+      else open(n, 'note', raw);
+      fence = marker[1];
+      return;
+    }
     if (/^#\s/.test(raw)) return; // the document title
     const h = /^##\s+(.*)$/.exec(raw);
     if (h) {
@@ -276,8 +289,8 @@ function build(e, modified) {
     if (e.kind === 'log') key = 'other';
     else {
       const at = tags.findIndex((t) => tagStatus(t));
-      key = at >= 0 ? tagStatus(tags[at]) : earliest(rest, WORDS)?.key || null;
-      statusText = at >= 0 ? tags[at] : tags.length ? tags.join(' · ') : rest;
+      key = at >= 0 ? tagStatus(tags[at]) : tags.length ? 'other' : null;
+      statusText = at >= 0 ? tags[at] : tags.join(' · ');
     }
   } else if (e.kind === 'note') {
     title = titleOf(body);
@@ -337,11 +350,11 @@ function build(e, modified) {
   }
   if (!key && e.kind !== 'log' && e.kind !== 'note') {
     const fromBody = latest(body, BODY_WORDS);
-    if (fromBody) { key = fromBody.key; statusText ||= body.slice(Math.max(0, fromBody.index - 10), fromBody.index + 160); }
+    if (fromBody) { key = fromBody.key; statusText ||= body.slice(fromBody.index, fromBody.index + 160); }
   }
   key ||= e.fallback || 'waiting';
   const fullText = e.kind === 'topic' || e.kind === 'log' ? `## ${e.heading}${body ? `\n${body}` : ''}` : body;
-  dateInfo ||= findDate(flat(fullText.replace(/\[[^\]]*\](?!\()/g, ' ')), modified) || findDate(tags.join(' '), modified);
+  dateInfo ||= findDate(flat(fullText.replace(/\[[^\[\]]*\](?!\()/g, ' ')), modified) || findDate(tags.join(' '), modified);
   const where = whereOf(`${meta} ${e.heading || ''}`, who).kind ? whereOf(`${meta} ${e.heading || ''}`, who) : whereOf(fullText.slice(0, 400), who);
   const issues = [...new Set([...fullText.matchAll(ISSUE)].map((m) => Number(m[1])))];
   const detail = detailOf(key, statusText || '');

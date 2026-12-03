@@ -38,7 +38,7 @@
   const issueLink = (n, label = `kiln#${n}`) => el('a', { href: `${ISSUES}${n}`, rel: 'noopener noreferrer', target: '_blank', text: label });
 
   // Bold, `code`, [text](https://…) and issue numbers; everything else is a text node.
-  const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)|\b(kiln#|GH #|kiln PR #)(\d{1,5})\b/g;
+  const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[([^\[\]\n]+)\]\((https:\/\/[^)\s\[\]]+)\)|\b(kiln#|GH #|kiln PR #)(\d{1,5})\b/g;
   function rich(text) {
     const out = [];
     let last = 0;

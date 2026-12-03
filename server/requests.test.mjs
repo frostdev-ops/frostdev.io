@@ -1,6 +1,7 @@
 // Kiln's request list parser (server/requests.mjs) on the shapes the hand-kept REQUESTS.md uses. Names, ids and channels
 // here are invented: the real file stays on the owner's PC and HQ.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -236,4 +237,51 @@ test('requestList reads STATS_DIR/requests, reports when it is missing, and pars
   writeFileSync(file, '## Waiting for the owner\n- one\n- two\n');
   utimesSync(file, 1796300700, 1796300700);
   assert.equal(read().entries.length, 2);
+});
+
+test('ordinary topic words do not override explicit decisions or imply completion', () => {
+  for (const heading of ['Make dropped items glow', 'Fixed camera mode', 'Change priority of map markers']) {
+    const result = parseRequests(`## ${heading}\nOwner decides.`, { modified: MODIFIED });
+    assert.equal(result.entries[0].status, 'waiting', heading);
+  }
+  const unknown = parseRequests('## [ROUTING] Fixed camera mode\nOwner decides.', { modified: MODIFIED });
+  assert.equal(unknown.entries[0].status, 'other');
+});
+
+test('release details come from the winning decision, not a preceding release', () => {
+  for (const markdown of ['- Retarget from 32.11; shipped in 32.12', '## Camera change\nRetarget from 32.11; shipped in 32.12']) {
+    const entry = parseRequests(markdown, { modified: MODIFIED }).entries[0];
+    assert.equal(entry.status, 'done');
+    assert.equal(entry.version, '32.12');
+  }
+});
+
+test('fenced markdown and configuration examples stay in their request with every line intact', () => {
+  for (const fence of ['```', '~~~~']) {
+    const example = `${fence}markdown\n# private example comment\n## Done\n- sample bullet\n~~~\n${fence}`;
+    const markdown = `## Example request\nOwner decides.\n${example}\n\n## Second request\nOwner decides.`;
+    const result = parseRequests(markdown, { modified: MODIFIED });
+    assert.equal(result.entries.length, 2);
+    const first = result.entries.find((e) => e.title === 'Example request');
+    assert.ok(first.text.includes(example));
+    assert.equal(first.status, 'waiting');
+  }
+  assert.doesNotThrow(() => parseRequests('## Empty\n\n## Waiting for the owner\n## Done\n'));
+  assert.doesNotThrow(() => parseRequests('## Unclosed fence\n```\n## Done\n# comment'));
+});
+
+test('large text and malformed brackets parse and tokenize without blocking the server or UI', () => {
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { readFileSync } from 'node:fs';
+    import vm from 'node:vm';
+    import { parseRequests } from ${JSON.stringify(new URL('./requests.mjs', import.meta.url).href)};
+    const token = readFileSync(new URL(${JSON.stringify(new URL('./admin/requests.js', import.meta.url).href)}), 'utf8').match(/const TOKEN = [^\\n]+/)[0];
+    for (const text of ['['.repeat(128000), '[link](https://'.repeat(8192), 'x'.repeat(1 << 20)]) {
+      const result = parseRequests('## Waiting for the owner\\r\\n- ' + text);
+      if (result.entries.length !== 1 || !result.entries[0].text.includes(text)) process.exit(1);
+      vm.runInNewContext(token + '\\n[...text.matchAll(TOKEN)]', { text }, { timeout: 1000 });
+    }
+  `], { encoding: 'utf8', timeout: 3000 });
+  assert.ifError(run.error);
+  assert.equal(run.status, 0, run.stderr);
 });
