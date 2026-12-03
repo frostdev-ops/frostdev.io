@@ -345,9 +345,9 @@ test('the CLI prints a report nested too deeply to indent as it was stored', asy
   assert.equal(one.stdout.trim(), text);
 });
 
-async function startWithoutListener() {
+async function startWithoutListener(options = {}) {
   dbFile = path.join(tmp, `r${++dbn}.db`);
-  g = gallery({ db: dbFile, googleClientId: 'client', googleClientSecret: 'secret', adminEmails: 'owner@example.org' });
+  g = gallery({ db: dbFile, googleClientId: 'client', googleClientSecret: 'secret', adminEmails: 'owner@example.org', ...options });
   await g.ready;
   const token = crypto.randomBytes(32).toString('base64url');
   g.db.prepare('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(
@@ -527,4 +527,24 @@ test('the privacy notice accounts for personal details a student types into the 
   assert.doesNotMatch(page, /a report never holds/i);
   assert.match(page, /what you (?:write|type)/i);
   assert.match(page, /(?:remove|leave out)[^<.]*personal/i);
+});
+
+test('the report quota uses one UTC day for its network key, counter and retry time', async () => {
+  const midnight = Date.parse('2026-12-04T00:00:00Z');
+  let instant = midnight - 1, crossing = false;
+  await startWithoutListener({ now: () => {
+    const time = instant;
+    if (crossing) instant = midnight;
+    return time;
+  } });
+  const post = () => localRequest(REPORTS_SUBMIT, JSON.stringify(report()));
+  for (let i = 0; i < REPORTS_PER_NETWORK; i++) assert.equal((await post()).status, 201);
+  crossing = true;
+  const last = await post();
+  assert.equal(last.status, 429);
+  assert.equal(last.headers.get('retry-after'), '1');
+  assert.equal((await post()).status, 201);
+  const keys = quota().filter(r => r.kind === 'glaze-report');
+  assert.equal(keys.length, 2);
+  assert.notEqual(keys[0].key, keys[1].key);
 });
