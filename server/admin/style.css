@@ -345,6 +345,46 @@ pre.source { margin: 0; max-height: 65vh; padding: .5rem 0; overflow: auto; bord
 .sr-facts .quote { margin-top: 0; }
 .sr-link { display: block; padding: .4rem .6rem; border: 1px dashed var(--strong-line); border-radius: .45rem; background: var(--surface-2); color: var(--ink); user-select: all; }
 .sr-link-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; margin-top: .3rem; }
+/* Kiln's request list (requests.js): one card per request, status chip, collapsed full text. */
+.rq-seg { flex-wrap: wrap; }
+.badge.rq-picked { background: rgb(23 200 244 / .14); color: var(--bright); border-color: transparent; }
+.rq-search { flex: 1 1 16rem; width: auto; max-width: 28rem; }
+.rq-fresh { margin: -.25rem 0 .9rem; }
+.rq-list { gap: .6rem; }
+.rq-item { border-left: 3px solid var(--line); }
+.rq-item.waiting { border-left-color: var(--warn); }
+.rq-item.picked { border-left-color: var(--bright); }
+.rq-item.done { border-left-color: var(--good); }
+.rq-item.declined { border-left-color: var(--danger); }
+.rq-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .7rem; }
+.rq-top .badge { flex: none; max-width: 100%; white-space: normal; }
+.rq-title { flex: 1 1 20rem; min-width: 0; margin: 0; color: var(--ink); font-size: .95rem; font-weight: 650; overflow-wrap: anywhere; }
+.rq-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .45rem; margin-top: .35rem; color: var(--dim); font-size: .78rem; }
+.rq-meta .dot { color: var(--strong-line); }
+.rq-who { color: var(--text); font-weight: 600; }
+.rq-where.github { color: var(--indigo-2); }
+.rq-where.discord { color: var(--bright); }
+.rq-where.nexus { color: var(--warn); }
+.rq-tags { margin-top: .3rem; color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
+.rq-full { margin-top: .45rem; }
+.rq-full summary { cursor: pointer; width: max-content; color: var(--bright); font-size: .78rem; font-weight: 600; }
+.rq-text { margin: .5rem 0 .35rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface-2); color: var(--text); font-size: .84rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rq-text code { font-size: .8rem; color: var(--ink); }
+/* deciding a request in HQ: Approve, Decline, Later; then what was decided, with Undo until the PC takes it */
+.rq-decide { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .55rem; }
+.rq-decide button, .rq-decided button { min-height: 36px; padding: .35rem .95rem; }
+.rq-decided { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; margin-top: .55rem; padding: .4rem .45rem .4rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface-2); font-size: .84rem; font-weight: 600; }
+.rq-decided-text { flex: 1 1 12rem; min-width: 0; }
+.rq-decided.approve { color: var(--good); background: var(--good-bg); border-color: transparent; }
+.rq-decided.decline { color: var(--danger); background: var(--danger-bg); border-color: transparent; }
+.rq-decided.later { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+.rq-item.decided.approve { border-left-color: var(--good); }
+.rq-item.decided.decline { border-left-color: var(--danger); }
+.rq-item.decided.later { border-left-color: var(--dim); }
+.rq-failed { flex-basis: 100%; margin: 0 0 .1rem; color: var(--warn); font-size: .8rem; }
+.rq-decide button[aria-disabled=true], .rq-decided button[aria-disabled=true] { opacity: .55; cursor: wait; }
+.rq-unplaced-box ul { display: grid; gap: .4rem; margin: .45rem 0 0; padding-left: 1.1rem; }
+.rq-unplaced-box .rq-decided { margin-top: .3rem; }
 label.check { display: flex; align-items: center; gap: .55rem; font-weight: 500; }
 label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: var(--accent); }
 
@@ -420,6 +460,8 @@ label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: 
   .vs-ring { justify-self: center; }
 }
 @media (max-width: 720px) {
+  .rq-decide button { flex: 1 1 0; min-height: 44px; }
+  .rq-decided button { min-height: 44px; }
   .sr-facts { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
   .sr-facts dd + dt { margin-top: .4rem; }
   .filters-row .seg { flex-wrap: wrap; }

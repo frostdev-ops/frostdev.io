@@ -1,0 +1,10 @@
+# Copies Kiln's request list to frostdev HQ (ops/requests-sync.sh; installed by ops/requests-sync.sh --install).
+[Unit]
+Description=Sync Kiln's request list (REQUESTS.md) to frostdev HQ
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/frostdev-hq/requests-sync.sh
+Nice=10
+TimeoutStartSec=90

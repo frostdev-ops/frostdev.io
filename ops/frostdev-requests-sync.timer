@@ -1,0 +1,12 @@
+# The fallback: syncs Kiln's request list to frostdev HQ every 10 minutes, so HQ's "updated" time stays fresh and a
+# change the path unit missed still arrives (ops/requests-sync.sh).
+[Unit]
+Description=Sync Kiln's request list to frostdev HQ every 10 minutes
+
+[Timer]
+OnStartupSec=1min
+OnUnitActiveSec=10min
+Unit=frostdev-requests-sync.service
+
+[Install]
+WantedBy=timers.target

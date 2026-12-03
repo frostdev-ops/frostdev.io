@@ -5,6 +5,8 @@
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { requestList } from './requests.mjs';
+import { CARD_ID, DECISIONS, requestDecisions } from './request-decisions.mjs';
 
 const ROOT = '/hq';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
@@ -16,6 +18,8 @@ const SESSION = '__Secure-fd_hq';
 const FLOW = '__Secure-fd_hq_flow';
 const HOURS12 = 12 * 3600e3;
 const MINUTES10 = 10 * 60e3;
+// Decisions on Kiln's request list (and undos) one account may send per 10 minutes.
+const DECISIONS_PER_10_MINUTES = 120;
 const DAY = 86400e3;
 const random = () => crypto.randomBytes(32).toString('base64url');
 const hash = (v) => crypto.createHash('sha256').update(v).digest('base64url');
@@ -35,14 +39,14 @@ const ASSETS = {
   '': ['index.html', 'text/html; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
-  '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/reports.js': ['reports.js', 'text/javascript; charset=utf-8'],
+  '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/requests.js': ['requests.js', 'text/javascript; charset=utf-8'], '/reports.js': ['reports.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
 const PUBLIC_ASSETS = new Set(['/style.css', '/frostdev-icon.webp']);
 const FILTER_HASH = '(?:/(?:pending|review|published|declined|removed|all))?';
 const RETURN_HASHES = [
-  /^#(?:overview|kiln|active|kiln\/crucible|crucible|glaze|site|security|activity)$/,
+  /^#(?:overview|kiln|active|kiln\/crucible|crucible|requests|glaze|site|security|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
   /^#glaze\/reports(?:\/(?:open|new|investigating|fixed|closed|all)(?:\/gr_[a-z2-7]{12})?)?$/,
@@ -155,6 +159,32 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       id TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT NOT NULL);`);
   const sql = (s) => db.prepare(s);
   db.exec("UPDATE admin_audit SET reason = '' WHERE kind = 'glaze-report' AND reason != ''");
+  // Kiln's request list (requests.mjs): synced from the owner's PC into STATS_DIR/requests/, parsed here, signed-in only
+  const requests = requestList(statsDir);
+  // the owner's decisions on it, waiting here until the PC writes them into the file (request-decisions.mjs)
+  const decisions = requestDecisions({ db, now });
+  const decisionTimes = new Map();
+  const decisionAllowed = (email) => {
+    const recent = (decisionTimes.get(email) || []).filter((t) => t > now() - MINUTES10);
+    decisionTimes.set(email, recent);
+    if (recent.length >= DECISIONS_PER_10_MINUTES) return false;
+    recent.push(now());
+    return true;
+  };
+  /** The list with each card's decision made in HQ and not yet in the file (or that the PC couldn't write), and the
+   * decisions whose card is no longer in the list. */
+  const withDecisions = (list) => {
+    const shown = decisions.shown(), ids = new Set();
+    const entries = list.entries.map((e) => {
+      ids.add(e.id);
+      const d = shown.get(e.id);
+      if (!d) return e;
+      const { title, ...decision } = d;
+      return { ...e, decision };
+    });
+    const unplaced = [...shown].filter(([card]) => !ids.has(card)).map(([card, d]) => ({ card, ...d }));
+    return { ...list, entries, unplaced };
+  };
   const flowColumns = new Set(sql('PRAGMA table_info(admin_flows)').all().map(({ name }) => name));
   for (const column of ['return_hash', 'previous_session']) {
     if (!flowColumns.has(column)) db.exec(`ALTER TABLE admin_flows ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
@@ -366,6 +396,31 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         sql('DELETE FROM admin_sessions WHERE token = ?').run(session.token);
         return reply(res, 200, { ok: true }, undefined, { 'set-cookie': cookie(SESSION, '', 0) });
       }
+      // Kiln's request list: approve, decline or "later" on a card, or undo that while the PC hasn't taken it.
+      if (p === '/api/requests/decision') {
+        const body = await readJson(req, 1024);
+        const { id, decision } = body;
+        if (Object.keys(body).some((k) => k !== 'id' && k !== 'decision') || typeof id !== 'string' || !CARD_ID.test(id)
+          || (decision !== 'undo' && !DECISIONS.includes(decision))) return reply(res, 400, { error: 'Send { id, decision: approve, decline, later or undo }.' });
+        if (!decisionAllowed(session.email)) return reply(res, 429, { error: 'That is a lot of decisions at once. Wait a few minutes.' }, undefined, { 'retry-after': '600' });
+        let list;
+        try { list = requests(); } catch { return reply(res, 500, { error: 'The request list couldn’t be read.' }); }
+        if (list.error) return reply(res, list.status, { error: list.error });
+        const entry = list.entries.find((e) => e.id === id);
+        if (decision === 'undo') {
+          if (!entry && !decisions.hasOpen(id)) return reply(res, 404, { error: 'No such request.' });
+          const undone = decisions.undo(id);
+          if (undone.error) return reply(res, undone.status, { error: undone.error });
+          audit(session.email, 'requests: undid decision on request', 'requests', id, '', entry ? entry.title.slice(0, 200) : '');
+          return reply(res, 200, { id, decision: null });
+        }
+        if (!entry) return reply(res, 404, { error: 'No such request. The list may have changed: refresh it.' });
+        if (!entry.decidable) return reply(res, 409, { error: 'This request isn’t waiting for a decision.' });
+        const made = decisions.decide({ card: id, title: entry.title, decision, email: session.email });
+        if (made.error) return reply(res, made.status, { error: made.error });
+        audit(session.email, `requests: ${{ approve: 'approved', decline: 'declined', later: 'put off' }[decision]} request`, 'requests', id, '', entry.title.slice(0, 200));
+        return reply(res, 200, { id, decision: made.value });
+      }
       // frostdev.io/security's review requests (security-requests.mjs): a status, a report link and a note, or deletion.
       const request = security && /^\/api\/security\/(sr_[a-z2-7]{12})(\/delete)?$/.exec(p);
       if (request) {
@@ -421,6 +476,11 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return reply(res, 200, text);
     }
     if (p === '/api/glaze') return reply(res, 200, glazeNumbers());
+    if (p === '/api/requests') {
+      let list;
+      try { list = requests(); } catch { return reply(res, 500, { error: 'The request list couldn’t be read.' }); }
+      return list.error ? reply(res, list.status, { error: list.error }) : reply(res, 200, withDecisions(list));
+    }
     // Review requests from frostdev.io/security, newest first, one filter a page at a time (`?filter=`, `?before=` the
     // previous page's `next`). Their links are data: HQ shows them as text.
     if (p === '/api/security') {

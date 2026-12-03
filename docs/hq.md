@@ -16,6 +16,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 | Kiln · Downloads | `/hq#kiln` | `kiln.json` (Cloudflare, [Kiln download statistics](kiln-download-stats.md)), Nexus and GitHub from `public.json` |
 | Kiln · Active users | `/hq#active` | `active.json`: the launcher's update checks per day and (Kiln 0.2.0-dev.32.3 on) its game starts, a line and a tile of their own (Cloudflare, [Kiln download statistics](kiln-download-stats.md)) beside ShroudForge's public update-check counter on GitHub, with both trends and when they would meet (`server/admin/versus.js`) |
 | Kiln · Crucible | `/hq#crucible` (`#kiln/crucible` too) | Crucible's local admin API through `/hq/api/crucible/...` (below) |
+| Kiln · Requests | `/hq#requests` | The request list `REQUESTS.md`, synced from the owner's PC, with Approve, Decline and Later on what waits (Requests, below) |
 | Glaze · Numbers | `/hq#glaze` | `public.json` (Chrome Web Store, Firefox Add-ons, GitHub releases) and the gallery's own records (`/hq/api/glaze`) |
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |
 | Glaze · Reports | `/hq#glaze/reports/<filter>/<ref>` | Diagnostic reports students send from Glaze (`/hq/api/glaze-reports`, below) |
@@ -66,13 +67,105 @@ nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
   lines. GitHub's open issue count includes pull requests. The Chrome Web Store has no API: the count comes from its
   listing page and is reported as an error when the page stops saying it.
 - `server/gallery-admin.mjs` serves HQ: the sign-in, the session, the review (unchanged), Crucible's admin routes
-  (`/hq/api/crucible/...`, above), `GET /hq/api/stats/<name>`
+  (`/hq/api/crucible/...`, above), Kiln's request list (`GET /hq/api/requests` and `POST /hq/api/requests/decision`,
+  Requests below), `GET /hq/api/stats/<name>`
   (only `kiln`, `site`, `public` and `status`, read from `STATS_DIR`) and `GET /hq/api/glaze` (counts by status, the
   last 30 days' submissions and how they ended, the review models' cost over those days, today's review allowance,
   whether review mail is on). The page is `server/admin/` (`index.html`, `style.css`, `app.js` for the shell and
-  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `security.js` for security requests, `reports.js` for Glaze reports, `viewer.js`); no inline script or style, no outside resources.
+  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `requests.js` for the request list, `security.js` for security requests, `reports.js` for Glaze reports, `viewer.js`); no inline script or style, no outside resources.
 - Chart colors are fixed per kind of program and were checked with the dataviz palette validator for the dark
   surface: people `#139fd2`, launcher updates `#d95926`, tools `#9085e9`, automated `#c98500`.
+
+## Requests
+
+`/hq#requests` shows Kiln's request list, the hand-kept `/mnt/Dongus/kiln-wave/REQUESTS.md` on the owner's PC, one card
+per request: title, who asked and where (GitHub, Discord or Nexus; `kiln#NNN` and `GH #NNN` link to the issue), the date,
+a status chip and the full text, collapsed. Tabs count each status (Waiting for the owner first, the default), a search
+box narrows them, newest first. The rail and the overview show how many wait for the owner (less those decided in HQ and
+on their way to the file). Requests are added and edited in the file; the owner can also decide them here (Decisions,
+below), and the file stays the record: HQ never edits it, the owner's PC does.
+
+- **Sync.** `ops/requests-sync.sh` copies the file to loothing-vps as
+  `/var/lib/frostdev-stats/out/requests/REQUESTS.md` with `meta.json` (the file's own modification time), each written to
+  a temporary file and moved into place, over ssh (`loothing-vps`, BatchMode). `ops/requests-sync.sh --install` puts the
+  script in `~/.local/share/frostdev-hq/` and three user units in `~/.config/systemd/user/`:
+  `frostdev-requests-sync.path` (a sync whenever the file is written), `frostdev-requests-sync.timer` (every 10 minutes,
+  the fallback) and `frostdev-requests-sync.service` (the oneshot both start). Check with
+  `systemctl --user status frostdev-requests-sync.path frostdev-requests-sync.timer` and
+  `journalctl --user -u frostdev-requests-sync.service -n 5`. "Updated … ago" on the page is the upload's time, so more
+  than half an hour means the sync stopped (the page says so).
+- **Parsing** (`server/requests.mjs`, on the server, kept until the file changes): in the "Waiting for the owner",
+  "Picked by the owner" and "Done" sections (and the bullets above them) every top-level bullet is a request, as is a
+  sub-bullet with its own `[TAG]`; a plain paragraph there is a note. Any other `## heading` is one request with its lines
+  as text, except lines starting with a `[TAG]` or `(<date>, …)`, which are requests of their own. The owner's answer and
+  decision logs (`Owner's answers …`, `OWNER DECISIONS`, `OWNER PICKS`) are one card each, with the same exception.
+- **Status**: the first `[TAG]` with a status word (or a heading's ` — PICKED UP …` / `: APPROVED …`), its earliest word
+  winning; then clear phrases in the text (the last one wins, as notes are appended); then the section. Waiting for the
+  owner: `OWNER CALL`, `OWNER:`, `PROPOSED`, `NEW, owner picks`, `owner to pick`, `NEED OWNER OK`, "Owner decides", and
+  anything with no decision. Owner OK / picked up (with the lane and Kiln or mod version when named): `OWNER OK/GO/YES/
+  PICK/RULE`, `HTR PICK`, `PICKED UP`, `APPROVED`, `QUEUED`, `PRIORITY`, `BLOCKED`, the 11-28 lane codes (`[A4 …]`,
+  `[LL …]`), "sent to work-…", "lane x-y", "standing go". Done / shipped (with the version): `DONE`, `FIXED`,
+  `PUBLISHED`, `MERGED`, `COVERED`, "shipped in". Declined / not now: `CLOSED`, `DROPPED`, "not planned", and put off
+  (shown as "Later / not now"): "later, maybe", `LATER via HQ`. Other: notes, the decision logs and tags with no status
+  word (`[ROUTING …]`). Nothing is dropped: every line of the file is in some card.
+- **Private.** The file names players, Discord message ids and internal notes. It is served only by
+  `GET /hq/api/requests` behind HQ's sign-in (the same session check as every HQ route; `401` without it), from the
+  statistics folder the container mounts read-only; `/api/stats/` does not serve it and nginx serves nothing from
+  `/var/lib/frostdev-stats`. The page puts every string in as text; only bold, code, https links and issue numbers become
+  elements.
+- **Ids.** A card's id is a hash of the words that name it: its first line (or heading) as plain text, without its
+  leading `[TAG]`s or a heading's status suffix; not its section, status or later lines. Retagging an entry, moving it
+  to another section and adding notes below it keep its id; rewording its first line gives it a new one. Entries named
+  alike get `-2`, `-3` … in file order.
+
+### Decisions
+
+A request that waits for the owner, is put off ("later, maybe", `LATER via HQ`) or has no known status has three
+buttons: **Approve**, **Decline** and **Later** (not Later when it is already put off). Picked, done and declined
+requests have none, nor do notes and the owner's decision logs. One click decides: the card says "Approved, being added
+to the list." at once, focus moves to **Undo**, and the page looks again every 20 seconds until the PC has written it.
+
+- **Server** (`server/request-decisions.mjs`, the table `request_decisions` in the gallery's database: card id, title
+  as it was, decision, time, email, and when it was taken, applied, undone or failed, with why).
+  `POST /hq/api/requests/decision` with `{ "id": "<card id>", "decision": "approve" | "decline" | "later" | "undo" }`
+  needs the session, `Origin` and `x-csrf-token`, like every HQ change; anything else in the body, an id that isn't a
+  card id or a decision that isn't one of the four is `400`; an id not in the synced list `404` (undo also works for
+  a decision whose card has left the list); a card that isn't waiting, put off or unknown `409`. One account may send
+  120 in 10 minutes (`429`); at most 500 decisions wait at once. A new decision on a card replaces its waiting one.
+  Undo works until the PC takes the decision; after that it, and a change, is `409` (the file and HQ never disagree).
+  Each decision and undo is written to Activity (`requests: approved request <id>`, with the title).
+  `GET /hq/api/requests` puts each card's open decision on it (`decision: { decision, at, by, state }`, `state`
+  `waiting` or `writing`), or one the PC couldn't write in the last day (`state: failed` and `failure`, the reason in
+  words; the card can be decided again), and lists decisions whose card is not in the list any more as `unplaced`.
+  The counts are the file's.
+- **The PC** (`ops/requests-apply.mjs`, run every minute by the user units `frostdev-requests-apply.timer` and
+  `frostdev-requests-apply.service`): takes the waiting decisions over the same ssh access the sync uses,
+  `ssh loothing-vps docker exec glaze-gallery node request-decisions.mjs --pending` (JSON; taken decisions are handed
+  out again after 5 minutes if never acknowledged), and writes them into `REQUESTS.md`: the entry's first line (or
+  heading) gets `**[OWNER GO via HQ 12-03 3:40 pm]**`, `**[DECLINED via HQ …]**` or `**[LATER via HQ …]**` in front
+  (US Eastern, 12-hour, the time of the click; headings write tags plain, as the file does). Its waiting or put-off tag
+  goes; one that says more than its status (`[OWNER CALL, morning]`, `[PROPOSED · dev.32 · NOTE …]`) stays after it as
+  `[was: …]`; other tags and every other line stay as they are. The parser reads `OWNER GO via HQ` as Owner OK / picked
+  up, `DECLINED via HQ` as declined and `LATER via HQ` as put off (declined, "Later / not now").
+  The list is read, changed in memory and parsed again (same id, the new status), written to a temporary file beside
+  it, and renamed over it only if it is still exactly as read (size, time, inode, bytes); otherwise it starts over, up
+  to 5 times. It is never written in place. A decision whose entry isn't in the file (its first line was reworded or the
+  entry removed) or was decided in the file meanwhile is not written: it is reported to HQ (`--fail <seq> <why>`), to
+  the journal and to the events log. Then it appends one line per decision to the support session's events log,
+  `/mnt/Dongus/kiln-wave/emf/out/discord/triage/events.log`: `<ISO-UTC> HQ DECISION <approve|decline|later>: <title, at
+  most 120 characters>` (or `<ISO-UTC> HQ DECISION NOT WRITTEN <decision>: <title> (<why>)`), runs
+  `requests-sync.sh` so HQ shows the new state, and acknowledges what it wrote (`--ack <seq>...`), only that. A
+  decision written but not acknowledged (the server out of reach) is kept in
+  `~/.local/state/frostdev-hq/requests-apply.json` and acknowledged on the next run without being written or
+  announced again. A run with nothing to do is one ssh call and prints nothing; one run at a time (a lock beside the
+  state file). It never prints the server's environment or any env file.
+- **Install** (after the server is deployed with `request-decisions.mjs`): `node ops/requests-apply.mjs --install`
+  copies it, `server/requests.mjs` and `ops/requests-sync.sh` to `~/.local/share/frostdev-hq/`, the two units to
+  `~/.config/systemd/user/`, and starts the timer. Check with `systemctl --user list-timers frostdev-requests-apply.timer`
+  and `journalctl --user -u frostdev-requests-apply.service -n 20`. Run it again after changing `server/requests.mjs`
+  or the script, so the PC and the server read the list the same way. `KILN_REQUESTS_FILE`, `KILN_REQUESTS_HOST`,
+  `KILN_REQUESTS_EVENTS` and `KILN_REQUESTS_STATE` override the list, the host, the events log and the state file; with
+  another list it does not sync unless `KILN_REQUESTS_SYNC` names the sync to run.
 
 ## Crucible
 
@@ -235,4 +328,4 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
   `/opt/frostdev-stats` when it is gone (that emptied the Kiln page twice, on 2026-11-15 and 2026-11-18).
 - Cloudflare keeps 31 days: a gap shorter than that fills itself on the next run.
 - A new token: edit `/etc/frostdev-stats.env`, then `systemctl start frostdev-stats.service`.
-- Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`).
+- Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`, `server/requests.test.mjs`).
