@@ -677,10 +677,14 @@ const fakeCrucible = http.createServer((req, res) => {
   });
 });
 let crucibleBase;
-const crucibleReady = new Promise((resolve) => fakeCrucible.listen(0, '127.0.0.1', () => { crucibleBase = `http://127.0.0.1:${fakeCrucible.address().port}/admin`; resolve(); }));
+let crucibleReady;
 after(() => { fakeCrucible.closeAllConnections(); fakeCrucible.close(); });
 const startCrucible = async (over = {}) => {
-  await crucibleReady; crucibleSeen.length = 0; crucibleAnswer = () => [200, { ok: true }];
+  await (crucibleReady ||= new Promise((resolve, reject) => {
+    fakeCrucible.once('error', reject);
+    fakeCrucible.listen(0, '127.0.0.1', () => { crucibleBase = `http://127.0.0.1:${fakeCrucible.address().port}/admin`; resolve(); });
+  }));
+  crucibleSeen.length = 0; crucibleAnswer = () => [200, { ok: true }];
   await start({ crucibleAdminUrl: crucibleBase, crucibleAdminSecret: CRUCIBLE_SECRET, ...over });
   return login();
 };
@@ -1267,7 +1271,7 @@ test('glaze reports UI: report content stays text, logs filter, actions ask wher
   assert.deepEqual(toasts, ['Marked investigating.', 'Note saved.', 'Marked fixed.', 'Report deleted.']);
 });
 
-test('glaze reports UI: a section nested too deeply to pretty-print still draws, with the rest of the report', async () => {
+function reportsScreen(fetch) {
   class Node {
     constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.isConnected = true; }
     set textContent(text) { this._text = String(text); this.children = []; }
@@ -1275,18 +1279,37 @@ test('glaze reports UI: a section nested too deeply to pretty-print still draws,
     append(...nodes) { this.children.push(...nodes); }
     replaceChildren(...nodes) { this._text = ''; this.children = nodes; }
     setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return this.attrs[k] ?? null; }
-    addEventListener() {} focus() {}
+    addEventListener(type, fn) { this.events[type] = fn; } focus() {}
   }
-  const ref = 'gr_aaaaaaaaaaaa';
-  const report = { id: ref, created: 1, updated: 1, decided: 1, status: 'new', version: '4.0.13', browser: 'Chrome 143', os: 'Windows 11', channel: 'other', lms: '', size: 1, note: '', summary: 'Deep', contact: '' };
-  const deep = JSON.parse(`${'['.repeat(400000)}${']'.repeat(400000)}`);
-  const context = vm.createContext({ document: { createElement: (tag) => new Node(tag) }, location: { hash: '' }, URL, console,
-    fetch: async (url) => (url.includes('?') ? Response.json({ reports: [report], next: null, counts: { new: 1 }, limits: {} })
-      : { ok: true, status: 200, json: async () => ({ report, body: { schema: 1, sections: { deep, features: { grades: 'error' } } } }) }) });
+  const context = vm.createContext({ document: { createElement: tag => new Node(tag) }, location: { hash: '' }, URL, console, fetch });
   vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
   vm.runInContext(readFileSync('server/admin/reports.js', 'utf8'), context);
   const host = new Node('section');
-  await context.HQReports.view(host, { csrf: () => '', toast() {}, head: () => new Node('div'), onCount() {} }, { filter: 'open', ref });
+  const ctx = { csrf: () => '', toast() {}, head: () => new Node('div') };
+  return { host, view: (ref, filter = 'open') => context.HQReports.view(host, ctx, { filter, ref }) };
+}
+
+test('glaze reports UI: a section nested too deeply to pretty-print still draws, with the rest of the report', async () => {
+  const ref = 'gr_aaaaaaaaaaaa';
+  const report = { id: ref, created: 1, updated: 1, decided: 1, status: 'new', version: '4.0.13', browser: 'Chrome 143', os: 'Windows 11', channel: 'other', lms: '', size: 1, note: '', summary: 'Deep', contact: '' };
+  const deep = JSON.parse(`${'['.repeat(400000)}${']'.repeat(400000)}`);
+  const { host, view } = reportsScreen(async url => url.includes('?') ? Response.json({ reports: [report], next: null, counts: { new: 1 }, limits: {} })
+    : { ok: true, status: 200, json: async () => ({ report, body: { schema: 1, sections: { deep, features: { grades: 'error' } } } }) });
+  await view(ref);
   assert.ok(host.textContent.includes('"grades": "error"'), 'the other sections draw');
   assert.ok(host.textContent.includes('deep'));
+});
+
+test('refreshing a selected report discards a copy deleted by the student', async () => {
+  const report = { id: 'gr_aaaaaaaaaaaa', status: 'new', summary: 'Private student summary' };
+  let deleted = false;
+  const { host, view } = reportsScreen(async url => url.includes('?')
+    ? Response.json({ reports: deleted ? [] : [report], counts: { new: deleted ? 0 : 1 } })
+    : deleted ? Response.json({ error: 'No such report.' }, { status: 404 }) : Response.json({ report, body: {} }));
+  await view(report.id);
+  assert.ok(host.textContent.includes(report.summary));
+  deleted = true;
+  await view(report.id);
+  assert.ok(!host.textContent.includes(report.summary));
+  assert.match(host.textContent, /No such report/);
 });
