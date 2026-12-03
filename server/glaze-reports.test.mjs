@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
 import net from 'node:net';
 import os from 'node:os';
@@ -439,4 +440,31 @@ test('unknown report API paths stay private and never fall through to the site u
     assert.ok(fallback.includes(directive), directive);
   }
   assert.doesNotMatch(fallback, /proxy_pass|Access-Control/i);
+});
+
+test('mail skips a queued report deleted while the preceding message is in flight', async (t) => {
+  await startWithoutListener();
+  for (let i = 0; i < 2; i++) await localRequest(REPORTS_SUBMIT, JSON.stringify(report()));
+  const [first, second] = rows();
+  g.db.exec('UPDATE glaze_reports SET unmailed = 1');
+  await g.close();
+  const started = Promise.withResolvers(), proceed = Promise.withResolvers(), messages = [];
+  t.mock.method(net, 'connect', () => {
+    const sock = new EventEmitter();
+    Object.assign(sock, { setTimeout() {}, destroy() {}, end() {}, write(line) {
+      if (line.startsWith('From:')) messages.push(line);
+      queueMicrotask(() => sock.emit('data', Buffer.from(line === 'DATA\r\n' ? '354 ready\r\n' : '250 accepted\r\n')));
+    } });
+    started.resolve();
+    proceed.promise.then(() => sock.emit('data', Buffer.from('220 ready\r\n')));
+    return sock;
+  });
+  g = gallery({ db: dbFile, mailUrl: 'smtp://127.0.0.1', mailFrom: 'owner@example.org' });
+  await g.ready;
+  const sending = g.mailPending();
+  await started.promise;
+  g.reports.remove(second.id);
+  proceed.resolve();
+  await sending;
+  assert.deepEqual(messages.map(m => m.match(/Subject: Glaze report (\w+)/)[1]), [first.id]);
 });
