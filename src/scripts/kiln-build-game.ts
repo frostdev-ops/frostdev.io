@@ -59,8 +59,10 @@ function makeSound(live: () => boolean) {
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    if (out) out.gain.value = 0.2;
     if (ac.state === 'suspended') void ac.resume().catch(() => {});
-    return ac;
+    // A blocked resume must not accumulate sounds to replay when audio is finally allowed.
+    return ac.state === 'running' ? ac : null;
   }
   function tone(f0: number, f1: number, dur: number, type: OscillatorType, vol: number, delay = 0) {
     const a = ready(); if (!a || !out) return;
@@ -105,13 +107,19 @@ function makeSound(live: () => boolean) {
   }
   return {
     get muted() { return muted; },
-    toggle() { muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0'); if (muted) void ac?.suspend().catch(() => {}); else ready(); return muted; },
+    toggle() {
+      muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0');
+      // Let scheduled notes finish silently instead of freezing them until the next unmute.
+      if (out) out.gain.value = muted ? 0 : 0.2;
+      if (!muted) ready();
+      return muted;
+    },
     /** a game sound: silent on the attract screen and while paused */
     play<K extends keyof Fx>(name: K, ...args: Parameters<Fx[K]>) { if (live()) run(name, args); },
     /** a sound of the arcade itself (menus, game over) */
     cue<K extends keyof Fx>(name: K, ...args: Parameters<Fx[K]>) { run(name, args); },
     wake() { ready(); },
-    sleep() { void ac?.suspend().catch(() => {}); },
+    sleep() { if (out) out.gain.value = 0; },
   };
 }
 
