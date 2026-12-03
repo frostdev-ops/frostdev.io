@@ -495,3 +495,12 @@ test('retention deadlines apply to reads, notifications and reopening between sw
   g.sweep();
   assert.equal(rows().length, 0);
 });
+
+test('creation dates use ISO calendar dates and reject rollover', () => {
+  for (const created of ['1', '12/03/2026', '2026-02-30T12:00:00Z', '2025-02-29']) {
+    assert.ok(checkReport(report({ created })).problems?.created, created);
+  }
+  for (const created of ['2024-02-29', '2026-12-03T11:59:00.000Z', '2026-12-03T13:59:00+02:00']) {
+    assert.ok(checkReport(report({ created })).value, created);
+  }
+});
