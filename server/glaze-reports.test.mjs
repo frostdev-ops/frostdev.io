@@ -144,11 +144,13 @@ test('a report is stored as sent with its columns and a hash of its token; no co
   assert.equal(quota().every((q) => !q.key.includes('203.0.113')), true, 'the network is kept as a keyed hash');
   // the other extension origins
   for (const origin of ['moz-extension://0d4a3c5e-1234-4abc-9def-0123456789ab', 'safari-web-extension://0D4A3C5E-1234-4ABC-9DEF-0123456789AB']) assert.equal((await submit(report(), { origin })).status, 201, origin);
+  // no Origin at all: an extension request a browser sends without one (web pages always send it on a POST)
+  assert.equal((await submit(report(), { origin: '' })).status, 201, 'no Origin');
 });
 
 test('refused: other origins, methods and types, malformed JSON, schema problems; nothing stored or counted', async () => {
   await start();
-  for (const origin of ['https://frostdev.io', 'https://evil.example', 'null', '', 'chrome-extension://', 'chrome-extension://abc/x', 'http://chrome-extension.example']) {
+  for (const origin of ['https://frostdev.io', 'https://evil.example', 'null', 'chrome-extension://', 'chrome-extension://abc/x', 'http://chrome-extension.example']) {
     assert.equal((await submit(report(), { origin })).status, 403, origin);
     assert.equal((await del({ ref: 'gr_aaaaaaaaaaaa', token: 'x'.repeat(43) }, { origin })).status, 403, origin);
   }
