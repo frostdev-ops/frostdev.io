@@ -1,14 +1,21 @@
 {
-  "version": "4.0.12",
-  "sourceCommit": "7c758742250b68ce0ebd6cac96b901f591a97187",
-  "updated": "2026-12-02",
-  "summary": "Blackboard discussions show a single Post button beside Cancel while Writer is open. Writer clears the submitted text once Blackboard confirms the post, even when Blackboard’s hidden editor still holds a copy. Writer keeps drafts that fail to post and any new text you write while a post is pending.",
+  "version": "4.0.13",
+  "sourceCommit": "adc9860392be22e28826d7d4f47f45e5f613d943",
+  "updated": "2026-12-03",
+  "summary": "Report a problem (Settings → About): say what went wrong, review the whole diagnostic report, then send it to Frostdev or save it as a file. A sent report gets a reference, and Settings can delete it. The report holds Glaze's version, browser and system, settings without personal text, what Glaze's features were doing, its own errors and warnings, and the page's address without ids; the page's layout (no text) only if you tick it. Nothing is sent until you press Send. Glaze keeps its own errors and warnings on your device for 7 days (at most 512 KB) so a report can include them. They never go into backups or Google Drive sync. Firefox: Send asks for permission to share technical data first. Course tabs no longer refuse to open a course (\"Close a course tab before opening another to keep your unsaved work\") after you only picked a filter, ticked a box, searched or sent a form. Only text you typed and haven't sent, or a tool you worked in, keeps a tab open; scrolling a document viewer doesn't.",
   "changes": [
+    {
+      "type": "Added",
+      "items": [
+        "Report a problem (Settings → About): say what went wrong, review the whole diagnostic report, then send it to Frostdev or save it as a file. A sent report gets a reference, and Settings can delete it. The report holds Glaze's version, browser and system, settings without personal text, what Glaze's features were doing, its own errors and warnings, and the page's address without ids; the page's layout (no text) only if you tick it. Nothing is sent until you press Send.",
+        "Glaze keeps its own errors and warnings on your device for 7 days (at most 512 KB) so a report can include them. They never go into backups or Google Drive sync.",
+        "Firefox: Send asks for permission to share technical data first."
+      ]
+    },
     {
       "type": "Fixed",
       "items": [
-        "Blackboard discussions show a single Post button beside Cancel while Writer is open.",
-        "Writer clears the submitted text once Blackboard confirms the post, even when Blackboard’s hidden editor still holds a copy. Writer keeps drafts that fail to post and any new text you write while a post is pending."
+        "Course tabs no longer refuse to open a course (\"Close a course tab before opening another to keep your unsaved work\") after you only picked a filter, ticked a box, searched or sent a form. Only text you typed and haven't sent, or a tool you worked in, keeps a tab open; scrolling a document viewer doesn't."
       ]
     }
   ]

@@ -2,6 +2,11 @@
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <item>
+      <title>Glaze 4.0.13</title>
+      <pubDate>Thu, 03 Dec 2026 22:07:34 +0000</pubDate>
+      <enclosure url="https://github.com/frostdev-ops/glaze/releases/download/v4.0.13/glaze-4.0.13-safari-macos.dmg" sparkle:version="4.0.13" sparkle:shortVersionString="4.0.13" sparkle:edSignature="xDX6yv5CGu7kgag5PgL0U8sdTfqp+Bs48A7gRiQmsX4W9ULhiLkO7xO70Sn3ZWAkm6gQVzAXZ/G9HyCfsM+zCQ==" length="46912362" type="application/octet-stream" />
+    </item>
+    <item>
       <title>Glaze 4.0.12</title>
       <pubDate>Wed, 02 Dec 2026 21:03:34 +0000</pubDate>
       <enclosure url="https://github.com/frostdev-ops/glaze/releases/download/v4.0.12/glaze-4.0.12-safari-macos.dmg" sparkle:version="4.0.12" sparkle:shortVersionString="4.0.12" sparkle:edSignature="DE3Xha6W9qVcIDr6/u53hXPpZoaH1BQbdwFw+1zH+8lMvOwpqRTQxhACvtbkxWc6HRTG1HzL6pR599LUtlKtDw==" length="46764258" type="application/octet-stream" />

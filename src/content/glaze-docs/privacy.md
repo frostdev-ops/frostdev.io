@@ -1,12 +1,12 @@
 ---
 title: "Privacy summary"
 description: "What Glaze keeps on your device, and the few requests it makes and where they go."
-updated: "2026-11-11"
+updated: "2026-12-03"
 wiki: "https://github.com/frostdev-ops/glaze/wiki/Privacy-summary"
 ---
 <!-- Mirrored from Glaze's docs/privacy.md by its tools/dev/docs-mirror.js: edit it there. -->
 
-_Last updated: 2026-11-01_
+_Last updated: 2026-12-03_
 
 A plain-language summary. The full policy is [PRIVACY.md](/glaze/privacy).
 
@@ -17,6 +17,14 @@ The `nav.read` permission is personal-data access too: it reads the bar's items,
 `documents` lets a mod's Worker on the Documents page, in its own tab, read your documents' titles, courses and word counts and add items of its own there; `documents.read` adds their text and exported files. Both are personal data, Worker only, and only once you grant them. A mod sees random handles of its own for your documents, never their storage keys.
 
 On Chrome, the optional [signed mod blocklist](/glaze/privacy#signed-mod-blocklist) makes a credential-free request at most daily when Glaze and the setting are on and a code mod is installed. Failed checks retry after an hour. Declarative-only mods, Firefox and Safari do not make this request.
+
+[Problem reports](/glaze/privacy#problem-reports): Glaze keeps its own errors and warnings on your device for 7 days
+(512 KB at most, never in backups or Drive sync). **Settings → About → Report a problem** builds a report from them and
+from Glaze's version, browser, settings, permissions, feature states and counts, and the school page it is about; you see
+all of it, and only **Send** posts it to frostdev.io (Firefox asks for the technical data consent first). Keys, tokens,
+grades, memories, papers, notes, tasks and course names never go; the page's layout, with no text, only when you tick
+it. frostdev.io deletes a report 30 days after it is fixed or closed and 180 days at most; **Delete** in Settings deletes
+it at once. **Save file** keeps a report with no server.
 
 Settings backups omit kept background file bytes. On the same computer an existing file can be reused; on another device,
 or if the file is missing, its background becomes a gradient. Keep the original files separately. Older browsers without
