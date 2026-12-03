@@ -519,3 +519,12 @@ test('unexpected failures on public and HQ report writes do not print database d
   }
   assert.equal(logger.mock.callCount(), 0);
 });
+
+test('the privacy notice accounts for personal details a student types into the summary', () => {
+  const summary = 'My course is Example 101.';
+  assert.equal(checkReport(report({ summary })).value.summary, summary);
+  const page = readFileSync('src/pages/glaze/privacy.astro', 'utf8').split('<section id="diagnostic-reports">')[1].split('</section>')[0];
+  assert.doesNotMatch(page, /a report never holds/i);
+  assert.match(page, /what you (?:write|type)/i);
+  assert.match(page, /(?:remove|leave out)[^<.]*personal/i);
+});
