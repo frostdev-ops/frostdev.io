@@ -70,8 +70,7 @@
   }
   async function loadOpen() {
     if (!ref) { open = null; return; }
-    if (open?.report?.id === ref) return;
-    logs = { level: '', context: '', search: '' };
+    if (open?.report?.id !== ref) logs = { level: '', context: '', search: '' };
     try { open = await call(`/api/glaze-reports/${ref}`); } catch (e) { open = { __error: e.message, ref }; }
   }
   async function older(btn) {
