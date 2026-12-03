@@ -8,7 +8,7 @@ import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { after, afterEach, before, test } from 'node:test';
+import { after, afterEach, test } from 'node:test';
 import { gallery, SUBMIT_MAX } from './gallery.mjs';
 import {
   checkReport, glazeReports, REPORT_BODY_MAX, REPORT_DONE_KEEP, REPORT_KEEP, REPORTS_BYTES_MAX, REPORTS_DELETE, REPORTS_PER_DAY,
@@ -39,14 +39,17 @@ const smtp = net.createServer((sock) => {
     }
   });
 });
-before(() => new Promise((resolve) => smtp.listen(0, '127.0.0.1', resolve)));
 after(() => { smtp.close(); rmSync(tmp, { recursive: true, force: true }); });
 
 const start = async (opts = {}) => {
   clock = Date.parse('2026-12-03T12:00:00Z');
   dbFile = path.join(tmp, `r${++dbn}.db`);
   g = gallery({ db: dbFile, ipHeader: 'x-real-ip', now: () => clock, ...opts });
-  base = `http://127.0.0.1:${(await g.listen(0, '127.0.0.1')).port}`;
+  const address = await new Promise((resolve, reject) => {
+    g.server.once('error', reject);
+    g.listen(0, '127.0.0.1').then(resolve, reject);
+  });
+  base = `http://127.0.0.1:${address.port}`;
   mails.length = 0;
 };
 afterEach(async () => { await g?.close(); g = null; });
@@ -286,6 +289,10 @@ test('the CLI prints a report as stored and one line per report, by filter', asy
 });
 
 test('mail: the owner gets the ref, version, browser, system and the HQ link, never the summary, contact or content', async () => {
+  await new Promise((resolve, reject) => {
+    smtp.once('error', reject);
+    smtp.listen(0, '127.0.0.1', resolve);
+  });
   await start({ mailUrl: `smtp://bot:pw@127.0.0.1:${smtp.address().port}`, mailFrom: 'gallery@frostdev.io' });
   const { ref } = (await submit()).body;
   await g.mailPending();
@@ -312,7 +319,7 @@ test('nginx passes both endpoints POST only, sized to the limit, without cookies
     const body = conf.match(new RegExp(`location = ${p.replace(/\//g, '\\/')} \\{([\\s\\S]+?)\\n\\}`))?.[1];
     assert.ok(body, p);
     for (const text of ['access_log off;', 'limit_except POST {', `client_max_body_size ${size};`, 'proxy_pass http://127.0.0.1:8788;',
-      'proxy_set_header X-Real-IP $remote_addr;', 'proxy_set_header X-Forwarded-For "";', 'proxy_set_header Cookie "";', 'Cache-Control "no-store"',
+      'error_log /dev/null;', 'proxy_set_header X-Real-IP $remote_addr;', 'proxy_set_header X-Forwarded-For "";', 'proxy_set_header Cookie "";', 'Cache-Control "no-store"',
       'X-Content-Type-Options "nosniff"', 'X-Frame-Options "DENY"']) assert.ok(body.includes(text), `${p}: ${text}`);
     assert.doesNotMatch(body, /Access-Control/i, 'no CORS headers');
   }
