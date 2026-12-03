@@ -171,7 +171,8 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
 - **Endpoints** (Glaze calls them; `POST` only, `application/json`, no CORS headers, nothing logged):
   `POST /glaze/reports/api/submit` (body at most 1 MiB, through the gallery's body reader and its in-flight upload
   budget) answers `201 { ok, ref: "gr_…", token }`; 400 bad JSON, 403 an Origin that isn't an extension's
-  (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`), 413, 415, 422 with `problems` keyed by field
+  (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`; no Origin at all passes, since a web page's
+  POST always has one and a browser may leave it off an extension's), 413, 415, 422 with `problems` keyed by field
   (`schema`, `summary`, `contact`, `created`, `glaze.version`, …), 429 with `retry-after`, 503 when full.
   `POST /glaze/reports/api/delete` `{ ref, token }` (at most 1 KiB) answers `200 { ok: true }`, or one 404 for an unknown
   report and a wrong token alike. The Origin check identifies the browser's extension scheme. It cannot authenticate a

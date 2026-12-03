@@ -1,7 +1,7 @@
 // Glaze's diagnostic reports: what a student sends from Glaze's Settings after reviewing it (Glaze's version, browser and
 // system, redacted settings, feature status, Glaze's own error log, and the page's structure only when they tick it).
 // Kept in the gallery's database and handled in HQ (docs/hq.md, Glaze reports); agents read one with the gallery's CLI.
-// Reports are untrusted JSON, displayed as text. The public endpoints require an extension Origin. The delete token
+// Reports are untrusted JSON, displayed as text. The public endpoints refuse any Origin but an extension's. The delete token
 // goes back to the sender. The database holds its hash. Network counts use a separate key for each UTC day and are
 // removed by hourly cleanup.
 // No report is logged.
@@ -177,8 +177,9 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
   /** POST REPORTS_SUBMIT and REPORTS_DELETE. send(res, status, body, headers) and readJson(req, max) are the gallery's. */
   const handle = async (req, res, url, { readJson, send }) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only.' }, { allow: 'POST' });
-    // The extension Origin check limits browser callers. Treat every submitted field as untrusted.
-    if (!EXTENSION_ORIGIN.test(String(req.headers.origin || ''))) return send(res, 403, { error: 'An extension Origin is required.' });
+    // A web page's POST always carries its Origin: only an extension's, or none (a browser may leave it off an extension's
+    // request), passes. Treat every submitted field as untrusted.
+    if (req.headers.origin !== undefined && !EXTENSION_ORIGIN.test(String(req.headers.origin))) return send(res, 403, { error: 'An extension Origin is required.' });
     if (url.pathname === REPORTS_DELETE) {
       const b = await readJson(req, REPORT_DELETE_MAX);
       const row = typeof b.ref === 'string' && REPORT_ID.test(b.ref) ? q.token.get(b.ref) : null;
