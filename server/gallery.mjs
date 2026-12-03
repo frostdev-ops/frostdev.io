@@ -1490,7 +1490,7 @@ export function gallery({
     if (ok && to === 'queued' && server.listening) drain();
     return ok;
   };
-  const clientKey = (req) => hmac(saltOf(today(now())), clientOf(req));
+  const clientKey = (req, day = today(now())) => hmac(saltOf(day), clientOf(req));
   // frostdev.io/security's review requests: their own table, the same daily network key as the gallery's limits.
   const security = securityRequests({ db, now, clientKey });
   // Glaze's diagnostic reports: their own table, the same daily network key; a new one is mailed to the owner.

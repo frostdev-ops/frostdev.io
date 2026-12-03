@@ -121,7 +121,7 @@ export const reportMail = (r, { siteOrigin, from, to }) => ({
 
 /**
  * The reports' store and Glaze's two endpoints. db: the gallery's DatabaseSync (its quota table holds the daily counts);
- * clientKey(req): the sender's network as a keyed hash under today's key; mailOn: whether new reports wait for a mail
+ * clientKey(req, day): the sender's network as a keyed hash under today's key; mailOn: whether new reports wait for a mail
  * (the gallery's mailPending sends them); onNew(): called after a report is stored.
  */
 export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = false, onNew = () => {} }) {
@@ -163,7 +163,7 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
   const view = (r, full = false) => ({ id: r.id, created: r.created, updated: r.updated, decided: r.decided, status: r.status, version: r.version,
     browser: r.browser, os: r.os, channel: r.channel, lms: r.lms, size: r.size, note: r.note,
     ...(full ? { summary: r.summary, contact: r.contact } : { summary: firstLine(r.summary) }) });
-  const untilTomorrow = (t) => String(Math.max(60, Math.ceil((Date.parse(today(t)) + DAY - t) / 1000)));
+  const untilTomorrow = (t) => String(Math.max(1, Math.ceil((Date.parse(today(t)) + DAY - t) / 1000)));
   const metaOf = (id, t) => (REPORT_ID.test(id) ? q.meta.get(id, ...cutoffs(t)) : null);
 
   /** POST REPORTS_SUBMIT and REPORTS_DELETE. send(res, status, body, headers) and readJson(req, max) are the gallery's. */
@@ -184,7 +184,7 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
     const { value: body, source: text } = await readJson(req, REPORT_BODY_MAX, true);
     const checked = checkReport(body);
     if (checked.problems) return send(res, 422, { error: 'This report isn’t complete; nothing was sent.', problems: checked.problems });
-    const t = now(), day = today(t), key = clientKey(req), v = checked.value;
+    const t = now(), day = today(t), key = clientKey(req, day), v = checked.value;
     const size = Buffer.byteLength(text);
     const result = tx(() => {
       if ((q.used.get('glaze-report', key, day)?.n || 0) >= REPORTS_PER_NETWORK) return { status: 429, error: `Glaze can send ${REPORTS_PER_NETWORK} reports a day from one network. Try again tomorrow (UTC).` };
