@@ -1727,7 +1727,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const text = g.reports.text(arg);
     g.db.close();
     if (text === null) failCli(new Error(`${arg}: no such report`));
-    console.log(JSON.stringify(JSON.parse(text), null, 2));
+    let out = text;
+    // indented when it can be; a report nested too deeply for that prints as stored
+    try { out = JSON.stringify(JSON.parse(text), null, 2); } catch { /* as stored */ }
+    console.log(out);
   } else if (cmd === '--glaze-reports' && (!arg || Object.hasOwn(REPORT_FILTERS, arg))) {
     const g = reportsOnly();
     const { reports: rows } = g.reports.list({ filter: arg || 'open', limit: Infinity });
