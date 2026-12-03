@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
+import crypto from 'node:crypto';
+import { Readable } from 'node:stream';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -336,4 +338,68 @@ test('the CLI prints a report nested too deeply to indent as it was stored', asy
   const one = spawnSync(process.execPath, ['server/gallery.mjs', '--glaze-report', r.body.ref], { env: { ...process.env, DB: dbFile }, encoding: 'utf8', maxBuffer: 8 << 20 });
   assert.equal(one.status, 0, one.stderr.slice(0, 300));
   assert.equal(one.stdout.trim(), text);
+});
+
+async function startWithoutListener() {
+  dbFile = path.join(tmp, `r${++dbn}.db`);
+  g = gallery({ db: dbFile, googleClientId: 'client', googleClientSecret: 'secret', adminEmails: 'owner@example.org' });
+  await g.ready;
+  const token = crypto.randomBytes(32).toString('base64url');
+  g.db.prepare('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(
+    crypto.createHash('sha256').update(token).digest('base64url'), 'owner@example.org', 'test-csrf', Date.now() + 60_000);
+  return { cookie: `__Secure-fd_hq=${token}`, origin: 'https://frostdev.io', 'x-csrf-token': 'test-csrf' };
+}
+
+// Exercise the gallery request handler and SQLite without an OS listener.
+function localRequest(url, body, headers = {}) {
+  const req = Readable.from(body === undefined ? [] : [Buffer.from(body)]);
+  Object.assign(req, { method: body === undefined ? 'GET' : 'POST', url, socket: { remoteAddress: '127.0.0.1' },
+    headers: { origin: EXT, 'content-type': 'application/json', ...headers } });
+  return new Promise((resolve) => {
+    const responseHeaders = new Headers();
+    g.server.emit('request', req, {
+      setHeader: (key, value) => responseHeaders.set(key, value),
+      writeHead(status, extra) {
+        this.status = status;
+        for (const [k, v] of Object.entries(extra)) responseHeaders.set(k, v);
+      },
+      end(body) { resolve(new Response(body, { status: this.status, headers: responseHeaders })); },
+    });
+  });
+}
+
+test('the original JSON survives submission, HQ detail, download and CLI without numeric rounding', async () => {
+  const owner = await startWithoutListener();
+  const source = JSON.stringify(report()).replace('"schema":1', '"schema":1, "eventId":9007199254740993');
+  const posted = await localRequest(REPORTS_SUBMIT, source);
+  assert.equal(posted.status, 201);
+  const { ref, token } = await posted.json();
+  const cors = r => [...r.headers.keys()].filter(k => k.startsWith('access-control-'));
+  assert.deepEqual(cors(posted), []);
+  const [stored] = rows();
+  assert.deepEqual(Buffer.from(stored.token), crypto.createHash('sha256').update(token).digest());
+  assert.ok(!JSON.stringify(stored).includes(token));
+  assert.equal(g.reports.text(ref), source);
+  assert.equal(g.reports.get(ref).size, Buffer.byteLength(source));
+  const path = `/hq/api/glaze-reports/${ref}`;
+  assert.equal(await (await localRequest(path + '/download', undefined, owner)).text(), source);
+  assert.ok((await (await localRequest(path, undefined, owner)).text()).includes(source));
+  const cli = spawnSync(process.execPath, ['server/gallery.mjs', '--glaze-report', ref], { env: { ...process.env, DB: dbFile }, encoding: 'utf8' });
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.equal(cli.stdout, source + '\n');
+  const broken = Buffer.from(source);
+  broken[broken.indexOf('Chrome')] = 0xff;
+  assert.equal((await localRequest(REPORTS_SUBMIT, broken)).status, 400);
+  const deletion = JSON.stringify({ ref, token });
+  for (const [route, body] of [[REPORTS_DELETE, deletion], [REPORTS_SUBMIT, source]]) {
+    const refused = await localRequest(route, body, { origin: 'https://school.example' });
+    assert.equal(refused.status, 403);
+    assert.deepEqual(cors(refused), []);
+  }
+  assert.equal((await localRequest(path)).status, 401);
+  assert.equal(rows().length, 1);
+  const deleted = await localRequest(REPORTS_DELETE, deletion);
+  assert.equal(deleted.status, 200);
+  assert.deepEqual(cors(deleted), []);
+  assert.equal((await localRequest(path, undefined, owner)).status, 404);
 });
