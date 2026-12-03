@@ -14,7 +14,7 @@ import path from 'node:path';
 import { after, afterEach, test } from 'node:test';
 import { gallery, SUBMIT_MAX } from './gallery.mjs';
 import {
-  checkReport, glazeReports, REPORT_BODY_MAX, REPORT_DONE_KEEP, REPORT_KEEP, REPORTS_BYTES_MAX, REPORTS_DELETE, REPORTS_PER_DAY,
+  checkReport, glazeReports, reportMail, REPORT_BODY_MAX, REPORT_DONE_KEEP, REPORT_KEEP, REPORTS_BYTES_MAX, REPORTS_DELETE, REPORTS_PER_DAY,
   REPORTS_PER_NETWORK, REPORTS_STORED_MAX, REPORTS_SUBMIT,
 } from './glaze-reports.mjs';
 
@@ -547,4 +547,16 @@ test('the report quota uses one UTC day for its network key, counter and retry t
   const keys = quota().filter(r => r.kind === 'glaze-report');
   assert.equal(keys.length, 2);
   assert.notEqual(keys[0].key, keys[1].key);
+});
+
+test('notification metadata cannot carry private free text or report-supplied links into email', () => {
+  const mail = glaze => {
+    const { value } = checkReport(report({ glaze }));
+    return reportMail({ id: 'gr_aaaaaaaaaaaa', ...value }, { siteOrigin: 'https://frostdev.io' }).text;
+  };
+  const privateFields = { version: 'student.example', browser: CONTACT, os: 'https://school.example/course' };
+  const text = mail(privateFields);
+  for (const field of Object.values(privateFields)) assert.ok(!text.includes(field));
+  assert.ok(text.includes('https://frostdev.io/hq#glaze/reports/all/gr_aaaaaaaaaaaa'));
+  assert.match(mail({ version: '4.0.13', browser: 'Chrome 143', os: 'macOS 27.2' }), /Version: 4.0.13\nBrowser: Chrome 143\nSystem: macOS 27.2/);
 });
