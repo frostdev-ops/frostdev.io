@@ -48,6 +48,14 @@ const line = (s) => s.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim();
 const lines = (s) => s.replace(/\r\n?/g, '\n').replace(/[\p{Cc}\p{Cf}]/gu, (c) => (c === '\n' ? c : ' ')).replace(/[^\S\n]+/g, ' ')
   .replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const EMAIL = /^[^\s@<>()[\]\\,;:"']{1,64}@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"'.]{2,}$/u;
+function isoDate(value) {
+  if (typeof value !== 'string' || value.length > 40) return false;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.exec(value);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const day = new Date(match[1]);
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === match[1];
+}
+
 /** A summary's first line, for lists: at most 160 characters. */
 export const firstLine = (summary) => { const s = [...String(summary).split('\n')[0]]; return s.length > 160 ? `${s.slice(0, 159).join('')}…` : s.join(''); };
 
@@ -74,7 +82,7 @@ export function checkReport(body) {
       else if (contact && !EMAIL.test(contact)) problems.contact = 'That isn’t an email address.';
     }
   }
-  if (typeof body.created !== 'string' || body.created.length > 40 || !Number.isFinite(Date.parse(body.created))) problems.created = 'When the report was made, as an ISO date.';
+  if (!isoDate(body.created)) problems.created = 'When the report was made, as an ISO date.';
   const glaze = {};
   if (!isObject(body.glaze)) problems.glaze = 'Glaze’s version, browser and system are required.';
   else {
