@@ -1013,3 +1013,256 @@ test('security requests UI: hostile text stays text, the link is never an href, 
   assert.ok(focused.textContent.startsWith('All'));
   assert.deepEqual(counts, [3, 2, 2, 3, 3]);
 });
+
+// ---- Glaze's diagnostic reports in HQ (server/glaze-reports.mjs, server/admin/reports.js) -----------------------------
+const EXT = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+let reportIp = 0;
+const glazeReport = (over = {}) => ({ schema: 1, summary: `${HOSTILE}\nsecond line`, contact: 'student@example.edu', created: new Date(clock).toISOString(),
+  glaze: { version: '4.0.13', browser: 'Chrome 143', engine: 'chromium', os: 'Windows 11', channel: 'chrome-store' },
+  sections: { settings: { theme: HOSTILE }, page: { lms: 'canvas' }, logs: [{ t: 1796299200000, l: 'error', c: 'background', m: HOSTILE }] }, ...over });
+const sendReport = async (body = glazeReport()) => {
+  const r = await fetch(`${base}/glaze/reports/api/submit`, { method: 'POST', body: JSON.stringify(body),
+    headers: { origin: EXT, 'content-type': 'application/json', 'x-real-ip': `198.51.100.${++reportIp % 250}` } });
+  assert.equal(r.status, 201);
+  return (await r.json()).ref;
+};
+
+test('glaze reports: a session only; filters and pages newest first; the detail, the download; counts in the rail', async () => {
+  await start();
+  const refs = [];
+  for (let i = 0; i < 53; i++) { refs.push(await sendReport(glazeReport({ summary: `Report ${i}\nmore` }))); clock += 1000; }
+  for (const p of ['/api/glaze-reports', `/api/glaze-reports/${refs[0]}`, `/api/glaze-reports/${refs[0]}/download`, '/reports.js']) assert.equal((await request(p)).status, 401, p);
+  const who = await login();
+  const first = await (await request('/api/glaze-reports', who)).json();
+  assert.equal(first.filter, 'open');
+  assert.equal(first.reports.length, 50);
+  assert.deepEqual(first.reports.slice(0, 2).map((r) => r.id), [refs[52], refs[51]], 'newest first');
+  assert.equal(first.reports[0].summary, 'Report 52', 'the list carries the first line only');
+  assert.equal(first.reports[0].contact, undefined);
+  assert.deepEqual(Object.keys(first.reports[0]).sort(), ['browser', 'channel', 'created', 'decided', 'id', 'lms', 'note', 'os', 'size', 'status', 'summary', 'updated', 'version']);
+  assert.deepEqual(first.counts, { new: 53, investigating: 0, fixed: 0, closed: 0 });
+  const second = await (await request(`/api/glaze-reports?filter=open&before=${encodeURIComponent(first.next)}`, who)).json();
+  assert.deepEqual(second.reports.map((r) => r.id), [refs[2], refs[1], refs[0]]);
+  assert.equal(second.next, null);
+  for (const q of ['filter=spam', 'filter=__proto__', 'before=nope', `before=${clock}.gr_x`]) assert.equal((await request(`/api/glaze-reports?${q}`, who)).status, 400, q);
+  for (const f of ['investigating', 'fixed', 'closed']) assert.equal((await (await request(`/api/glaze-reports?filter=${f}`, who)).json()).reports.length, 0, f);
+  assert.equal((await (await request('/api/glaze-reports?filter=new', who)).json()).reports.length, 50);
+  const data = await (await request('/api/data', who)).json();
+  assert.equal(data.glazeReportsNew, 53);
+  // one report, whole
+  const one = await (await request(`/api/glaze-reports/${refs[0]}`, who)).json();
+  assert.equal(one.report.id, refs[0]);
+  assert.equal(one.report.summary, 'Report 0\nmore');
+  assert.equal(one.report.contact, 'student@example.edu');
+  assert.deepEqual(one.body, glazeReport({ summary: 'Report 0\nmore', created: one.body.created }));
+  assert.equal((await request('/api/glaze-reports/gr_aaaaaaaaaaaa', who)).status, 404);
+  assert.equal((await request('/api/glaze-reports/gr_AAAA', who)).status, 404);
+  // the download: the stored JSON as an attachment that can't run anything
+  const file = await request(`/api/glaze-reports/${refs[0]}/download`, who);
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-type'), 'application/json; charset=utf-8');
+  assert.equal(file.headers.get('content-disposition'), `attachment; filename="glaze-report-${refs[0]}.json"`);
+  assert.equal(file.headers.get('content-security-policy'), "default-src 'none'; sandbox");
+  assert.equal(file.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(file.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(JSON.parse(await file.text()), one.body);
+  // the page: its script, the rail entry with its count, the view; a report link survives sign-in
+  const script = await request('/reports.js', who);
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get('content-type'), /^text\/javascript/);
+  assert.doesNotMatch(await script.text(), /innerHTML|insertAdjacentHTML|outerHTML|document\.write|window\.open|eval\(/);
+  const html = await (await request('', who)).text();
+  for (const needle of ['/hq/reports.js', 'id="nav-reports"', 'href="#glaze/reports"', 'id="count-reports"', 'id="view-reports"']) assert.ok(html.includes(needle), needle);
+  assert.match((await request('', who)).headers.get('content-security-policy'), /script-src 'self'; style-src 'self'/);
+  for (const hash of [`#glaze/reports/all/${refs[0]}`, '#glaze/reports', '#glaze/reports/fixed']) {
+    const r = await at(`${ROOT}/login?returnTo=${encodeURIComponent(hash)}`, { method: 'POST', origin: ORIGIN });
+    assert.equal(r.status, 303);
+    assert.equal(g.db.prepare('SELECT return_hash FROM admin_flows ORDER BY rowid DESC').get().return_hash, hash);
+  }
+  await at(`${ROOT}/login?returnTo=${encodeURIComponent('#glaze/reports/all/javascript:x')}`, { method: 'POST', origin: ORIGIN });
+  assert.equal(g.db.prepare('SELECT return_hash FROM admin_flows ORDER BY rowid DESC').get().return_hash, '');
+});
+
+test('glaze reports: status, note and delete need Origin and CSRF; each change is audited with the ref and note only', async () => {
+  await start();
+  const ref = await sendReport(), other = await sendReport();
+  const who = await login();
+  const change = (body, over = {}) => request(`/api/glaze-reports/${ref}`, { method: 'POST', origin: ORIGIN, ...who, body, ...over });
+  for (const refused of [{ csrf: undefined }, { csrf: 'wrong' }, { origin: 'https://evil.example' }, { origin: EXT }, { origin: undefined }]) {
+    assert.equal((await change({ status: 'fixed' }, refused)).status, 403, JSON.stringify(refused));
+    assert.equal((await request(`/api/glaze-reports/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {}, ...refused })).status, 403);
+  }
+  assert.equal((await request(`/api/glaze-reports/${ref}`, { method: 'POST', origin: ORIGIN, body: { status: 'fixed' } })).status, 401);
+  for (const body of [{ status: 'done' }, { status: '__proto__' }, { note: 5 }, { note: 'x'.repeat(501) }]) assert.equal((await change(body)).status, 400, JSON.stringify(body));
+  assert.equal((await request('/api/glaze-reports/gr_aaaaaaaaaaaa', { method: 'POST', origin: ORIGIN, ...who, body: { status: 'fixed' } })).status, 404);
+  assert.equal(g.db.prepare("SELECT COUNT(*) n FROM admin_audit WHERE kind = 'glaze-report'").get().n, 0, 'refusals are not audited');
+  let r = await change({ status: 'investigating' });
+  assert.equal(r.status, 200);
+  let out = await r.json();
+  assert.equal(out.report.status, 'investigating');
+  assert.deepEqual(out.counts, { new: 1, investigating: 1, fixed: 0, closed: 0 });
+  clock += 1000;
+  out = await (await change({ status: 'fixed', note: 'Fixed in 4.0.14.' })).json();
+  assert.deepEqual([out.report.status, out.report.note, out.report.decided], ['fixed', 'Fixed in 4.0.14.', clock]);
+  clock += 1000;
+  out = await (await change({ note: 'Fixed in 4.0.14, shipped.' })).json();
+  assert.equal(out.report.decided, clock - 1000, 'a note leaves the retention clock alone');
+  assert.equal((await (await request('/api/glaze-reports', who)).json()).reports.length, 1, 'a fixed report leaves Open');
+  out = await (await change({ status: 'investigating' })).json();
+  assert.equal(out.report.status, 'investigating', 'reopened');
+  const audit = g.db.prepare("SELECT action, kind, id, hash, reason, email FROM admin_audit WHERE kind = 'glaze-report' ORDER BY seq").all().map((a) => ({ ...a }));
+  assert.deepEqual(audit.map((a) => [a.action, a.id, a.reason]), [
+    ['glaze-report: marked investigating', ref, ''],
+    ['glaze-report: marked fixed', ref, 'Fixed in 4.0.14.'],
+    ['glaze-report: updated note', ref, 'Fixed in 4.0.14, shipped.'],
+    ['glaze-report: marked investigating', ref, 'Fixed in 4.0.14, shipped.'],
+  ]);
+  assert.ok(audit.every((a) => a.email === EMAIL && a.hash === '' && a.kind === 'glaze-report'));
+  assert.ok(!JSON.stringify(audit).includes('student@example.edu') && !JSON.stringify(audit).includes('img'), 'no report content in the audit');
+  const deleted = await request(`/api/glaze-reports/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} });
+  assert.equal(deleted.status, 200);
+  assert.deepEqual((await deleted.json()).counts, { new: 1, investigating: 0, fixed: 0, closed: 0 });
+  assert.deepEqual(g.db.prepare('SELECT id FROM glaze_reports').all().map((x) => x.id), [other]);
+  assert.equal((await request(`/api/glaze-reports/${ref}/delete`, { method: 'POST', origin: ORIGIN, ...who, body: {} })).status, 404);
+  assert.deepEqual({ ...g.db.prepare("SELECT action, id, reason FROM admin_audit WHERE kind = 'glaze-report' ORDER BY seq DESC").get() }, { action: 'glaze-report: deleted', id: ref, reason: '' });
+  assert.equal((await request('/api/glaze-reports', { ...who, method: 'DELETE' })).status, 405);
+});
+
+test('glaze reports UI: report content stays text, logs filter, actions ask where they can’t be undone, focus follows actions', async () => {
+  let focused = null;
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.disabled = false; this.isConnected = true; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    set innerHTML(_) { throw new Error('untrusted markup sink'); }
+    append(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this.children.push(...nodes); }
+    replaceChildren(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this._text = ''; this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
+    async fire(type, extra = {}) { for (const fn of this.events[type] || []) await fn({ preventDefault() {}, target: this, button: 0, ...extra }); }
+    focus() { focused = this; } showModal() { this.open = true; } close() { this.open = false; this.fire('close'); } remove() { body.children = body.children.filter((n) => n !== this); }
+  }
+  const body = new Node('body');
+  const at0 = Date.parse('2026-12-03T12:00:00Z');
+  const meta = (id, created, over = {}) => ({ id, created, updated: created, decided: created, status: 'new', version: HOSTILE, browser: HOSTILE, os: HOSTILE, channel: 'other', lms: 'ultra', size: 2048, note: '', summary: HOSTILE, ...over });
+  const A = 'gr_aaaaaaaaaaaa', B = 'gr_bbbbbbbbbbbb';
+  const store = { [A]: meta(A, at0 + 2), [B]: meta(B, at0 + 1) };
+  const bodies = {
+    [A]: { schema: 1, summary: HOSTILE, glaze: { browser: HOSTILE, engine: 'chromium', language: 'en-US' },
+      sections: { logs: [{ t: at0, l: 'error', c: 'page:ultra', m: 'Grades failed', s: HOSTILE, n: 4 }, { t: at0 + 1, l: 'warn', c: 'background', m: HOSTILE }, 'not an entry'],
+        settings: { [HOSTILE]: HOSTILE, sidebar: { width: 320 } }, page: { lms: 'ultra', outline: [['div', HOSTILE, '', '', []]] }, [HOSTILE]: { x: HOSTILE } } },
+    [B]: { schema: 1, summary: 'Second', glaze: {}, sections: {} },
+  };
+  const posts = [], lists = [];
+  const counts = () => Object.fromEntries(['new', 'investigating', 'fixed', 'closed'].map((s) => [s, Object.values(store).filter((r) => r.status === s).length]));
+  let pending = Promise.resolve();
+  let host, ctx;
+  const location = { _h: '#glaze/reports/open', get hash() { return this._h; }, assign() {},
+    // the shell: a new address draws the view again
+    set hash(v) { this._h = v; const [, , filter, ref = ''] = v.slice(1).split('/'); pending = context.HQReports.view(host, ctx, { filter, ref }); } };
+  const shows = { open: ['new', 'investigating'], all: ['new', 'investigating', 'fixed', 'closed'] };
+  const context = vm.createContext({
+    document: { body, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) }, location, URL, console,
+    fetch: async (url, init = {}) => {
+      const list = /^\/hq\/api\/glaze-reports\?filter=(\w+)$/.exec(url);
+      if (list) {
+        lists.push(url);
+        return Response.json({ reports: Object.values(store).filter((r) => shows[list[1]].includes(r.status)).sort((a, b) => b.created - a.created), next: null, counts: counts(), limits: { perNetwork: 5, perDay: 200, stored: 2000 } });
+      }
+      const one = /^\/hq\/api\/glaze-reports\/(gr_[a-z]{12})(\/delete)?$/.exec(url);
+      if (one && init.method === 'POST') {
+        posts.push({ url, init, body: JSON.parse(init.body) });
+        if (one[2]) { delete store[one[1]]; return Response.json({ ok: true, counts: counts() }); }
+        Object.assign(store[one[1]], JSON.parse(init.body));
+        return Response.json({ report: { ...store[one[1]], contact: HOSTILE }, counts: counts() });
+      }
+      if (one) return Response.json({ report: { ...store[one[1]], contact: HOSTILE }, body: bodies[one[1]] });
+      throw new Error(`Unexpected UI fetch ${url}`);
+    },
+  });
+  vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
+  vm.runInContext(readFileSync('server/admin/reports.js', 'utf8'), context);
+  host = new Node('section');
+  const toasts = [], seen = [];
+  const head = (...parts) => { const n = new Node('div'); n.append(...parts.filter((p) => typeof p === 'string' || p instanceof Object)); return n; };
+  ctx = { csrf: () => 'session-csrf', toast: (t) => toasts.push(t), head, onCount: (n) => seen.push(n) };
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  const find = (node, tag, text) => all(node).find((n) => n.tagName === tag && (!text || n.textContent === text));
+  const tick = () => new Promise((r) => setImmediate(r));
+
+  await context.HQReports.view(host, ctx, { filter: 'open', ref: '' });
+  assert.deepEqual(seen, [2]);
+  assert.ok(host.textContent.includes('Choose a report.'));
+  // a row opens the report through the address and focuses its heading
+  const row = all(host).find((n) => n.tagName === 'a' && n.attrs.href === `#glaze/reports/open/${A}`);
+  await row.fire('click');
+  await pending;
+  assert.equal(location.hash, `#glaze/reports/open/${A}`);
+  assert.equal(focused?.tagName, 'h2');
+  assert.equal(focused.textContent, A);
+  // everything from the report is text: no markup sink, no attribute carries it, the only links are HQ's own
+  const text = host.textContent;
+  for (const needle of [HOSTILE, 'Grades failed', 'en-US', 'chromium', '320', 'sidebar.width']) assert.ok(text.includes(needle), needle);
+  assert.ok(!all(host).some((n) => Object.values(n.attrs).some((v) => /img|script|onerror/.test(v))), 'no attribute carries report content');
+  assert.deepEqual(all(host).filter((n) => n.tagName === 'a').map((n) => n.attrs.href).filter((h) => !h.startsWith('#glaze/reports/open/')), [`/hq/api/glaze-reports/${A}/download`]);
+  assert.equal(find(host, 'a', 'Download').attrs.download, `glaze-report-${A}.json`);
+  assert.deepEqual(all(host).filter((n) => n.tagName === 'summary').map((n) => n.textContent), ['Stack', 'page', HOSTILE], 'other sections as collapsible JSON, logs and settings as tables');
+  // the log: level and context filters and a search, entries that aren't entries left out
+  const logRows = () => all(find(host, 'tbody')).filter((n) => n.tagName === 'tr');
+  assert.equal(logRows().length, 2);
+  assert.ok(host.textContent.includes('×4'));
+  const [level, context_] = all(host).filter((n) => n.tagName === 'select');
+  level.value = 'warn'; await level.fire('change');
+  assert.equal(logRows().length, 1);
+  level.value = ''; await level.fire('change');
+  context_.value = 'page:ultra'; await context_.fire('change');
+  assert.deepEqual(logRows().map((r) => r.children[3].children[0].textContent), ['Grades failed']);
+  context_.value = ''; await context_.fire('change');
+  const search = all(host).find((n) => n.tagName === 'input' && n.attrs.type === 'search');
+  search.value = 'GRADES'; await search.fire('input');
+  assert.equal(logRows().length, 1);
+  assert.ok(find(host, 'span', '1 of 2'));
+
+  // Investigating keeps the report open in Open and focus on its actions
+  await find(host, 'button', 'Investigating').fire('click');
+  assert.deepEqual(posts.map((p) => [p.url, p.body, p.init.headers['x-csrf-token']]), [[`/hq/api/glaze-reports/${A}`, { status: 'investigating' }, 'session-csrf']]);
+  assert.equal(focused.textContent, 'Fixed', 'focus stays on the report');
+  // Note… asks for the note
+  find(host, 'button', 'Note…').fire('click');
+  await tick();
+  let dialog = body.children.at(-1);
+  assert.equal(dialog.tagName, 'dialog');
+  find(dialog, 'textarea').value = 'Looking at it.';
+  await find(dialog, 'form').fire('submit');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(posts.at(-1).body, { note: 'Looking at it.' });
+  // Fixed takes it out of Open: the next report opens and focus moves to its first action
+  await find(host, 'button', 'Fixed').fire('click');
+  await pending;
+  assert.equal(location.hash, `#glaze/reports/open/${B}`);
+  assert.equal(focused.textContent, 'Investigating');
+  assert.ok(find(host, 'h2', B));
+  // Delete… asks first; Cancel deletes nothing
+  find(host, 'button', 'Delete…').fire('click');
+  await tick();
+  dialog = body.children.at(-1);
+  assert.ok(dialog.textContent.includes('cannot be undone'));
+  await find(dialog, 'button', 'Cancel').fire('click');
+  await tick();
+  assert.ok(!posts.some((p) => p.url.endsWith('/delete')));
+  find(host, 'button', 'Delete…').fire('click');
+  await tick();
+  await find(body.children.at(-1), 'form').fire('submit');
+  await new Promise((r) => setTimeout(r, 5));
+  await pending;
+  assert.equal(posts.at(-1).url, `/hq/api/glaze-reports/${B}/delete`);
+  assert.equal(location.hash, '#glaze/reports/open', 'nothing left open');
+  assert.equal(focused.getAttribute('aria-pressed'), 'true', 'focus on the filter');
+  assert.ok(host.textContent.includes('Nothing is open.'));
+  // a filter goes through the address and keeps focus on itself
+  await all(host).find((n) => n.tagName === 'button' && n.textContent.startsWith('All')).fire('click');
+  await pending;
+  assert.equal(lists.at(-1), '/hq/api/glaze-reports?filter=all');
+  assert.ok(focused.textContent.startsWith('All'));
+  assert.deepEqual(toasts, ['Marked investigating.', 'Note saved.', 'Marked fixed.', 'Report deleted.']);
+});
