@@ -430,3 +430,13 @@ test('a failed Activity write rolls back the report action', async () => {
   assert.equal((await localRequest(route + '/delete', '{}', owner)).status, 500);
   assert.ok(g.reports.get(ref));
 });
+
+test('unknown report API paths stay private and never fall through to the site upstream', () => {
+  const conf = readFileSync('ops/public-site.nginx.conf', 'utf8');
+  const fallback = conf.match(/location \^~ \/glaze\/reports\/api\/ \{([^}]+)\}/)?.[1];
+  assert.ok(fallback, 'private namespace fallback');
+  for (const directive of ['return 404;', 'access_log off;', 'error_log /dev/null;', 'add_header Cache-Control "no-store" always;']) {
+    assert.ok(fallback.includes(directive), directive);
+  }
+  assert.doesNotMatch(fallback, /proxy_pass|Access-Control/i);
+});
