@@ -195,8 +195,9 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
 - **Mail**: with `MAIL_URL` and `MAIL_FROM` set, each new report mails `MAIL_TO` once: subject `Glaze report <ref>`, the
   version, browser and system, and the HQ link. Never the summary, the contact or anything else in the report. A failed
   mail is tried again with the hourly mail run.
-- **Retention**, with the gallery's hourly sweep: a fixed or closed report is deleted 30 days after that status (a later
-  note doesn't put it off), every report 180 days after it was sent, and the daily counts when the day ends. A student
+- **Retention**: a report expires 30 days after it is marked fixed or closed, or 180 days after submission, whichever
+  comes first. Editing a note does not extend either deadline. HQ, the CLI and mail exclude expired reports immediately.
+  The hourly sweep removes expired rows and network counts from prior UTC days. A student
   deletes theirs from Glaze's Settings with its token.
 - **CLI**, for agents (in the container: `docker exec glaze-gallery node gallery.mjs …`; Glaze's
   `tools/dev/glaze-report.sh <ref> [dir]` runs the first over ssh): `node server/gallery.mjs --glaze-report <ref>` prints

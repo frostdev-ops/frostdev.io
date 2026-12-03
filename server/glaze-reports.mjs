@@ -127,23 +127,25 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
     CREATE INDEX IF NOT EXISTS glaze_reports_created ON glaze_reports (created);
     CREATE TABLE IF NOT EXISTS quota (kind TEXT NOT NULL, key TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, key, day));`);
   const META = 'id, created, status, updated, decided, version, browser, os, channel, lms, summary, contact, note, size';
+  const active = "created > ? AND (status NOT IN ('fixed', 'closed') OR decided > ?)";
+  const cutoffs = (t = now()) => [t - REPORT_KEEP, t - REPORT_DONE_KEEP];
   const q = Object.fromEntries(Object.entries({
     used: 'SELECT n FROM quota WHERE kind = ? AND key = ? AND day = ?',
     take: 'INSERT INTO quota (kind, key, day, n) VALUES (?, ?, ?, 1) ON CONFLICT (kind, key, day) DO UPDATE SET n = n + 1',
     stored: 'SELECT COUNT(*) n, COALESCE(SUM(size), 0) bytes FROM glaze_reports',
     insert: `INSERT INTO glaze_reports (id, created, status, updated, decided, version, browser, os, channel, lms, summary, contact, size, token, unmailed, body)
       VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    meta: `SELECT ${META} FROM glaze_reports WHERE id = ?`,
-    body: 'SELECT body FROM glaze_reports WHERE id = ?',
+    meta: `SELECT ${META} FROM glaze_reports WHERE id = ? AND ${active}`,
+    body: `SELECT body FROM glaze_reports WHERE id = ? AND ${active}`,
     token: 'SELECT token FROM glaze_reports WHERE id = ?',
     // four status slots (a filter's statuses, repeated to fill them); the cursor is created and id of the last one shown
-    page: `SELECT ${META} FROM glaze_reports WHERE status IN (?, ?, ?, ?) AND (created < ? OR (created = ? AND id < ?))
+    page: `SELECT ${META} FROM glaze_reports WHERE ${active} AND status IN (?, ?, ?, ?) AND (created < ? OR (created = ? AND id < ?))
       ORDER BY created DESC, id DESC LIMIT ?`,
-    counts: 'SELECT status, COUNT(*) n FROM glaze_reports GROUP BY status',
+    counts: `SELECT status, COUNT(*) n FROM glaze_reports WHERE ${active} GROUP BY status`,
     update: 'UPDATE glaze_reports SET status = ?, note = ?, updated = ?, decided = ? WHERE id = ?',
     remove: 'DELETE FROM glaze_reports WHERE id = ?',
-    unmailed: 'SELECT id FROM glaze_reports WHERE unmailed = 1 ORDER BY created, id',
-    notification: 'SELECT id, version, browser, os FROM glaze_reports WHERE id = ? AND unmailed = 1',
+    unmailed: `SELECT id FROM glaze_reports WHERE unmailed = 1 AND ${active} ORDER BY created, id`,
+    notification: `SELECT id, version, browser, os FROM glaze_reports WHERE id = ? AND unmailed = 1 AND ${active}`,
     mailed: 'UPDATE glaze_reports SET unmailed = 0 WHERE id = ?',
     oldCounts: "DELETE FROM quota WHERE kind IN ('glaze-report', 'glaze-report-all') AND day < ?",
     oldDone: "DELETE FROM glaze_reports WHERE status IN ('fixed', 'closed') AND decided <= ?",
@@ -154,7 +156,7 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
     browser: r.browser, os: r.os, channel: r.channel, lms: r.lms, size: r.size, note: r.note,
     ...(full ? { summary: r.summary, contact: r.contact } : { summary: firstLine(r.summary) }) });
   const untilTomorrow = (t) => String(Math.max(60, Math.ceil((Date.parse(today(t)) + DAY - t) / 1000)));
-  const metaOf = (id) => (REPORT_ID.test(id) ? q.meta.get(id) : null);
+  const metaOf = (id, t) => (REPORT_ID.test(id) ? q.meta.get(id, ...cutoffs(t)) : null);
 
   /** POST REPORTS_SUBMIT and REPORTS_DELETE. send(res, status, body, headers) and readJson(req, max) are the gallery's. */
   const handle = async (req, res, url, { readJson, send }) => {
@@ -203,8 +205,8 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
       q.old.run(t - REPORT_KEEP);
     },
     // The gallery's mailPending: reports whose mail hasn't gone out, and marking one sent.
-    unmailed: () => q.unmailed.all(),
-    notification: (id) => q.notification.get(id),
+    unmailed: () => q.unmailed.all(...cutoffs()),
+    notification: (id) => q.notification.get(id, ...cutoffs()),
     mailed: (id) => { q.mailed.run(id); },
     // HQ's side (gallery-admin.mjs) and the CLI: everything is the owner's to read; nothing is sent anywhere.
     /** One page of a filter, newest first: → { reports, next } (next: the cursor for the page after it, or null), or
@@ -217,28 +219,29 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
       const n = limit === Infinity ? -1 : Math.max(1, Math.min(REPORT_PAGE, Math.trunc(Number(limit)) || REPORT_PAGE));
       const slots = [0, 1, 2, 3].map((i) => statuses[Math.min(i, statuses.length - 1)]);
       const at = cursor ? Number(cursor[1]) : Number.MAX_SAFE_INTEGER, id = cursor ? cursor[2] : '';
-      const rows = q.page.all(...slots, at, at, id, n < 0 ? -1 : n + 1);
+      const rows = q.page.all(...cutoffs(), ...slots, at, at, id, n < 0 ? -1 : n + 1);
       const more = n > 0 && rows.length > n, shown = more ? rows.slice(0, n) : rows, last = shown.at(-1);
       return { reports: shown.map((r) => view(r)), next: more ? `${last.created}.${last.id}` : null };
     },
-    counts: () => Object.fromEntries(REPORT_STATUSES.map((s) => [s, 0]).concat(q.counts.all().map((r) => [r.status, r.n]))),
+    counts: () => Object.fromEntries(REPORT_STATUSES.map((s) => [s, 0]).concat(q.counts.all(...cutoffs()).map((r) => [r.status, r.n]))),
     /** The report's record with its full summary and contact, or null. */
     get: (id) => { const r = metaOf(id); return r ? view(r, true) : null; },
     /** The report as stored: its JSON text, or null. */
-    text: (id) => (REPORT_ID.test(id) ? q.body.get(id)?.body ?? null : null),
+    text: (id) => (REPORT_ID.test(id) ? q.body.get(id, ...cutoffs())?.body ?? null : null),
     /** → { value, was } the updated record, { error } for a 400, or null when there is no such report. */
     update: (id, b, onUpdate) => tx(() => {
-      const r = metaOf(id);
+      const t = now();
+      const r = metaOf(id, t);
       if (!r) return null;
       const status = b.status === undefined ? r.status : b.status;
       if (!REPORT_STATUSES.includes(status)) return { error: `The status is one of ${REPORT_STATUSES.join(', ')}.` };
       const note = b.note === undefined ? r.note : typeof b.note === 'string' ? lines(b.note) : null;
       if (note === null || length(note) > REPORT_NOTE_MAX) return { error: `The note is text, at most ${REPORT_NOTE_MAX} characters.` };
-      const t = now();
-      // only a change of status restarts the retention clock; editing the note does not
-      q.update.run(status, note, t, status === r.status ? r.decided : t, id);
+      // Only a change of status restarts the retention clock.
+      const decided = status === r.status ? r.decided : t;
+      q.update.run(status, note, t, decided, id);
       onUpdate?.(status, r.status);
-      return { value: view(metaOf(id), true), was: r.status };
+      return { value: view({ ...r, status, note, updated: t, decided }, true), was: r.status };
     }),
     remove: (id, onRemove) => tx(() => {
       if (!REPORT_ID.test(id) || q.remove.run(id).changes !== 1) return false;

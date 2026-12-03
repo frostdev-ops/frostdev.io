@@ -445,7 +445,9 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       if (report[2]) return reply(res, 200, text, 'application/json; charset=utf-8', {
         'content-disposition': `attachment; filename="glaze-report-${report[1]}.json"`, 'content-security-policy': "default-src 'none'; sandbox" });
       // The stored body is a validated JSON object. Keep its numbers and nesting intact.
-      return reply(res, 200, `{"report":${JSON.stringify(reports.get(report[1]))},"body":${text}}`);
+      const meta = reports.get(report[1]);
+      if (!meta) return reply(res, 404, { error: 'No such report.' });
+      return reply(res, 200, `{"report":${JSON.stringify(meta)},"body":${text}}`);
     }
     if (p === '/api/data') {
       // shortcut: lists fit in one response today; page in SQL when the gallery holds thousands of submissions.
