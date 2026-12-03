@@ -10,19 +10,27 @@
   const { el, fmt } = globalThis.HQCharts;
   const FILTERS = [['waiting', 'Waiting for the owner'], ['picked', 'Owner OK / picked up'], ['done', 'Done / shipped'], ['declined', 'Declined / not now'], ['other', 'Other'], ['all', 'All']];
   const BADGE = { waiting: 'pending', picked: 'rq-picked', done: 'published', declined: 'removed', other: '' };
-  let ctx = null, host = null, data = null, filter = 'waiting', query = '';
+  let ctx = null, host = null, data = null, filter = 'waiting', query = '', viewLoad = 0;
   const opened = new Set();
 
   async function load() {
+    let out;
     try {
       const r = await fetch(`${ROOT}/api/requests`, { credentials: 'same-origin' });
       if (r.status === 401) { location.assign(`${ROOT}/login${location.hash}`); throw new Error('Signed out.'); }
-      const out = await r.json().catch(() => ({}));
+      out = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(out.error || `Request failed (${r.status}).`);
-      data = out;
-    } catch (e) { data = { __error: e.message }; }
-    if (!data.__error) ctx.onCount?.(data.counts.waiting);
-    return data;
+    } catch (e) { out = { __error: e.message }; }
+    return out;
+  }
+
+  async function loadView() {
+    const id = ++viewLoad, c = ctx;
+    const out = await load();
+    if (id !== viewLoad) return;
+    data = out;
+    if (!data.__error) c.onCount?.(data.counts.waiting);
+    draw();
   }
 
   const ago = (iso) => {
@@ -97,7 +105,7 @@
 
   function draw() {
     const refresh = el('button', { type: 'button', class: 'secondary', text: 'Refresh' });
-    refresh.addEventListener('click', async () => { refresh.disabled = true; await load(); draw(); ctx.toast('Request list refreshed.'); });
+    refresh.addEventListener('click', async () => { refresh.disabled = true; await loadView(); ctx.toast('Request list refreshed.'); });
     const head = ctx.head('Kiln', 'Requests', 'The request list kept in REQUESTS.md. Read-only: add and decide requests in the file.', refresh);
     if (!data || data.__error) { host.replaceChildren(head, el('p', { class: 'warn', text: `Requests: ${data?.__error || 'not loaded'}` })); return; }
     const c = data.counts;
@@ -127,8 +135,8 @@
 
   globalThis.HQRequests = {
     /** ctx: { toast(text, error), head(eyebrow, title, sub, ...extra), onCount(waiting) } */
-    async view(target, c) { ctx = c; host = target; await load(); draw(); },
-    /** The waiting count for the rail, without drawing. */
-    async count(c) { ctx = c; const d = await load(); return d.__error ? null : d.counts.waiting; },
+    async view(target, c) { ctx = c; host = target; await loadView(); },
+    /** The waiting count for the rail, without changing the view's data or context. */
+    async count(c) { const d = await load(); if (!d.__error) c.onCount?.(d.counts.waiting); return d.__error ? null : d.counts.waiting; },
   };
 })();

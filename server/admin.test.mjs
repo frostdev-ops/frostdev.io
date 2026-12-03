@@ -1105,4 +1105,36 @@ test('requests UI: player text stays text, only https and issue links become lin
   await search.fire('input');
   assert.ok(host.textContent.includes('Picked one')); assert.ok(!host.textContent.includes('[click]'));
   assert.ok(host.textContent.includes('1 match'));
+
+  // The shell starts a background rail count alongside the Requests view. A late failure must not replace its list.
+  const pending = [];
+  context.fetch = () => new Promise((resolve) => pending.push(resolve));
+  const background = context.HQRequests.count({ onCount() {} });
+  const view = context.HQRequests.view(host, { toast() {}, head, onCount() {} });
+  pending[1](Response.json(list));
+  await view;
+  pending[0](Response.json({ error: 'Temporary failure' }, { status: 503 }));
+  assert.equal(await background, null);
+  const liveSearch = all(host).find((n) => n.tagName === 'input');
+  liveSearch.value = 'map-178';
+  await liveSearch.fire('input');
+  assert.ok(host.textContent.includes('Picked one'));
+
+  // A later rail-only count must not replace the view's rendering context or request data either.
+  const countOnly = context.HQRequests.count({ onCount() {} });
+  pending[2](Response.json({ ...list, entries: [] }));
+  assert.equal(await countOnly, 1);
+  const refresh = all(host).find((n) => n.tagName === 'button' && n.textContent === 'Refresh');
+  const refreshed = refresh.fire('click');
+  pending[3](Response.json(list));
+  await refreshed;
+  assert.ok(host.textContent.includes('Picked one'));
+
+  const olderView = context.HQRequests.view(host, { toast() {}, head });
+  const newerView = context.HQRequests.view(host, { toast() {}, head });
+  pending[5](Response.json(list));
+  await newerView;
+  pending[4](Response.json({ error: 'Older failure' }, { status: 503 }));
+  await olderView;
+  assert.ok(host.textContent.includes('Picked one'), 'an obsolete view response cannot replace the latest view');
 });
