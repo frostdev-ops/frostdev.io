@@ -5,6 +5,9 @@
 // CLI below; no HTTP route, no secret), writes them into the file and acknowledges each one it wrote (`--ack`), or reports
 // one it could not place (`--fail`).
 //
+// A custom note ("approve but for 32.17", "ask X first") travels the same way: the PC writes it in front of the entry as
+// [OWNER NOTE via HQ <time>: <note>] and the entry keeps its status.
+//
 // A decision is, in turn: waiting (the owner can undo it or change it), being written (the PC has taken it; it can no
 // longer be undone from HQ, so the file and HQ never disagree), then applied, failed (the PC couldn't place it: the reason
 // shows on the page for a day) or undone. At most one decision per card is open (waiting or being written) at a time.
@@ -12,7 +15,12 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 
-export const DECISIONS = ['approve', 'decline', 'later'];
+export const DECISIONS = ['approve', 'decline', 'later', 'custom'];
+// A custom note's length, in characters (as a textarea's maxlength counts them).
+export const NOTE_MAX = 500;
+/** A custom note as it is kept: one line (line breaks become spaces), no control characters, trimmed; '' when nothing is left. */
+export const cleanNote = (note) => (typeof note === 'string'
+  ? note.replace(/\s*(?:\r\n?|[\n\u2028\u2029])\s*/g, ' ').replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, (c) => (c === '\t' ? ' ' : '')).trim() : '');
 // The ids requests.mjs gives entries: 10 base64url characters, then -2, -3 … for entries named alike.
 export const CARD_ID = /^[A-Za-z0-9_-]{10}(?:-[1-9]\d{0,3})?$/;
 // A taken decision the PC hasn't acknowledged within this time is handed out again (the PC was cut off mid-run).
@@ -33,42 +41,47 @@ const SEQ = /^[1-9]\d{0,15}$/;
 export function requestDecisions({ db, now = () => Date.now() }) {
   db.exec(`CREATE TABLE IF NOT EXISTS request_decisions (seq INTEGER PRIMARY KEY, card TEXT NOT NULL, title TEXT NOT NULL,
       decision TEXT NOT NULL, at INTEGER NOT NULL, email TEXT NOT NULL, applied INTEGER, claimed INTEGER, undone INTEGER,
-      failed INTEGER, failure TEXT NOT NULL DEFAULT '');
+      failed INTEGER, failure TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '');
     CREATE UNIQUE INDEX IF NOT EXISTS request_decisions_open ON request_decisions (card) WHERE applied IS NULL AND undone IS NULL AND failed IS NULL;
     CREATE INDEX IF NOT EXISTS request_decisions_card ON request_decisions (card, seq);`);
+  // a database from before custom notes (the server and the PC's CLI may both get here first: the loser finds it added)
+  if (!db.prepare('PRAGMA table_info(request_decisions)').all().some((c) => c.name === 'note')) {
+    try { db.exec("ALTER TABLE request_decisions ADD COLUMN note TEXT NOT NULL DEFAULT ''"); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
+  }
   const q = Object.fromEntries(Object.entries({
     open: 'SELECT * FROM request_decisions WHERE card = ? AND applied IS NULL AND undone IS NULL AND failed IS NULL',
     openCount: 'SELECT COUNT(*) n FROM request_decisions WHERE applied IS NULL AND undone IS NULL AND failed IS NULL',
     undo: 'UPDATE request_decisions SET undone = ? WHERE seq = ? AND claimed IS NULL AND applied IS NULL AND undone IS NULL AND failed IS NULL',
-    insert: 'INSERT INTO request_decisions (card, title, decision, at, email) VALUES (?, ?, ?, ?, ?) RETURNING *',
+    insert: 'INSERT INTO request_decisions (card, title, decision, at, email, note) VALUES (?, ?, ?, ?, ?, ?) RETURNING *',
     // each card's latest decision, when it is open or failed in the last day
     shown: `SELECT d.* FROM request_decisions d JOIN (SELECT MAX(seq) seq FROM request_decisions GROUP BY card) l ON l.seq = d.seq
       WHERE (d.applied IS NULL AND d.undone IS NULL AND d.failed IS NULL) OR d.failed > ?`,
     claim: `UPDATE request_decisions SET claimed = ? WHERE applied IS NULL AND undone IS NULL AND failed IS NULL AND (claimed IS NULL OR claimed <= ?)
-      RETURNING seq, card, title, decision, at`,
+      RETURNING seq, card, title, decision, at, note`,
     bySeq: 'SELECT * FROM request_decisions WHERE seq = ?',
     ack: 'UPDATE request_decisions SET applied = ? WHERE seq = ? AND applied IS NULL AND undone IS NULL AND failed IS NULL',
     fail: 'UPDATE request_decisions SET failed = ?, failure = ? WHERE seq = ? AND applied IS NULL AND undone IS NULL AND failed IS NULL',
   }).map(([k, s]) => [k, db.prepare(s)]));
   const tx = (fn) => { db.exec('BEGIN IMMEDIATE'); try { const v = fn(); db.exec('COMMIT'); return v; } catch (e) { db.exec('ROLLBACK'); throw e; } };
-  /** What the page shows of a decision: { seq, decision, at, by, state: waiting|writing|failed, failure } */
-  const view = (r) => ({ seq: r.seq, decision: r.decision, at: r.at, by: r.email,
+  /** What the page shows of a decision: { seq, decision, at, by, state: waiting|writing|failed, failure, note } */
+  const view = (r) => ({ seq: r.seq, decision: r.decision, at: r.at, by: r.email, ...(r.decision === 'custom' && { note: r.note }),
     state: r.failed ? 'failed' : r.claimed ? 'writing' : 'waiting', ...(r.failed && { failure: FAILURES[r.failure] || FAILURES.unexpected }) });
   const stateOf = (r) => (!r ? 'unknown' : r.applied ? 'applied' : r.undone ? 'undone' : r.failed ? 'failed' : 'open');
 
   return {
     /**
-     * The owner decided: { card, title, decision, email } → { value: view } or { status, error }. A waiting decision on
-     * the card is replaced (marked undone); one being written can't be.
+     * The owner decided: { card, title, decision, email, note } → { value: view } or { status, error }. A waiting decision
+     * on the card is replaced (marked undone); one being written can't be. `note` (cleanNote) only with custom.
      */
-    decide({ card, title, decision, email }) {
-      if (!CARD_ID.test(card) || !DECISIONS.includes(decision)) return { status: 400, error: 'Invalid decision.' };
+    decide({ card, title, decision, email, note = '' }) {
+      const text = decision === 'custom' ? cleanNote(note) : '';
+      if (!CARD_ID.test(card) || !DECISIONS.includes(decision) || (decision === 'custom' ? !text || text.length > NOTE_MAX : note)) return { status: 400, error: 'Invalid decision.' };
       return tx(() => {
         const open = q.open.get(card);
         if (open?.claimed) return { status: 409, error: 'The decision on this request is being written to the list right now. Try again in a minute.' };
         if (open) q.undo.run(now(), open.seq);
         else if (q.openCount.get().n >= OPEN_MAX) return { status: 429, error: 'Too many decisions are waiting to be written. Is the PC’s applier running?' };
-        return { value: view(q.insert.get(card, String(title).slice(0, 300), decision, now(), email)) };
+        return { value: view(q.insert.get(card, String(title).slice(0, 300), decision, now(), email, text)) };
       });
     },
     /** Undo the card's waiting decision → { value: null } or { status, error }. */
@@ -110,7 +123,7 @@ export function requestDecisions({ db, now = () => Date.now() }) {
 }
 
 // ---- the CLI the owner's PC runs in the container, over ssh (ops/requests-apply.mjs) -----------------------------------
-//   node request-decisions.mjs --pending             take the waiting decisions: JSON { decisions: [{ seq, card, title, decision, at }] }
+//   node request-decisions.mjs --pending             take the waiting decisions: JSON { decisions: [{ seq, card, title, decision, at, note }] }
 //   node request-decisions.mjs --ack <seq>...        they are in the file: JSON { acked, refused }
 //   node request-decisions.mjs --fail <seq> <reason> it couldn't be written (not-found, not-open, unexpected): JSON { failed, state }
 // It prints JSON only: never an email address, the environment or anything else.

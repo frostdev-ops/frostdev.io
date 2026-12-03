@@ -124,17 +124,21 @@ A request that waits for the owner, is put off ("later, maybe", `LATER via HQ`) 
 buttons: **Approve**, **Decline** and **Later** (not Later when it is already put off). Picked, done and declined
 requests have none, nor do notes and the owner's decision logs. One click decides: the card says "Approved, being added
 to the list." at once, focus moves to **Undo**, and the page looks again every 20 seconds until the PC has written it.
+**Custom…** is for what the three don't say ("approve but for 32.17", "ask X first", "merge with #163"): it opens a
+text box (at most 500 characters) with **Send**; the card then says "Note sent: …" with **Undo** like a decision, and
+the buttons come back once the PC has written the note (the request keeps its status, so it can still be decided).
 
 - **Server** (`server/request-decisions.mjs`, the table `request_decisions` in the gallery's database: card id, title
   as it was, decision, time, email, and when it was taken, applied, undone or failed, with why).
-  `POST /hq/api/requests/decision` with `{ "id": "<card id>", "decision": "approve" | "decline" | "later" | "undo" }`
-  needs the session, `Origin` and `x-csrf-token`, like every HQ change; anything else in the body, an id that isn't a
-  card id or a decision that isn't one of the four is `400`; an id not in the synced list `404` (undo also works for
+  `POST /hq/api/requests/decision` with `{ "id": "<card id>", "decision": "approve" | "decline" | "later" | "custom" |
+  "undo" }` (custom with `"note"`) needs the session, `Origin` and `x-csrf-token`, like every HQ change; anything else in
+  the body, an id that isn't a card id, a decision that isn't one of the five, or a note that isn't 1 to 500 characters
+  once cleaned (line breaks become spaces, control characters go, trimmed) is `400`; an id not in the synced list `404` (undo also works for
   a decision whose card has left the list); a card that isn't waiting, put off or unknown `409`. One account may send
   120 in 10 minutes (`429`); at most 500 decisions wait at once. A new decision on a card replaces its waiting one.
   Undo works until the PC takes the decision; after that it, and a change, is `409` (the file and HQ never disagree).
   Each decision and undo is written to Activity (`requests: approved request <id>`, with the title).
-  `GET /hq/api/requests` puts each card's open decision on it (`decision: { decision, at, by, state }`, `state`
+  `GET /hq/api/requests` puts each card's open decision on it (`decision: { decision, at, by, state, note }`, `state`
   `waiting` or `writing`), or one the PC couldn't write in the last day (`state: failed` and `failure`, the reason in
   words; the card can be decided again), and lists decisions whose card is not in the list any more as `unplaced`.
   The counts are the file's.
@@ -147,13 +151,16 @@ to the list." at once, focus moves to **Undo**, and the page looks again every 2
   goes; one that says more than its status (`[OWNER CALL, morning]`, `[PROPOSED · dev.32 · NOTE …]`) stays after it as
   `[was: …]`; other tags and every other line stay as they are. The parser reads `OWNER GO via HQ` as Owner OK / picked
   up, `DECLINED via HQ` as declined and `LATER via HQ` as put off (declined, "Later / not now").
+  A custom note goes in front as `**[OWNER NOTE via HQ 12-03 4:20 pm: <note>]**` and changes nothing else; in the
+  note, `[` `]` become `(` `)` and `*` becomes `∗`, so it can't end the tag. The parser shows it with the card's tags and
+  never reads a status from it, whatever it says; a decision written later goes in front of it and keeps it.
   The list is read, changed in memory and parsed again (same id, the new status), written to a temporary file beside
   it, and renamed over it only if it is still exactly as read (size, time, inode, bytes); otherwise it starts over, up
   to 5 times. It is never written in place. A decision whose entry isn't in the file (its first line was reworded or the
   entry removed) or was decided in the file meanwhile is not written: it is reported to HQ (`--fail <seq> <why>`), to
   the journal and to the events log. Then it appends one line per decision to the support session's events log,
   `/mnt/Dongus/kiln-wave/emf/out/discord/triage/events.log`: `<ISO-UTC> HQ DECISION <approve|decline|later>: <title, at
-  most 120 characters>` (or `<ISO-UTC> HQ DECISION NOT WRITTEN <decision>: <title> (<why>)`), runs
+  most 120 characters>`, for a note `<ISO-UTC> HQ DECISION custom: <title> :: <note, one line>` (or `<ISO-UTC> HQ DECISION NOT WRITTEN <decision>: <title> (<why>)`), runs
   `requests-sync.sh` so HQ shows the new state, and acknowledges what it wrote (`--ack <seq>...`), only that. A
   decision written but not acknowledged (the server out of reach) is kept in
   `~/.local/state/frostdev-hq/requests-apply.json` and acknowledged on the next run without being written or

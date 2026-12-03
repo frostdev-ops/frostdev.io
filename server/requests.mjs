@@ -97,7 +97,16 @@ function latest(text, table) {
   }
   return best;
 }
-const tagStatus = (tag) => (LANE_CODE.test(tag) ? 'picked' : earliest(tag, WORDS)?.key || null);
+// The owner's note from HQ ("[OWNER NOTE via HQ 12-03 4:20 pm: approve but for 32.17]"): shown with the tags, never a status.
+const NOTE_TAG = /^OWNER NOTE via HQ \d{2}-\d{2} \d{1,2}:\d{2} [ap]m: /;
+const NOTES_IN_TEXT = /\[OWNER NOTE via HQ [^\]]*\]/g;
+const tagStatus = (tag) => (NOTE_TAG.test(tag) ? null : LANE_CODE.test(tag) ? 'picked' : earliest(tag, WORDS)?.key || null);
+/** The status a line's tags give: { key, statusText } (an owner's note counts as no tag). */
+function statusOf(tags) {
+  const own = tags.filter((t) => !NOTE_TAG.test(t));
+  const at = own.findIndex((t) => tagStatus(t));
+  return { key: at >= 0 ? tagStatus(own[at]) : own.length ? 'other' : null, statusText: at >= 0 ? own[at] : own.join(' · ') };
+}
 
 /** A date in `s` as { date: 'YYYY-MM-DD', at: ms, text } with the year guessed from `ref` (the file's own time). */
 function findDate(s, ref) {
@@ -294,11 +303,7 @@ function build(e, modified) {
     }
     title = e.kind === 'log' ? plainText(e.heading) : clip(plainText(title), 160) || plainText(e.heading);
     if (e.kind === 'log') key = 'other';
-    else {
-      const at = tags.findIndex((t) => tagStatus(t));
-      key = at >= 0 ? tagStatus(tags[at]) : tags.length ? 'other' : null;
-      statusText = at >= 0 ? tags[at] : tags.join(' · ');
-    }
+    else ({ key, statusText } = statusOf(tags));
   } else if (e.kind === 'note') {
     title = titleOf(body);
     key = 'other';
@@ -353,17 +358,16 @@ function build(e, modified) {
       }
       dateInfo = findDate(meta, modified);
     }
-    const at = tags.findIndex((t) => tagStatus(t));
-    key = at >= 0 ? tagStatus(tags[at]) : tags.length ? 'other' : null;
-    statusText = at >= 0 ? tags[at] : tags.join(' · ');
+    ({ key, statusText } = statusOf(tags));
   }
   if (!key && e.kind !== 'log' && e.kind !== 'note') {
-    const fromBody = latest(body, BODY_WORDS);
+    // the owner's notes say what they like ("approved, but for 32.17"): they never set the status
+    const fromBody = latest(body.replace(NOTES_IN_TEXT, ' '), BODY_WORDS);
     if (fromBody) { key = fromBody.key; statusText ||= body.slice(fromBody.index, fromBody.index + 160); }
   }
   key ||= e.fallback || 'waiting';
   const fullText = e.kind === 'topic' || e.kind === 'log' ? `## ${e.heading}${body ? `\n${body}` : ''}` : body;
-  dateInfo ||= findDate(flat(fullText.replace(/\[[^\[\]]*\](?!\()/g, ' ')), modified) || findDate(tags.join(' '), modified);
+  dateInfo ||= findDate(flat(fullText.replace(/\[[^\[\]]*\](?!\()/g, ' ')), modified) || findDate(tags.filter((t) => !NOTE_TAG.test(t)).join(' '), modified);
   const where = whereOf(`${meta} ${e.heading || ''}`, who).kind ? whereOf(`${meta} ${e.heading || ''}`, who) : whereOf(fullText.slice(0, 400), who);
   const issues = [...new Set([...fullText.matchAll(ISSUE)].map((m) => Number(m[1])))];
   const detail = detailOf(key, statusText || '');
@@ -431,6 +435,11 @@ export function ownerStamp(ms) {
 }
 /** "OWNER GO via HQ 12-03 3:40 pm", "DECLINED via HQ …", "LATER via HQ …": the tag a decision writes. */
 export const decisionTag = (decision, at) => `${DECISION_TAGS[decision]} via HQ ${ownerStamp(at)}`;
+/** The owner's note as a tag can hold it: one line, no control characters, and no [ ] or * (they would end the tag or
+ * the bold run around it): [ ] become ( ), * becomes ∗. */
+export const noteText = (note) => flat(String(note ?? '').replace(/[\p{Cc}\u2028\u2029]/gu, ' ')).replace(/\[/g, '(').replace(/\]/g, ')').replace(/\*/g, '∗');
+/** "OWNER NOTE via HQ 12-03 4:20 pm: <note>": the tag a custom note writes. */
+export const noteTag = (note, at) => `OWNER NOTE via HQ ${ownerStamp(at)}: ${noteText(note)}`;
 
 /** A line's leading tags as written: { tags, rest }, rest with "**" put back when a bold run opened before the tags goes on. */
 function splitLead(s) {
@@ -461,11 +470,12 @@ function retag(text, tag, heading) {
 }
 
 /**
- * Writes decisions made in HQ into the list's text: decisions [{ seq, card, decision: approve|decline|later, at }], in
- * order. Each finds its entry by id in the text as it is now and puts the decision's tag (decisionTag) first on the entry's
- * first line or heading, replacing its waiting or put-off tag and keeping everything else. Only that line changes; the
- * text is parsed again to check the entry kept its id and got the decision's status. Nothing is guessed: an entry that
- * isn't there, or isn't waiting for a decision any more, is left alone and reported.
+ * Writes decisions made in HQ into the list's text: decisions [{ seq, card, decision: approve|decline|later|custom, at,
+ * note }], in order. Each finds its entry by id in the text as it is now and puts the decision's tag (decisionTag) first on
+ * the entry's first line or heading, replacing its waiting or put-off tag and keeping everything else. A custom note puts
+ * its tag (noteTag) first and changes nothing else: the entry keeps its status, and can still be decided. Only that line
+ * changes; the text is parsed again to check the entry kept its id and got the status it should. Nothing is guessed: an
+ * entry that isn't there, or isn't waiting for a decision any more, is left alone and reported.
  * Returns { text, results: [{ seq, outcome, title, line, status }] }; outcome is applied, already (the entry carries this
  * decision's tag: written by an earlier run), not-found, not-open (decided in the file meanwhile) or unexpected.
  */
@@ -475,18 +485,23 @@ export function applyDecisions(markdown, decisions, { modified = Date.now() } = 
   const lone = lines.some((l) => l.slice(0, -1).includes('\r'));
   const results = [];
   for (const d of decisions) {
-    const tag = decisionTag(d.decision, d.at);
-    const entry = !lone && Object.hasOwn(DECIDED, d.decision) && parseRequests(lines.join('\n'), { modified }).entries.find((e) => e.id === d.card);
+    const custom = d.decision === 'custom';
+    const tag = custom ? noteTag(d.note, d.at) : decisionTag(d.decision, d.at);
+    const known = custom ? !!noteText(d.note) : Object.hasOwn(DECIDED, d.decision);
+    const entry = !lone && known && parseRequests(lines.join('\n'), { modified }).entries.find((e) => e.id === d.card);
     if (!entry) { results.push({ seq: d.seq, outcome: lone ? 'unexpected' : 'not-found' }); continue; }
     const base = { seq: d.seq, title: entry.title, line: entry.line, status: entry.status };
-    if (entry.tags[0] === tag) { results.push({ ...base, outcome: 'already' }); continue; }
-    if (!entry.decidable) { results.push({ ...base, outcome: 'not-open' }); continue; }
-    const raw = lines[entry.line - 1], cr = raw.endsWith('\r') ? '\r' : '';
-    const m = (entry.kind === 'topic' ? /^(##\s+)(.*)$/ : /^(\s*(?:- )?)(.*)$/).exec(cr ? raw.slice(0, -1) : raw);
+    if (entry.tags.includes(tag)) { results.push({ ...base, outcome: 'already' }); continue; }
+    // a note goes on any request, decided or not; a decision only on one that waits for it
+    if (custom ? entry.kind !== 'bullet' && entry.kind !== 'topic' : !entry.decidable) { results.push({ ...base, outcome: 'not-open' }); continue; }
+    const raw = lines[entry.line - 1], cr = raw.endsWith('\r') ? '\r' : '', heading = entry.kind === 'topic';
+    const m = (heading ? /^(##\s+)(.*)$/ : /^(\s*(?:- )?)(.*)$/).exec(cr ? raw.slice(0, -1) : raw);
     const next = [...lines];
-    if (m) next[entry.line - 1] = `${m[1]}${retag(m[2], tag, entry.kind === 'topic')}${cr}`;
+    const noted = () => `${heading ? `[${tag}]` : `**[${tag}]**`}${m[2] ? ` ${m[2]}` : ''}`;
+    if (m) next[entry.line - 1] = `${m[1]}${custom ? noted() : retag(m[2], tag, heading)}${cr}`;
     const check = m && parseRequests(next.join('\n'), { modified }).entries.find((e) => e.id === d.card);
-    if (!check || check.line !== entry.line || check.tags[0] !== tag || check.status !== DECIDED[d.decision] || check.later !== (d.decision === 'later')) {
+    const status = custom ? entry.status : DECIDED[d.decision], later = custom ? entry.later : d.decision === 'later';
+    if (!check || check.line !== entry.line || check.tags[0] !== tag || check.status !== status || check.later !== later) {
       results.push({ ...base, outcome: 'unexpected' });
       continue;
     }

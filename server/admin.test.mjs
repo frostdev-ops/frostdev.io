@@ -1540,7 +1540,7 @@ test('requests: a decision needs a session, Origin and CSRF, is checked, and sho
   // checked: the body, the id, the decision
   assert.equal((await post('id=1', { headers: { 'content-type': 'text/plain' } })).status, 415);
   assert.equal((await post('{"id":')).status, 400);
-  assert.equal((await post({ ...go, pad: 'x'.repeat(2000) })).status, 413);
+  assert.equal((await post({ ...go, pad: 'x'.repeat(5000) })).status, 413);
   for (const body of [{}, [], { id: waiting.id }, { decision: 'approve' }, { ...go, decision: 'remove' }, { ...go, decision: 'APPROVE' }, { ...go, id: 7 },
     { ...go, id: `${waiting.id}x` }, { ...go, id: '../../etc/passwd' }, { ...go, note: 'hi' }, { ...go, decision: ['approve'] }]) {
     assert.equal((await post(body)).status, 400, JSON.stringify(body));
@@ -1571,6 +1571,16 @@ test('requests: a decision needs a session, Origin and CSRF, is checked, and sho
   assert.deepEqual(await (await post({ id: waiting.id, decision: 'undo' })).json(), { id: waiting.id, decision: null });
   assert.equal(card('Pebble', await get()).decision, undefined);
   assert.equal((await post({ id: waiting.id, decision: 'undo' })).status, 404, 'nothing to undo');
+  // a custom note: 1 to 500 characters once cleaned, shown on its card, written to Activity, undone like the rest
+  for (const extra of [{}, { note: '' }, { note: ' \r\n\t\u0007 ' }, { note: 'x'.repeat(501) }, { note: 7 }]) {
+    assert.equal((await post({ id: waiting.id, decision: 'custom', ...extra })).status, 400, JSON.stringify(extra));
+  }
+  const noted = await (await post({ id: waiting.id, decision: 'custom', note: ' ask X first\r\n\u0007merge with #163\u202e ' })).json();
+  assert.deepEqual([noted.decision.decision, noted.decision.note], ['custom', 'ask X first merge with #163']);
+  assert.equal(card('Pebble', await get()).decision.note, 'ask X first merge with #163');
+  assert.equal(g.db.prepare("SELECT reason FROM admin_audit WHERE action = 'requests: noted request'").get().reason, `${waiting.title.slice(0, 120)} :: ask X first merge with #163`);
+  assert.equal((await post({ id: waiting.id, decision: 'custom', note: 'é'.repeat(500) })).status, 200, '500 characters, two bytes each, fit');
+  assert.deepEqual(await (await post({ id: waiting.id, decision: 'undo' })).json(), { id: waiting.id, decision: null });
 
   // the PC takes the decisions: no undo, no change; then it acknowledges one and can't place the other
   assert.equal((await post(go)).status, 200);
@@ -1604,7 +1614,7 @@ test('requests: a decision needs a session, Origin and CSRF, is checked, and sho
   // rate limit: per account, per 10 minutes
   let status = 200, n = 0;
   while (status === 200 && n < 500) { status = (await post({ id: waiting.id, decision: n % 2 ? 'undo' : 'later' })).status; n++; }
-  assert.equal(status, 429); assert.ok(n > 100 && n < 130, String(n));
+  assert.equal(status, 429); assert.ok(n > 90 && n < 130, String(n));
   const limited = await post({ id: waiting.id, decision: 'undo' });
   assert.equal(limited.status, 429); assert.equal(limited.headers.get('retry-after'), '600');
   clock += 10 * 60e3 + 1;
@@ -1648,7 +1658,7 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
       posts.push({ method: init.method, headers: init.headers, body });
       if (hold) await hold.promise;
       if (body.id === 'BBBBBBBBBB') return Response.json({ error: 'The decision on this request is being written to the list right now.' }, { status: 409 });
-      return Response.json({ id: body.id, decision: body.decision === 'undo' ? null : { seq: posts.length, decision: body.decision, at: 1, by: EMAIL, state: 'waiting' } });
+      return Response.json({ id: body.id, decision: body.decision === 'undo' ? null : { seq: posts.length, decision: body.decision, at: 1, by: EMAIL, state: 'waiting', ...(body.note && { note: body.note }) } });
     },
     console, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: () => {},
   });
@@ -1662,13 +1672,13 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
   const buttonsOf = (id) => all(cardOf(id)).filter((n) => n.tagName === 'button').map((b) => b.textContent);
   const press = (id, label) => all(cardOf(id)).find((n) => n.tagName === 'button' && n.textContent === label).fire('click');
 
-  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Approve', 'Decline', 'Later']);
+  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Approve', 'Decline', 'Later', 'Custom…']);
   const group = all(cardOf('AAAAAAAAAA')).find((n) => n.attrs.role === 'group');
   assert.equal(group.attrs['aria-describedby'], 'rq-t-AAAAAAAAAA', 'the buttons are described by the card title');
   assert.ok(!all(host).some((n) => n.tagName === 'input' && n.attrs.type !== 'search') && !all(host).some((n) => n.tagName === 'textarea'), 'no text to type');
   await all(host).find((n) => n.tagName === 'button' && n.textContent.startsWith('All')).fire('click');
   assert.deepEqual(buttonsOf('CCCCCCCCCC'), [], 'a picked request has no buttons');
-  assert.deepEqual(buttonsOf('DDDDDDDDDD'), ['Approve', 'Decline'], 'a put-off one is not put off again');
+  assert.deepEqual(buttonsOf('DDDDDDDDDD'), ['Approve', 'Decline', 'Custom…'], 'a put-off one is not put off again');
   assert.ok(cardOf('DDDDDDDDDD').textContent.includes('Later / not now'));
   assert.deepEqual(counts, [2]);
   assert.equal(timers.length, 0, 'nothing pending: no polling');
@@ -1695,7 +1705,7 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
   // Undo: the buttons come back and focus is on Approve
   await press('AAAAAAAAAA', 'Undo approval');
   assert.deepEqual(posts.at(-1).body, { id: 'AAAAAAAAAA', decision: 'undo' });
-  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Approve', 'Decline', 'Later']);
+  assert.deepEqual(buttonsOf('AAAAAAAAAA'), ['Approve', 'Decline', 'Later', 'Custom…']);
   assert.equal(focused.textContent, 'Approve'); assert.equal(focused.attrs['data-rq-id'], 'AAAAAAAAAA');
   assert.equal(counts.at(-1), 2);
   // Later, then the poll: the PC has taken it (no Undo), focus stays put
@@ -1715,7 +1725,7 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
   await press('BBBBBBBBBB', 'Decline');
   assert.deepEqual(toasts.at(-1), ['The decision on this request is being written to the list right now.', true]);
   assert.equal(gets.length, gotBefore + 1);
-  assert.deepEqual(buttonsOf('BBBBBBBBBB'), ['Approve', 'Decline', 'Later']);
+  assert.deepEqual(buttonsOf('BBBBBBBBBB'), ['Approve', 'Decline', 'Later', 'Custom…']);
 
   // a decision the PC couldn't write: why, and the buttons again; one whose card is gone: listed apart, with Undo
   list = structuredClone(list);
@@ -1723,12 +1733,32 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
   list.unplaced = [{ card: 'EEEEEEEEEE', title: `Gone ${HOSTILE}`, seq: 11, decision: 'decline', at: 1, by: EMAIL, state: 'waiting' }];
   await all(host).find((n) => n.tagName === 'button' && n.textContent === 'Refresh').fire('click');
   assert.ok(cardOf('BBBBBBBBBB').textContent.includes(FAILURES['not-found']));
-  assert.deepEqual(buttonsOf('BBBBBBBBBB'), ['Approve', 'Decline', 'Later']);
+  assert.deepEqual(buttonsOf('BBBBBBBBBB'), ['Approve', 'Decline', 'Later', 'Custom…']);
   const box = all(host).find((n) => n.className === 'warn rq-unplaced-box');
   assert.equal(box.hidden, false);
   assert.ok(box.textContent.includes(`Gone ${HOSTILE}`)); assert.ok(box.textContent.includes('Declined, being added to the list.'));
   await all(box).find((n) => n.tagName === 'button' && n.textContent === 'Undo decline').fire('click');
   assert.deepEqual(posts.at(-1).body, { id: 'EEEEEEEEEE', decision: 'undo' });
   assert.equal(box.hidden, true);
+
+  // Custom…: a text box (kept while the list is drawn again), Send posts the note, the card shows it as text with Undo
+  await press('BBBBBBBBBB', 'Custom…');
+  let area = all(cardOf('BBBBBBBBBB')).find((n) => n.tagName === 'textarea');
+  assert.equal(focused, area); assert.equal(area.attrs.maxlength, '500');
+  area.value = 'a draft'; await area.fire('input');
+  await all(host).find((n) => n.tagName === 'button' && n.textContent === 'Refresh').fire('click');
+  assert.equal(all(cardOf('BBBBBBBBBB')).find((n) => n.tagName === 'textarea').value, 'a draft');
+  await press('BBBBBBBBBB', 'Cancel');
+  assert.ok(!all(host).some((n) => n.tagName === 'textarea')); assert.equal(focused.textContent, 'Custom…');
+  await press('DDDDDDDDDD', 'Custom…');
+  area = all(cardOf('DDDDDDDDDD')).find((n) => n.tagName === 'textarea');
+  area.value = `  ask X first ${HOSTILE} `; await area.fire('input');
+  const sentBefore = counts.at(-1);
+  await press('DDDDDDDDDD', 'Send');
+  assert.deepEqual(posts.at(-1).body, { id: 'DDDDDDDDDD', decision: 'custom', note: `ask X first ${HOSTILE}` });
+  assert.ok(cardOf('DDDDDDDDDD').textContent.includes(`Note sent: ask X first ${HOSTILE}`));
+  assert.deepEqual(buttonsOf('DDDDDDDDDD'), ['Undo note']); assert.equal(focused.textContent, 'Undo note');
+  assert.ok(!all(host).some((n) => n.tagName === 'textarea'), 'the box closed');
+  assert.equal(counts.at(-1), sentBefore, 'a note decides nothing: the rail count stays');
   assert.ok(!all(host).some((n) => n.tagName === 'a' && /javascript:/.test(n.attrs.href || '')));
 });

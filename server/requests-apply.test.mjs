@@ -256,3 +256,46 @@ test('the units run it every minute from the installed copy; ssh is BatchMode an
   assert.equal(logTitle('a\nb\u2028c\td'), 'a b c d');
   assert.equal(logTitle('x'.repeat(200)).length, 120);
 });
+
+test('a custom note: kept by a database from before notes, written in front of its entry as an OWNER NOTE tag that sets no status, and told with its words', async (t) => {
+  const f = fixture(t);
+  const db = new DatabaseSync(path.join(f.dir, 'gallery.db'));
+  t.after(() => db.close());
+  // the table as the first release made it (the live one), with a decision already applied
+  db.exec(`CREATE TABLE request_decisions (seq INTEGER PRIMARY KEY, card TEXT NOT NULL, title TEXT NOT NULL, decision TEXT NOT NULL, at INTEGER NOT NULL,
+      email TEXT NOT NULL, applied INTEGER, claimed INTEGER, undone INTEGER, failed INTEGER, failure TEXT NOT NULL DEFAULT '');
+    CREATE UNIQUE INDEX request_decisions_open ON request_decisions (card) WHERE applied IS NULL AND undone IS NULL AND failed IS NULL;
+    INSERT INTO request_decisions (card, title, decision, at, email, applied) VALUES ('${ids.Better}', 'Better chat', 'approve', ${AT}, 'owner@example.edu', ${AT});`);
+  let clock = AT;
+  const store = requestDecisions({ db, now: () => clock });
+  const remote = { pending: () => store.claim(), ack: (s) => store.ack(s), fail: (s, r) => store.fail(s, r) };
+  const decide = (card, decision, note) => store.decide({ card, title: 'x', decision, email: 'owner@example.edu', ...(note !== undefined && { note }) });
+  assert.equal(decide(ids.kiln, 'custom', ' approve but for 32.17 ] **merge** [with] kiln#163\r\nask X first\u0007‮ ').value.note,
+    'approve but for 32.17 ] **merge** [with] kiln#163 ask X first', 'one line, no control characters, trimmed');
+  assert.equal(decide(ids.Spark, 'custom', 'later, maybe: DECLINED?').value.state, 'waiting');
+  for (const bad of [undefined, '', ' \n\t ', 'x'.repeat(501)]) assert.equal(decide(ids.pebble, 'custom', bad).status, 400, String(bad));
+  assert.equal(decide(ids.pebble, 'approve', 'stray').status, 400, 'only custom carries a note');
+
+  assert.deepEqual(await run({ ...f, remote, sync() {}, now: () => NOW, ...quiet }), { applied: 2, failed: 0, acked: 2 });
+  let text = readFileSync(f.file, 'utf8');
+  // ] [ and * can't end the tag or the bold run: ( ) and ∗
+  assert.match(text, /^- \*\*\[OWNER NOTE via HQ 12-03 3:40 pm: approve but for 32\.17 \) ∗∗merge∗∗ \(with\) kiln#163 ask X first\]\*\* \*\*\[OWNER CALL\] kiln#44 bisdot/m);
+  assert.match(text, /^## \[OWNER NOTE via HQ 12-03 3:40 pm: later, maybe: DECLINED\?\] 12-03 9:12 am: Hadley/m);
+  assert.equal(text.split('\n').length, LIST.split('\n').length);
+  const card = (list, key) => parseRequests(list, { modified: NOW }).entries.find((e) => e.id === ids[key]);
+  assert.deepEqual(['kiln', 'Spark'].map((k) => [card(text, k).status, card(text, k).decidable, card(text, k).later]), [['waiting', true, false], ['waiting', true, false]],
+    'the same cards, still waiting: a note decides nothing, whatever it says');
+  assert.deepEqual(eventLines(f.events), [
+    '2026-12-03T20:41:07Z HQ DECISION custom: kiln#44 bisdot: standalone command browser :: approve but for 32.17 ] **merge** [with] kiln#163 ask X first',
+    '2026-12-03T20:41:07Z HQ DECISION custom: Spark Altar visit tracker :: later, maybe: DECLINED?',
+  ]);
+
+  // a decision afterwards is written as before, and the note stays
+  clock += 60e3;
+  assert.equal(decide(ids.kiln, 'approve').value.state, 'waiting');
+  assert.deepEqual(await run({ ...f, remote, sync() {}, now: () => NOW, ...quiet }), { applied: 1, failed: 0, acked: 1 });
+  text = readFileSync(f.file, 'utf8');
+  assert.match(text, /^- \*\*\[OWNER GO via HQ 12-03 3:41 pm\]\*\* \*\*\[OWNER NOTE via HQ 12-03 3:40 pm: approve but for 32\.17 [^\]]*\]\*\* \*\*kiln#44 bisdot/m);
+  assert.equal(card(text, 'kiln').status, 'picked');
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM request_decisions WHERE applied IS NOT NULL').get().n, 4);
+});

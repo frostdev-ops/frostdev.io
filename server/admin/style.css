@@ -493,3 +493,6 @@ label.check input { width: 1.1rem; min-height: 1.1rem; margin: 0; accent-color: 
 .gr-json { margin-top: .35rem; }
 .gr-json summary, .gr-msg summary { cursor: pointer; color: var(--bright); font-size: .8rem; font-weight: 600; }
 @media (max-width: 960px) { .gr-workspace { grid-template-columns: minmax(0, 1fr); } }
+.rq-note { display: grid; gap: .45rem; margin-top: .55rem; }
+.rq-note-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.rq-note-actions button { min-height: 36px; padding: .35rem .95rem; }

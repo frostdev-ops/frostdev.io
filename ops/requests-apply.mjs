@@ -8,9 +8,11 @@
 //      file is read, changed in memory and written to a temporary file beside it, then checked again (same size, time,
 //      inode and bytes) right before it is renamed over the list; if someone edited it meanwhile, it starts over (up to 5
 //      times). The list is never written in place, so it is never truncated. A decision whose entry isn't there, or was
-//      decided in the file meanwhile, is reported (to HQ, which shows why, and to the events log), never guessed;
+//      decided in the file meanwhile, is reported (to HQ, which shows why, and to the events log), never guessed. A custom
+//      note goes in front as **[OWNER NOTE via HQ 12-03 4:20 pm: <note>]** and the entry keeps its status;
 //   3. appends one line per decision to the support session's events log (its wake signal):
-//      `<ISO-UTC> HQ DECISION <approve|decline|later>: <title, at most 120 characters>`, and for one it couldn't write
+//      `<ISO-UTC> HQ DECISION <approve|decline|later>: <title, at most 120 characters>` (a note: `<ISO-UTC> HQ DECISION
+//      custom: <title> :: <note>`), and for one it couldn't write
 //      `<ISO-UTC> HQ DECISION NOT WRITTEN <decision>: <title> (<why>)`;
 //   4. runs the request sync (requests-sync.sh, beside this script) so HQ shows the new state, then acknowledges the
 //      decisions it wrote (`--ack`), and only those. One written but not yet acknowledged (the server was out of reach) is
@@ -39,7 +41,7 @@ export const DEFAULTS = {
   events: '/mnt/Dongus/kiln-wave/emf/out/discord/triage/events.log',
   host: 'loothing-vps',
 };
-const VERBS = ['approve', 'decline', 'later'];
+const VERBS = ['approve', 'decline', 'later', 'custom'];
 const CARD_ID = /^[A-Za-z0-9_-]{10}(?:-[1-9]\d{0,3})?$/;
 const WHY = { 'not-found': 'its entry is not in REQUESTS.md any more', 'not-open': 'the entry was decided in the file meanwhile',
   unexpected: 'the entry could not be changed safely' };
@@ -52,10 +54,18 @@ export const logTitle = (title) => {
   return t.length > 120 ? `${t.slice(0, 119)}…` : t;
 };
 
-/** A decision as the server sent it, checked, or null. */
+/** A custom note for one log line: one line, no control characters, at most 500 characters. */
+export const logNote = (note) => {
+  const t = String(note || '').replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  return t.length > 500 ? `${t.slice(0, 499)}…` : t;
+};
+/** One events log line's words for a decision: "custom: <title> :: <note>" for a note. */
+const told = (d) => `${d.decision}: ${logTitle(d.title)}${d.decision === 'custom' ? ` :: ${logNote(d.note)}` : ''}`;
+
+/** A decision as the server sent it, checked, or null. A custom one needs its note. */
 const checked = (d) => (d && Number.isSafeInteger(d.seq) && d.seq > 0 && typeof d.card === 'string' && CARD_ID.test(d.card)
-  && VERBS.includes(d.decision) && Number.isFinite(d.at) && d.at > 0
-  ? { seq: d.seq, card: d.card, decision: d.decision, at: d.at, title: typeof d.title === 'string' ? d.title : '' } : null);
+  && VERBS.includes(d.decision) && Number.isFinite(d.at) && d.at > 0 && (d.decision !== 'custom' || (typeof d.note === 'string' && d.note.trim()))
+  ? { seq: d.seq, card: d.card, decision: d.decision, at: d.at, title: typeof d.title === 'string' ? d.title : '', ...(d.decision === 'custom' && { note: d.note }) } : null);
 
 /** The HQ server's decisions, over ssh into its container. Every argument is a number or a fixed word. */
 export function sshRemote(host) {
@@ -136,7 +146,7 @@ export async function run({ file = DEFAULTS.file, events = DEFAULTS.events, stat
   log = console.log, warn = console.error, write = {} } = {}) {
   const state = readState(stateFile);
   const line = (text) => `${iso(now())} ${text}\n`;
-  const announce = (entries) => { if (entries.length) appendFileSync(events, entries.map((d) => line(`HQ DECISION ${d.decision}: ${logTitle(d.title)}`)).join('')); };
+  const announce = (entries) => { if (entries.length) appendFileSync(events, entries.map((d) => line(`HQ DECISION ${told(d)}`)).join('')); };
   const ackWritten = () => {
     const seqs = Object.keys(state.written).map(Number);
     if (!seqs.length) return 0;
@@ -166,7 +176,7 @@ export async function run({ file = DEFAULTS.file, events = DEFAULTS.events, stat
   const done = results.filter((r) => r.outcome === 'applied' || r.outcome === 'already');
   for (const r of done) {
     const d = bySeq.get(r.seq);
-    state.written[r.seq] = { decision: d.decision, title: r.title || d.title, card: d.card, at: d.at, logged: false };
+    state.written[r.seq] = { decision: d.decision, title: r.title || d.title, card: d.card, at: d.at, ...(d.note && { note: d.note }), logged: false };
   }
   if (done.length) saveState(stateFile, state);
   // the support session's wake signal, once per decision

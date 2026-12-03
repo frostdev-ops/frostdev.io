@@ -1,6 +1,6 @@
 /* frostdev HQ: Kiln's request list (REQUESTS.md on the owner's PC, synced by ops/requests-sync.sh, parsed by
    server/requests.mjs). Requests are added and edited in the file. A card waiting for a decision (or put off, or with no
-   known status) has Approve, Decline and Later: one click sends it (POST /hq/api/requests/decision), the card says so at
+   known status) has Approve, Decline and Later, and Custom… for a note in the owner's words: one click sends it (POST /hq/api/requests/decision), the card says so at
    once and offers Undo until the PC takes the decision and writes it into the file (server/request-decisions.mjs,
    ops/requests-apply.mjs); while any decision waits, the page looks again every 20 seconds.
    The list holds players' words: every string reaches the page as text (textContent and text nodes). The only markup made
@@ -13,8 +13,9 @@
   const { el, fmt } = globalThis.HQCharts;
   const FILTERS = [['waiting', 'Waiting for the owner'], ['picked', 'Owner OK / picked up'], ['done', 'Done / shipped'], ['declined', 'Declined / not now'], ['other', 'Other'], ['all', 'All']];
   const BADGE = { waiting: 'pending', picked: 'rq-picked', done: 'published', declined: 'removed', other: '' };
-  const DONE_WORDS = { approve: 'Approved', decline: 'Declined', later: 'Put off for later' };
-  const UNDO_WORDS = { approve: 'Undo approval', decline: 'Undo decline', later: 'Undo later' };
+  const DONE_WORDS = { approve: 'Approved', decline: 'Declined', later: 'Put off for later', custom: 'Note sent' };
+  const UNDO_WORDS = { approve: 'Undo approval', decline: 'Undo decline', later: 'Undo later', custom: 'Undo note' };
+  const NOTE_MAX = 500;
   const POLL = 20e3;
   let ctx = null, host = null, data = null, filter = 'waiting', query = '', viewLoad = 0, pollTimer = 0;
   const opened = new Set();
@@ -23,6 +24,8 @@
   // the decision buttons last drawn, by "<card id> <action>", and the one to focus once the list is drawn again: { id, act }
   const buttons = new Map();
   let refocus = null;
+  // custom notes open for writing: card id → the text so far (drawing the list again, as a poll does, keeps it)
+  const drafts = new Map();
 
   async function load() {
     let out;
@@ -35,8 +38,8 @@
     return out;
   }
 
-  /** Requests still waiting for the owner: waiting in the file, with no decision made here on its way to it. */
-  const waitingLeft = (d) => d.counts.waiting - d.entries.filter((e) => e.status === 'waiting' && e.decision && e.decision.state !== 'failed').length;
+  /** Requests still waiting for the owner: waiting in the file, with no decision made here on its way to it (a note isn't one). */
+  const waitingLeft = (d) => d.counts.waiting - d.entries.filter((e) => e.status === 'waiting' && e.decision && e.decision.state !== 'failed' && e.decision.decision !== 'custom').length;
   // a decision on its way to the file: an entry's, or one whose card isn't in the list ({ card, decision, state })
   const pendingAny = (d) => !!d && !d.__error && [...d.entries, ...(d.unplaced || [])].some((e) => {
     const x = e.card ? e : e.decision;
@@ -63,27 +66,28 @@
     }, POLL);
   }
 
-  async function send(id, decision) {
+  async function send(id, decision, note) {
     const r = await fetch(`${ROOT}/api/requests/decision`, { method: 'POST', credentials: 'same-origin',
-      headers: { 'content-type': 'application/json', 'x-csrf-token': ctx.csrf?.() || '' }, body: JSON.stringify({ id, decision }) });
+      headers: { 'content-type': 'application/json', 'x-csrf-token': ctx.csrf?.() || '' }, body: JSON.stringify(note ? { id, decision, note } : { id, decision }) });
     if (r.status === 401) { location.assign(`${ROOT}/login${location.hash}`); throw new Error('Signed out.'); }
     const out = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(out.error || `Request failed (${r.status}).`); e.status = r.status; throw e; }
     return out;
   }
-  /** A decision (or undo) on card `r` (an entry, or an unplaced decision { card, … }): shown at once, then sent. */
-  async function act(r, decision) {
+  /** A decision (or undo, or a custom note) on card `r` (an entry, or an unplaced decision { card, … }): shown at once, then sent. */
+  async function act(r, decision, note) {
     const id = r.id || r.card;
     if (sending.has(id)) return;
     const before = r.decision;
     sending.set(id, decision);
     viewLoad++; // a poll already on its way would draw the list from before this decision
-    if (decision !== 'undo') { r.decision = { decision, state: 'waiting', at: Date.now() }; refocus = { id, act: 'undo' }; }
+    if (decision !== 'undo') { r.decision = { decision, state: 'waiting', at: Date.now(), ...(note && { note }) }; refocus = { id, act: 'undo' }; }
     else refocus = { id, act: 'undo' };
     render();
     try {
-      const out = await send(id, decision);
+      const out = await send(id, decision, note);
       sending.delete(id);
+      if (decision === 'custom') drafts.delete(id);
       if (out.decision) r.decision = out.decision;
       else { delete r.decision; if (data.unplaced) data.unplaced = data.unplaced.filter((u) => u !== r); }
       if (decision === 'undo') refocus = { id, act: 'approve' };
@@ -91,7 +95,7 @@
     } catch (e) {
       sending.delete(id);
       if (before) r.decision = before; else delete r.decision;
-      refocus = { id, act: decision };
+      refocus = { id, act: decision === 'custom' ? 'note' : decision };
       ctx.toast(e.message, true);
       // the list or the decision changed under us: show it as it is now
       if (e.status === 404 || e.status === 409) { await loadView(); return; }
@@ -150,17 +154,36 @@
     const id = r.id || r.card, d = r.card ? r : r.decision, busy = sending.get(id);
     const describe = titleId ? { 'aria-describedby': titleId } : {};
     if (d && d.state !== 'failed') {
-      const words = busy === 'undo' ? 'Undoing…' : `${DONE_WORDS[d.decision]}, ${d.state === 'writing' ? 'being written into the list now.' : busy ? 'saving…' : 'being added to the list.'}`;
+      const words = busy === 'undo' ? 'Undoing…' : d.decision === 'custom'
+        ? `Note sent: ${d.note || ''}${d.state === 'writing' ? ' (being written into the list now)' : busy ? ' (saving…)' : ''}`
+        : `${DONE_WORDS[d.decision]}, ${d.state === 'writing' ? 'being written into the list now.' : busy ? 'saving…' : 'being added to the list.'}`;
       return el('div', { class: `rq-decided ${d.decision}` },
         el('span', { class: 'rq-decided-text', text: words }),
         d.state === 'waiting' ? button(UNDO_WORDS[d.decision], 'secondary rq-undo', id, 'undo', r, describe) : null);
     }
     if (!r.decidable) return null;
-    return el('div', { class: 'rq-decide', role: 'group', 'aria-label': 'Decide', ...describe },
+    const custom = el('button', { type: 'button', class: 'secondary rq-custom', text: 'Custom…', 'data-rq-id': id, 'data-rq-act': 'custom', 'aria-expanded': String(drafts.has(id)) });
+    custom.addEventListener('click', () => { if (!drafts.has(id)) drafts.set(id, ''); refocus = { id, act: 'note' }; render(); });
+    buttons.set(`${id} custom`, custom);
+    return [el('div', { class: 'rq-decide', role: 'group', 'aria-label': 'Decide', ...describe },
       d?.state === 'failed' ? el('p', { class: 'rq-failed', text: d.failure }) : null,
       button('Approve', 'rq-approve', id, 'approve', r),
       button('Decline', 'danger rq-decline', id, 'decline', r),
-      r.later ? null : button('Later', 'secondary rq-later', id, 'later', r));
+      r.later ? null : button('Later', 'secondary rq-later', id, 'later', r),
+      custom),
+    drafts.has(id) ? noteForm(r, id, describe) : null];
+  }
+  /** Custom…: a note in the owner's own words ("approve but for 32.17", "ask X first"), written in front of the entry. */
+  function noteForm(r, id, describe) {
+    const box = el('textarea', { class: 'rq-note-text', rows: '3', maxlength: String(NOTE_MAX), 'aria-label': 'Note on this request', 'data-rq-id': id, 'data-rq-act': 'note', ...describe });
+    box.value = drafts.get(id) || '';
+    box.addEventListener('input', () => drafts.set(id, box.value));
+    buttons.set(`${id} note`, box);
+    const sendButton = el('button', { type: 'button', class: 'rq-note-send', text: 'Send', 'data-rq-id': id, 'data-rq-act': 'send' });
+    sendButton.addEventListener('click', () => { const note = box.value.trim(); if (note) act(r, 'custom', note); else box.focus(); });
+    const cancel = el('button', { type: 'button', class: 'secondary', text: 'Cancel', 'data-rq-id': id, 'data-rq-act': 'cancel' });
+    cancel.addEventListener('click', () => { drafts.delete(id); refocus = { id, act: 'custom' }; render(); });
+    return el('div', { class: 'rq-note' }, box, el('div', { class: 'rq-note-actions' }, sendButton, cancel));
   }
 
   function item(r) {
@@ -210,7 +233,7 @@
     if (!refocus) return;
     const { id, act: want } = refocus;
     refocus = null;
-    const target = [want, 'undo', 'approve', 'decline', 'later'].map((a) => buttons.get(`${id} ${a}`)).find((b) => b && b.isConnected !== false);
+    const target = [want, 'undo', 'approve', 'decline', 'later', 'custom'].map((a) => buttons.get(`${id} ${a}`)).find((b) => b && b.isConnected !== false);
     target?.focus();
   }
   function drawList() { keepFocus(); buttons.clear(); drawUnplaced(); drawCards(); focusAfter(); }
@@ -260,7 +283,7 @@
       el('section', { class: 'notes' },
         data.intro ? el('p', {}, el('strong', { text: 'The list’s own rule. ' }), data.intro) : null,
         el('p', {}, el('strong', { text: 'How the status is read. ' }), 'From the [TAG] at the start of an entry or its heading (the earliest status word wins), else from clear phrases in its text, else from the section it sits in. Waiting: no decision yet (OWNER CALL, PROPOSED, owner picks). Owner OK / picked up: OWNER OK, GO, YES, PICK, PICKED UP, a lane. Done: DONE, FIXED, PUBLISHED, shipped. Declined: CLOSED, DROPPED, “later, maybe”. Other: notes, the owner’s decision logs and tags it doesn’t know, shown in full.'),
-        el('p', {}, el('strong', { text: 'Deciding here. ' }), 'Approve, Decline and Later are on every request that waits, is put off, or has no known status. The PC checks for decisions every minute, writes [OWNER GO via HQ <time>], [DECLINED via HQ <time>] or [LATER via HQ <time>] in front of the entry (its waiting tag goes; one with notes is kept as [was: …]), tells the support session, and syncs the list back here. Undo works until the PC has taken the decision. One the PC can’t place (its entry was edited meanwhile) shows why, and the card can be decided again.'),
+        el('p', {}, el('strong', { text: 'Deciding here. ' }), 'Approve, Decline and Later are on every request that waits, is put off, or has no known status. The PC checks for decisions every minute, writes [OWNER GO via HQ <time>], [DECLINED via HQ <time>] or [LATER via HQ <time>] in front of the entry (its waiting tag goes; one with notes is kept as [was: …]), tells the support session, and syncs the list back here. Custom… sends a note in your own words instead: it is written in front as [OWNER NOTE via HQ <time>: …], the request keeps its status, and the buttons come back once it is in the list. Undo works until the PC has taken the decision. One the PC can’t place (its entry was edited meanwhile) shows why, and the card can be decided again.'),
         el('p', {}, el('strong', { text: 'Private. ' }), 'The file names players and Discord messages; it is only served here, behind sign-in.')));
     drawList();
   }

@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { requestList } from './requests.mjs';
-import { CARD_ID, DECISIONS, requestDecisions } from './request-decisions.mjs';
+import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './request-decisions.mjs';
 
 const ROOT = '/hq';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
@@ -396,12 +396,14 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         sql('DELETE FROM admin_sessions WHERE token = ?').run(session.token);
         return reply(res, 200, { ok: true }, undefined, { 'set-cookie': cookie(SESSION, '', 0) });
       }
-      // Kiln's request list: approve, decline or "later" on a card, or undo that while the PC hasn't taken it.
+      // Kiln's request list: approve, decline, "later" or a custom note on a card, or undo that while the PC hasn't taken it.
       if (p === '/api/requests/decision') {
-        const body = await readJson(req, 1024);
+        const body = await readJson(req, 4096);
         const { id, decision } = body;
-        if (Object.keys(body).some((k) => k !== 'id' && k !== 'decision') || typeof id !== 'string' || !CARD_ID.test(id)
-          || (decision !== 'undo' && !DECISIONS.includes(decision))) return reply(res, 400, { error: 'Send { id, decision: approve, decline, later or undo }.' });
+        if (Object.keys(body).some((k) => k !== 'id' && k !== 'decision' && !(k === 'note' && decision === 'custom')) || typeof id !== 'string' || !CARD_ID.test(id)
+          || (decision !== 'undo' && !DECISIONS.includes(decision))) return reply(res, 400, { error: 'Send { id, decision: approve, decline, later, custom (with note) or undo }.' });
+        const note = decision === 'custom' ? cleanNote(body.note) : '';
+        if (decision === 'custom' && (!note || note.length > NOTE_MAX)) return reply(res, 400, { error: `Write a note of 1 to ${NOTE_MAX} characters.` });
         if (!decisionAllowed(session.email)) return reply(res, 429, { error: 'That is a lot of decisions at once. Wait a few minutes.' }, undefined, { 'retry-after': '600' });
         let list;
         try { list = requests(); } catch { return reply(res, 500, { error: 'The request list couldn’t be read.' }); }
@@ -416,9 +418,10 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         }
         if (!entry) return reply(res, 404, { error: 'No such request. The list may have changed: refresh it.' });
         if (!entry.decidable) return reply(res, 409, { error: 'This request isn’t waiting for a decision.' });
-        const made = decisions.decide({ card: id, title: entry.title, decision, email: session.email });
+        const made = decisions.decide({ card: id, title: entry.title, decision, email: session.email, note });
         if (made.error) return reply(res, made.status, { error: made.error });
-        audit(session.email, `requests: ${{ approve: 'approved', decline: 'declined', later: 'put off' }[decision]} request`, 'requests', id, '', entry.title.slice(0, 200));
+        audit(session.email, `requests: ${{ approve: 'approved', decline: 'declined', later: 'put off', custom: 'noted' }[decision]} request`, 'requests', id, '',
+          note ? `${entry.title.slice(0, 120)} :: ${note}` : entry.title.slice(0, 200));
         return reply(res, 200, { id, decision: made.value });
       }
       // frostdev.io/security's review requests (security-requests.mjs): a status, a report link and a note, or deletion.
