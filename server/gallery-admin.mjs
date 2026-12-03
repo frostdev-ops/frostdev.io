@@ -154,6 +154,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     CREATE TABLE IF NOT EXISTS admin_audit (seq INTEGER PRIMARY KEY, email TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL,
       id TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT NOT NULL);`);
   const sql = (s) => db.prepare(s);
+  db.exec("UPDATE admin_audit SET reason = '' WHERE kind = 'glaze-report' AND reason != ''");
   const flowColumns = new Set(sql('PRAGMA table_info(admin_flows)').all().map(({ name }) => name));
   for (const column of ['return_hash', 'previous_session']) {
     if (!flowColumns.has(column)) db.exec(`ALTER TABLE admin_flows ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
@@ -381,8 +382,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         audit(session.email, r.status === changed.was ? 'security: updated request' : `security: marked request ${r.status}`, 'security', id, '', r.note);
         return reply(res, 200, { request: r, counts: security.counts() });
       }
-      // Glaze's diagnostic reports (glaze-reports.mjs): a status and a note, or deletion. The audit keeps the ref and the
-      // note, never the report.
+      // Activity keeps the action and reference. Free-form notes expire with the report.
       const report = reports && /^\/api\/glaze-reports\/(gr_[a-z2-7]{12})(\/delete)?$/.exec(p);
       if (report) {
         const [, ref, del] = report;
@@ -395,7 +395,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         if (!changed) return reply(res, 404, { error: 'No such report.' });
         if (changed.error) return reply(res, 400, { error: changed.error });
         const r = changed.value;
-        audit(session.email, r.status === changed.was ? 'glaze-report: updated note' : `glaze-report: marked ${r.status}`, 'glaze-report', ref, '', r.note);
+        audit(session.email, r.status === changed.was ? 'glaze-report: updated note' : `glaze-report: marked ${r.status}`, 'glaze-report', ref, '', '');
         return reply(res, 200, { report: r, counts: reports.counts() });
       }
       const action = /^\/api\/(looks|mods)\/([^/]+)(?:\/([\w-]{43}))?\/(approve|decline|remove|requeue)$/.exec(p);

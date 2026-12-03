@@ -111,7 +111,7 @@
     finally { if (btn?.isConnected) btn.disabled = false; }
   }
   async function editNote(btn, r) {
-    const note = await ask({ title: 'Note', body: `Private, for ${r.id}. It is kept with the report and written to Activity.`, confirm: 'Save', note: r.note || '' });
+    const note = await ask({ title: 'Note', body: `Private, for ${r.id}. It is deleted with the report.`, confirm: 'Save', note: r.note || '' });
     if (note !== null) await change(btn, r, { note }, 'Note saved.');
   }
   async function remove(btn, r) {

@@ -185,7 +185,7 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
   as text; nothing in it is fetched, opened or made a link.
 - **Actions**: Investigating, Fixed, Closed, Reopen (back to investigating), Note... (private), Delete... (asks first).
   Each change is written to Activity as `glaze-report: marked <status>`, `glaze-report: updated note` or
-  `glaze-report: deleted`, with the ref and the note, never the report. Focus stays on the report an action changed, or
+  `glaze-report: deleted`, with the reference. Private notes stay with the report until deletion. Focus stays on the report an action changed, or
   moves to the next one when it left the list.
 - **API**: `GET /hq/api/glaze-reports?filter=<open|new|investigating|fixed|closed|all>&before=<next>` (a page, `next`,
   counts, limits; 400 for an unknown filter or a malformed cursor), `GET /hq/api/glaze-reports/<ref>` (the record and the
