@@ -1083,7 +1083,7 @@ test('glaze reports: a session only; filters and pages newest first; the detail,
   assert.equal(g.db.prepare('SELECT return_hash FROM admin_flows ORDER BY rowid DESC').get().return_hash, '');
 });
 
-test('glaze reports: status, note and delete need Origin and CSRF; each change is audited with the ref and note only', async () => {
+test('glaze reports: status, note and delete need Origin and CSRF; each change is audited with its ref', async () => {
   await start();
   const ref = await sendReport(), other = await sendReport();
   const who = await login();
@@ -1113,9 +1113,9 @@ test('glaze reports: status, note and delete need Origin and CSRF; each change i
   const audit = g.db.prepare("SELECT action, kind, id, hash, reason, email FROM admin_audit WHERE kind = 'glaze-report' ORDER BY seq").all().map((a) => ({ ...a }));
   assert.deepEqual(audit.map((a) => [a.action, a.id, a.reason]), [
     ['glaze-report: marked investigating', ref, ''],
-    ['glaze-report: marked fixed', ref, 'Fixed in 4.0.14.'],
-    ['glaze-report: updated note', ref, 'Fixed in 4.0.14, shipped.'],
-    ['glaze-report: marked investigating', ref, 'Fixed in 4.0.14, shipped.'],
+    ['glaze-report: marked fixed', ref, ''],
+    ['glaze-report: updated note', ref, ''],
+    ['glaze-report: marked investigating', ref, ''],
   ]);
   assert.ok(audit.every((a) => a.email === EMAIL && a.hash === '' && a.kind === 'glaze-report'));
   assert.ok(!JSON.stringify(audit).includes('student@example.edu') && !JSON.stringify(audit).includes('img'), 'no report content in the audit');

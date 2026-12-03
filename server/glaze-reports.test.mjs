@@ -403,3 +403,19 @@ test('the original JSON survives submission, HQ detail, download and CLI without
   assert.deepEqual(cors(deleted), []);
   assert.equal((await localRequest(path, undefined, owner)).status, 404);
 });
+
+test('private notes disappear with a report and never become permanent Activity text', async () => {
+  const owner = await startWithoutListener();
+  const { ref } = await (await localRequest(REPORTS_SUBMIT, JSON.stringify(report()))).json();
+  const route = `/hq/api/glaze-reports/${ref}`;
+  const note = 'Follow up with ' + CONTACT;
+  assert.equal((await localRequest(route, JSON.stringify({ note }), owner)).status, 200);
+  assert.equal((await localRequest(route + '/delete', '{}', owner)).status, 200);
+  const audit = () => g.db.prepare("SELECT reason FROM admin_audit WHERE kind = 'glaze-report'").all().map(r => r.reason);
+  assert.deepEqual(audit(), ['', '']);
+  g.db.prepare("UPDATE admin_audit SET reason = ? WHERE kind = 'glaze-report'").run(note);
+  await g.close();
+  g = gallery({ db: dbFile });
+  await g.ready;
+  assert.deepEqual(audit(), ['', ''], 'older installations also discard report note copies');
+});
