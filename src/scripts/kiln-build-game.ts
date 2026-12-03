@@ -1124,7 +1124,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
     const card = target.closest<HTMLElement>('[data-g-pick]'); if (card) pick(card.dataset.gPick!);
   });
   el.back.addEventListener('click', showMenu);
-  el.sound.addEventListener('click', toggleSound);
+  el.sound.addEventListener('click', () => { toggleSound(); if (mode === 'game') canvas.focus(); }); // Space and Enter go back to the game, not this button
   el.pause.addEventListener('click', () => { if (paused) resume(); else pause(); canvas.focus(); });
   dialog.querySelector('[data-g-close]')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { cancelAnimationFrame(raf); raf = 0; keys.clear(); pad = new Set(); pointer.on = false; pointer.follow = false; paused = false; sound.sleep(); });
