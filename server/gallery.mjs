@@ -37,13 +37,17 @@
 //   node server/gallery.mjs --decline-mod <id> <hash> "<reason>"  decline a pending or queued mod; the submitter sees the reason
 //   node server/gallery.mjs --remove-mod <id> <hash>              take a mod down; that bundle can't be submitted again
 //   node server/gallery.mjs --requeue-mod <id> <hash>             send any non-removed version back to the current reviewer
+//   node server/gallery.mjs --glaze-report <ref>                  a Glaze diagnostic report (gr_...) as stored: its JSON
+//   node server/gallery.mjs --glaze-reports [open|new|investigating|fixed|closed|all]   one line per report (open by
+//                                               default): ref, sent, status, version, browser, the summary's first line
 // The Mods section (/glaze/mods/api/): signed .glazemod bundles checked by Glaze's own reader, reviewed by the full LLM in a
 // queue kept in the database (no decision model), MOD_REVIEWS_PER_DAY (40) a day; bundles are files in mods/ next to DB.
 // A Look whose background is a video or animation file (file:<hash> in its code) is submitted with that file, cleaned by
 // Glaze's own reader (lib/media.js) and kept in media/ next to DB by its hash; a person always decides it, and while it is
 // published GET /glaze/looks/api/media/<hash> serves exactly that file (Glaze's "Use this Look" downloads it from there).
 // It also takes the review requests of frostdev.io/security (POST /security/api/request, server/security-requests.mjs), which
-// HQ lists; their links are never fetched.
+// HQ lists; their links are never fetched. And Glaze's diagnostic reports (POST /glaze/reports/api/submit and /delete,
+// server/glaze-reports.mjs), which HQ lists and the CLI above prints; a new one is mailed as its reference only.
 import crypto from 'node:crypto';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -56,6 +60,7 @@ import { modShell } from './mod-shell.mjs';
 export { modShell, fitOutput, MOD_SHELL_TIMEOUT } from './mod-shell.mjs';
 import { galleryAdmin, adminFileType } from './gallery-admin.mjs';
 import { securityRequests, SECURITY_PATH } from './security-requests.mjs';
+import { glazeReports, reportMail, REPORT_FILTERS, REPORT_ID, REPORTS_DELETE, REPORTS_SUBMIT } from './glaze-reports.mjs';
 
 const L = await import(pathToFileURL(path.resolve('scripts/looks.mjs')).href);
 
@@ -671,6 +676,7 @@ export function gallery({
     const t = now();
     admin.sweep();
     security.sweep();
+    reports.sweep();
     q.expiredReviews.run(t);
     q.oldSalts.run(today(t));
     q.oldQuota.run(today(t - 2 * DAY));
@@ -1137,6 +1143,9 @@ export function gallery({
     for (const row of q.modUnmailed.all()) {
       try { await sendMail(mailUrl, mailForMod(row)); q.modMailed.run(row.hash); } catch (e) { console.error('gallery: mail:', e.message); }
     }
+    for (const row of reports.unmailed()) {
+      try { await sendMail(mailUrl, reportMail(row, { siteOrigin, from: mailFrom, to: mailTo })); reports.mailed(row.id); } catch (e) { console.error('gallery: mail:', e.message); }
+    }
   }));
 
   const submit = async (req, res, body) => {
@@ -1477,10 +1486,12 @@ export function gallery({
   const clientKey = (req) => hmac(saltOf(today(now())), clientOf(req));
   // frostdev.io/security's review requests: their own table, the same daily network key as the gallery's limits.
   const security = securityRequests({ db, now, clientKey });
+  // Glaze's diagnostic reports: their own table, the same daily network key; a new one is mailed to the owner.
+  const reports = glazeReports({ db, now, clientKey, mailOn: !!(mailUrl && mailFrom), onNew: () => mailPending() });
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
     permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, googleFetch,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
-    publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security,
+    publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports,
   });
 
   const handle = async (req, res) => {
@@ -1488,6 +1499,7 @@ export function gallery({
     try { url = new URL(req.url, 'http://gallery'); } catch { return send(res, 400, { error: 'Bad request.' }); }
     if (['/hq', '/glaze/admin'].some((root) => url.pathname === root || url.pathname.startsWith(`${root}/`))) return admin.handle(req, res, url);
     if (url.pathname === SECURITY_PATH) return security.handle(req, res, { readJson, send, siteOrigin });
+    if (url.pathname === REPORTS_SUBMIT || url.pathname === REPORTS_DELETE) return reports.handle(req, res, url, { readJson, send });
     if (url.pathname === '/glaze/mods/api/blocklist') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'GET only.' }, { allow: 'GET, HEAD' });
       const body = blocklist();
@@ -1567,7 +1579,7 @@ export function gallery({
   const timers = [];
   let closing = null;
   return {
-    server, db, ready, mailPending, sweep,
+    server, db, ready, mailPending, sweep, reports,
     listen: async (port, host) => {
       await ready;
       // Recover files left by a crash before the row committed; protect concurrent uploaders with the write lock.
@@ -1644,6 +1656,12 @@ export const fromEnv = (env) => ({
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [cmd, arg, reason] = process.argv.slice(2);
   const failCli = (e) => { console.error('gallery:', e.message); process.exit(1); };
+  // The reports' table alone, without loading the gallery's Looks: what an agent's `docker exec` waits for.
+  const reportsOnly = () => {
+    const db = new DatabaseSync(process.env.DB || 'gallery.db');
+    db.exec('PRAGMA busy_timeout = 5000;');
+    return { db, reports: glazeReports({ db, clientKey: () => '' }) };
+  };
   if (cmd === '--backup' && arg) backup(process.env.DB || 'gallery.db', arg).then(() => console.log('backed up'), failCli);
   else if (['--list', '--pending'].includes(cmd)) {
     const g = gallery(fromEnv(process.env));
@@ -1704,6 +1722,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const to = { '--approve-mod': 'published', '--decline-mod': 'declined', '--remove-mod': 'removed', '--requeue-mod': 'queued' }[cmd];
     console.log(await g.decideMod(arg, reason, to, process.argv[5], process.env.ADMIN_EMAIL || 'CLI') ? `${arg} ${reason}: ${to}` : `${arg} ${reason}: no such mod in a state that can become ${to}`);
     g.db.close();
+  } else if (cmd === '--glaze-report' && REPORT_ID.test(arg || '')) {
+    const g = reportsOnly();
+    const text = g.reports.text(arg);
+    g.db.close();
+    if (text === null) failCli(new Error(`${arg}: no such report`));
+    console.log(JSON.stringify(JSON.parse(text), null, 2));
+  } else if (cmd === '--glaze-reports' && (!arg || Object.hasOwn(REPORT_FILTERS, arg))) {
+    const g = reportsOnly();
+    const { reports: rows } = g.reports.list({ filter: arg || 'open', limit: Infinity });
+    g.db.close();
+    for (const r of rows) console.log(`${r.id}\t${new Date(r.created).toISOString()}\t${r.status}\t${r.version}\t${JSON.stringify(r.browser)}\t${JSON.stringify(r.summary)}`);
   } else if (cmd === '--blocklist' && arg) {
     const g = gallery(fromEnv(process.env));
     await g.ready;
@@ -1713,7 +1742,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     } catch (e) { failCli(e); }
     g.db.close();
   } else if (cmd) {
-    console.error('usage: gallery.mjs [--list | --pending | --show <id> | --approve <id> | --decline <id> "<reason>" | --remove <id> | --backup <file> | --blocklist <file>\n                   | --mods | --mod <id> | --approve-mod <id> <hash> | --decline-mod <id> <hash> "<reason>" | --remove-mod <id> <hash> | --requeue-mod <id> <hash>]');
+    console.error('usage: gallery.mjs [--list | --pending | --show <id> | --approve <id> | --decline <id> "<reason>" | --remove <id> | --backup <file> | --blocklist <file>\n                   | --mods | --mod <id> | --approve-mod <id> <hash> | --decline-mod <id> <hash> "<reason>" | --remove-mod <id> <hash> | --requeue-mod <id> <hash>\n                   | --glaze-report <ref> | --glaze-reports [open|new|investigating|fixed|closed|all]]');
     process.exitCode = 2;
   } else {
     const g = gallery(fromEnv(process.env));

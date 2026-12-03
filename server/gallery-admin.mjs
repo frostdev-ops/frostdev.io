@@ -35,7 +35,7 @@ const ASSETS = {
   '': ['index.html', 'text/html; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
-  '/security.js': ['security.js', 'text/javascript; charset=utf-8'],
+  '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/reports.js': ['reports.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
@@ -45,6 +45,7 @@ const RETURN_HASHES = [
   /^#(?:overview|kiln|active|kiln\/crucible|crucible|glaze|site|security|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
+  /^#glaze\/reports(?:\/(?:open|new|investigating|fixed|closed|all)(?:\/gr_[a-z2-7]{12})?)?$/,
 ];
 const LOGIN_SCRIPT = `document.querySelector('form').addEventListener('submit', (event) => {
   if (location.hash) event.currentTarget.action = '${ROOT}/login?' + new URLSearchParams({ returnTo: location.hash });
@@ -142,7 +143,7 @@ export function adminFileType(bytes) {
 export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide, decideMod, readMod, readLookMedia, permissionWords, live = () => new Map(),
   limits, blocklist, googleClientId, googleClientSecret, adminEmails, googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
   mailOn = false, curated = () => 0, publicModCount = () => 0,
-  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null }) {
+  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   const emails = new Set(String(adminEmails || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
   const enabled = !!(googleClientId && googleClientSecret && emails.size);
@@ -380,6 +381,23 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         audit(session.email, r.status === changed.was ? 'security: updated request' : `security: marked request ${r.status}`, 'security', id, '', r.note);
         return reply(res, 200, { request: r, counts: security.counts() });
       }
+      // Glaze's diagnostic reports (glaze-reports.mjs): a status and a note, or deletion. The audit keeps the ref and the
+      // note, never the report.
+      const report = reports && /^\/api\/glaze-reports\/(gr_[a-z2-7]{12})(\/delete)?$/.exec(p);
+      if (report) {
+        const [, ref, del] = report;
+        if (del) {
+          if (!reports.remove(ref)) return reply(res, 404, { error: 'No such report.' });
+          audit(session.email, 'glaze-report: deleted', 'glaze-report', ref, '', '');
+          return reply(res, 200, { ok: true, counts: reports.counts() });
+        }
+        const changed = reports.update(ref, await readJson(req, 4096));
+        if (!changed) return reply(res, 404, { error: 'No such report.' });
+        if (changed.error) return reply(res, 400, { error: changed.error });
+        const r = changed.value;
+        audit(session.email, r.status === changed.was ? 'glaze-report: updated note' : `glaze-report: marked ${r.status}`, 'glaze-report', ref, '', r.note);
+        return reply(res, 200, { report: r, counts: reports.counts() });
+      }
       const action = /^\/api\/(looks|mods)\/([^/]+)(?:\/([\w-]{43}))?\/(approve|decline|remove|requeue)$/.exec(p);
       if (!action) return reply(res, 404, { error: 'Not found.' });
       const [, kind, id, bundleHash, verb] = action;
@@ -412,6 +430,24 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       if (page.error) return reply(res, 400, { error: page.error });
       return reply(res, 200, { filter, ...page, counts: security.counts(), limits: security.limits });
     }
+    // Glaze's diagnostic reports, newest first, one filter a page at a time (`?filter=`, `?before=` the previous page's
+    // `next`); one report with its JSON; or that JSON as a download. A report is data: HQ shows it as text.
+    if (reports && p === '/api/glaze-reports') {
+      const filter = url.searchParams.get('filter') || 'open', before = url.searchParams.get('before') || '';
+      const page = reports.list({ filter, before });
+      if (page.error) return reply(res, 400, { error: page.error });
+      return reply(res, 200, { filter, ...page, counts: reports.counts(), limits: reports.limits });
+    }
+    const report = reports && /^\/api\/glaze-reports\/(gr_[a-z2-7]{12})(\/download)?$/.exec(p);
+    if (report) {
+      const text = reports.text(report[1]);
+      if (text === null) return reply(res, 404, { error: 'No such report.' });
+      if (report[2]) return reply(res, 200, text, 'application/json; charset=utf-8', {
+        'content-disposition': `attachment; filename="glaze-report-${report[1]}.json"`, 'content-security-policy': "default-src 'none'; sandbox" });
+      let body = null;
+      try { body = JSON.parse(text); } catch { /* stored by the server, always JSON */ }
+      return reply(res, 200, { report: reports.get(report[1]), body });
+    }
     if (p === '/api/data') {
       // shortcut: lists fit in one response today; page in SQL when the gallery holds thousands of submissions.
       const looks = sql('SELECT * FROM looks ORDER BY created, id').all().map((r) => {
@@ -422,6 +458,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       let list = null;
       try { list = JSON.parse(blocklist()).list; } catch { /* none */ }
       return reply(res, 200, { email: session.email, csrf: session.csrf, looks, mods, limits, securityNew: security ? security.counts().new : 0,
+        glazeReportsNew: reports ? reports.counts().new : 0,
         blocklist: list ? { seq: list.seq, expires: list.expires, mods: list.mods.length, bundles: list.bundles.length, authors: list.authors.length } : null,
         audit: sql('SELECT * FROM admin_audit ORDER BY seq DESC LIMIT 200').all() });
     }

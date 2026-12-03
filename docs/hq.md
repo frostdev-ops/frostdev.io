@@ -18,6 +18,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 | Kiln · Crucible | `/hq#crucible` (`#kiln/crucible` too) | Crucible's local admin API through `/hq/api/crucible/...` (below) |
 | Glaze · Numbers | `/hq#glaze` | `public.json` (Chrome Web Store, Firefox Add-ons, GitHub releases) and the gallery's own records (`/hq/api/glaze`) |
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |
+| Glaze · Reports | `/hq#glaze/reports/<filter>/<ref>` | Diagnostic reports students send from Glaze (`/hq/api/glaze-reports`, below) |
 | Glaze · Activity | `/hq#activity` | The audit log of every decision |
 | frostdev.io · Page views | `/hq#site` | `site.json` (Cloudflare) |
 | frostdev.io · Security requests | `/hq#security` | The review requests sent from frostdev.io/security (`/hq/api/security`, below) |
@@ -69,7 +70,7 @@ nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
   (only `kiln`, `site`, `public` and `status`, read from `STATS_DIR`) and `GET /hq/api/glaze` (counts by status, the
   last 30 days' submissions and how they ended, the review models' cost over those days, today's review allowance,
   whether review mail is on). The page is `server/admin/` (`index.html`, `style.css`, `app.js` for the shell and
-  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `security.js` for security requests, `viewer.js`); no inline script or style, no outside resources.
+  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `security.js` for security requests, `reports.js` for Glaze reports, `viewer.js`); no inline script or style, no outside resources.
 - Chart colors are fixed per kind of program and were checked with the dataviz palette validator for the dark
   surface: people `#139fd2`, launcher updates `#d95926`, tools `#9085e9`, automated `#c98500`.
 
@@ -158,6 +159,53 @@ in the rail and a tile on the overview.
   editing the report or note changes `updated` only): declined requests are deleted 30 days after the decision, done
   requests lose their contact 30 days after and are deleted a year after, and the rate-limit counts of past days are
   deleted. New and accepted requests stay until decided (at most 500).
+
+## Glaze reports
+
+A student sends a diagnostic report from Glaze's Settings after reviewing it: Glaze's version, browser and system,
+redacted settings, feature status, Glaze's own error log, and the page's structure (never its text) only when they tick
+it. `server/glaze-reports.mjs` checks the report's shape (`checkReport`) and stores them in the gallery's database (`glaze_reports`: the report's JSON as sent,
+the columns HQ lists, and a SHA-256 of the delete token, never the token) and HQ shows them at `/hq#glaze/reports`, with
+the count of new ones beside "Reports" under Glaze in the rail and a tile on the overview.
+
+- **Endpoints** (Glaze calls them; `POST` only, `application/json`, no CORS headers, nothing logged):
+  `POST /glaze/reports/api/submit` (body at most 1 MiB, through the gallery's body reader and its in-flight upload
+  budget) answers `201 { ok, ref: "gr_…", token }`; 400 bad JSON, 403 an Origin that isn't an extension's
+  (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`), 413, 415, 422 with `problems` keyed by field
+  (`schema`, `summary`, `contact`, `created`, `glaze.version`, …), 429 with `retry-after`, 503 when full.
+  `POST /glaze/reports/api/delete` `{ ref, token }` (at most 1 KiB) answers `200 { ok: true }`, or one 404 for an unknown
+  report and a wrong token alike.
+- **Limits**: 5 reports a UTC day from one network (the gallery's keyed daily network hash, never kept with a report),
+  200 a day in all, at most 2000 kept and 1 GiB kept (a 503 above either).
+- **Filters**: Open (new and investigating), New, Investigating, Fixed, Closed, All; 50 a page, newest first, Show older
+  for the next page.
+- **Each report**: its reference, when it was sent and changed, Glaze's version, browser, system, channel, language and
+  LMS, the summary and contact as text, the log as a table (level and context filters, a search), settings as keys and
+  values, every other section as collapsible JSON, Download (the JSON as sent). Everything in it is untrusted and shown
+  as text; nothing in it is fetched, opened or made a link.
+- **Actions**: Investigating, Fixed, Closed, Reopen (back to investigating), Note... (private), Delete... (asks first).
+  Each change is written to Activity as `glaze-report: marked <status>`, `glaze-report: updated note` or
+  `glaze-report: deleted`, with the ref and the note, never the report. Focus stays on the report an action changed, or
+  moves to the next one when it left the list.
+- **API**: `GET /hq/api/glaze-reports?filter=<open|new|investigating|fixed|closed|all>&before=<next>` (a page, `next`,
+  counts, limits; 400 for an unknown filter or a malformed cursor), `GET /hq/api/glaze-reports/<ref>` (the record and the
+  report's JSON), `GET /hq/api/glaze-reports/<ref>/download` (an attachment, `application/json`, a sandbox CSP),
+  `POST /hq/api/glaze-reports/<ref>` (`status`, `note`), `POST /hq/api/glaze-reports/<ref>/delete`; POSTs need HQ's
+  Origin and CSRF checks.
+- **Mail**: with `MAIL_URL` and `MAIL_FROM` set, each new report mails `MAIL_TO` once: subject `Glaze report <ref>`, the
+  version, browser and system, and the HQ link. Never the summary, the contact or anything else in the report. A failed
+  mail is tried again with the hourly mail run.
+- **Retention**, with the gallery's hourly sweep: a fixed or closed report is deleted 30 days after that status (a later
+  note doesn't put it off), every report 180 days after it was sent, and the daily counts when the day ends. A student
+  deletes theirs from Glaze's Settings with its token.
+- **CLI**, for agents (in the container: `docker exec glaze-gallery node gallery.mjs …`; Glaze's
+  `tools/dev/glaze-report.sh <ref> [dir]` runs the first over ssh): `node server/gallery.mjs --glaze-report <ref>` prints
+  the report's JSON as stored; `node server/gallery.mjs --glaze-reports [open|new|investigating|fixed|closed|all]` prints
+  one line per report (open by default): ref, sent, status, version, browser and the summary's first line, tab-separated.
+- **nginx**: `location = /glaze/reports/api/submit` and `location = /glaze/reports/api/delete` in
+  `ops/public-site.nginx.conf`: POST only, `client_max_body_size` 1024k and 1k (the submit's body buffer as large, so a
+  report never lands in nginx's temporary files), no access log, `X-Real-IP` with no `X-Forwarded-For` and no cookie,
+  `no-store`, `nosniff`, `DENY`. The image and `ops/deploy-gallery.sh` stage `glaze-reports.mjs`.
 
 ## Installing
 
