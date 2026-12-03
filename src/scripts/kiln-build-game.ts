@@ -783,7 +783,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
       cur = { x: dir > 0 ? MARGIN : W - MARGIN - prev.w, w: prev.w, heat: 1, land: 0, dir };
       aim = (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.85 ? rnd(0, 5) : rnd(12, 60)); // the attract screen's skill
     };
-    const fresh = () => { rows = [{ x: W / 2 - BASE / 2, w: BASE, heat: 0.3, land: 0 }]; chips = []; streak = 0; wait = 0; next(); };
+    const fresh = () => { cam = 0; rows = [{ x: W / 2 - BASE / 2, w: BASE, heat: 0.3, land: 0 }]; chips = []; streak = 0; wait = 0; next(); };
     const drop = () => {
       if (!cur) return;
       const prev = rows[rows.length - 1], i = rows.length, sy = topY(i) + cam, off = cur.x - prev.x;
@@ -979,7 +979,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
     const pct = readPercent();
     if (pct !== buildWas) {
       // the build finishing while someone plays is worth a cheer
-      if (buildWas && buildWas !== '100%' && pct === '100%') { pop(W / 2, 46, 'The build is done!', true); sound.cue('power'); }
+      if (buildWas && buildWas !== '100%' && pct === '100%') { pop(W / 2, 46, 'The build is done!', true); sound.play('power'); }
       buildWas = pct; el.build.textContent = pct;
       el.build.parentElement!.dataset.done = String(pct === '100%');
     }
@@ -1013,7 +1013,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
     paused = false; unflash(); last = performance.now(); syncButtons();
   }
   function showMenu() {
-    mode = 'menu'; game = null; state = 'ready'; dust = []; pops = []; dead = 0; paused = false; keys.clear(); pointer.on = false; pointer.follow = false;
+    mode = 'menu'; game = null; state = 'ready'; dust = []; pops = []; dead = 0; paused = false; freeze = shake = hurt = glare = 0; keys.clear(); pointer.on = false; pointer.follow = false;
     el.menu.hidden = false; unflash();
     el.name.textContent = 'Forge Arcade'; el.stats.hidden = true; el.back.hidden = true;
     el.help.innerHTML = 'Pick a game with the mouse, a tap, the arrows, or <kbd>1</kbd>&ndash;<kbd>5</kbd> &middot; <kbd>M</kbd> sound &middot; <kbd>Esc</kbd> back to the build &middot; gamepads work too';
@@ -1022,7 +1022,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
   }
   function pick(id: string) {
     const g = games.find((x) => x.id === id); if (!g) return;
-    mode = 'game'; game = g; state = 'ready'; score = 0; lives = g.lives ?? 3; heat = 0; dead = 0; paused = false; dust = []; pops = [];
+    mode = 'game'; game = g; state = 'ready'; score = 0; lives = g.lives ?? 3; heat = 0; dead = 0; paused = false; freeze = shake = hurt = glare = 0; dust = []; pops = [];
     best = Number(localStorage.getItem(bestKey(g.id)) || 0);
     el.menu.hidden = true; el.stats.hidden = false; el.back.hidden = false;
     el.name.textContent = g.name; el.help.innerHTML = `${g.help} &middot; <kbd>P</kbd> pause &middot; <kbd>Esc</kbd> games`;
@@ -1035,7 +1035,7 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
     if (!game || state === 'play') return;
     if (state === 'over' && performance.now() - overAt < 650) return; // a stray press as the run ends does not start the next one
     unflash();
-    score = 0; lives = game.lives ?? 3; heat = 0; dead = 0; freeze = 0; dust = []; pops = []; state = 'play';
+    score = 0; lives = game.lives ?? 3; heat = 0; dead = 0; freeze = shake = hurt = glare = 0; dust = []; pops = []; state = 'play';
     hud(); game.begin();
   }
   /** Space, Enter, a tap, the pad's A: go on, start, or the game's own press */
@@ -1086,7 +1086,9 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
   dialog.addEventListener('keydown', (e) => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (k === 'm') { e.preventDefault(); toggleSound(); return; }
+    if (k === 'm') { e.preventDefault(); if (!e.repeat) toggleSound(); return; }
+    // Header buttons keep native Space/Enter activation; they must not also act on the game.
+    if ((k === ' ' || k === 'Enter') && e.target instanceof Element && e.target.closest('button')) return;
     if (mode === 'menu') {
       const g = games[Number(k) - 1];
       if (g) { e.preventDefault(); pick(g.id); return; }
@@ -1094,8 +1096,8 @@ export function mountGame(dialog: HTMLDialogElement, readPercent: () => string) 
       else if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); moveFocus(-1); }
       return;
     }
-    if (k === 'p') { e.preventDefault(); if (paused) resume(); else pause(); return; }
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
+    if (k === 'p') { e.preventDefault(); if (!e.repeat) { if (paused) resume(); else pause(); } return; }
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(k)) e.preventDefault();
     if (k === ' ' || k === 'Enter') {
       if (paused || state !== 'play') { e.preventDefault(); if (!e.repeat) act(); return; }
       if (!e.repeat) game?.press?.();
