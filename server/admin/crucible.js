@@ -23,6 +23,19 @@
   const when = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
   const bytes = (n) => { const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; n = Number(n) || 0; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return `${n.toFixed(i && n < 10 ? 1 : 0)} ${u[i]}`; };
   const packHref = (p) => (p.visibility === 'public' && p.slug ? `/kiln/crucible/${encodeURIComponent(p.slug)}` : p.code ? `/kiln/crucible/p/${encodeURIComponent(p.code)}` : '');
+  /** A reported Blueprint's page (reports keep it on its packs row; its subject has kind "blueprint" and url): an
+   *  http(s) address of a Blueprint page, or '' (packs link by slug). */
+  const blueprintHref = (s) => {
+    if (s?.kind !== 'blueprint' || typeof s.url !== 'string') return '';
+    try {
+      const u = new URL(s.url);
+      return /^https?:$/.test(u.protocol) && /^\/kiln\/crucible\/blueprints\/[A-Za-z0-9-]{8,40}$/.test(u.pathname) ? u.href : '';
+    } catch { return ''; }
+  };
+  const blueprintLink = (s) => {
+    const href = blueprintHref(s), text = s?.title || s?.code || 'Blueprint';
+    return href && s.visibility !== 'removed' && s.visibility !== 'deleted' ? el('a', { href, rel: 'noopener', text }) : el('span', { text });
+  };
   const packLink = (p) => { const href = packHref(p); return href && p.visibility !== 'removed' && p.visibility !== 'deleted' ? el('a', { href, rel: 'noopener', text: p.title || p.id }) : el('span', { text: p.title || p.id }); };
   const section = (id, title, sub, ...kids) => {
     const h = el('h2', { id: `crucible-${id}-title`, tabindex: '-1', text: title });
@@ -182,20 +195,23 @@
     const reasons = {};
     for (const rep of g.list) reasons[rep.reason] = (reasons[rep.reason] || 0) + 1;
     const isPack = type === 'pack' || type === 'version';
-    const label = (isPack && s?.title) || pack?.title || g.pack || id;
+    // a Blueprint's reports are kept on its packs row (target pack bp_…); a comment on one names it in subject.on
+    const bp = isPack && blueprintHref(s) ? s : type === 'comment' && blueprintHref(s?.on) ? s.on : null;
+    const label = (isPack && s?.title) || bp?.title || pack?.title || g.pack || id;
     const hidden = isPack && s ? s.hidden : type === 'comment' && s ? s.hidden : !!pack?.autoHidden;
-    const name = type === 'pack' ? label
+    const name = type === 'pack' ? (bp ? `Blueprint “${label}” (${bp.code || id})` : label)
       : type === 'version' ? `Version ${s?.version || id}${s?.number ? ` (#${s.number})` : ''} of “${label}”`
       : `Comment${pack || g.pack ? ` on “${label}”` : ` ${id}`}`;
-    const page = isPack && s?.slug ? packLink({ id: g.pack || id, slug: s.slug, title: s.title, visibility: s.visibility }) : pack ? packLink(pack) : null;
+    const page = bp ? blueprintLink(bp) : isPack && s?.slug ? packLink({ id: g.pack || id, slug: s.slug, title: s.title, visibility: s.visibility }) : pack ? packLink(pack) : null;
     const actions = [button(`Close ${g.list.length > 1 ? `all ${g.list.length}` : ''}`.trim(), 'secondary', (b) => closeAll(b, g))];
     if (isPack && s !== null) {
       const packId = type === 'pack' ? id : g.pack;
       const removed = s && (s.visibility === 'removed' || s.visibility === 'deleted');
-      if (packId && !removed && !hidden) actions.push(button('Hide pack', 'secondary', (b) => act(b, `/packs/${packId}/hide`, { done: 'Pack hidden from Crucible.' })));
-      if (packId && !removed && hidden) actions.push(button('Restore pack', 'secondary', (b) => act(b, `/packs/${packId}/restore`, { done: 'Pack restored; its reports are closed.' })));
+      const noun = bp ? 'Blueprint' : 'Pack';
+      if (packId && !removed && !hidden) actions.push(button(`Hide ${noun.toLowerCase()}`, 'secondary', (b) => act(b, `/packs/${packId}/hide`, { done: `${noun} hidden from Crucible.` })));
+      if (packId && !removed && hidden) actions.push(button(`Restore ${noun.toLowerCase()}`, 'secondary', (b) => act(b, `/packs/${packId}/restore`, { done: `${noun} restored; its reports are closed.` })));
       if (type === 'version' && !removed) actions.push(button('Take down version…', 'danger', (b) => act(b, `/versions/${id}/takedown`, { body: takedownBody, dialog: takedownDialog('this version', name), done: 'Version taken down.' })));
-      if (packId && !removed) actions.push(button('Take down pack…', 'danger', (b) => act(b, `/packs/${packId}/takedown`, { body: takedownBody, dialog: takedownDialog('this pack', label), done: 'Pack taken down.' })));
+      if (packId && !removed) actions.push(button(`Take down ${noun.toLowerCase()}…`, 'danger', (b) => act(b, `/packs/${packId}/takedown`, { body: takedownBody, dialog: takedownDialog(`this ${noun.toLowerCase()}`, label), done: `${noun} taken down.` })));
     } else if (type === 'comment' && s !== null && !s?.deleted) {
       actions.push(button('Keep comment', 'secondary', (b) => act(b, `/comments/${id}/restore`, { done: 'Comment shown again; its reports are closed.' })));
       actions.push(button('Remove comment…', 'danger', (b) => act(b, `/comments/${id}/remove`, { done: 'Comment removed.',
@@ -213,7 +229,7 @@
       el('div', { class: 'cr-top' },
         el('div', {}, el('span', { class: 'badge pending', text: `${g.list.length} report${g.list.length === 1 ? '' : 's'}` }), ' ',
           el('strong', { text: name }), state,
-          el('p', { class: 'sub', text: `${TARGETS[type] || type} · ${Object.entries(reasons).map(([k, n]) => `${REASONS[k] || k}${n > 1 ? ` ×${n}` : ''}`).join(', ')}${owner}` }),
+          el('p', { class: 'sub', text: `${bp && type === 'pack' ? 'Blueprint' : TARGETS[type] || type} · ${Object.entries(reasons).map(([k, n]) => `${REASONS[k] || k}${n > 1 ? ` ×${n}` : ''}`).join(', ')}${owner}` }),
           page ? el('p', { class: 'sub' }, type === 'pack' ? 'Page: ' : 'On ', page) : null),
         el('div', { class: 'actions' }, ...actions)),
       about,
@@ -364,6 +380,7 @@
   }
 
   globalThis.HQCrucible = {
+    blueprintHref,
     /** ctx: { csrf(), toast(text, error), head(eyebrow, title, sub, ...extra), onStats(stats) } */
     async view(target, c) {
       ctx = c; host = target;

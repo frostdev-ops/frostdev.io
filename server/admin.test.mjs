@@ -820,6 +820,22 @@ test('crucible: lists bans and passes report subjects on; an older Crucible with
   assert.match((await r.json()).error, /no such endpoint/);
 });
 
+test('crucible: a Blueprint report (kept on its packs row) links its page through subject.url, nothing else', () => {
+  const context = vm.createContext({ HQCharts: {}, console, URL }); // the page's globals it uses here
+  vm.runInContext(readFileSync('server/admin/crucible.js', 'utf8'), context);
+  const { blueprintHref } = context.HQCrucible;
+  const url = 'https://frostdev.io/kiln/crucible/blueprints/KS-7H2K-9M3P';
+  assert.equal(blueprintHref({ kind: 'blueprint', slug: null, code: 'KS-7H2K-9M3P', url, title: 'Hut', visibility: 'link', hidden: false }), url);
+  assert.equal(blueprintHref({ kind: 'blueprint', url: 'http://127.0.0.1:4321/kiln/crucible/blueprints/KS-7H2K-9M3P' }), 'http://127.0.0.1:4321/kiln/crucible/blueprints/KS-7H2K-9M3P');
+  for (const bad of ['javascript:alert(1)//kiln/crucible/blueprints/x', 'https://frostdev.io/kiln/crucible/pack', 'data:text/html,x', 7, undefined])
+    assert.equal(blueprintHref({ kind: 'blueprint', url: bad }), '', String(bad));
+  assert.equal(blueprintHref({ title: 'Pack', slug: 'pack', url }), '', 'a pack links by its slug, as before');
+  assert.equal(blueprintHref(null), '');
+  // the queue uses it for a reported Blueprint and for a comment on one (subject.on)
+  const source = readFileSync('server/admin/crucible.js', 'utf8');
+  assert.match(source, /blueprintHref\(s\)/); assert.match(source, /blueprintHref\(s\?\.on\)/);
+});
+
 // ---- frostdev.io/security's review requests in HQ (server/security-requests.mjs, server/admin/security.js) -------------
 const securityRequest = (body, ip = '203.0.113.40') => fetch(`${base}/security/api/request`, { method: 'POST',
   headers: { origin: ORIGIN, 'content-type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify(body) });

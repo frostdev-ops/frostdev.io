@@ -185,7 +185,10 @@ reports, public packs, installs today) and the open-report count beside "Crucibl
 - **Reports**: open reports grouped by what they are about (pack, version or comment), with what that is (the
   pack's title and state, the version, or the comment's text and writer; "gone" when it no longer exists) and each
   reporter, reason, text and time. Close them (with an optional outcome), hide or restore the pack, take down the version or pack (a
-  reason the creator sees, optionally blocking every file), keep or remove a comment.
+  reason the creator sees, optionally blocking every file), keep or remove a comment. A Blueprint's reports are kept on
+  its packs row (`target.type` "pack", id `bp_…`) with `subject.kind` "blueprint": they read "Blueprint", link the page
+  through `subject.url` (only an http(s) `/kiln/crucible/blueprints/<code>` address), and the same Hide, Restore and Take
+  down buttons act on it. A comment on a Blueprint links it through `subject.on`.
 - **Recent public packs** (the 200 changed most recently; 50 shown) with Hide, Restore and Take down, linked to their
   public page `/kiln/crucible/<slug>`.
 - **Hidden and taken down**: packs hidden by reports or by Hide, and taken-down packs with their reason.

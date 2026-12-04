@@ -2,7 +2,7 @@
 // repository's Blueprints API), the card both lists use, and the owner's controls (who can open it, remove it).
 // Everything from the API is put on the page as text (textContent, attributes), never as HTML.
 import { api, ApiError, fmtNum, fmtWhen, h, plural, say } from './api.ts';
-import { blueprintPath, sizeText, visibilityText } from '../../lib/crucibleBlueprints.ts';
+import { blueprintPath, bpErrorText, sizeText, visibilityText } from '../../lib/crucibleBlueprints.ts';
 
 export interface Author { id: string; name: string; avatarUrl: string | null }
 export interface Blueprint {
@@ -13,7 +13,7 @@ export interface Blueprint {
   // with a session
   upvoted?: boolean; mine?: boolean;
   // the owner's view
-  state?: 'link' | 'public' | 'hidden'; underReview?: boolean; expiresAt?: string;
+  state?: 'link' | 'public' | 'hidden' | 'removed'; underReview?: boolean; expiresAt?: string;
 }
 
 export const bpPath = (b: Pick<Blueprint, 'code'>) => blueprintPath(b.code);
@@ -47,9 +47,11 @@ export function ownerControls(b: Blueprint, changed: (b: Blueprint | null) => vo
   const row = h('div', { class: 'c-mine-actions' });
   const run = async (button: HTMLButtonElement, work: () => Promise<void>) => {
     button.disabled = true;
-    try { await work(); } catch (e) { say(msg, e instanceof ApiError ? e.message : "That didn't work. Try again in a minute."); } finally { button.disabled = false; }
+    try { await work(); } catch (e) { say(msg, e instanceof ApiError ? bpErrorText(e) : "That didn't work. Try again in a minute."); } finally { button.disabled = false; }
   };
-  if (state === 'hidden') {
+  if (state === 'removed') {
+    box.append(h('p', { class: 'c-note warn', text: 'The Kiln team took this blueprint down. Its code no longer works for anyone.' }));
+  } else if (state === 'hidden') {
     box.append(h('p', { class: 'c-note warn', text: 'Hidden while the Kiln team looks at reports about it. Only you can see it until then.' }));
   } else {
     const toPublic = state !== 'public';

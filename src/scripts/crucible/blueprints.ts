@@ -5,7 +5,7 @@ import { $, api, ApiError, h, pageData, say, signInUrl, skeletonCards } from './
 import { me } from './account.ts';
 import { type Blueprint, blueprintCard, bpPath, ownerControls } from './bp.ts';
 import {
-  BP_FILTER_KEYS, BP_MAX_FILE, BP_MAX_PICTURE, BP_SORTS, BP_TAGS, bpCountLine, bpEmpty, isPng, readBlueprintFile, tagLabel, toBase64,
+  BP_FILTER_KEYS, BP_MAX_FILE, BP_MAX_PICTURE, BP_SORTS, BP_TAGS, bpCleanState, bpCountLine, bpEmpty, bpErrorText, isPng, readBlueprintFile, tagLabel, toBase64,
 } from '../../lib/crucibleBlueprints.ts';
 
 interface Results { blueprints: Blueprint[]; page: number; more: boolean; tags?: string[] }
@@ -25,8 +25,9 @@ const chip = (type: 'checkbox' | 'radio', name: string, value: string, label: st
 $('c-tags').append(...BP_TAGS.map((t) => chip('checkbox', 'tag', t, tagLabel(t))));
 
 function readState(): State {
+  // unknown values are left out, as Crucible does for the page (never a failed load)
   const p = new URL(location.href).searchParams;
-  return Object.fromEntries(KEYS.map((k) => [k, (p.get(k) ?? '').slice(0, 200)])) as State;
+  return bpCleanState(Object.fromEntries(KEYS.map((k) => [k, (p.get(k) ?? '').slice(0, 400)])));
 }
 
 function writeForm(s: State) {
@@ -74,7 +75,7 @@ async function load(s: State, { append = false } = {}) {
     list.removeAttribute('aria-busy');
     more.disabled = false;
     if (append) { page--; } else { list.replaceChildren(); say($('c-count'), ''); }
-    say($('c-failed-text'), e instanceof ApiError ? e.message : "Blueprints couldn't be loaded. Try again in a minute.");
+    say($('c-failed-text'), e instanceof ApiError ? bpErrorText(e) : "Blueprints couldn't be loaded. Try again in a minute.");
     $('c-failed').hidden = false;
     retry = () => load(s, { append });
     return;
@@ -119,7 +120,7 @@ async function loadMine() {
   let mine: Blueprint[];
   try { mine = (await api<{ blueprints: Blueprint[] }>('GET', '/blueprints/me')).blueprints; } catch (e) {
     $('c-mine').hidden = false;
-    say($('c-mine-msg'), e instanceof ApiError ? e.message : "Your blueprints couldn't be loaded.");
+    say($('c-mine-msg'), e instanceof ApiError ? bpErrorText(e) : "Your blueprints couldn't be loaded.");
     return;
   }
   $('c-mine').hidden = !mine.length;
@@ -226,7 +227,7 @@ async function renderUpload() {
     } catch (x) {
       say(status, '');
       const extra = x instanceof ApiError && Array.isArray(x.body.problems) ? ` ${(x.body.problems as unknown[]).slice(0, 5).map(String).join(' ')}` : '';
-      say(problem, (x instanceof ApiError ? x.message : "The build couldn't be shared. Try again in a minute.") + extra);
+      say(problem, (x instanceof ApiError ? bpErrorText(x) : "The build couldn't be shared. Try again in a minute.") + extra);
     } finally { send.disabled = false; }
   });
 

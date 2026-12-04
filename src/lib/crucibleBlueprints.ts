@@ -21,8 +21,26 @@ export function sizeText(size: readonly number[] | null | undefined) {
   return `${size.map(m).join(' × ')} m`;
 }
 
-/** Upvotes and comments are for blueprints listed for everyone; a hidden one (reports, HQ) has none, even for its owner. */
-export const bpOpenToAll = (b: { visibility?: string; state?: string }) => b.visibility === 'public' && b.state !== 'hidden';
+/** Upvotes, comments and reports work on any blueprint one can open, link-only ones too (as for packs). A hidden one
+ *  (reports, HQ) or a taken-down one has none, even for its owner (only the owner sees `state`). */
+export const bpCommunity = (b: { visibility?: string; state?: string }) => b.state !== 'hidden' && b.state !== 'removed';
+
+/** Crucible's refusal in plain words: its newer ones (under review, account full, busy) in ours, the rest in its own. */
+export function bpErrorText(e: { status: number; code: string; message: string }) {
+  if (e.code === 'under-review') return "It can't be listed for everyone while the Kiln team looks at reports about it.";
+  if (e.code === 'quota') return 'Your Crucible space is full (20 GB). Remove builds you no longer share to make room.';
+  if (e.code === 'slow-down') return 'Crucible is busy taking other builds. Try again in a minute.';
+  return e.message;
+}
+
+/** A Blueprints address's search as the page uses it: unknown sorts and tags are left out (never a failed load),
+ *  tags at most 8 and once each, words at most 200 characters. */
+export function bpCleanState(raw: Partial<Record<(typeof BP_FILTER_KEYS)[number], string>>): BlueprintState {
+  const tags = [...new Set((raw.tags ?? '').split(',').map((t) => t.trim().toLowerCase()))]
+    .filter((t) => (BP_TAGS as readonly string[]).includes(t)).slice(0, 8);
+  const sort = raw.sort ?? '';
+  return { q: (raw.q ?? '').trim().slice(0, 200), tags: tags.join(','), sort: BP_SORTS.some(([v]) => v === sort) ? sort : '' };
+}
 
 /** The code in a blueprint page's address (/kiln/crucible/blueprints/<code>), or null (also for an address that
  *  can't be decoded). */
@@ -41,6 +59,7 @@ export const tagLabel = (tag: string) => (tag ? tag[0].toUpperCase() + tag.slice
 export function visibilityText(state: string | null | undefined) {
   if (state === 'public') return 'Listed on Crucible';
   if (state === 'hidden') return 'Hidden while the Kiln team looks at reports';
+  if (state === 'removed') return 'Taken down by the Kiln team. Its code no longer works';
   return 'Only people with the code';
 }
 

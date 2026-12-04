@@ -54,6 +54,7 @@ test('who can see it, in plain words', () => {
   assert.equal(visibilityText('public'), 'Listed on Crucible');
   assert.match(visibilityText('hidden'), /Hidden/);
   assert.equal(visibilityText(undefined), 'Only people with the code');
+  assert.match(visibilityText('removed'), /Taken down by the Kiln team/);
 });
 
 // A saved build as Kiln Shaper writes it: KSCHEM\r\n, u32 version, u32 header length, header JSON, u32 payload length, payload.
@@ -152,13 +153,41 @@ test("the upload form's picture preview fits Crucible's content security policy 
   assert.match(script, /data:image\/png;base64,/);
 });
 
-test('upvotes and comments are for blueprints open to everyone (not hidden ones, not even for their owner)', async () => {
-  const { bpOpenToAll } = await import('./crucibleBlueprints.ts');
-  assert.equal(bpOpenToAll({ visibility: 'public' }), true);
-  assert.equal(bpOpenToAll({ visibility: 'public', state: 'public' }), true);
-  assert.equal(bpOpenToAll({ visibility: 'public', state: 'hidden' }), false);
-  assert.equal(bpOpenToAll({ visibility: 'link' }), false);
-  assert.equal(bpOpenToAll({ visibility: 'link', state: 'link' }), false);
+test('upvotes, comments and reports work on any blueprint one can open, link ones too (not hidden or taken-down ones)', async () => {
+  const { bpCommunity } = await import('./crucibleBlueprints.ts');
+  assert.equal(bpCommunity({ visibility: 'public' }), true);
+  assert.equal(bpCommunity({ visibility: 'public', state: 'public' }), true);
+  assert.equal(bpCommunity({ visibility: 'link' }), true);
+  assert.equal(bpCommunity({ visibility: 'link', state: 'link' }), true);
+  assert.equal(bpCommunity({ visibility: 'public', state: 'hidden' }), false);
+  assert.equal(bpCommunity({ visibility: 'link', state: 'removed' }), false);
+  const page = readFileSync(new URL('../scripts/crucible/blueprint.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /bpOpenToAll|Comments open when the builder lists/);
+});
+
+test("Crucible's newer refusals read in plain words: under review, account full, busy", async () => {
+  const { bpErrorText } = await import('./crucibleBlueprints.ts');
+  const said = 'Server words.';
+  assert.match(bpErrorText({ status: 409, code: 'under-review', message: said }), /Kiln team/);
+  assert.match(bpErrorText({ status: 413, code: 'quota', message: said }), /20 GB/);
+  assert.match(bpErrorText({ status: 429, code: 'slow-down', message: said }), /a minute/);
+  assert.equal(bpErrorText({ status: 422, code: 'bad-blueprint', message: said }), said);
+  for (const code of ['under-review', 'quota', 'slow-down']) assert.notEqual(bpErrorText({ status: 400, code, message: said }), said);
+  for (const file of ['blueprints.ts', 'blueprint.ts', 'bp.ts']) {
+    const src = readFileSync(new URL(`../scripts/crucible/${file}`, import.meta.url), 'utf8');
+    assert.match(src, /bpErrorText\(/, `${file} shows Crucible's refusals through bpErrorText`);
+    assert.doesNotMatch(src, /instanceof ApiError \? e\.message|instanceof ApiError \? x\.message/, `${file}: no raw messages`);
+  }
+});
+
+test('unknown values in a Blueprints address are left out, as the page does (never a failed load)', async () => {
+  const { bpCleanState } = await import('./crucibleBlueprints.ts');
+  assert.deepEqual(bpCleanState({ q: '  tower ', tags: 'castle,nope,tower,castle', sort: 'votes' }), { q: 'tower', tags: 'castle,tower', sort: '' });
+  assert.deepEqual(bpCleanState({ q: 'x'.repeat(300), tags: '', sort: 'new' }), { q: 'x'.repeat(200), tags: '', sort: 'new' });
+  assert.equal(bpCleanState({ q: '', tags: [...BP_TAGS, 'house'].join(','), sort: '' }).tags.split(',').length, 8);
+  assert.deepEqual(bpCleanState({}), { q: '', tags: '', sort: '' });
+  const page = readFileSync(new URL('../scripts/crucible/blueprints.ts', import.meta.url), 'utf8');
+  assert.match(page, /bpCleanState\(/);
 });
 
 test("a blueprint page's address gives its code; a broken address gives none", async () => {

@@ -5,7 +5,7 @@ import { $, api, ApiError, avatar, fmtNum, fmtSize, h, linkified, pageData, say,
 import { me } from './account.ts';
 import { cannotTakePart, comments, needSignIn } from './comments.ts';
 import { type Blueprint, byline, ownerControls } from './bp.ts';
-import { BLUEPRINTS, BP_REPORT_REASONS, bpOpenToAll, codeFromPath, sizeText, tagLabel, visibilityText } from '../../lib/crucibleBlueprints.ts';
+import { BLUEPRINTS, BP_REPORT_REASONS, bpCommunity, bpErrorText, codeFromPath, sizeText, tagLabel, visibilityText } from '../../lib/crucibleBlueprints.ts';
 
 interface Data { kind: 'blueprint'; blueprint: Blueprint }
 
@@ -36,14 +36,14 @@ async function start() {
     render(); // the owner's view may say more (hidden, who can open it); also whether I upvoted
     renderOwner(account.eligible);
   }
-  if (bpOpenToAll(bp)) {
+  if (bpCommunity(bp)) {
     const c = comments({ path: `${path()}/comments`, ownerId: bp.author.id, report: (id) => openReport('comment', id), noun: 'blueprint' });
     c.renderCompose();
     c.loadComments();
   } else {
-    $('c-compose-area').replaceChildren(h('p', { class: 'muted', text: bp.state === 'hidden'
-      ? 'Comments are closed while the Kiln team looks at reports about this blueprint.'
-      : 'Comments open when the builder lists this blueprint for everyone.' }));
+    $('c-compose-area').replaceChildren(h('p', { class: 'muted', text: bp.state === 'removed'
+      ? 'Comments are closed: the Kiln team took this blueprint down.'
+      : 'Comments are closed while the Kiln team looks at reports about this blueprint.' }));
   }
 }
 
@@ -70,8 +70,10 @@ function render() {
   file.href = bp.file;
   file.setAttribute('download', `${bp.code}.kschem`);
   setUpvote(Boolean(bp.upvoted), bp.upvotes);
-  const listed = bpOpenToAll(bp);
-  $('c-upvote').hidden = !listed; // upvotes and comments are for listed blueprints
+  // upvotes, comments and reports work on link-only blueprints too; not on a hidden or taken-down one (owner's view)
+  const open = bpCommunity(bp);
+  $('c-upvote').hidden = !open;
+  $('c-report').hidden = !open;
   const facts: [string, Node | string][] = [
     ['Size', sizeText(bp.size)],
     ['Blocks', fmtNum(bp.cells)],
@@ -80,7 +82,7 @@ function render() {
     ['Downloads', fmtNum(bp.downloads)],
     ['Updated', timeEl(bp.updated) ?? ''],
   ];
-  if (!listed) facts.push(['Who can open it', visibilityText(bp.state ?? bp.visibility)]);
+  if ((bp.state ?? bp.visibility) !== 'public') facts.push(['Who can open it', visibilityText(bp.state ?? bp.visibility)]);
   $('c-facts').replaceChildren(...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', {}, v)]));
   const body = $('c-body');
   body.replaceChildren();
@@ -131,7 +133,7 @@ function wireUpvote() {
       const r = await api<{ upvoted: boolean; upvotes: number }>(on ? 'POST' : 'DELETE', `${path()}/upvote`);
       setUpvote(r.upvoted, r.upvotes);
       say(msg, r.upvoted ? 'Upvoted.' : 'Upvote taken back.');
-    } catch (e) { say(msg, e instanceof ApiError ? e.message : "That didn't work. Try again in a minute."); } finally { b.disabled = false; }
+    } catch (e) { say(msg, e instanceof ApiError ? bpErrorText(e) : "That didn't work. Try again in a minute."); } finally { b.disabled = false; }
   });
 }
 
@@ -160,7 +162,7 @@ function wireReport() {
       const r = await api<{ duplicate: boolean; hidden: boolean }>('POST', '/reports', { target: reportTarget, reason, text: String(fd.get('text') ?? '') });
       $<HTMLDialogElement>('c-report-dialog').close();
       say($('c-upvote-msg'), r.duplicate ? 'You reported this already. The Kiln team will look at it.' : 'Thanks. The Kiln team will look at your report.');
-    } catch (e) { say($('c-report-error'), e instanceof ApiError ? e.message : 'The report could not be sent.'); }
+    } catch (e) { say($('c-report-error'), e instanceof ApiError ? bpErrorText(e) : 'The report could not be sent.'); }
   });
 }
 
