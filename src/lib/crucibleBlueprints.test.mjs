@@ -145,3 +145,9 @@ test('the deploy check knows the blueprint shells', () => {
   const deploy = readFileSync(new URL('../../ops/deploy.sh', import.meta.url), 'utf8');
   assert.match(deploy, /\['browse', 'pack', 'creator', 'missing', 'blueprints', 'blueprint'\]/);
 });
+
+test("the upload form's picture preview fits Crucible's content security policy (data: pictures, no blob:)", () => {
+  const script = readFileSync(new URL('../scripts/crucible/blueprints.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(script, /createObjectURL/);
+  assert.match(script, /data:image\/png;base64,/);
+});

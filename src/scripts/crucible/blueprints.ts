@@ -171,13 +171,11 @@ async function renderUpload() {
 
   let file: Uint8Array | null = null;
   let picture: Uint8Array | null = null;
-  let picUrl = '';
   const setPicture = (p: Uint8Array | null) => {
     picture = p;
-    if (picUrl) URL.revokeObjectURL(picUrl);
-    picUrl = p ? URL.createObjectURL(new Blob([p as Uint8Array<ArrayBuffer>], { type: 'image/png' })) : '';
     picImg.hidden = !p;
-    if (p) picImg.src = picUrl;
+    // a data: address: the page's content security policy allows data: pictures, not blob: ones
+    if (p) picImg.src = `data:image/png;base64,${toBase64(p)}`; else picImg.removeAttribute('src');
   };
   const bytesOf = async (f: File) => new Uint8Array(await f.arrayBuffer());
 
