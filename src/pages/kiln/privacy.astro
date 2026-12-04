@@ -13,7 +13,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
   path="/kiln/privacy"
 >
   <article class="product-page reading-page">
-    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-01">December 1, 2026</time></p>
+    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-04">December 4, 2026</time></p>
     <h1>Kiln on Discord: privacy.</h1>
     <p>This page covers what Frostdev runs for Kiln: the <strong>Kiln app on Discord</strong> (the bot in the <a href={invite}>Kiln Discord server</a>, named KilnBot until November 2026), the <strong>Discord features of the Kiln Launcher</strong>, <a href="#launcher-sends">what the Kiln Launcher sends to frostdev.io</a> on its own (the update check and the game-start count), and <a href="#kilnwarden">Kilnwarden's hosted access and Discord sign-in</a>. Discord itself handles your account and your messages under <a href="https://discord.com/privacy">Discord's privacy policy</a>. This website has its own <a href="/privacy">privacy page</a>.</p>
 
@@ -54,13 +54,13 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     <p id="keeps"><strong>What frostdev.io keeps.</strong></p>
     <ul>
       <li>A fingerprint of your sign-in: until you sign out, or for 90 days without use.</li>
-      <li>Your name and avatar: while you are signed in, or while you have packs, comments or upvotes on Crucible.</li>
+      <li>Your name and avatar: while you are signed in, or while you have packs, Blueprints, comments or upvotes on Crucible.</li>
       <li>Your posts: title, state, number of replies, and who replied last and when. Until you delete the post, or for 90 days after it is solved or closed.</li>
       <li>Steam Deck sign-in codes: for 10 minutes.</li>
       <li>Counters that limit how often reports can be sent: for a day.</li>
       <li>If you volunteer as a tester: your hardware details, what it can test, and the test builds you sent results for, until you stop testing.</li>
-      <li>Your Crucible packs, comments and upvotes, and the reports you send about packs, as described under <a href="#crucible">Crucible</a> below.</li>
-      <li>Crucible install counts: per version and day, without your account.</li>
+      <li>Your Crucible packs and Blueprints, comments and upvotes, and the reports you send about them, as described under <a href="#crucible">Crucible</a> below.</li>
+      <li>Crucible install and download counts: per version or Blueprint and day, without your account.</li>
     </ul>
     <p>It keeps no log of requests, no Discord sign-in keys and no report files. "Sign out and forget me" deletes all of it at once.</p>
 
@@ -89,11 +89,13 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
       <p><strong>Crucible.</strong> When you share a pack, the launcher uploads its mods and the pack's own data, plus settings files you choose to include in Pack Studio. Files and images are stored with Cloudflare R2. A new unlisted link can be shared and installed without a Discord login, on desktop or Steam Deck. Anyone with the link or code can open and install it; unlisted means absent from the public gallery, not access-controlled.</p>
       <p><strong>Sharing without an account.</strong> The launcher keeps a separate random owner key in this device's local data, protected by user-only file permissions on Unix and user-bound encryption on Windows. It is not in the share link or code. frostdev.io keeps only its hash with the pack, not a Discord identity; the key permits updates to that unlisted pack, not public publishing or account actions. Keep this device's launcher data to update the same link. This is not complete anonymity: the service and its storage provider receive network requests, and pack contents may identify their author. To limit abuse we retain daily-keyed network hashes, request times, archive counts and declared byte totals until the periodic cleanup after 25 hours, with daily hash keys cleaned up after three calendar days; the service does not store the raw network address in these budgets.</p>
       <p><strong>Account-owned packs.</strong> Public publishing still requires Discord sign-in. Packs shared using a signed-in account, including existing shares, remain associated with its Discord user ID, display name and avatar so their owner can manage them. Public packs are listed for everyone, with the credits you gave for each mod.</p>
-      <p><strong>Comments and upvotes.</strong> Comments you write and packs you upvote are kept with your Discord user ID; comments show your Discord display name and avatar to everyone. You can delete your comments and take back upvotes at any time.</p>
+      <p><strong>Blueprints.</strong> Kiln Shaper can share a build you saved as a Blueprint on Crucible. It sends the saved build file (.kschem), a picture of the build, and the name, description and tags you give it. Crucible checks both and stores them with Cloudflare R2, like pack files. It keeps only the picture's image data and drops anything else stored in the picture file. The build file is shared exactly as it was saved: it includes the in-game name of the player who saved it and when, and anyone who downloads the Blueprint gets that file. A Blueprint has its own code, starting with KS-. Anyone with the code or link can open and download it; a public Blueprint is also listed in the Blueprint gallery with its picture, name, description, tags, size, number of props, and download and upvote counts.</p>
+      <p><strong>Blueprints with and without an account.</strong> A Blueprint shared while you are signed in is kept with your Discord user ID, display name and avatar, like a pack, so you can manage it; making it public needs Discord sign-in. A Blueprint shared without signing in is shared by link only: Kiln Shaper keeps a random owner key in a file in Kiln's settings folder on this computer, and frostdev.io keeps only its hash with the Blueprint, not a Discord identity. The key can only delete that Blueprint. The same abuse limits apply as for packs shared without an account.</p>
+      <p><strong>Comments and upvotes.</strong> Comments you write and packs and Blueprints you upvote are kept with your Discord user ID; comments show your Discord display name and avatar to everyone. You can delete your comments and take back upvotes at any time.</p>
       <p><strong>Signing in on the website.</strong> To comment or upvote on frostdev.io you sign in with Discord there, the same way as in the launcher. frostdev.io then sets one cookie in your browser for its Crucible pages only (__Secure-crucible). It holds your sign-in and nothing else, and ends after 30 days without use or when you sign out.</p>
-      <p>Account-owned packs are kept until you delete them; a pack shared only by link is deleted after a year without use. "Sign out and forget me" deletes packs, comments, upvotes and reports associated with that account; public packs stay installable for people who have them for 30 days, then go. It does not delete an unlisted pack created without an account, because that pack is not linked to your Discord identity; like any pack shared only by link, it is deleted after a year without use. Losing the local owner key does not remove the shared files.</p>
-      <p><strong>Opening and installing.</strong> You don't need to be signed in. After an install the launcher tells frostdev.io once that a version was installed, without your account; we count installs per version and day and keep a scrambled form of your network address for one day. You can turn this off in Settings.</p>
-      <p><strong>Discord.</strong> /modpack in Discord and the "Get this modpack" button on your Discord profile work as described there; Discord tells us your user ID when you use the command; we keep nothing about it. Reports keep your Discord user ID until handled and 30 days after.</p>
+      <p>Account-owned packs and Blueprints are kept until you delete them; a pack or Blueprint shared only by link is deleted after a year without use. "Sign out and forget me" deletes packs, Blueprints, comments, upvotes and reports associated with that account; public packs stay installable for people who have them for 30 days, then go, and Blueprints are removed at once, their files from storage within about a week. It does not delete an unlisted pack or Blueprint created without an account, because it is not linked to your Discord identity; like anything shared only by link, it is deleted after a year without use. Losing the local owner key does not remove the shared files.</p>
+      <p><strong>Opening and installing.</strong> You don't need to be signed in. After an install the launcher tells frostdev.io once that a version was installed, without your account; we count installs per version and day and keep a scrambled form of your network address for one day. You can turn this off in Settings. Downloading a Blueprint is counted the same way when the file is fetched, once per network and day; this count has no setting.</p>
+      <p><strong>Discord.</strong> /modpack in Discord and the "Get this modpack" button on your Discord profile work as described there; Discord tells us your user ID when you use the command; we keep nothing about it. Reports about packs and Blueprints keep your Discord user ID until handled and 30 days after.</p>
     </section>
 
     <section aria-labelledby="kilnwarden">
@@ -118,7 +120,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     <ul>
       <li><strong>Discord</strong> stores your account, your messages and your posts. See <a href="https://discord.com/privacy">Discord's privacy policy</a>.</li>
       <li><strong>Cloudflare</strong> delivers frostdev.io, as the <a href="/privacy">site's privacy page</a> describes.</li>
-      <li><strong>Cloudflare R2</strong> stores Crucible's pack files and images, as described under <a href="#crucible">Crucible</a> above.</li>
+      <li><strong>Cloudflare R2</strong> stores Crucible's pack files, Blueprint files and images, as described under <a href="#crucible">Crucible</a> above.</li>
       <li><strong>GitHub</strong>, when you open an issue in Kiln's repository yourself.</li>
       <li><strong>Let's Encrypt</strong> and Cloudflare's DNS, for <a href="#kilnwarden">Kilnwarden</a>'s hosted access.</li>
       <li><strong>Anthropic</strong> and <strong>Wallu</strong>, as described under <a href="#ai">AI assistants</a> above.</li>
