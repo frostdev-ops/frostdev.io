@@ -21,6 +21,20 @@ export function sizeText(size: readonly number[] | null | undefined) {
   return `${size.map(m).join(' × ')} m`;
 }
 
+/** Upvotes and comments are for blueprints listed for everyone; a hidden one (reports, HQ) has none, even for its owner. */
+export const bpOpenToAll = (b: { visibility?: string; state?: string }) => b.visibility === 'public' && b.state !== 'hidden';
+
+/** The code in a blueprint page's address (/kiln/crucible/blueprints/<code>), or null (also for an address that
+ *  can't be decoded). */
+export function codeFromPath(pathname: string): string | null {
+  const m = /^\/kiln\/crucible\/blueprints\/([^/]{8,40})\/?$/.exec(pathname);
+  if (!m) return null;
+  let raw: string;
+  try { raw = decodeURIComponent(m[1]); } catch { return null; }
+  const found = parseAnyCode(raw);
+  return found?.kind === 'blueprint' ? found.code : null;
+}
+
 export const tagLabel = (tag: string) => (tag ? tag[0].toUpperCase() + tag.slice(1) : tag);
 
 /** Who can see a blueprint, from its owner's view (`state`, or `visibility`). */

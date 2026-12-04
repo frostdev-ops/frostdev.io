@@ -5,7 +5,7 @@ import { $, api, ApiError, avatar, fmtNum, fmtSize, h, linkified, pageData, say,
 import { me } from './account.ts';
 import { cannotTakePart, comments, needSignIn } from './comments.ts';
 import { type Blueprint, byline, ownerControls } from './bp.ts';
-import { BLUEPRINTS, BP_REPORT_REASONS, parseAnyCode, sizeText, tagLabel, visibilityText } from '../../lib/crucibleBlueprints.ts';
+import { BLUEPRINTS, BP_REPORT_REASONS, bpOpenToAll, codeFromPath, sizeText, tagLabel, visibilityText } from '../../lib/crucibleBlueprints.ts';
 
 interface Data { kind: 'blueprint'; blueprint: Blueprint }
 
@@ -16,9 +16,9 @@ async function start() {
   let d = pageData<Data>();
   if (!d || d.kind !== 'blueprint') {
     // Opened without the service's data (a cached shell): find the blueprint from the address.
-    const code = parseAnyCode(decodeURIComponent(/\/kiln\/crucible\/blueprints\/([^/]{8,20})\/?$/.exec(location.pathname)?.[1] ?? ''));
-    if (code?.kind === 'blueprint') {
-      try { d = { kind: 'blueprint', blueprint: (await api<{ blueprint: Blueprint }>('GET', `/blueprints/${code.code}`)).blueprint }; } catch { /* below */ }
+    const code = codeFromPath(location.pathname);
+    if (code) {
+      try { d = { kind: 'blueprint', blueprint: (await api<{ blueprint: Blueprint }>('GET', `/blueprints/${code}`)).blueprint }; } catch { /* below */ }
     }
     if (!d) { gone("We couldn't find that blueprint. It may have been removed; copies people saved keep working for them."); return; }
   }
@@ -33,20 +33,22 @@ async function start() {
   if (account) {
     // The signed-in view: whether I upvoted, and whether it is mine.
     try { bp = { ...bp, ...(await api<{ blueprint: Blueprint }>('GET', path())).blueprint }; } catch { /* keep the public view */ }
-    setUpvote(Boolean(bp.upvoted), bp.upvotes);
+    render(); // the owner's view may say more (hidden, who can open it); also whether I upvoted
     renderOwner(account.eligible);
   }
-  const listed = bp.visibility === 'public';
-  if (listed) {
+  if (bpOpenToAll(bp)) {
     const c = comments({ path: `${path()}/comments`, ownerId: bp.author.id, report: (id) => openReport('comment', id), noun: 'blueprint' });
     c.renderCompose();
     c.loadComments();
   } else {
-    $('c-compose-area').replaceChildren(h('p', { class: 'muted', text: 'Comments open when the builder lists this blueprint for everyone.' }));
+    $('c-compose-area').replaceChildren(h('p', { class: 'muted', text: bp.state === 'hidden'
+      ? 'Comments are closed while the Kiln team looks at reports about this blueprint.'
+      : 'Comments open when the builder lists this blueprint for everyone.' }));
   }
 }
 
 function gone(text: string) {
+  $('c-bp').removeAttribute('aria-busy');
   $('c-bp').replaceWith(h('section', { class: 'c-empty' },
     h('img', { src: '/projects/crucible/empty.webp', width: 480, height: 360, alt: '' }),
     h('h1', { text: 'This blueprint is not on Crucible' }),
@@ -68,7 +70,7 @@ function render() {
   file.href = bp.file;
   file.setAttribute('download', `${bp.code}.kschem`);
   setUpvote(Boolean(bp.upvoted), bp.upvotes);
-  const listed = bp.visibility === 'public';
+  const listed = bpOpenToAll(bp);
   $('c-upvote').hidden = !listed; // upvotes and comments are for listed blueprints
   const facts: [string, Node | string][] = [
     ['Size', sizeText(bp.size)],
@@ -78,7 +80,7 @@ function render() {
     ['Downloads', fmtNum(bp.downloads)],
     ['Updated', timeEl(bp.updated) ?? ''],
   ];
-  if (!listed) facts.push(['Who can open it', visibilityText(bp.visibility)]);
+  if (!listed) facts.push(['Who can open it', visibilityText(bp.state ?? bp.visibility)]);
   $('c-facts').replaceChildren(...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', {}, v)]));
   const body = $('c-body');
   body.replaceChildren();

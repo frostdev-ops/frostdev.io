@@ -6,7 +6,7 @@ const words = (title: string, heading: string, text: string, link?: [string, str
   document.title = title;
   say(document.getElementById('c-missing-h'), heading);
   say(document.getElementById('c-missing-text'), text);
-  const a = document.querySelector<HTMLAnchorElement>('[data-page="missing"] .c-empty a.c-btn');
+  const a = document.querySelector<HTMLAnchorElement>('[data-missing-link]');
   if (a && link) { a.href = link[0]; say(a, link[1]); }
 };
 

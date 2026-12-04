@@ -151,3 +151,29 @@ test("the upload form's picture preview fits Crucible's content security policy 
   assert.doesNotMatch(script, /createObjectURL/);
   assert.match(script, /data:image\/png;base64,/);
 });
+
+test('upvotes and comments are for blueprints open to everyone (not hidden ones, not even for their owner)', async () => {
+  const { bpOpenToAll } = await import('./crucibleBlueprints.ts');
+  assert.equal(bpOpenToAll({ visibility: 'public' }), true);
+  assert.equal(bpOpenToAll({ visibility: 'public', state: 'public' }), true);
+  assert.equal(bpOpenToAll({ visibility: 'public', state: 'hidden' }), false);
+  assert.equal(bpOpenToAll({ visibility: 'link' }), false);
+  assert.equal(bpOpenToAll({ visibility: 'link', state: 'link' }), false);
+});
+
+test("a blueprint page's address gives its code; a broken address gives none", async () => {
+  const { codeFromPath } = await import('./crucibleBlueprints.ts');
+  assert.equal(codeFromPath('/kiln/crucible/blueprints/KS-7H2K-9M3P'), 'KS-7H2K-9M3P');
+  assert.equal(codeFromPath('/kiln/crucible/blueprints/ks%207h2k%209m3p/'), 'KS-7H2K-9M3P');
+  assert.equal(codeFromPath('/kiln/crucible/blueprints/%E0%A4%A'), null); // not decodable: no throw
+  assert.equal(codeFromPath('/kiln/crucible/blueprints/H7QK-3MZP'), null); // a pack code
+  assert.equal(codeFromPath('/kiln/crucible/blueprints'), null);
+});
+
+test('the not-found page finds its link by a data attribute', () => {
+  const page = readFileSync(new URL('../pages/kiln/crucible/shell/missing.astro', import.meta.url), 'utf8');
+  const script = readFileSync(new URL('../scripts/crucible/missing.ts', import.meta.url), 'utf8');
+  assert.match(page, /<a [^>]*data-missing-link/);
+  assert.match(script, /\[data-missing-link\]/);
+  assert.doesNotMatch(script, /\.c-empty a\.c-btn/);
+});
