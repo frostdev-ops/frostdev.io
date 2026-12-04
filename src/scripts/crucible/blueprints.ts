@@ -5,7 +5,7 @@ import { $, api, ApiError, h, pageData, say, signInUrl, skeletonCards } from './
 import { me } from './account.ts';
 import { type Blueprint, blueprintCard, bpPath, ownerControls } from './bp.ts';
 import {
-  BP_FILTER_KEYS, BP_MAX_FILE, BP_MAX_PICTURE, BP_SORTS, BP_TAGS, bpCleanState, bpCountLine, bpEmpty, bpErrorText, isPng, readBlueprintFile, tagLabel, toBase64,
+  BP_BEST, BP_FILTER_KEYS, BP_MAX_FILE, BP_MAX_PICTURE, BP_SORTS, BP_TAGS, bpCleanState, bpCountLine, bpEmpty, bpErrorText, bpSortSent, bpSortShown, isPng, readBlueprintFile, tagLabel, toBase64,
 } from '../../lib/crucibleBlueprints.ts';
 
 interface Results { blueprints: Blueprint[]; page: number; more: boolean; tags?: string[] }
@@ -19,7 +19,18 @@ const sort = $<HTMLSelectElement>('c-sort');
 let page = 1;
 let seq = 0;
 
+// Best match: with words and no sort chosen, Crucible ranks the best matches first; the option hides without words
+const best = h('option', { value: BP_BEST[0], text: BP_BEST[1] });
+sort.append(best);
 for (const [value, label] of BP_SORTS) sort.append(h('option', { value, text: label }));
+const qIn = $<HTMLInputElement>('c-q');
+let sortChosen = false; // a sort the person picked stays picked while the words change
+function syncSort() {
+  const q = qIn.value.trim();
+  best.hidden = best.disabled = !q;
+  if (!q && sort.value === BP_BEST[0]) sort.value = 'top';
+  else if (q && !sortChosen) sort.value = BP_BEST[0];
+}
 const chip = (type: 'checkbox' | 'radio', name: string, value: string, label: string, extra: Record<string, unknown> = {}) =>
   h('label', {}, h('input', { type, name, value, ...extra }), h('span', { text: label }));
 $('c-tags').append(...BP_TAGS.map((t) => chip('checkbox', 'tag', t, tagLabel(t))));
@@ -31,8 +42,10 @@ function readState(): State {
 }
 
 function writeForm(s: State) {
-  $<HTMLInputElement>('c-q').value = s.q;
-  sort.value = BP_SORTS.some(([v]) => v === s.sort) ? s.sort : 'top';
+  qIn.value = s.q;
+  sortChosen = Boolean(s.sort);
+  best.hidden = best.disabled = !s.q;
+  sort.value = bpSortShown(s);
   const tags = new Set(s.tags.split(',').filter(Boolean));
   form.querySelectorAll<HTMLInputElement>('input[name="tag"]').forEach((i) => { i.checked = tags.has(i.value); });
 }
@@ -40,9 +53,9 @@ function writeForm(s: State) {
 function formState(): State {
   const fd = new FormData(form);
   return {
-    q: $<HTMLInputElement>('c-q').value.trim().slice(0, 200),
+    q: qIn.value.trim().slice(0, 200),
     tags: fd.getAll('tag').map(String).slice(0, 8).join(','),
-    sort: sort.value === 'top' ? '' : sort.value,
+    sort: bpSortSent(sort.value, qIn.value.trim()),
   };
 }
 
@@ -107,6 +120,7 @@ function show(r: Results, s: State, append: boolean) {
 }
 
 function go() {
+  syncSort();
   const s = formState();
   const qs = query(s);
   history.pushState(null, '', qs ? `?${qs}` : location.pathname);
@@ -262,7 +276,8 @@ loadMine();
 $<HTMLFormElement>('c-search').addEventListener('submit', (e) => { e.preventDefault(); go(); });
 form.addEventListener('change', go);
 form.addEventListener('reset', () => setTimeout(go));
-sort.addEventListener('change', go);
+sort.addEventListener('change', () => { sortChosen = sort.value !== BP_BEST[0]; go(); });
+qIn.addEventListener('input', syncSort);
 more.addEventListener('click', () => { page++; load(readState(), { append: true }); });
 $('c-retry').addEventListener('click', () => retry());
 $('c-empty-clear').addEventListener('click', () => {

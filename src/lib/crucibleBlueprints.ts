@@ -8,6 +8,15 @@ export const BLUEPRINTS_API = '/kiln/crucible/api/v1/blueprints';
 /** The tags a blueprint may have (the API's list answer repeats them as `tags`). */
 export const BP_TAGS = ['house', 'castle', 'tower', 'village', 'garden', 'bridge', 'dungeon', 'decoration', 'terrain', 'other'] as const;
 export const BP_SORTS = [['top', 'Top this month'], ['new', 'Newest'], ['downloads', 'Most downloaded']] as const;
+/** The sort menu's choice for a search with words and no sort: Crucible ranks the best matches first. Never sent, never
+ *  in an address. */
+export const BP_BEST = ['best', 'Best match'] as const;
+/** What the sort menu shows: the search's sort, else Best match with words, else Top this month. */
+export const bpSortShown = (s: { q?: string; sort?: string }) =>
+  s.sort && BP_SORTS.some(([v]) => v === s.sort) ? s.sort : s.q ? 'best' : 'top';
+/** The sort a search sends for what the menu shows: none for Best match (Crucible's order with words) or for Top
+ *  without words (its default); Top with words is a choice, so it is sent. */
+export const bpSortSent = (shown: string, q: string) => (shown === 'best' || (shown === 'top' && !q) ? '' : shown);
 export const BP_MAX_FILE = 8 << 20;
 export const BP_MAX_PICTURE = 512 << 10;
 

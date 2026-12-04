@@ -180,6 +180,30 @@ test("Crucible's newer refusals read in plain words: under review, account full,
   }
 });
 
+test('with words and no sort chosen the menu shows Best match (Crucible ranks best matches first); without words it is hidden', async () => {
+  const { BP_BEST, bpCleanState, bpSortSent, bpSortShown } = await import('./crucibleBlueprints.ts');
+  assert.deepEqual([...BP_BEST], ['best', 'Best match']);
+  assert.equal(bpSortShown(bpCleanState({ q: 'tower' })), 'best');
+  assert.equal(bpSortShown(bpCleanState({ q: 'tower', sort: 'top' })), 'top', 'a chosen sort stays chosen');
+  assert.equal(bpSortShown(bpCleanState({ q: 'tower', sort: 'new' })), 'new');
+  assert.equal(bpSortShown(bpCleanState({})), 'top', 'no words: Top this month, as before');
+  assert.equal(bpSortShown(bpCleanState({ sort: 'downloads' })), 'downloads');
+  assert.equal(bpSortShown(bpCleanState({ q: 'tower', sort: 'best' })), 'best', 'best is never in an address; it falls back');
+  // what a search sends: Best match is Crucible's own order (no sort); Top with words is a choice and is sent
+  assert.equal(bpSortSent('best', 'tower'), '');
+  assert.equal(bpSortSent('best', ''), '');
+  assert.equal(bpSortSent('top', 'tower'), 'top');
+  assert.equal(bpSortSent('top', ''), '');
+  assert.equal(bpSortSent('new', ''), 'new');
+  for (const s of [{ q: 'tower' }, { q: 'tower', sort: 'top' }, { sort: 'new' }, {}]) {
+    const clean = bpCleanState(s);
+    assert.equal(bpSortSent(bpSortShown(clean), clean.q), clean.sort, `round trip ${JSON.stringify(s)}`);
+  }
+  const page = readFileSync(new URL('../scripts/crucible/blueprints.ts', import.meta.url), 'utf8');
+  assert.match(page, /bpSortShown\(/); assert.match(page, /bpSortSent\(/);
+  assert.match(page, /best\.hidden = /, 'the Best match option hides without words');
+});
+
 test('unknown values in a Blueprints address are left out, as the page does (never a failed load)', async () => {
   const { bpCleanState } = await import('./crucibleBlueprints.ts');
   assert.deepEqual(bpCleanState({ q: '  tower ', tags: 'castle,nope,tower,castle', sort: 'votes' }), { q: 'tower', tags: 'castle,tower', sort: '' });
