@@ -1,0 +1,94 @@
+---
+import KilnLayout from '../../../../layouts/KilnLayout.astro';
+import CrucibleBar from '../../../../components/crucible/CrucibleBar.astro';
+import CrucibleFooter from '../../../../components/crucible/CrucibleFooter.astro';
+import CrucibleSwitch from '../../../../components/crucible/CrucibleSwitch.astro';
+import '../../../../styles/crucible.css';
+
+// A Crucible shell (src/lib/crucible.ts): served only through the Crucible service at /kiln/crucible/blueprints, which
+// fills in the title, the Open Graph tags (at the crucible-head marker) and the data (the crucible-data script).
+---
+
+<KilnLayout title="Blueprints · Crucible" description="Find and share Enshrouded builds made with Kiln Shaper: houses, towers, gardens and more." path="/kiln/crucible/blueprints" shell>
+  <div class="crucible" data-page="blueprints">
+    <CrucibleBar />
+    <CrucibleSwitch current="blueprints" />
+    <section class="c-hero c-hero-bp" aria-labelledby="c-hero-title">
+      <h1 id="c-hero-title">Find a build. Bring it into your world.</h1>
+      <p>Houses, towers, gardens and whole villages, built by players with Kiln Shaper. Copy a blueprint's Crucible code, then open it in Shaper to look before you place anything.</p>
+      <form class="c-search" id="c-search" role="search" action="/kiln/crucible/blueprints" method="get">
+        <label class="visually-hidden" for="c-q">Search blueprints</label>
+        <input id="c-q" type="search" name="q" maxlength="100" placeholder="Search blueprints or builders" autocomplete="off" />
+        <button class="c-btn primary" type="submit">Search</button>
+      </form>
+      <p class="c-hero-links"><a href="#share">Share your own build</a></p>
+    </section>
+
+    <div class="c-browse">
+      <details class="c-filters" id="c-filters" open>
+        <summary>Filters</summary>
+        <form id="c-facets" aria-label="Filter blueprints">
+          <fieldset class="c-picks" id="c-tags">
+            <legend>Kind of build</legend>
+            <p class="muted" id="c-tags-empty" hidden>No tags yet.</p>
+          </fieldset>
+          <button class="c-btn ghost small" type="reset" id="c-clear">Clear filters</button>
+        </form>
+      </details>
+
+      <section aria-labelledby="c-results-title">
+        <div class="c-results-head">
+          <h2 id="c-results-title" class="visually-hidden">Blueprints</h2>
+          <p class="muted c-status" id="c-count" role="status" aria-live="polite">Loading blueprints…</p>
+          <label>Sort
+            <select id="c-sort" name="sort"></select>
+          </label>
+        </div>
+        <ul class="c-grid" id="c-results"></ul>
+        <div class="c-empty" id="c-empty" hidden>
+          <img src="/projects/crucible/empty.webp" width="480" height="360" alt="" />
+          <p class="c-empty-title" id="c-empty-title">No blueprints match</p>
+          <p id="c-empty-text">Try other words or fewer filters.</p>
+          <p class="c-empty-actions" id="c-empty-none" hidden>
+            <a class="c-btn primary" href="#share">Share your build</a>
+            <a class="c-btn secondary" href="/kiln/download">Get Kiln</a>
+          </p>
+          <p class="c-empty-actions" id="c-empty-nomatch" hidden><button class="c-btn secondary" type="button" id="c-empty-clear">Clear search and filters</button></p>
+        </div>
+        <div class="c-empty c-failed" id="c-failed" hidden>
+          <p class="c-empty-title" id="c-failed-text" role="alert"></p>
+          <p class="c-empty-actions"><button class="c-btn secondary" type="button" id="c-retry">Try again</button></p>
+        </div>
+        <div class="c-more"><button class="c-btn secondary" id="c-more" type="button" hidden>Show more blueprints</button></div>
+        <noscript><p class="c-note">Crucible's pages need JavaScript to list blueprints. Kiln Shaper opens a Crucible code without a browser.</p></noscript>
+      </section>
+    </div>
+
+    <section class="c-share" id="share" aria-labelledby="c-share-h">
+      <h2 id="c-share-h">Share your build</h2>
+      <h3 class="c-share-sub">From the game: a code for your friends</h3>
+      <ol class="c-steps">
+        <li>In the game, open Kiln Shaper and go to <strong>Blueprints</strong>.</li>
+        <li>Choose your build and press <strong>Share on Crucible</strong>. No sign-in needed.</li>
+        <li>You get a <strong>Crucible code</strong> straight away. Anyone you give it to can open the build, but it isn't listed here for everyone.</li>
+      </ol>
+      <h3 class="c-share-sub">Here: list it for everyone</h3>
+      <p>To list a build on this page for everyone, sign in with Discord and share its file here. In the game, Shaper's share screen shows where the file is and has a button that copies its place.</p>
+      <div id="c-upload-area"></div>
+      <p class="muted">The file is shared as it is, with the name, description and builder saved in it. Share only builds you made or may share.</p>
+    </section>
+
+    <section class="c-mine" id="c-mine" aria-labelledby="c-mine-h" hidden>
+      <h2 id="c-mine-h">Your blueprints</h2>
+      <p class="muted">Listed ones and ones only people with the code can open. Removing a blueprint takes it off Crucible; copies people saved keep working for them.</p>
+      <ul class="c-grid" id="c-mine-list"></ul>
+      <p class="c-status muted" id="c-mine-msg" role="status" aria-live="polite"></p>
+    </section>
+    <CrucibleFooter />
+  </div>
+  <script is:inline type="application/json" id="crucible-data">null</script>
+</KilnLayout>
+
+<script>
+  import '../../../../scripts/crucible/blueprints.ts';
+</script>

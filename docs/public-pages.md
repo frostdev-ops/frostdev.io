@@ -101,7 +101,7 @@ the app and the launcher do: update it, with its date, before a launcher release
 **Crucible.** `/kiln/crucible` is Crucible, Kiln's modpack platform (design: the dev.29 modpack-share DESIGN.md in the
 Kiln wave folder). Its pages are served by the Crucible service (crucible repository; Docker crucible on 127.0.0.1:8792,
 nginx `location ^~ /kiln/crucible/` and `= /kiln/crucible` in `ops/public-site.nginx.conf`), but they are this site's:
-`src/pages/kiln/crucible/shell/{browse,pack,creator,missing}.astro` build page shells (`KilnLayout` with `shell`: no
+`src/pages/kiln/crucible/shell/{browse,pack,creator,missing,blueprints,blueprint}.astro` build page shells (`KilnLayout` with `shell`: no
 canonical or Open Graph tags of their own, a `crucible-head` marker and an empty `crucible-data` script instead), the
 service reads them from `/opt/frostdev-public/current` and fills in each page's title, Open Graph tags (the pack's
 1200x630 card for Discord unfurls) and data, and `src/scripts/crucible/*.ts` render the page from that data and the
@@ -126,6 +126,21 @@ origin) and copies the pack's link on a launcher download click. The launcher re
 AppImage's name, or from the clipboard, once at its first start (Kiln's docs/kiln/launcher/crucible.md, "Come back
 after installing Kiln"). `npm run test:crucible` tests the names and codes. Local run and browser tests:
 the crucible repository's `scripts/web-dev.mjs --site dist` and `scripts/web-e2e-mac1.sh`.
+**Blueprints** (builds saved with Kiln Shaper, a Crucible content type next to packs; API: the crucible repository's
+Blueprints API, `/kiln/crucible/api/v1/blueprints`): `shell/blueprints.astro` is the browse page at
+`/kiln/crucible/blueprints` (words, tags as chips, sort; "Share your build": how to share from the game, which gives a
+link-only Crucible code without signing in, and a signed-in form that shares a `.kschem` file here, listed for
+everyone or by code only, taking the picture saved in the file; "Your blueprints" with who can open each and Remove),
+`shell/blueprint.astro` is a blueprint's page at `/kiln/crucible/blueprints/<KS-code>` (picture, size, the Crucible
+code with the steps to open it in Shaper, the file, upvotes, reports, comments for listed ones; to the owner who can
+open it and Remove). A Modpacks / Blueprints switch (`CrucibleSwitch.astro`) sits on both browse pages; "Got a code?"
+opens `KS-` codes on the blueprint page and pack codes on the pack page; `missing` says "blueprint" under
+`/kiln/crucible/blueprints`. Scripts: `src/scripts/crucible/{blueprints,blueprint,bp}.ts`, comments shared with the
+pack page in `comments.ts`, the pure parts in `src/lib/crucibleBlueprints.ts` (tested by `npm run test:crucible`).
+Players read "blueprint" and "Crucible code", never the file format's name. Uploads are JSON up to 12 MiB, so
+`ops/public-site.nginx.conf` gives the three upload addresses (`= /kiln/crucible/api/v1/blueprints`, its alias
+`= .../schematics` for Shaper test builds, and `= .../anonymous/blueprints`) `client_max_body_size 13m`; everything
+else under `/kiln/crucible/` keeps 2m. Install them with the Crucible release that serves Blueprints.
 
 `/kiln/roadmap` is Kiln's roadmap: every release with what it brought (new, improved, fixes), the next release, the
 planned ones after it, the 1.0 milestone and planned features with no release yet. Its data is

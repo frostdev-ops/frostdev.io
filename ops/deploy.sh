@@ -45,7 +45,7 @@ for (const file of ['robots.txt', 'sitemap.xml', 'ads.txt']) assert(statSync(`di
 for (const file of ['kiln/agents/kiln-modding.zip', 'kiln/agents/kiln-modding/SKILL.md']) assert(statSync(`dist/${file}`).size > 0);
 assert(statSync('dist/_site').isDirectory());
 // Crucible's page shells and its copyright page, read by the Crucible service (src/lib/crucible.ts).
-for (const shell of ['browse', 'pack', 'creator', 'missing']) assert(statSync(`dist/kiln/crucible/shell/${shell}/index.html`).size > 0);
+for (const shell of ['browse', 'pack', 'creator', 'missing', 'blueprints', 'blueprint']) assert(statSync(`dist/kiln/crucible/shell/${shell}/index.html`).size > 0);
 assert(statSync('dist/kiln/crucible/copyright/index.html').size > 0);
 for (const page of ['kiln/privacy', 'kiln/terms']) assert(readFileSync(`dist/${page}/index.html`, 'utf8').includes('id="crucible"'), `No Crucible section in ${page}`);
 const allowed = new Set(['index.html', '404.html', 'rimeward', 'rimewire', 'crosspane', 'glaze', 'kiln',

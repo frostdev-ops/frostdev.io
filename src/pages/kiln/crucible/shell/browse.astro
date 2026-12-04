@@ -2,6 +2,7 @@
 import KilnLayout from '../../../../layouts/KilnLayout.astro';
 import CrucibleBar from '../../../../components/crucible/CrucibleBar.astro';
 import CrucibleFooter from '../../../../components/crucible/CrucibleFooter.astro';
+import CrucibleSwitch from '../../../../components/crucible/CrucibleSwitch.astro';
 import '../../../../styles/crucible.css';
 
 // A Crucible shell (src/lib/crucible.ts): served only through the Crucible service, which fills in the title, the Open
@@ -11,6 +12,7 @@ import '../../../../styles/crucible.css';
 <KilnLayout title="Crucible: Enshrouded modpacks" description="Find and share Enshrouded modpacks. Every mod credited, installed with the Kiln Launcher in a click." path="/kiln/crucible" shell>
   <div class="crucible" data-page="browse">
     <CrucibleBar />
+    <CrucibleSwitch current="packs" />
     <section class="c-hero" aria-labelledby="c-hero-title">
       <h1 id="c-hero-title">Find a modpack. Press install. Play.</h1>
       <p>Enshrouded modpacks made by players, every mod credited to its author. Open one in the Kiln Launcher and it installs as its own profile.</p>

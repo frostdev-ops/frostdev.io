@@ -1,6 +1,7 @@
-// The bar on every Crucible page: "Got a code?" and the account (sign in with Discord through the Kiln relay, which
+// The bar on every Crucible page: "Got a code?" (a pack's or a blueprint's) and the account (sign in with Discord through the Kiln relay, which
 // sets the __Secure-crucible cookie; sign out; "Sign out and forget me").
-import { $, api, ApiError, type Account, avatar, BASE, creatorPath, h, parseCode, say, signInUrl } from './api.ts';
+import { $, api, ApiError, type Account, avatar, BASE, creatorPath, h, say, signInUrl } from './api.ts';
+import { BLUEPRINTS, blueprintPath, parseAnyCode } from '../../lib/crucibleBlueprints.ts';
 
 let current: Promise<Account | null> | null = null;
 /** The signed-in account, or null (asked once per page). */
@@ -19,6 +20,7 @@ function renderAccount(a: Account | null) {
   }
   const menu = h('div', { class: 'menu' },
     h('a', { href: creatorPath(a.id), text: 'My packs' }),
+    h('a', { href: `${BLUEPRINTS}#c-mine`, text: 'My blueprints' }),
     h('button', { type: 'button', text: 'Sign out', onclick: signOut }),
     h('button', { type: 'button', class: 'danger', text: 'Sign out and forget me…', onclick: () => { details.open = false; $<HTMLDialogElement>('c-forget-dialog')?.showModal(); } }));
   const details = h('details', {},
@@ -56,9 +58,9 @@ function wireCode() {
   const input = $<HTMLInputElement>('c-code-input');
   if (!form || !input) return;
   const open = (raw: string) => {
-    const code = parseCode(raw);
-    if (!code) { say($('c-code-error'), "That isn't a code. Codes look like H7QK-3MZP."); input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
-    location.assign(`${BASE}/p/${code}`);
+    const found = parseAnyCode(raw);
+    if (!found) { say($('c-code-error'), "That isn't a code. Pack codes look like H7QK-3MZP, blueprint codes like KS-7H2K-9M3P."); input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+    location.assign(found.kind === 'blueprint' ? blueprintPath(found.code) : `${BASE}/p/${found.code}`);
   };
   input.addEventListener('focus', () => { if ($('c-code-error')?.classList.contains('info')) clearNotice(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); clearNotice(); open(input.value); });

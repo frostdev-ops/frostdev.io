@@ -44,7 +44,7 @@
 .c-brand img.mark { width: 2.25rem; height: 2.25rem; }
 .c-brand img.word { height: 1.15rem; width: auto; }
 .c-code { display: flex; gap: 0.4rem; align-items: center; }
-.c-code input { width: 8.5rem; text-transform: uppercase; letter-spacing: 0.12em; font-family: ui-monospace, monospace; }
+.c-code input { width: 10.5rem; text-transform: uppercase; letter-spacing: 0.12em; font-family: ui-monospace, monospace; }
 /* one height for everything in the bar */
 .crucible .c-code input, .c-bar .c-btn.small, .c-account summary { min-height: 2.5rem; }
 .crucible .c-code input { padding: 0.4rem 0.7rem; }
@@ -258,3 +258,49 @@ dialog.c-dialog .row { display: flex; justify-content: flex-end; gap: 0.5rem; ma
 .c-actions-row .c-btn { width: auto; flex: 1; }
 .c-card .body > p.muted { position: relative; z-index: 1; }
 .c-prose a, .c-comment .text a, .c-note a, .c-nokiln a, #c-upvote-msg a, #c-compose-area a, .c-table a { text-decoration: underline; text-underline-offset: 0.18em; }
+
+/* Packs / Blueprints switch (src/components/crucible/CrucibleSwitch.astro) */
+.c-switch { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin: -0.5rem 0 1.25rem; border: 1px solid var(--c-line-strong); border-radius: 999px; background: var(--c-bg1); }
+.c-switch a { padding: 0.45rem 1.1rem; border-radius: 999px; text-decoration: none; font-weight: 650; font-size: 0.92rem; color: var(--c-text); min-height: 2.25rem; display: inline-flex; align-items: center; }
+.c-switch a:hover { color: var(--c-ice); background: var(--c-bg2); }
+.c-switch a[aria-current="page"] { color: #0f0d0c; background: var(--k-ember); }
+
+/* Blueprints (shell/blueprints.astro, shell/blueprint.astro) */
+.c-hero-links { margin: 0.9rem 0 0; font-size: 0.92rem; }
+/* visual pickers: chips that are checkboxes or radios underneath */
+.c-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.c-picks legend { flex: 1 1 100%; }
+.c-filters .c-picks label { display: inline-flex; gap: 0.35rem; padding: 0.3rem 0.75rem; border: 1px solid var(--c-line-strong); border-radius: 999px; font-size: 0.86rem; background: var(--c-navy); }
+.c-filters .c-picks label .n { margin-left: 0.15rem; }
+.c-picks label:hover { border-color: var(--c-bright); color: var(--c-ice); }
+.c-picks label:has(input:checked) { color: #0f0d0c; background: var(--c-bright); border-color: var(--c-bright); }
+.c-picks label:has(input:checked) .n { color: rgb(15 13 12 / 0.7); }
+.c-picks label:has(input:focus-visible) { outline: 2px solid var(--c-bright); outline-offset: 2px; }
+.c-picks input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.c-card .c-size { font-size: 0.85rem; color: var(--c-ice); font-variant-numeric: tabular-nums; margin: 0; }
+.c-card .c-chip.wait { border-style: dashed; }
+.c-bp-picture { object-fit: contain; background: radial-gradient(ellipse at 50% 30%, rgb(255 106 26 / 0.1), transparent 70%), var(--c-navy); }
+.c-card img.cover.bp { object-fit: contain; background: radial-gradient(ellipse at 50% 30%, rgb(255 106 26 / 0.1), transparent 70%), var(--c-navy); }
+.c-back { margin: -0.75rem 0 1rem; font-size: 0.9rem; }
+.c-howto { border-left: 3px solid var(--c-molten); padding: 0.6rem 0.8rem; background: rgb(255 106 26 / 0.07); border-radius: 0 0.5rem 0.5rem 0; }
+.c-howto ol { margin: 0.4rem 0 0; padding-left: 1.2rem; list-style: decimal; }
+.c-howto p { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.c-howto a { text-decoration: underline; text-underline-offset: 0.18em; }
+.c-share { margin-top: 2.75rem; padding: 1.5rem; border: 1px solid var(--c-line); border-radius: 0.9rem; background: var(--c-bg1); scroll-margin-top: 1rem; }
+.c-steps { margin: 0 0 1rem; padding-left: 1.3rem; list-style: decimal; display: grid; gap: 0.3rem; }
+.c-upload { display: grid; gap: 0.9rem; margin: 1rem 0; max-width: 40rem; }
+.c-upload > label, .c-upload .field { display: grid; gap: 0.3rem; }
+.c-upload input[type="text"] { width: 100%; }
+.c-upload fieldset { border: 0; padding: 0; margin: 0; }
+.c-upload legend { color: var(--c-ice); font-weight: 600; margin-bottom: 0.4rem; }
+.c-upload .c-picks label { display: inline-flex; gap: 0.35rem; padding: 0.3rem 0.75rem; border: 1px solid var(--c-line-strong); border-radius: 999px; font-size: 0.86rem; background: var(--c-navy); cursor: pointer; }
+.c-upload .c-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.9rem; }
+.c-upload .c-file { display: grid; gap: 0.4rem; padding: 0.9rem; border: 1px dashed var(--c-line-strong); border-radius: 0.75rem; background: var(--c-navy); }
+.c-upload .c-file img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; border-radius: 0.5rem; background: var(--c-bg2); }
+.c-upload .c-consent { display: flex; gap: 0.5rem; align-items: flex-start; }
+.c-upload .c-consent input { margin-top: 0.3rem; width: 1.1rem; height: 1.1rem; accent-color: var(--c-cyan); }
+.c-mine-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.c-share-sub { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+.c-owner-box { display: grid; gap: 0.5rem; }
+.c-owner-box p { margin: 0; }
+.c-shared { display: grid; gap: 0.5rem; }
