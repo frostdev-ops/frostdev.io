@@ -282,7 +282,7 @@ real game (`ui.values.detail`, `ui.values.slot`, `ui.values.held`, `ui.values.hu
 `ui.slots.inspect`). They exist only in a player's game, never on a dedicated server; hooks go in on first use by a
 mod, and after a game update these rows stay off until Kiln is updated for that build.
 
-The ammo reveal stays off on client builds 27054636 and 27063612. The other item value and inventory screens are
+The ammo reveal has been restored on client builds 27054636 and 27063612. The other item value and inventory screens are
 ported in 32.8; their appearance on the updated client is not yet checked in a real game.
 
 ## Item icons and names
