@@ -13,7 +13,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
   path="/kiln/privacy"
 >
   <article class="product-page reading-page">
-    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-04">December 4, 2026</time></p>
+    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-05">December 5, 2026</time></p>
     <h1>Kiln on Discord: privacy.</h1>
     <p>This page covers what Frostdev runs for Kiln: the <strong>Kiln app on Discord</strong> (the bot in the <a href={invite}>Kiln Discord server</a>, named KilnBot until November 2026), the <strong>Discord features of the Kiln Launcher</strong>, <a href="#launcher-sends">what the Kiln Launcher sends to frostdev.io</a> on its own (the update check and the game-start count), and <a href="#kilnwarden">Kilnwarden's hosted access and Discord sign-in</a>. Discord itself handles your account and your messages under <a href="https://discord.com/privacy">Discord's privacy policy</a>. This website has its own <a href="/privacy">privacy page</a>.</p>
 
@@ -38,7 +38,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     <p>A separate bot in the server, Wallu, answers questions from Kiln's documentation when a message starts with its name. Wallu is run by its own provider under its own privacy policy.</p>
 
     <h2 id="launcher">Discord features in the Kiln Launcher</h2>
-    <p>These features are in the Kiln Launcher from version 0.2.0-dev.29.18. They are optional. The Community page can be hidden in the launcher's settings, and then the launcher makes no request for any of them. With the page shown but you signed out, the only thing the launcher fetches is public: when you open the page, it downloads frostdev.io's news and a list of known problems, and the Crucible pages and packs you open.</p>
+    <p>These features are in the Kiln Launcher from version 0.2.0-dev.29.18. They are optional. The Community page can be hidden in the launcher's settings, and then the launcher makes no request for any of them. With the page shown but you signed out, the only thing the launcher fetches is public: when you open the page, it downloads frostdev.io's news and a list of known problems, and the Crucible pages and packs you open. If you sent a report without signing in, it also asks for the Kiln team's replies to it (see below).</p>
 
     <p><strong>Sign in with Discord.</strong> The sign-in goes through frostdev.io. You approve it on Discord's own page. On a Steam Deck you scan a code with your phone, sign in there, and then also press Approve on a frostdev.io page that shows the code from your Deck. The launcher and frostdev.io's service then learn your Discord user ID, username, display name and avatar. If you leave the box ticked, the sign-in also adds you to the Kiln Discord server. We don't receive your email address, your password or your messages, and we keep no Discord sign-in key, on your computer or on frostdev.io. On a Steam Deck with the box ticked, frostdev.io holds Discord's sign-in key in memory only, never on disk, until you press Approve (at most 10 minutes). It uses it once to add you to the server and then cancels it.</p>
     <p>The launcher's sign-in is a key kept on your own computer. frostdev.io keeps only a fingerprint of it, so it can tell it is yours. Signing out removes the key from your computer and asks frostdev.io to remove the fingerprint. If frostdev.io can't be reached at that moment, the launcher says so, and the fingerprint stays until it has gone 90 days unused. A sign-in you don't use ends after 90 days. A Steam Deck sign-in code lasts 10 minutes and works once. For those 10 minutes frostdev.io keeps a scrambled form of the network address the code came from, so it can warn you when the code came from another network than your phone.</p>
@@ -51,11 +51,14 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     </ul>
     <p>frostdev.io's service passes the report on to Discord. It checks your sign-in and limits how often reports can be sent. It does not keep the report file. The file stays in a channel that only the Kiln team can read for 30 days, and is then deleted. Deleting your post, or "Sign out and forget me", deletes it there at once. The Kiln team and its AI assistants read it, and a copy the team has downloaded to work on your report is kept as described under <a href="#server">"What we keep"</a> above, until we delete it or you ask us to.</p>
 
+    <p id="anonymous"><strong>Sending a report without Discord.</strong> You can also send a report without signing in. The screen before Send shows what will go, as above, with these differences. The post in the support channel is made by the Kiln app and names nobody. The report file goes to the Kiln team only, or not at all; it is never attached to the public post. From one network, 2 such reports can be sent an hour and 5 a day. The launcher keeps a key for each report on your computer, and frostdev.io keeps only a fingerprint of it. With that key the launcher asks for the Kiln team's replies, so it can show them, and you can delete the report from the launcher, which deletes the post and the file at once.</p>
+
     <p id="keeps"><strong>What frostdev.io keeps.</strong></p>
     <ul>
       <li>A fingerprint of your sign-in: until you sign out, or for 90 days without use.</li>
       <li>Your name and avatar: while you are signed in, or while you have packs, Blueprints, comments or upvotes on Crucible.</li>
       <li>Your posts: title, state, number of replies, and who replied last and when. Until you delete the post, or for 90 days after it is solved or closed.</li>
+      <li>Reports you sent without signing in: a fingerprint of the report's key, its title, state and report number, and the Kiln team's replies with their words. Until you delete the report in the launcher, for 90 days after it is solved or closed, or 30 days after the launcher last asked for its replies.</li>
       <li>Steam Deck sign-in codes: for 10 minutes.</li>
       <li>Counters that limit how often reports can be sent: for a day.</li>
       <li>If you volunteer as a tester: your hardware details, what it can test, and the test builds you sent results for, until you stop testing.</li>
@@ -66,7 +69,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
 
     <p><strong>Known problems.</strong> Before you send a report, the launcher compares it with the public list of known problems it downloaded, on your own computer. When one matches, it shows that fix first. Nothing about your report is sent for this.</p>
 
-    <p><strong>Replies.</strong> While you are signed in and the Community page is shown, the launcher asks that service every few minutes whether your posts have new replies, so it can show a notice. A system notification is off until you turn it on. The service learns who replied and when, not what was written. The conversation itself stays in Discord.</p>
+    <p><strong>Replies.</strong> While you are signed in and the Community page is shown, the launcher asks that service every few minutes whether your posts have new replies, so it can show a notice. A system notification is off until you turn it on. The service learns who replied and when, not what was written. The conversation itself stays in Discord. For a report sent without signing in, the service also keeps the words of the Kiln team's replies (never other players'), so the launcher can show them.</p>
 
     <p><strong>Updates and downloads.</strong> The launcher asks frostdev.io whether a new version is out, a few seconds after it starts and every six hours while it stays open. These requests and downloads of Kiln's files reach us through Cloudflare, and we use Cloudflare's totals to count them: how many per day, by release channel, country, kind of program and operating system. They are counts of requests, not of people. We do not ask for or keep IP addresses, an ID of you or your device, or what your program calls itself, and our own server keeps no log of these requests. The totals are shown only to the Kiln team.</p>
 
