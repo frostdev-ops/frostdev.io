@@ -1,7 +1,7 @@
 // Kiln's downloads, read from src/data/kilnRelease.json (written by scripts/kiln-release-data.mjs from a finished release
 // folder). The release folder is served at /kiln/downloads/<version>/. /kiln, /kiln/download and the stable links
 // (/kiln/download/windows, ...) all read this one file, so a new release is a new JSON and nothing else.
-import data from '../data/kilnRelease.json';
+import data from '../data/kilnRelease.json' with { type: 'json' };
 
 export interface KilnFile {
   kind: string;
@@ -17,6 +17,8 @@ export interface KilnGroup {
   id: string;
   title: string;
   about: string;
+  /** Original release for author downloads carried through a launcher-only release. */
+  version?: string;
   files: KilnFile[];
 }
 export interface KilnReleaseData {
@@ -34,8 +36,9 @@ export const groups = release.groups;
 export const allFiles = groups.flatMap((group) => group.files);
 
 export const downloadBase = `/kiln/downloads/${release.version}/`;
-/** The URL of a file of this release. */
-export const fileHref = (path: string) => downloadBase + encodeURI(path);
+/** Carried author downloads stay under their original release, never the newest launcher's folder. */
+export const fileHref = (path: string, version = groups.find((group) => group.files.some((file) => file.path === path))?.version ?? release.version) =>
+  `/kiln/downloads/${version}/` + encodeURI(path);
 export const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 export const findFile = (path: string) => allFiles.find((file) => file.path === path);
 

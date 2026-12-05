@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes src/data/kilnRelease.json from a finished Kiln release folder.
 //
-//   node scripts/kiln-release-data.mjs <release folder> [--released YYYY-MM-DD] [--out <file>] [--verify]
+//   node scripts/kiln-release-data.mjs <release folder> [--released YYYY-MM-DD] [--out <file>] [--previous <file>] [--verify]
 //
 // The folder is the one Kiln's release tooling produces (kiln-<version>/: linux/, windows/, runtime/, sdk/, samples/,
 // source/, README.txt, RELEASE-NOTES.md, SHA256SUMS, ...). The web server serves it at /kiln/downloads/<version>/ without
@@ -14,9 +14,13 @@
 // downloadable file with its path under the version folder, a label and one plain sentence for the page, its size in bytes
 // and its SHA-256. /kiln/download (and the stable links /kiln/download/windows, /linux, /deb, /rpm, /server, /runtime)
 // are built from that file. A file the script does not know is listed with its own name and a warning; a file that is
-// not in the folder is never listed.
+// not in the folder is never listed, except Mod authors downloads: a launcher-only folder has no author files, so
+// that group is kept from the site's existing data, with its original release version for the heading and links.
+// --previous <file> reads that group from another kilnRelease.json instead (including one from an earlier hotfix).
+// A full release always uses its own author files. --out never changes where previous data is read from.
 //
 // SHA-256: taken from the folder's SHA256SUMS when the file is listed there, computed otherwise (SHA256SUMS itself).
+// Carried author files keep their previously recorded hashes and sizes; --verify checks only this folder's files.
 // --verify recomputes every hash and fails when one differs from SHA256SUMS: run it before publishing.
 // --released defaults to the "Built YYYY-MM-DD" line of the folder's README.txt, then to today (UTC).
 // --out writes somewhere else than src/data/kilnRelease.json (tests).
@@ -33,6 +37,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const GITHUB_RELEASES = 'https://github.com/frostdev-ops/kiln/releases/tag/';
 export const NEXUS_PAGE = 'https://www.nexusmods.com/enshrouded/mods/301';
+const SITE_DATA = fileURLToPath(new URL('../src/data/kilnRelease.json', import.meta.url));
 const EXCLUDED_DIRS = new Set(['nexus', 'updates']);
 // Folders below the top level that are not downloads (see above).
 const EXCLUDED_PATHS = new Set(['sdk/feed', 'sdk/api']);
@@ -176,7 +181,7 @@ function releaseDate(root, given, notes) {
 }
 
 /** Reads a release folder and returns the data (kilnRelease.json) plus the notes and warnings for the operator. */
-export async function buildRelease(folder, { released, verify = false } = {}) {
+export async function buildRelease(folder, { released, verify = false, previous = SITE_DATA } = {}) {
   const root = resolve(folder);
   if (!existsSync(root) || !lstatSync(root).isDirectory()) throw new Failure(`${root} is not a folder.`);
   const warnings = [];
@@ -270,7 +275,23 @@ export async function buildRelease(folder, { released, verify = false } = {}) {
         const { kind, path, label, size, sha256: hash } = rest;
         return { kind, path, label, ...(about ? { about } : {}), size, sha256: hash };
       }),
-  })).filter((group) => group.files.length);
+  }));
+
+  // Launcher-only releases omit sdk/ and samples/; their README says to keep the previous SDK. Preserve the entire
+  // recorded group, including a version already carried through another launcher-only release, not this hotfix's.
+  const authorsIndex = groups.findIndex((group) => group.id === 'authors');
+  if (!groups[authorsIndex].files.length) {
+    let previousData;
+    try { previousData = JSON.parse(readFileSync(previous, 'utf8')); }
+    catch (error) { throw new Failure(`Cannot read previous data for Mod authors from ${previous}: ${error.message}. Nothing was written.`); }
+    const authors = previousData.groups?.find((group) => group.id === 'authors');
+    const authorsVersion = authors?.version ?? previousData.version;
+    if (!authors?.files?.length || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(authorsVersion)) {
+      throw new Failure(`The previous data ${previous} has no Mod authors downloads with a release version. Pass --previous <kilnRelease.json> from the last full release. Nothing was written.`);
+    }
+    groups[authorsIndex] = { ...authors, version: authorsVersion };
+    notes.push(`Mod authors: kept ${authors.files.length} downloads from Kiln ${authorsVersion} (launcher-only release)`);
+  }
 
   const data = {
     version,
@@ -287,7 +308,7 @@ export async function buildRelease(folder, { released, verify = false } = {}) {
     },
     github: `${GITHUB_RELEASES}v${version}`,
     nexus: NEXUS_PAGE,
-    groups,
+    groups: groups.filter((group) => group.files.length),
   };
   return { data, notes, warnings, count: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.file.size, 0) };
 }
@@ -305,7 +326,7 @@ export function serialize(data) {
 }
 
 function usage() {
-  return 'Usage: node scripts/kiln-release-data.mjs <release folder> [--released YYYY-MM-DD] [--out <file>] [--verify]';
+  return 'Usage: node scripts/kiln-release-data.mjs <release folder> [--released YYYY-MM-DD] [--out <file>] [--previous <file>] [--verify]';
 }
 
 async function main(argv) {
@@ -314,14 +335,14 @@ async function main(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--verify') options.verify = true;
-    else if (arg === '--released' || arg === '--out') {
+    else if (arg === '--released' || arg === '--out' || arg === '--previous') {
       if (i + 1 >= argv.length) throw new Failure(`${arg} needs a value.\n${usage()}`);
       options[arg.slice(2)] = argv[++i];
     } else if (arg.startsWith('--')) throw new Failure(`Unknown option ${arg}.\n${usage()}`);
     else args.push(arg);
   }
   if (args.length !== 1) throw new Failure(usage());
-  const out = options.out ? resolve(options.out) : fileURLToPath(new URL('../src/data/kilnRelease.json', import.meta.url));
+  const out = options.out ? resolve(options.out) : SITE_DATA;
   const result = await buildRelease(args[0], options);
   writeFileSync(out, serialize(result.data));
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);

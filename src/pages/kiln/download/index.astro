@@ -61,6 +61,7 @@ const sums = fileHref(release.files.sums);
           <div class="kiln-prose">
             <h2 id={`${group.id}-title`}>{group.title}</h2>
             <p>{group.about}</p>
+            {group.version && <p>Downloads from Kiln {group.version}, kept for this launcher-only release. <a href={fileHref('SHA256SUMS', group.version)}>Checksums for these files</a>.</p>}
           </div>
           {rest.length > 0 && <ul class="kiln-dl-files">{rest.map((file) => <KilnFile file={file} />)}</ul>}
           {samples.length > 0 && (

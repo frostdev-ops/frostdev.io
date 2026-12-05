@@ -168,7 +168,13 @@ and the stable links all read it through `src/lib/kilnDownloads.ts`. To publish 
    "Built" date or the date is wrong). It lists every downloadable file with its size and SHA-256 (from the folder's
    `SHA256SUMS`, computed when a file is not listed), and fails, writing nothing, when the Windows setup program,
    AppImage, .deb, runtime zip or server pack is missing. Read its warnings: an unknown file is listed under its own
-   name, and a file the web server cannot read (not world-readable) is reported.
+   name, and a file the web server cannot read (not world-readable) is reported. A launcher-only folder (no author
+   downloads under `sdk/` or `samples/`) keeps the Mod authors group from the existing `src/data/kilnRelease.json`,
+   including its files, labels, sizes and hashes. The group records its original release version, which the page
+   shows and uses for download and checksum links, even after several launcher-only releases. `--previous <file>`
+   can supply another release's JSON; `--out` only changes the output path. If no previous author downloads are
+   available, the script fails without writing. Full releases use only their own files. `--verify` recomputes hashes
+   for the current folder, not the carried downloads.
 3. Review `git diff src/data/kilnRelease.json`, then `npm run check && npm run build`. The build warns when a file in
    the data has no size or SHA-256 (the data was not generated from a real folder yet).
 4. Update the wiki, the "Not finished" lists and the download note on `/kiln` for the release, and the roadmap: move

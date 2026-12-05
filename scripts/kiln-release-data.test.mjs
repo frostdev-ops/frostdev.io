@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { fileHref, groups, release, stableLinks } from '../src/lib/kilnDownloads.ts';
 
 const script = fileURLToPath(new URL('./kiln-release-data.mjs', import.meta.url));
 const committed = JSON.parse(readFileSync(new URL('../src/data/kilnRelease.json', import.meta.url), 'utf8'));
@@ -170,6 +171,88 @@ test('--released wins, then the README date; a bad date fails', () => {
   const bad = run(makeRelease(), '--released', '2026-13-40');
   assert.notEqual(bad.status, 0);
   assert.match(bad.stderr, /--released must be a date/);
+});
+
+// Launcher-only releases omit both SDK tools/packages and sample mods; the README in the real folder says to keep
+// the previous SDK. Do not treat the filename versions of the launcher/runtime as the SDK's version.
+function makeLauncherOnly(version) {
+  return makeRelease({ version, skip: ['sdk/kiln-vscode-0.1.0.vsix', 'samples/hello-0.1.0.zip', 'samples/quests-sample-2.0.0.zip'] });
+}
+
+test('a launcher-only folder keeps the site data authors, even with --out pointing elsewhere', () => {
+  const { status, data, stderr } = run(makeLauncherOnly('0.2.0-dev.32.20'), '--verify');
+  assert.equal(status, 0, stderr);
+  assert.equal(data.version, '0.2.0-dev.32.20');
+  const authors = committed.groups.find((group) => group.id === 'authors');
+  assert.deepEqual(data.groups.find((group) => group.id === 'authors'), {
+    ...authors, version: authors.version ?? committed.version,
+  });
+});
+
+test('a launcher-only release keeps all author metadata from an explicit previous release', () => {
+  const previous = run(makeRelease({ version: '0.2.0-dev.32.18', extra: ['sdk/Kiln.Sdk.0.2.46.nupkg'] }));
+  const authors = previous.data.groups.find((group) => group.id === 'authors');
+  authors.files[0].label = 'SDK label from the full release';
+  writeFileSync(previous.out, JSON.stringify(previous.data));
+  const { status, data, stderr, stdout } = run(makeLauncherOnly('0.2.0-dev.32.19'), '--previous', previous.out, '--verify');
+  assert.equal(status, 0, stderr);
+  assert.equal(data.version, '0.2.0-dev.32.19');
+  assert.deepEqual(data.groups.map((group) => group.id), ['launcher', 'servers', 'manual', 'authors', 'source']);
+  assert.deepEqual(data.groups.find((group) => group.id === 'authors'), { ...authors, version: '0.2.0-dev.32.18' });
+  assert.match(stdout, /Mod authors.*0\.2\.0-dev\.32\.18/);
+  for (const key of ['windows', 'appimage', 'deb', 'server', 'runtime']) assert(data.files[key].includes(data.version));
+});
+
+test('consecutive launcher-only releases keep the last full version, not the preceding launcher version', () => {
+  const full = run(makeRelease({ version: '0.2.0-dev.32.18' }));
+  const first = run(makeLauncherOnly('0.2.0-dev.32.19'), '--previous', full.out);
+  assert.equal(first.status, 0, first.stderr);
+  const second = run(makeLauncherOnly('0.2.0-dev.32.20'), '--previous', first.out);
+  assert.equal(second.status, 0, second.stderr);
+  assert.deepEqual(second.data.groups.find((group) => group.id === 'authors'), {
+    ...full.data.groups.find((group) => group.id === 'authors'), version: '0.2.0-dev.32.18',
+  });
+});
+
+test('a full release uses only its own author files and does not need previous data', () => {
+  const folder = makeRelease({ version: '0.2.0-dev.32.21' });
+  const original = run(folder);
+  const previous = run(makeRelease({ version: '0.2.0-dev.32.18', extra: ['sdk/Kiln.Sdk.0.2.46.nupkg'] }));
+  const rebuilt = run(folder, '--previous', previous.out);
+  assert.equal(rebuilt.status, 0, rebuilt.stderr);
+  assert.deepEqual(rebuilt.data, original.data);
+  assert.equal(rebuilt.data.groups.find((group) => group.id === 'authors').version, undefined);
+  const withoutPrevious = run(folder, '--previous', join(dirname(folder), 'missing.json'));
+  assert.equal(withoutPrevious.status, 0, withoutPrevious.stderr);
+  assert.deepEqual(withoutPrevious.data, original.data);
+});
+
+test('a launcher-only release without usable previous authors fails and writes nothing', () => {
+  const folder = makeLauncherOnly('0.2.0-dev.32.20');
+  const previous = join(dirname(folder), 'previous.json');
+  for (const content of [undefined, { version: '0.2.0-dev.32.18', groups: [] }, { version: '0.2.0-dev.32.18', groups: [{ id: 'authors', files: [] }] }]) {
+    if (content) writeFileSync(previous, JSON.stringify(content));
+    const { status, stderr, data } = run(folder, '--previous', previous);
+    assert.notEqual(status, 0);
+    assert.match(stderr, /previous.*Mod authors|Mod authors.*previous/i);
+    assert.equal(data, undefined);
+  }
+});
+
+test('download URLs use the group version for carried authors and the current version otherwise', () => {
+  const carried = { id: 'authors-test', title: 'Mod authors', about: '', version: '0.2.0-dev.32.18', files: [
+    { kind: 'sdk', path: 'sdk/test package.nupkg', label: 'Test SDK' },
+    { kind: 'sample', path: 'samples/test.zip', label: 'Test sample' },
+  ] };
+  groups.push(carried);
+  try {
+    for (const group of groups) {
+      for (const file of group.files) assert.equal(fileHref(file.path), `/kiln/downloads/${group.version ?? release.version}/${encodeURI(file.path)}`);
+    }
+    assert.equal(fileHref('SHA256SUMS', carried.version), '/kiln/downloads/0.2.0-dev.32.18/SHA256SUMS');
+    assert.equal(fileHref('SHA256SUMS'), `/kiln/downloads/${release.version}/SHA256SUMS`);
+    for (const link of stableLinks) assert.equal(fileHref(link.file.path), `/kiln/downloads/${release.version}/${link.file.path}`);
+  } finally { groups.pop(); }
 });
 
 test('the committed kilnRelease.json is complete and consistent', () => {
