@@ -43,21 +43,12 @@ const snippets = [
   ].join('\n') },
   { name: 'terminal', kind: 'shell', html: '<span class="t-c">$</span> kiln deploy --reload' },
 ];
-// From the newest release notes' "not yet seen in a running game" lines (32.13, 32.14) and Kiln's modding docs.
-const pending = [
-  'Portal mod tools: the game’s picture shown on screen or in the world, and a far area kept loaded for a player',
-  'Highlights and view moves on the game’s skill-tree page',
-  'Flame Altar mods: building inside an active altar, and base menus with more than 32 altars',
-  'Map reveal, map-marker rules, compass marks, key hints and outlines through walls',
-  'Shared quest, lore and map progress with players who join a server',
-  'Water depth readings for server mods',
-  'A dedicated server that keeps running while the Windows launcher updates itself',
-];
-const building = [
-  'Creature bodies and animations from glTF: they run on a server, not yet seen drawn in a game client',
-  'New moves in the player’s own animations: proven on a server, not yet in a game client',
-  'Cloth and bone chains on models, such as capes and tails',
-  'Your own particle shaders and material reskins',
+// The real gaps on the wiki's partly built pages (models, impact, steam-messages) and Kiln's modding docs. The owner
+// confirmed the built features are tested in real games (2026-12-05), so there is no "game test pending" list.
+const partlyBuilt = [
+  'Animations from another rig: no foot IK and no mirroring yet',
+  'Impact programs: a heal-over-time buff still needs a buff bound to it',
+  'Steam messages: native plugins can’t open a lease yet',
 ];
 const notBuilt = ['Ragdoll deaths: creatures have a death state only'];
 const download = fileHref;
@@ -181,12 +172,10 @@ const download = fileHref;
       <div class="product-section-heading">
         <p class="product-eyebrow">Not finished</p>
         <h2 id="progress-title">What’s still open.</h2>
-        <p>Built but not yet seen in a real game, or not built yet. The full list is in <a href="/kiln/wiki/status">What works today</a>.</p>
+        <p>Built features are tested in real games. These are only partly built, or not built yet. Current limits are in <a href="/kiln/wiki/status">What works today</a>.</p>
       </div>
-      <h3 class="kiln-progress-label">Built, game test pending</h3>
-      <ul class="kiln-progress">{pending.map((item) => <li>{item}</li>)}</ul>
-      <h3 class="kiln-progress-label">Authoring tools, with game checks still open</h3>
-      <ul class="kiln-progress">{building.map((item) => <li>{item}</li>)}</ul>
+      <h3 class="kiln-progress-label">Partly built</h3>
+      <ul class="kiln-progress">{partlyBuilt.map((item) => <li>{item}</li>)}</ul>
       <h3 class="kiln-progress-label">Not built yet</h3>
       <ul class="kiln-progress">{notBuilt.map((item) => <li>{item}</li>)}</ul>
     </section>

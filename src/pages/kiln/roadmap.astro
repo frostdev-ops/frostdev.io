@@ -35,6 +35,8 @@ const looseMilestones = milestones.filter((m) => m.after === null);
 const rail = [...releasedReleases].reverse().concat(upcomingReleases);
 const firstDate = releasedReleases[releasedReleases.length - 1]?.date;
 const sortedForArea = [...upcomingReleases, ...releasedReleases];
+// The "game test pending" filter shows only while some feature carries that badge; its input stays for the script.
+const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePending));
 ---
 
 <KilnLayout
@@ -125,7 +127,7 @@ const sortedForArea = [...upcomingReleases, ...releasedReleases];
       </div>
       <div class="kiln-rm-tools-row small">
         <label class="kiln-rm-check"><input type="checkbox" data-fixes checked /> Fixes</label>
-        <label class="kiln-rm-check"><input type="checkbox" data-pending /> Only “game test pending”</label>
+        <label class="kiln-rm-check" hidden={!anyPending}><input type="checkbox" data-pending /> Only “game test pending”</label>
         <span class="kiln-rm-tools-gap"></span>
         <div class="kiln-rm-seg" role="group" aria-label="Order" data-order-group>
           <button type="button" data-order="upcoming" aria-pressed="true">Upcoming first</button>
@@ -311,7 +313,7 @@ const sortedForArea = [...upcomingReleases, ...releasedReleases];
       const show = params.get('show');
       state.show = show === 'shipped' || show === 'coming' ? show : 'all';
       state.fixes = params.get('fixes') !== '0';
-      state.pending = params.get('pending') === '1';
+      state.pending = params.get('pending') === '1' && !pendingOnly.closest('label')?.hidden;
       state.view = params.get('view') === 'areas' ? 'areas' : 'timeline';
       state.order = params.get('order') === 'oldest' ? 'oldest' : 'upcoming';
     };

@@ -39,8 +39,13 @@ The copy holds your saves **and Kiln's own records of each world**. In **Saves >
 The oldest recovery backup marked as a start without mods is kept until you delete it. Kiln copies the saves;
 it does not rewrite the game's save files to make this backup.
 
-**Steam's Play button cannot back up before the in-game question.** Answering No there has no launcher backup first.
-For a modded world, keep its mods on, or wait for a Kiln update that verifies the game version.
+**From Steam's Play button, Kiln backs up first too** (since 0.2.0-dev.32.14). The first time a game version Kiln does
+not know starts, Kiln copies your saves and Kiln's records of your worlds before any mod runs and before the in-game
+question, however the game was started. The question then says where the copy is: `kiln/backups/new-build/` in the
+game folder. In **Saves > Backups** it shows as **before a new game version**. This happens once per game version, so
+a later Steam start of that version has no backup before the question. Kiln keeps the newest 3, and skips a copy
+bigger than 4 GiB or one that would leave less than 2 GiB free (kiln.log says so). For a modded world, keep its mods
+on, or wait for a Kiln update that verifies the game version.
 
 To recover, close the game. In **Saves > Backups**, restore a copy from before the damaging start. The launcher keeps
 a copy of what it replaces. If Steam Cloud asks at the next start, keep the restored local files. Start with the mods
