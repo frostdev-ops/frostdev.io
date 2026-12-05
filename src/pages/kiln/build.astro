@@ -413,6 +413,17 @@ const STATUS_URL = '/kiln/updates/build/status.json';
       }
     }
 
+    // "0.2.0-dev.32.21" vs "0.2.0-dev.32.20": every number in order (0, 2, 0, 32, 21), a missing part counts as 0
+    function atOrBelow(v?: string | null, live?: string | null) {
+      if (!v || !live) return false;
+      const a = (v.match(/\d+/g) ?? []).map(Number), b = (live.match(/\d+/g) ?? []).map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const d = (a[i] ?? 0) - (b[i] ?? 0);
+        if (d !== 0) return d < 0;
+      }
+      return true;
+    }
+
     function tick() {
       const st = last;
       if (!st) return;
@@ -421,8 +432,9 @@ const STATUS_URL = '/kiln/updates/build/status.json';
       const smithy = document.querySelector<HTMLElement>('[data-smithy]');
       const nx = st.next;
       if (smithy) {
-        // what is being worked on next: shown while no build runs, gone once that version is building or out
-        const show = !!nx && !running && st.state !== 'publishing' && nx.version !== st.liveVersion && !(nx.version === st.version && st.state !== 'stopped');
+        // what is being worked on next: shown while no build runs, gone once that version is building or out, and never
+        // for a version at or below the live one (a build-next.json nobody rewrote after a release shows nothing, not old news)
+        const show = !!nx && !running && st.state !== 'publishing' && !atOrBelow(nx.version, st.liveVersion) && !(nx.version === st.version && st.state !== 'stopped');
         smithy.hidden = !show;
         if (show && smithy.dataset.sig !== JSON.stringify(nx)) {
           smithy.dataset.sig = JSON.stringify(nx);
