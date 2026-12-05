@@ -2,7 +2,7 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-05"
 ---
 
 > **Current release: Kiln 0.2.0-dev.32.9.** Mod API 0.2.37; MDK 0.2.0-dev.32.9. Dev.32 is on the release channel.
@@ -485,6 +485,5 @@ asks:
   idle on an unverified version. `"any"` skips the question. The default is `"ask"`.
 
 Kiln also leaves single features off on a game build where it has not measured them, and names each one in kiln.log with
-the reason. After the update of 2026-12-01 these stay off on the updated client (builds 27054636 and 27063612): the
-station stock screen, the ammo reveal, the Gem Forge sources screen, the network client guard and disconnect handling,
-and terraforming tool checks and tool wear on a hosting client.
+the reason. After the update of 2026-12-01, terraforming tool checks and tool wear on a hosting client stay off on the
+updated clients (builds 27054636, 27063612 and 27093864).

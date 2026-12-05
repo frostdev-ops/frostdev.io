@@ -143,7 +143,7 @@ is missing from the game) is your mod's error in `kiln.log`, and that pet's revi
 
 A mod can choose `PetDownedOutcome.Body`: an inert decorative body at the recovery anchor in its Dead pose.
 `PetSnapshot.DownedBody` identifies it. It has collision and lasts only until revive, dismiss, owner logout or removal;
-it is not saved. Where it cannot be made, the bodyless anchor remains. The pose still needs a real-client check.
+it is not saved. Where it cannot be made, the bodyless anchor remains.
 
 ## Fights between players: your rule
 

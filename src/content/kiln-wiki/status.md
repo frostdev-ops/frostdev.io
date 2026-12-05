@@ -61,7 +61,7 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
 
 ## Tested in real games
 
-The features on this wiki have been tested in real games. Each page still lists its own limits, refusals and anything
+Most features on this wiki have been tested in real games. Each page still lists its own limits, refusals and anything
 that is off. If something does not work for you, send a [support report](/kiln/wiki/debugging#save-a-support-report).
 
 Kiln provides the **framework for pet, taming, NPC-dialogue and map mods**. Installing Kiln alone adds none of those

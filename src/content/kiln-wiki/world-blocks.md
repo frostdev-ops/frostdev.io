@@ -7,7 +7,7 @@ updated: "2026-12-05"
 ---
 
 > **New in 0.2.0-dev.20.** Crafting props, default loot, lid and door controls, and several collider boxes require
-> the dev.20 runtime and MDK or newer. Server checks pass; visible behaviour still needs a client check.
+> the dev.20 runtime and MDK or newer.
 
 [Blocks](/kiln/wiki/blocks) make things players place: props, stations, containers, doors, beds and seats. Define them in
 `OnLoad` or in `blocks/*.json`; Kiln derives their ids. Start with `kiln new world-blocks MyWorkshop`. To run the

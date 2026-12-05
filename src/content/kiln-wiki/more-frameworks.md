@@ -41,7 +41,7 @@ Lua mods for Shrouded Engine Tweaks (SET 0.2.0).
 General English localization tags need a locally generated client text catalog; a server without it returns nil.
 Kiln.DevTools supplies Bindings, Resources, Hooks, Game Log, Status and Console views. These are Kiln views: Bindings shows
 Kiln key bindings, Hooks shows Kiln hook statistics; SET's private Lua binding registry and full capture diagnostics are
-not reproduced. Drawing/input still needs a client. `GameOptions.*`, `Admin.send`, ImGui Debug and SET's `settings.ini`
+not reproduced. `GameOptions.*`, `Admin.send`, ImGui Debug and SET's `settings.ini`
 editor remain unavailable.
 
 The final assembled dev.20 dedicated-server probe passed **39 checks, no failures**: names/texts, hooks, a registered
@@ -107,7 +107,7 @@ Mods for Shroudtopia 0.1.1 and its Enshrouded 1.0 release: minimaps, first-perso
 - **You don't need** Shroudtopia's `winmm.dll` or `shroudtopia.dll`.
 - **Settings:** `kiln/config/shroudtopia/shroudtopia.json`, in Shroudtopia's own format. The first start copies your old
   `shroudtopia.json`. Set a mod's `active` to switch it on or off while you play. The launcher edits it too.
-- Shroudweave's mods (Minimap and Weather Clock) use the same format as far as we know.
+- Shroudweave's mods (Minimap and Weather Clock) use the same format as far as we know, but haven't been tried.
 - **Hooks (dev.21):** a mod's `CreateDetour` on the game exe is a link in Kiln's [hook registry](/kiln/wiki/hooks), owned
   by `shroudtopia:<mod>`. Shroudtopia and EMF mod hooks on one function run newest first, before Kiln's own links, as
   layered hooks did before. Hooks outside the game exe still use plain safetyhook.

@@ -23,7 +23,7 @@ mods next to ShroudForge mods, Flame mods from the game's `mods` folder, and not
 | **SET** (Shrouded Engine Tweaks) 0.2.0 | Lua mods with windows and tweaks | runs SET's Lua API on Kiln, also on dedicated servers | server probe 39/0; API limits remain | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#set) |
 | **Greeneye Loader** 1.2.2 | client mods: The Worst Map Mod, Find, Quick Deposit, Town Portals | gives them Greeneye's whole API. Works on Linux too | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#greeneye-loader) |
 | **Flame** | Creative Mode | starts Creative Mode without its loader, from the game's `mods` folder | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#creative-mode-flame) |
-| **Shroudtopia** 0.1.1 and 1.0 | minimaps, first-person view, older tweaks | gives them Shroudtopia's whole API | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#shroudtopia) |
+| **Shroudtopia** 0.1.1 and 1.0 | minimaps, first-person view, older tweaks | gives them Shroudtopia's whole API | works. Shroudweave's mods: untried | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#shroudtopia) |
 | **Enshwick** 1.0.0-alpha.14 | DLL, Luau and data-pack mods | runs Enshwick's own loader. Kiln ships it, so you don't need Enshwick | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#enshwick) |
 | **shroudlink** 0.8.0 | server mods: chestsort, assistants, storage, meter, gemforge | runs shroudlink's own server part. Its client addon (the in-game MODS tab) imports as a mod of its own | works | put the mods on the server, or import them. [More frameworks](/kiln/wiki/more-frameworks#shroudlink) |
 | **Ember** (server SDK) | private-chests | finds and lists the mods; doesn't run them | not yet: Ember hasn't published its loader | nothing to do yet. [More frameworks](/kiln/wiki/more-frameworks#ember) |
@@ -220,7 +220,7 @@ mods in your [modpack](/kiln/wiki/modpacks).
 - **Greeneye Loader** doesn't start under Wine or Proton. Kiln runs its mods there instead.
 - **Creative Mode** changes the same things as Kiln's own creative mode (building cost, flight, time of day). Use one or
   the other.
-- **Shroudweave** mods use Shroudtopia's format as far as we know.
+- **Shroudweave** mods use Shroudtopia's format as far as we know, but none has been tried.
 - **One writer for game data.** EML and ShroudForge both change game files before the game starts. Only one does it
   per start: when ShroudForge runs, it applies your EML mods from its own mods folder. See
   [EML and ShroudForge](/kiln/wiki/eml-shroudforge#eml-and-shroudforge-together).

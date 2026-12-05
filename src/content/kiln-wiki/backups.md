@@ -69,7 +69,8 @@ save and set of world records reuse the newest copy, so a restart loop does not 
 
 If copying fails, the server does not start. `kilnctl run` exits 1 and kilnctl's systemd unit does not restart it.
 Read the log, make space or fix the backup folder, or restore a start with mods. A host's panel or a server executable
-started directly makes **no Kiln backup** this way.
+started directly makes **no Kiln backup** this way. Since 0.2.0-dev.32.14 the first start of a game version Kiln does
+not know still copies the world to `kiln/backups/new-build/` in the server folder, however the server was started.
 
 Stop the server before restoring. On its **Backups** page choose the copy marked **before mods off**. The launcher checks
 the files, backs up what it replaces, and restores the save and Kiln records together. Start with mods again.

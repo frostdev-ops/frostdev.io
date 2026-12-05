@@ -394,8 +394,8 @@ if (tasks && tasks->header.size >= 56)   /* submit_in was appended: check the si
   `done`. At unload, `drain_owner(owner, 0, &running)` on the tick seals the plugin and cancels its queued tasks without
   waiting; a drain with a timeout only off the tick.
 - **Faults.** A native fault in a body quarantines the plugin: its queued tasks are cancelled and new ones are refused.
-  **A stack overflow in a native body is not yet confirmed contained on native Windows.** Under Wine and Proton it is
-  not caught: the worker stays stuck, the watchdog names the task, only that plugin's slots are held, and the exit
+  **A stack overflow in a native body is not contained**, on native Windows or under Wine and Proton: the worker
+  stays stuck, the watchdog names the task, only that plugin's slots are held, and the exit
   leaves the worker behind.
 - **At exit** a `done` is not promised: free what you must in `on_unload`, and don't wait for your own tasks there.
 - **Resident tasks** (`KILN_TASK_RESIDENT`, since 0.2.0-dev.29.19, pull request #100), for a body meant to run until it
@@ -408,7 +408,7 @@ if (tasks && tasks->header.size >= 56)   /* submit_in was appended: check the si
 ## Limits
 
 - The exit order has run under Wine and Proton, not on native Windows yet.
-- A stack overflow in a native task body is not yet confirmed contained on native Windows.
+- A stack overflow in a native task body is not contained, on native Windows or under Wine and Proton.
 - The world reads and writes need an exact profile of the running build: `WorldConcurrent.IsAvailable` and the
   capability reason say whether it is supported. Other builds answer `Unavailable`. The task pool itself doesn't depend on the game build.
 

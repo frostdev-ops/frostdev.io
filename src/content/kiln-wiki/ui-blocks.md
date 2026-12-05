@@ -6,8 +6,7 @@ status: "works"
 updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.20.** These blocks require the dev.20 runtime and MDK or newer. Their rendering, clicks, key/gamepad input and
-> actions on a joined server still need a client check.
+> **New in 0.2.0-dev.20.** These blocks require the dev.20 runtime and MDK or newer.
 
 `WindowBlock`, `HudLineBlock` and `KeyBindingBlock` describe UI without a draw function. The same shape goes in the
 `windows`, `hudLines` and `keyBindings` sections of `blocks/*.json`. Use `kiln new ui MyUi --set blocks=true`.
