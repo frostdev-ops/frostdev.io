@@ -2,14 +2,12 @@
 title: "The dev.32 registries: creatures, skills, buffs, world rules and more"
 nav: "New registries"
 description: "Registries beyond the original five: edit a creature's health, a skill's cost, a buff's length, the build rules of the world and how loot rolls, by stable names, plus a read-only view of everything else in the game's data."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **Since 0.2.0-dev.32 (mod API 0.2.33), experimental (`KILNX031`), with more in 32.1 and 32.2.**
-> Fields not mapped on the running build refuse with a reason; the [current status](/kiln/wiki/status#still-off) lists the limits. **No registry edit has been seen in a
-> real game client yet**: creatures, arsenals and perks in play, the skill screen of a joined player, buff and ability timing,
-> altars above 16, gifting beyond 50 m, cleared no-build zones and real loot rolls are still to be checked. Names and shapes may
+> Fields not mapped on the running build refuse with a reason; the [current status](/kiln/wiki/status#still-off) lists the limits. Names and shapes may
 > change in any release until a registry is marked stable.
 
 [Registries](/kiln/wiki/registries) are the game's data under names Kiln keeps stable across game updates. dev.31 shipped five

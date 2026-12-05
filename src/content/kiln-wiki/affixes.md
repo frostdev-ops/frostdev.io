@@ -2,12 +2,11 @@
 title: "Affixes: bonuses on one item"
 nav: "Affixes"
 description: "Roll bonuses such as +5 Strength onto one particular item. Kiln applies them while the item is in hand or worn."
-status: "pending"
-updated: "2026-11-17"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.27.** Proven on a test server with stand-ins for players. What a player feels and sees is a check
-> of the guided client pass.
+> **New in 0.2.0-dev.27.**
 
 "+5 Strength", "+10% Move Speed", "+17% Resist Fire": a bonus that belongs to one sword, not to every sword of its kind.
 Your mod says which affixes there are and which items roll them. Kiln keeps each item's rolls with that item, and

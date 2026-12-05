@@ -3,7 +3,7 @@ title: "Production stations and bases"
 nav: "Stations and bases"
 description: "Let a mod run a base's kilns, smelters and looms: fill them from the Magic chests, stop and start them, pick their recipe, collect what they made, lend their finished items to fills and crafts, and watch them."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-05"
 ---
 
 New in 0.2.0-dev.29.14 (mod API 0.2.6). A mod can keep a base's production stations going the way a player does with
@@ -22,9 +22,6 @@ after the character picks up one of its ingredients in that world. This is the g
 unlock if players must see the recipe from the start.
 
 A station of your own can also lay its crafting menu out in tabs since 0.2.0-dev.31: [Station tabs, inventory owners and menu extras](/kiln/wiki/station-menus#station-tabs).
-
-**Updated-client limit:** the station stock screen is off on client builds 27063612 and 27054636.
-See [Build status](/kiln/wiki/status#still-off); station APIs and the stock screen are different features.
 
 ## In your project
 

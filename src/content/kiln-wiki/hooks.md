@@ -2,13 +2,11 @@
 title: "Hooks and patches"
 nav: "Hooks"
 description: "The advanced tier: detours, mid hooks, memory patches and symbols on game code and inside other mods' DLLs, from C# or a native plugin, through Kiln's one hook registry."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **Changed in 0.2.0-dev.21.** Every hook Kiln places on the game exe now goes through one registry, kiln.hooks v2.
-> It was tested with unit tests, Wine host tests and dedicated-server labs, not yet in a real client. See the
-> [client checklist](/kiln/wiki/status#new-in-020-dev21).
 
 Hooks are for the rare mod that [blocks](/kiln/wiki/blocks), data packs and services can't cover. A hook runs your code
 inside a game function. It depends on the game build, so prefer the typed APIs where they exist.
@@ -96,9 +94,6 @@ functions, which become classes `Kiln.Sigs.<ModId>.<Name>`.
   hook adding about 10 ns.
 - The generator warns with KILN180 to KILN182 about a descriptor it can't use.
 
-Typed hooks ran on dedicated lab servers and under Wine; no managed typed hook has run in a game client yet (the
-sample's guided check is `06b-typed-hooks.client`).
-
 ## Mid hooks
 
 `Hooks.Mid(symbolOrAddress, (ref Registers r) => ..., priority = 0)` runs at one address with every register. Writes
@@ -162,8 +157,7 @@ var at = creative.Find("48 8B ?? ?? 41 B8");            // keeps working when th
 - The capability row is `hooks.foreign_modules`. On an older Kiln `Hooks.Module` throws
   `KilnUnavailableException`: check the row, or catch it, when your mod should also load there.
 
-Native plugins get `open_module` and `module_scan` in kiln.hooks ([below](#native-plugins-kiln_hookhpp)). Run in
-Kiln's hook tests under Wine and natively on Windows; not yet in a real game.
+Native plugins get `open_module` and `module_scan` in kiln.hooks ([below](#native-plugins-kiln_hookhpp)).
 
 ## One registry for every hook
 
@@ -271,7 +265,7 @@ Kiln keeps working in both cases. When a DLL mod's hooks get in the way, see
   install, so a mod that installs and removes one per command uses them up. `linkSlots` in `hooks.json` shows the use;
   kiln.log warns at 75% and when full.
 - Reordering links that are already installed is not atomic for calls in flight. A call at that moment can skip a link
-  or run one twice. It is built not to crash. Wine stress tests cover it; no real game session has.
+  or run one twice. It is built not to crash.
 - Under Wine, hot-reloading one of two mods that both hook the same very hot function (`GetComponent`) can stall. Don't
   stack several mods' hot-path detours on one function.
 

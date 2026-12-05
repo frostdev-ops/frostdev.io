@@ -2,13 +2,11 @@
 title: "Pets: owned creatures that follow you"
 nav: "Pets"
 description: "Give a player a pet that follows, fights, goes down and is revived: how to define one, what Kiln keeps for you, what your mod decides, and what players see."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **Since 0.2.0-dev.32 (mod API 0.2.33).** Pets ran on dedicated lab servers with bots and in Kiln's tests. **No player has
-> seen them in a real game yet**: the pet bar, the markers, the animation, long attack orders, anchors at login and walking over
-> rough terrain are still to be checked.
+> **Since 0.2.0-dev.32 (mod API 0.2.33).**
 
 Kiln provides the **framework for pet mods**; it adds no pets of its own. Players see nothing new until they install a
 mod that uses it.

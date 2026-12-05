@@ -2,14 +2,12 @@
 title: "Loot odds and levels: lootRules and randomLoot"
 nav: "Loot rules"
 description: "Change how likely each rarity is in random loot and what level it rolls at, for the whole world or for enemies, barrels and chests, and follow a setting or a player's level while the world runs."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **Since 0.2.0-dev.32 (mod API 0.2.33), experimental (`KILNX031`).** Loot edits ran on a dedicated lab server and in tests,
-> including a pass the size of Loot Rarity Leveler's (about 12,700 edits) that lands in a few milliseconds. **Real loot rolls in a
-> game have not been seen**: a hot reload in the middle of a pass, drop tables still preparing, and co-op or hosted worlds are still
-> to be checked.
+> **Since 0.2.0-dev.32 (mod API 0.2.33), experimental (`KILNX031`).** A pass the size of Loot Rarity Leveler's (about 12,700
+> edits) lands in a few milliseconds.
 
 When the game rolls random loot (an enemy dies, a barrel breaks, a chest opens) two things decide what you get: **which items can
 drop** (the [`loot`](/kiln/wiki/registries) registry, one entry per item) and, since dev.32, **how rare they roll** and **at what
@@ -118,7 +116,6 @@ What `Reauthor` promises:
   who. Re-authored layers are the newest, so they win over other mods' `WorldLoad` edits of the same fields until those run
   again: keep re-authored edits to fields other mods leave alone.
 - **`lootRarityRates` in `gearRules` is still refused;** use `lootRules` instead.
-- Not seen in a real game: the note at the top.
 
 ## Rarity rules for newly created items
 
@@ -134,6 +131,6 @@ container or body is opened**: it can edit `BaseLevel`, `LevelOffset`, `RangeMin
 world, and only when the capability `content.loot_roll` is on. Destruction loot, pickup spawners and fixed inventories are
 outside it. The item's own minimum and maximum level still clamp the result. Kiln provides the framework; the mod
 decides the policy. Register in `OnLoad`, not a registry pass. Handlers run synchronously on a game job thread:
-keep them fast, use a cached snapshot of player state, and never block, await or call tick-thread APIs. Not seen in a real game.
+keep them fast, use a cached snapshot of player state, and never block, await or call tick-thread APIs.
 
 Related: [The dev.32 registries](/kiln/wiki/new-registries), [Registries](/kiln/wiki/registries), [Data packs](/kiln/wiki/data-packs).

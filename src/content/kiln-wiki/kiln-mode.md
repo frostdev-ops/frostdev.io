@@ -2,13 +2,11 @@
 title: "Kiln mode for ShroudForge mods"
 nav: "Kiln mode"
 description: "Kiln can run ShroudForge mods on its own interpreter. New in 0.2.0-dev.30.2 and off by default: how to turn it on, what works, what doesn't yet, and what a mod author can see."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.30.2.** Kiln mode is off by default and stays off unless you choose it. It passed Kiln's tests,
-> but it has not been checked in a real game yet. Want to help test it? [Testing kiln mode](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/shroudforge-kiln-mode-testing.md)
-> lists seven things to try on a copied world and what to send us.
+> **New in 0.2.0-dev.30.2.** Kiln mode is off by default and stays off unless you choose it.
 
 Kiln mode is a second way to run ShroudForge mods. Kiln reads your mod and runs it on its own interpreter, with no
 separate ShroudForge runtime in the game. The default does not change: Kiln's bundled ShroudForge runs ShroudForge mods

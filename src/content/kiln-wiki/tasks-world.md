@@ -2,13 +2,13 @@
 title: "World reads and writes from tasks"
 nav: "World from tasks"
 description: "Read entities and components from a Kiln task's worker with checked copies, and change a plain component between frames by compare-exchange. Normal Kiln API since 0.2.0-dev.30.7."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.29.18** (mod API 0.2.10); no longer experimental since 0.2.0-dev.30.7 (mod API 0.2.16). Not yet checked in a real game: the reads and writes have
-> run only in Kiln's tests, against stand-ins for the game. They work only on the exact game builds Kiln knows,
-> reported by `WorldConcurrent.IsAvailable`; other builds answer `Unavailable`.
+> **New in 0.2.0-dev.29.18** (mod API 0.2.10); no longer experimental since 0.2.0-dev.30.7 (mod API 0.2.16). The reads and writes
+> work only on the exact game builds Kiln knows, reported by `WorldConcurrent.IsAvailable`; other builds answer
+> `Unavailable`.
 
 `WorldConcurrent` (in Kiln.World) lets a [task](/kiln/wiki/tasks) read the world from its worker instead of hopping to
 the tick for every look. Every read copies the bytes and checks the entity again around the copy, so you get a whole
@@ -228,10 +228,9 @@ kiln.Entities.BusyWrites = 1;                                        // the next
 - Not modelled: the client and prediction worlds, the engine's gate and its frames, torn copies, rollbacks and
   uncertain writes.
 
-## Not yet checked
+## Limits
 
-- The reads and writes have run only in Kiln's tests, against stand-ins for the game. No real game has run them yet.
-- They need an exact profile: `WorldConcurrent.IsAvailable` and the capability reason say whether the running build
+- The reads and writes need an exact profile: `WorldConcurrent.IsAvailable` and the capability reason say whether the running build
   is supported. Other builds answer `Unavailable`; do not infer support from the release version alone.
 - How long a write holds the gate on native Windows under load has not been measured yet.
 

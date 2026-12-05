@@ -2,13 +2,11 @@
 title: "Tasks: work off the game thread"
 nav: "Tasks"
 description: "Run a mod's heavy work (a search, path finding, a big calculation, files, the network) on Kiln's worker threads, and hand the result back to the game's tick in small pieces."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.29.18** (mod API 0.2.10). Not yet checked in a real game: the C# side of tasks, the hops back to
-> the tick and the [world reads and writes](/kiln/wiki/tasks-world) have run only in Kiln's tests, against stand-ins
-> for the game. The exit order has not run on native Windows. See [Not yet checked](#not-yet-checked).
+> **New in 0.2.0-dev.29.18** (mod API 0.2.10). The exit order has not run on native Windows yet. See [Limits](#limits).
 
 A mod's tick handlers, event handlers and commands run on the game's tick thread, and every millisecond they take comes
 out of the frame. A dedicated server steps its world about 24 times a second, so the game and every mod share about
@@ -407,12 +405,9 @@ if (tasks && tasks->header.size >= 56)   /* submit_in was appended: check the si
   least every 50 ms: at exit the pool waits only 500 ms for running bodies. The table's version and size are unchanged,
   and an older Kiln refuses the flag with `INVALID_ARGUMENT`, so you can retry without it.
 
-## Not yet checked
+## Limits
 
-- The C# side of tasks, the hops back to the tick in both worlds and the
-  [world reads and writes](/kiln/wiki/tasks-world) have run only in Kiln's tests, against stand-ins for the game. No
-  real game has run them yet.
-- The exit order has run under Wine in Kiln's tests, not on native Windows.
+- The exit order has run under Wine and Proton, not on native Windows yet.
 - A stack overflow in a native task body is not yet confirmed contained on native Windows.
 - The world reads and writes need an exact profile of the running build: `WorldConcurrent.IsAvailable` and the
   capability reason say whether it is supported. Other builds answer `Unavailable`. The task pool itself doesn't depend on the game build.

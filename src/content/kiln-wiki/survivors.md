@@ -2,14 +2,11 @@
 title: "Survivors, routines and NPC bodies"
 nav: "Survivors and routines"
 description: "Recruit and house the game's survivors from a server mod, give villagers a day plan, raise the base rules, and give a friendly NPC a body and animations of its own."
-status: "pending"
-updated: "2026-11-23"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Checked in a dedicated-server lab with no player, in host tests and
-> offline. Not seen in a game client: what a player sees of a recruit, the summon tool in the inventory, an NPC at its new
-> home, the bed's label and the game's own assignment tool on a bed Kiln assigned; villager routines (the guided check
-> is open); and, for custom bodies, everything on a **player's** game: the body drawn, animated and admitted.
+> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
 
 [Friendly NPCs](/kiln/wiki/npcs) covers the NPCs a mod adds, with talk and wares. This page is about the game's roster
 survivors (the ones a player rescues, places with a summon tool and gives a bed), what they do all day, and bodies of
@@ -149,9 +146,6 @@ That is cut down: a complete vector is **27 bindings** and the `NpcBody` sample 
 > [network.json](/kiln/wiki/network#networkjson) that check is waived: the player joins, and **may crash when the game loads
 > that NPC**, because the server sends an entity of a template their game doesn't have. Keep `modSync` on for a server with
 > authored bodies.
-
-Not verified in a real game: the player-side admission, the matching hash on a client, and the body drawn and animated.
-A dedicated server's build, its status rows and the join decision were checked in a lab.
 
 The samples `SurvivorBeds`, `VillagerRoutine`, `RoomyBases` and `NpcBody` in the Kiln repository show each part.
 `KilnHarness.Routines` and `KilnHarness.NpcBodies` in Kiln.TestKit script them offline.

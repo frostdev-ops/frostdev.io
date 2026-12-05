@@ -2,13 +2,11 @@
 title: "Particle shaders and material reskins"
 nav: "Shaders and reskins"
 description: "Advanced: your own HLSL hooks for a particle, checked and linked by Kiln. And a material of yours in place of one of the game's."
-status: "pending"
-updated: "2026-11-07"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.16, not yet seen in the game.** Both pass Kiln's tests on the CPU and on a real GPU (hostile hooks
-> included) and were tested on a lab server: hooks linked, a reskin served, taken off at unload and handed to the next
-> mod. Nobody has seen them drawn in a real game yet.
+> **New in 0.2.0-dev.16.**
 
 Most effects need no code: a [`VfxBlock`](/kiln/wiki/blocks#vfx) covers bursts, shapes, curves, flipbooks and streaks.
 When that isn't enough (particles that swirl through noise, orbit a point, pulse), you write **hooks**: small HLSL

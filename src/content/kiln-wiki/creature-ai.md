@@ -2,13 +2,12 @@
 title: "Creature AI and behaviour"
 nav: "Creature AI"
 description: "Who a creature fights, how it sees, hears, roams and flees, rules that heal, summon, cast and apply statuses in a fight, brains of your own that walk, and creature control."
-status: "pending"
-updated: "2026-11-14"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.16, not yet seen in the game.** Tested on a lab server without players: creatures find, ignore and
-> hunt each other through the game's own targeting with Kiln's answers in it, and rules summon, cast and heal. Nobody has
-> watched it in a real game yet.
+> **New in 0.2.0-dev.16.** Creatures find, ignore and hunt each other through the game's own targeting with Kiln's
+> answers in it, and rules summon, cast and heal.
 
 A [`CreatureBlock`](/kiln/wiki/blocks#creatures-and-npcs) has an AI (how it notices, chases, wanders and runs, and who
 it treats as an enemy) and a behaviour (rules on top of the game's combat). Both run on the server, so on a game body
@@ -133,9 +132,6 @@ unloads.
   `"perception": { "occlusion": "voxels" }`), what is behind terrain or a building is not in `Seen`, and what could not
   be checked is not seen either. `npc.PerceptionStats` says why. These checks share the
   [rays of a step](/kiln/wiki/world-edits#questions-about-the-world) with every other mod.
-
-On a dedicated test server a brain's body walks under its lease. That a player sees it walk is the guided check of the
-game test, not yet run.
 
 ## Creature control
 

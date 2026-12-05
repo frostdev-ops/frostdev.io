@@ -2,15 +2,14 @@
 title: "Greeneye, Enshwick, SET and more"
 nav: "More frameworks"
 description: "How Kiln runs mods for SET, Greeneye Loader, Creative Mode's Flame, Shroudtopia, Enshwick, shroudlink, Enshrouded ModLoader and Ember."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 Kiln has a part for each of these frameworks. All of them come with Kiln, so you don't install the framework. Each
 part steps aside when the framework's own loader runs, so a mod never runs twice. Since dev.22 the launcher also copies
 your profile's mods into the folder that loader reads
-([details](/kiln/wiki/other-mods#your-other-loader-is-installed-too)). New in 0.2.0-dev.18: unless a section
-says otherwise, they ran in Kiln's tests and on test servers, and no player has checked them in the game yet.
+([details](/kiln/wiki/other-mods#your-other-loader-is-installed-too)).
 
 The launcher imports mods of all of them: drop a mod on the window and it is in the list on **Play**, switched on, with
 its framework next to its name ([what it accepts](/kiln/wiki/other-mods#adding-mods-in-the-launcher)). Or put the mod in
@@ -47,8 +46,8 @@ editor remain unavailable.
 
 The final assembled dev.20 dedicated-server probe passed **39 checks, no failures**: names/texts, hooks, a registered
 `DebugEnemyProjectileEvent` posted and observed with its payload, and flame levels changed 3 → 4 → 20 → 3 with restoration.
-This supersedes the earlier 37/2 record from before the integrated event fixes. It does not establish client windows,
-physical input, fog or placement limits. Status: partial for the remaining API differences and client checks above.
+This supersedes the earlier 37/2 record from before the integrated event fixes. Status: partial for the remaining API
+differences above.
 
 **In dev.21:** SET no longer re-reads a catalog without texts every 60 s, and handles non-ASCII Windows paths. SET mod
 placement no longer refuses a game folder because `/home` is a link to `/var/home` (Fedora Atomic, Bazzite).
@@ -83,8 +82,6 @@ Hollow Halls Progression.
   start took about a minute of retries. Kiln now does as Greeneye Loader does: such threads don't hold the hooks back,
   and kiln.log names them.
 
-Status: untested in game.
-
 ## Creative Mode (Flame)
 
 Creative Mode (Nexus mod 146) brings its own small loader, Flame. Kiln starts Creative Mode without it.
@@ -98,12 +95,9 @@ Creative Mode (Nexus mod 146) brings its own small loader, Flame. Kiln starts Cr
 - When Creative Mode has no data for the current game build, Kiln's own `/creative` stays available and says why.
 - Creative Mode changes building cost, flight and time of day, like Kiln's own creative mode. Use one or the other.
   While it runs, Kiln's [NoClip](/kiln/wiki/player-rules#noclip) doesn't work: Creative Mode flies the character itself.
-- Its server version hasn't been tried.
 - Creative Mode 3.2.0 patches the game's code in place. Up to 0.2.0-dev.27 that switched off up to 22 of Kiln's
   features (moving items, chat, mod screens, player rules), so Kiln mods next to it did nothing. Since 0.2.0-dev.28
   they keep working ([Mods that patch the game's code](/kiln/wiki/other-mods#closed-source-dll-mods)).
-
-Status: untested in game. Creative Mode 3.2.0 started on a test server.
 
 ## Shroudtopia
 
@@ -113,7 +107,7 @@ Mods for Shroudtopia 0.1.1 and its Enshrouded 1.0 release: minimaps, first-perso
 - **You don't need** Shroudtopia's `winmm.dll` or `shroudtopia.dll`.
 - **Settings:** `kiln/config/shroudtopia/shroudtopia.json`, in Shroudtopia's own format. The first start copies your old
   `shroudtopia.json`. Set a mod's `active` to switch it on or off while you play. The launcher edits it too.
-- Shroudweave's mods (Minimap and Weather Clock) use the same format as far as we know, but haven't been tried.
+- Shroudweave's mods (Minimap and Weather Clock) use the same format as far as we know.
 - **Hooks (dev.21):** a mod's `CreateDetour` on the game exe is a link in Kiln's [hook registry](/kiln/wiki/hooks), owned
   by `shroudtopia:<mod>`. Shroudtopia and EMF mod hooks on one function run newest first, before Kiln's own links, as
   layered hooks did before. Hooks outside the game exe still use plain safetyhook.
@@ -129,8 +123,6 @@ Mods for Shroudtopia 0.1.1 and its Enshrouded 1.0 release: minimaps, first-perso
 - **Item Skill Descriptions next to Auto Doors** work side by side since 0.2.0-dev.29.6
   ([details](/kiln/wiki/other-mods#auto-doors-item-skill-descriptions-and-shroudlink)).
 - Since 0.2.0-dev.29.16 Kiln's Shroudtopia part no longer reads mod DLLs again every half second.
-
-Status: untested in game.
 
 ## Enshwick
 
@@ -153,12 +145,8 @@ Enshwick mods of every kind: DLL mods, Luau mods (`main.luau`) and data packs (`
 - **Data packs** written like Enshwick's own examples (`authors = ["You"]`, `exports = [...]`, `[[setting]]`,
   `[[point]]` in `pack.toml`) import since dev.24; before, they were refused as "its pack.toml is invalid".
 - **On the client Kiln is first.** Enshwick no longer hooks a function another program hooked first, so a feature of
-  Enshwick that needs such a function may be off, and its log then names a Kiln DLL. Read from Enshwick's source; not
-  measured in a game.
+  Enshwick that needs such a function may be off, and its log then names a Kiln DLL.
 - Without any Enshwick mod, the loader doesn't start at all.
-
-Status: untested in game. On a test server Enshwick's DLL mods, a Luau mod and a data pack ran, next to Kiln's own
-features.
 
 ## shroudlink
 
@@ -189,9 +177,6 @@ kit.
 - **The K tab next to Auto Doors** works since 0.2.0-dev.29.3
   ([details](/kiln/wiki/other-mods#auto-doors-item-skill-descriptions-and-shroudlink)).
 
-Status: works on a test server (shroudlink's own self-test passed). With players joined: untested. The MODS tab after
-dropping the addon on the launcher: not seen in a real client yet.
-
 ## Enshrouded ModLoader
 
 New in 0.2.0-dev.29.19. Kiln runs mods made for AndyPimms' **Enshrouded ModLoader** itself: **CarryOn** (move chests
@@ -217,8 +202,7 @@ to AndyPimms for the loader and its documented SDK, which Kiln follows.
   kiln.log says `stepped aside`. Such a mod's DLL is also no longer imported as a plain DLL mod: loaded that way, the
   loader refused every world with it.
 
-Tested in Kiln's tests and with test mods in a stand-in game; not yet checked in a real game. If something goes wrong,
-send `kiln/logs/kiln.log`: each mod's lines start with `[dllmod:<id>]`.
+If something goes wrong, send `kiln/logs/kiln.log`: each mod's lines start with `[dllmod:<id>]`.
 
 ## Ember
 

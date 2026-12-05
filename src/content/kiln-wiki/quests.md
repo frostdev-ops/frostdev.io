@@ -3,7 +3,7 @@ title: "Quests and dialogue"
 nav: "Quests and dialogue"
 description: "Quest chains in JSON, shown by the game itself: its journal, NPC menu, map markers, notifications and voice."
 status: "works"
-updated: "2026-11-17"
+updated: "2026-12-05"
 ---
 
 > **Two fixes await a client retest:** an NPC placed in a second hosted world of one session, and done quests notifying again
@@ -91,8 +91,7 @@ form. Blocks have no top-level `knowledge`, option `set`, `toast` or `waypoint` 
 
 Keep quest/block names, step ids, dialogue node names and option order stable after release. Unloading removes runtime
 quest/dialogue registrations; reloading creates a fresh owning lifetime. The native journal is still boot data, so reload
-does not replace a restart or prove the new form's appearance. Journal, dialogue, rewards and party behaviour need the
-[client checks](/kiln/wiki/status#new-in-020-dev20).
+does not replace a restart or prove the new form's appearance.
 
 ## What players need
 

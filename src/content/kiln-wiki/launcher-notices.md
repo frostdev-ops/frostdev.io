@@ -2,8 +2,8 @@
 title: "Launcher tray and notices"
 nav: "Tray and notices"
 description: "Keep the launcher in the tray, see updates while playing, and find out which mods did not start."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 Since Kiln 0.2.0-dev.32.9, **Settings > General > Tray and notifications** has two switches.
@@ -48,6 +48,3 @@ The mod list's **…** menu has All on, All off and **Restore the mod set from b
 There is no tray or desktop-notice feature in **Steam Deck Game Mode**. On **GNOME**, the tray needs the
 AppIndicator extension. Where there is no usable tray, closing quits rather than leaving an unreachable window.
 Linux notification click actions depend on the desktop's notification tools.
-
-Tray notices on a real Windows or Linux desktop and the mod-start notice in a running game are **not yet verified**
-in the 32.9 notes. Unit and host checks are not a desktop test.

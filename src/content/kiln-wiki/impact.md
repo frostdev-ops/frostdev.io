@@ -2,11 +2,11 @@
 title: "Impact programs"
 description: "Read the game's spell programs as text, clone and change them, write new ones, and call your own C#."
 status: "partial"
-updated: "2026-11-17"
+updated: "2026-12-05"
 ---
 
-> **Partly built.** Reading, writing, checking and cooking work for all of the game's programs, and a changed program has run
-> on a test server. A heal-over-time buff still needs a buff bound to it, and a changed projectile needs a player check.
+> **Partly built.** Reading, writing, checking and cooking work for all of the game's programs. A heal-over-time buff
+> still needs a buff bound to it.
 
 Every spell, attack, perk, buff and enemy attack runs a small **Impact program** on the server. A mod can read them as text,
 write new ones, clone one under a new GUID and change it, and call **Kiln natives**: functions you write in C#.
@@ -99,8 +99,7 @@ is in and out, `out` is out, `Optional<T>` may be left unconnected. A shape the 
 A block effect can call such a native first: [`EffectBlock.Run`](/kiln/wiki/blocks#a-block-effect-that-runs-your-native).
 The sample `FrostMark` is a sword whose added Ice hit deals 1.5 times its damage on a target below a quarter of its
 health, with an attachment that counts the Fireball explosion's `applyDamage` calls. Kiln.TestKit's
-`kiln.ImpactNatives` runs your natives and attachments offline ([Tests without the game](/kiln/wiki/testing)). These ran
-on a dedicated lab server without a player; a real hit in a real game is not yet confirmed.
+`kiln.ImpactNatives` runs your natives and attachments offline ([Tests without the game](/kiln/wiki/testing)).
 
 ## Queries and hits
 

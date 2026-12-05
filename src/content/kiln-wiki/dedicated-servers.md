@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-12-01"
+updated: "2026-12-05"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -222,7 +222,7 @@ Since 0.2.0-dev.27 Kiln has commands of its own, for the Admin level or the [per
 
 The ban list is `kiln/data/kiln-players/bans.json`, kept for every world of the server and apart from the game's own
 ban list. A ban that can't be written to disk is refused instead of
-holding until the next restart. Tested with test connections on a test server, not yet with a real player's game.
+holding until the next restart.
 
 **NoClip is off until you allow it.** `/noclip` lets an admin fly through the ground and walls; set
 `"allowNoClip": true` in `kiln/config/rules.json` to allow it (edits apply within a second). See
@@ -474,16 +474,13 @@ With kilnctl: `kilnctl bundle uninstall --dir ~/srv/enshrouded/myserver`. It rem
 whatever it replaced, byte for byte (another loader's `dinput8.dll` too). The `kiln` folder stays with your mods,
 settings, data and logs; delete it if you don't need them.
 
-## Not tested yet
+## Not tried everywhere yet
 
 - A real Windows PC in Kiln's own tests: they run the server side under Wine. One player reports 0.2.0-dev.26
   working on Windows Server 2022.
 - Rented hosts, by us: players report that GTXGaming and G-Portal work and Nitrado doesn't (see
   [Rented server](#rented-server)); other hosts are untried. Hosts that run Windows servers under Wine need the
   `WINEDLLOVERRIDES` setting from the host.
-- The network receive budget during a real stall with players connected (an idle lab boot on 27054986 was clean).
-- The world backup before a start without Kiln's mods, and its restore, on a real server.
-- A modpack built for a rented server from a local copy of its folder.
 
 Tested: a headless Linux server set up from the 0.2.0-dev.17 release files with `kilnctl`, start to stop, Kiln running on
 a verified build. The server pack holds the same files `kilnctl` installs.

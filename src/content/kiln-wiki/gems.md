@@ -2,8 +2,8 @@
 title: "Gems and the Shroud Forge"
 nav: "Gems"
 description: "Change the game's gems, make new ones with their own effects, run the Shroud Forge's actions from code, give rings and armour a socket, and offer chest gems at the forge."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 New in 0.2.0-dev.29.11 (mod API 0.2.5), with chest gems at the forge in 0.2.0-dev.29.15 (mod API 0.2.7, GitHub #61).
@@ -17,7 +17,6 @@ game. With one:
   own GEMS list after your own, and you can insert, upgrade and recycle them without moving them first. The mod can
   let a chest or your base's Magic chests pay the essence. This needs Kiln 0.2.0-dev.29.15 or newer in your own game;
   it also needs a game build where the sources screen is available. Without that, the forge works as usual.
-  The Gem Forge sources screen stays off on client builds 27054636 and 27063612: Patch #2 changed the forge's price check.
 - **A removed mod's gem** stays in your inventory or socket as `[Missing: ...]` after a restart. It no longer turns into
   its base gem: a gem whose effect was the mod's code does nothing; a copy of a game gem keeps that gem's effect with
   the game's numbers.
@@ -174,18 +173,14 @@ Capability `gems.sockets`.
 
 29.11, in a real game hosting its own world (Linux, Proton): new gems' names, icons and levels; socketing and upgrading
 by hand with the four events; Frostbite and Renewal; a refused Recycle; rings with a socket at the forge; `AddSocket` and
-`ReturnSocketedGems`; sockets kept after leaving and joining; a removed mod's gems doing nothing. Not yet seen: a
-dedicated server with a separate Kiln client, a player without Kiln there, the German texts, tooltips after a
-data-pack change.
+`ReturnSocketedGems`; sockets kept after leaving and joining; a removed mod's gems doing nothing.
 
 29.15's chest gems, in a real game on 17 November (bisdat, GitHub #61): a world hosted on a Bazzite PC under Proton,
 with bisdat's server mod Gem Forge Magic Storage 1.0.0 offering the base's Magic chests. Passed: 28 loose gems of one
 Magic chest as rows in the forge's own GEMS list; a chest gem socketed into a held weapon with the game's controls,
 without a trip through the backpack; unsocketed back to the backpack; upgraded from level 43 to 44 with the 172 Archaic
 Essence VII paid from the Magic chests and none in the backpack; refused when the essence was short, with nothing lost;
-recycled; and offers withdrawn, leaving the player's own gems. Not yet seen: an action on a row whose gem was just
-moved, two players at one forge at once, the cross-base permission cases, and a player who joined a dedicated server.
-The read-only `GemForgeCandidates()` copy has not been checked in a real game yet.
+recycled; and offers withdrawn, leaving the player's own gems.
 
 The full guides are in Kiln's repository, `docs/kiln/services/gems.md` (with `gems-new.md`, `gems-forge.md` and
 `gems-sockets.md`) and `docs/kiln/ui-gemforge.md`, on [GitHub](https://github.com/frostdev-ops/kiln).

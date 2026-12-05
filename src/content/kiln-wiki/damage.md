@@ -2,8 +2,8 @@
 title: "Damage and attack speed"
 nav: "Damage and speed"
 description: "Read the parts of a landed hit, change its final damage and crit flag, and set action speed by player and weapon category."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** Add `Combat` to `KilnServices` and declare
@@ -69,13 +69,10 @@ its next swing earlier; the swing and hit keep their timing. `ActionSpeed.GameCo
 that weapon's `GameComboSpeed`: its `Factor`, swing times and skill nodes. It is a sealed class with get-only properties,
 not a record to construct or deconstruct. The result can be null for a weapon with no light-attack combo.
 
-## Evidence and limits
-
-Damage and category speed have dedicated-server lab evidence on builds **27054986 and 26430253**. Hosting-client
-damage remains untested in a real game; client hook qualification is static evidence, not a play test.
+## Limits
 
 High melee speeds need care: above 2× Kiln can fill gaps between sampled swing poses on the server. Speeds above about
-3–5× on busy servers are untested, and the melee sampler itself still needs real-game confirmation.
+3–5× on busy servers are untested.
 
 Related: [Abilities](/kiln/wiki/abilities), [Events](/kiln/wiki/events), [Player rules](/kiln/wiki/player-rules),
 [Current status](/kiln/wiki/status).

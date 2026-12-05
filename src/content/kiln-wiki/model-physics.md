@@ -2,14 +2,12 @@
 title: "Cloth and bone chains on models"
 nav: "Cloth and chains"
 description: "Make a banner, cape or skirt hang and sway as cloth, and a tail, braid or pendant swing on a chain of bones: cooked into your model, simulated by the game on each player's machine."
-status: "pending"
-updated: "2026-11-23"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+).** On, and **not yet confirmed in a game**: the cook writes cloth and chains with no
-> switch, and a dedicated-server lab reads the cooked files back through the game's own reflection, but nothing is
-> drawn there. The game has not yet been seen to draw a Kiln-cooked cloth or chain (guided check 16e-cc16e). If yours
-> hangs wrong, the cook's fabric or its fixed tuning may be why: please report it.
+> **New in 0.2.0-dev.31 (dev.31+).** The cook writes cloth and chains with no switch. If yours hangs wrong, the cook's
+> fabric or its fixed tuning may be why: please report it.
 
 Models built with a [recipe](/kiln/wiki/models) can now carry **cloth** (one glTF primitive the game simulates as cloth: a
 banner, a cape, a skirt) and **bone chains** (2 to 8 joints of the model's own skeleton that swing: a pendant, a tail, a

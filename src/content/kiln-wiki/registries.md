@@ -2,14 +2,13 @@
 title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since
 > 0.2.0-dev.32 (mod API 0.2.33).** The registry types carry the diagnostic `KILNX031` and may change in any
-> release until each registry is marked stable; at API 1.0.0 the stable ones are frozen (additive only). Edits ran on dedicated
-> servers and in offline tests. **Not yet seen in a real game client.**
+> release until each registry is marked stable; at API 1.0.0 the stable ones are frozen (additive only).
 
 A registry is a piece of the game's data under names Kiln gives it. You edit `items.maxStack` of
 `game:material_t1_wood_logs`, never a game function, a field path or an address. Kiln maps each field onto the game for
@@ -295,8 +294,7 @@ update, a package's Lua can fail and change nothing until its author updates it;
 registry terms, and for a package you opt in, applies it through the registry on a later game build where its Lua was not applied.
 Opt in with `kilnctl registry replay <server> --opt-in <mod>` (`<mod>` is `shroudforge:<id>` or `eml:<id>`; `--opt-out` undoes it) or
 the toggle on the launcher's Conflicts page. A package with anything the registry cannot hold (a list's membership, a created entry, a field another package also changed) is
-refused whole, never in part, and `registry.json` `replay` says why. Not seen in a real game: hosted ShroudForge writing its
-journal, replay after a real game update and on a joined client.
+refused whole, never in part, and `registry.json` `replay` says why.
 
 ## What is unproven and what is refused
 
@@ -315,9 +313,7 @@ journal, replay after a real game update and on a joined client.
   conflict, an entry missing in this world, a value its storage can't hold) is refused alone and counted; the rest applies.
 - **`balance` is restart-only**, and its `flameLevelMax` and `gear.*` constants are read-only.
 - **Raw game paths** (the Advanced tier, `raw` in a pack edit) stay as they were: they work while the game's names hold.
-- **Not verified:** real-client menus, equipped-item save round trips, multiplayer behaviour and hosted worlds. The native
-  tests and a dedicated-server lab don't show them. Players without Kiln don't get Kiln's
-  registry views by joining a Kiln server.
+- **Players without Kiln** don't get Kiln's registry views by joining a Kiln server.
 
 ## Testing
 

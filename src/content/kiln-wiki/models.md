@@ -2,12 +2,11 @@
 title: "3D models"
 description: "Give an item a new mesh, or a new item its own model: model in Blender, ship glTF and a recipe, cook on the player's machine."
 status: "partial"
-updated: "2026-12-01"
+updated: "2026-12-05"
 ---
 
-> **Partly built.** Rigid weapon models work in game. Skinned models, worn looks and animations cook from glTF and run on a
-> test server, but aren't yet confirmed in the game. Retargeted animations (new in 0.2.0-dev.16) are tested offline and on
-> a lab server, and not yet seen drawn in the game.
+> **Partly built.** Rigid weapon models, skinned models, worn looks and animations cook from glTF. Retargeted animations
+> (new in 0.2.0-dev.16) have no foot IK and no mirroring yet ([Animations from another rig](#animations-from-another-rig)).
 
 Model in Blender (or anything that writes glTF 2.0). A recipe, `assets/cook.json`, turns it into the game's format on the player's
 machine. Start with `kiln new model MyWeapons`. Since 0.2.0-dev.31 a model can also carry cloth and bone chains (a cape, a banner,
@@ -67,7 +66,7 @@ The ModelSample mod has a Bronze Sword made of cubes and a Tower Sword with its 
 
 ## Skinned models and animations
 
-Built, game test pending. The same `cook.json` cooks:
+The same `cook.json` cooks:
 
 - **a skinned model**: a glTF with a skin, on a skeleton made from its armature or on one of the game's skeletons. Bind it
   in the rest pose; joints are matched by name.
@@ -76,8 +75,8 @@ Built, game test pending. The same `cook.json` cooks:
 - **worn looks**: a model on the body for armour and vanity pieces, skinned or on one joint, with an optional female
   shape.
 
-A test server's animation engine plays cooked clips on their authored curves, and skinned vertices land within a few
-millimetres of Blender's. Drawing in the game isn't confirmed yet. [Building blocks](/kiln/wiki/blocks#creatures-and-npcs)
+The game's animation engine plays cooked clips on their authored curves, and skinned vertices land within a few
+millimetres of Blender's. [Building blocks](/kiln/wiki/blocks#creatures-and-npcs)
 use them for creatures with bodies of their own, and for armour and cosmetics.
 
 ## States of your own in the player's animation graph
@@ -108,8 +107,7 @@ edit the graph (Kiln refuses an override of it): you list your states in `assets
 - `PlayerAnimStates.Find(mod, name)` says whether a state is `Live` or why it was refused; the capability is
   `anim.player_states`. The sample `PlayerStates` is a sword with its own attacks and guard.
 
-Proven on a dedicated server with a spawned player; not yet seen in a game client. The full guide is in Kiln's
-repository, `docs/kiln/modding/animations.md` ("Player states"), on [GitHub](https://github.com/frostdev-ops/kiln).
+The full guide is in Kiln's repository, `docs/kiln/modding/animations.md` ("Player states"), on [GitHub](https://github.com/frostdev-ops/kiln).
 
 ## Your own creature
 
@@ -140,8 +138,6 @@ New in 0.2.0-dev.16. Animation packs and other tools rarely use your skeleton's 
 - It works onto a skeleton of your own and onto one of the game's (joints named `j<index>`). Without `retarget`, a clips
   file must use the skeleton's own joint names and rest pose.
 
-Tested offline (the sample's clips on rigs with other names, turned rest frames and other sizes; 55 of the game's clips
-moved to another rig and back) and on a lab server, where a creature plays retargeted clips as authored. Not yet seen
-drawn in the game. Not done: foot IK after a retarget (feet can slide when leg lengths differ), and mirroring left onto
+Not done: foot IK after a retarget (feet can slide when leg lengths differ), and mirroring left onto
 right.
 

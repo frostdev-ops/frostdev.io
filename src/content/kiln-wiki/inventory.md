@@ -2,12 +2,11 @@
 title: "Inventory transfers"
 nav: "Inventory transfers"
 description: "Move gear with its state, put items on and take them off, swap whole sets of gear, read and set container names, keep items out of quick stack or move all, and keep data on one item."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer. Server evidence and pending client checks are tracked on
-> [What works today](/kiln/wiki/status#new-in-020-dev20).
+> **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer.
 
 `Kiln.Items` adds moves that preserve the item's entity: level, upgrades, gem slot and durability follow it. A take followed
 by a give creates new gear. Everything here runs on the tick thread; moves finish in a later simulation step.
@@ -46,8 +45,7 @@ could put a stack into an empty ring or other equipment slot, where the player n
   rolled back and `Refused`. So `Done` means the items are where the player can take them.
 - Chests and other containers keep the old rule: every page.
 
-Covered by host tests; a real player's backpack is not checked in a game yet. To have the player eat or drink what you
-moved, see [Use an item for a player](/kiln/wiki/abilities#use-an-item-for-a-player).
+To have the player eat or drink what you moved, see [Use an item for a player](/kiln/wiki/abilities#use-an-item-for-a-player).
 
 Since dev.21 a dry-run move also runs native transfer handlers (`kiln.items` `transfer_listen`), unless it is silent too.
 They see `KILN_TRANSFER_DRY_RUN` in `ev->flags`. Keep and cancel as usual, so the dry run predicts the real move, but
@@ -91,8 +89,8 @@ await Items.Unequip(player, EquipmentSlot.Glider);                          // i
 
 New in 0.2.0-dev.27. Both run the game's own equip on the server, with all its checks, and the player sees it like
 their own. `EquipResult` says what moved where, or why not; `EquipOptions.DryRun` asks without changing anything, and
-`EquipChangedEvent` follows each change Kiln made. Check the capability `items.equip` first. Proven on a test server with
-stand-ins for players; what a player sees is not checked in a game yet. The sample `Loadouts` uses both.
+`EquipChangedEvent` follows each change Kiln made. Check the capability `items.equip` first. The sample `Loadouts` uses
+both.
 
 Since 0.2.0-dev.29 a player's equipment input can be refused before it happens with `PlayerEquippingEvent`
 ([Refusing a death, a pickup or an equip](/kiln/wiki/events#refusing-a-death-a-pickup-or-an-equip)).
@@ -121,17 +119,13 @@ set that went in, and the result says exactly what changed.
   (`EquipmentSetFaultedEvent`), and sets and single equips switch off until the server, or the hosting player's game,
   restarts.
 
-Sets ran on a dedicated lab server with a stand-in character, including a failure at every step of every form, each
-compared byte for byte after the rollback. A real player, a second player watching, and a set kept over leaving and
-rejoining are not yet confirmed.
-
 ### Saved layouts and spell previews
 
 Since 0.2.0-dev.32.1, `Items.EquipLayout`, `GearLayout` and `Items.ScopeOf` change worn gear and backpack or
 PlayerStorage cells together, with explicit return cells and empties. Check `items.equip_layouts`; an unwritable
 storage returns `Unavailable`, and `Indeterminate` means the commit cannot be proved. Since 32.2, `GearLayout.Ranged`
 with `RangedLayout.Select` or `Clear` also selects a staff or bow (`items.equip_layouts.ranged`); wands use the main hand
-and are not part of it. Real-client presentation and save/rejoin are not yet checked.
+and are not part of it.
 
 `CombatPreview.PreviewSpell` shows per-hit damage with a staff you own, without casting. Critical hits, damage per cast
 and cast interval are gaps with reasons, not guessed numbers.
@@ -173,8 +167,7 @@ base storage, or unknown) for each container it finds, only where Kiln can prove
 
 ### Rename a container
 
-> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** Lab-tested on a test server. Players seeing the name in a real game is not
-> checked yet.
+> **New in 0.2.0-dev.30.3 (mod API 0.2.13).**
 
 ```csharp
 foreach (var chest in Items.FindInventories(InventoryKinds.Containers))

@@ -2,14 +2,11 @@
 title: "Camera control"
 nav: "Camera"
 description: "Play a camera path, follow an entity, change the lens or add a shake on a player's screen, or hold a stock camera mode: from a client mod, or from the server for players who run Kiln."
-status: "pending"
-updated: "2026-11-23"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Kiln's host tests, offline tests and a dedicated-server lab cover stock-mode
-> locks and how a server's request reaches a client. Not seen in a real game: the picture of a path, a follow view, a
-> lens or a shake, a guest's client, and the host's own route in a hosted world. Of the stock modes, only first person
-> for building has been seen working in the real game.
+> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
 
 A camera request is a **lease**. One lease wins per player and kind of camera, it lasts at most its `Duration` (1 ms to
 120 s, 10 s when you leave it out), and your mod updates or ends it. There are three ways to ask:

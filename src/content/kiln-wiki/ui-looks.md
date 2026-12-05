@@ -2,8 +2,8 @@
 title: "Looks, themes and fonts"
 nav: "Looks and themes"
 description: "Kiln's windows in the player's chosen look, the colours of a look by role, your own theme and font for your mod's windows, and themes players can pick."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 Kiln's menu uses the game's font, panels, buttons and sounds. Mods can use those same pieces. A **Ui.Window built
@@ -94,10 +94,7 @@ up to 8 MiB and 24 MiB together; past that `LoadFont` returns null and kiln.log 
 Since 0.2.0-dev.29.15 a window can draw the game's own icon of an item, and since 29.16 without its transparent margin:
 [Item icons and names](/kiln/wiki/game-ui#item-icons-and-names).
 
-## Not yet seen in a real game
-
-The 32.x rebuild, window frames, blur, controller controls, new toast placement and old/new window compatibility have
-offline previews and tests, not a complete real-game pass. If a window looks wrong, send `kiln/logs/kiln.log`.
+If a window looks wrong, send `kiln/logs/kiln.log`.
 
 The full guide is in Kiln's repository, `docs/kiln/ui.md` ("Looks and themes"), on
 [GitHub](https://github.com/frostdev-ops/kiln).

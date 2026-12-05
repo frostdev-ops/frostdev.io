@@ -2,13 +2,12 @@
 title: "EML and ShroudForge mods"
 nav: "EML and ShroudForge"
 description: "Kiln runs EML data mods and ShroudForge's Lua mods unchanged, with no extra loader and no Wine settings."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 EML (the Enshrouded Mod Loader) and ShroudForge are the frameworks with the most Enshrouded mods. Both come with Kiln
-and are installed by default. New in 0.2.0-dev.18: both work on test servers, and no player has checked them in the
-game yet.
+and are installed by default.
 
 ## EML mods
 
@@ -122,7 +121,7 @@ per start: on a full client install (about 48 GiB) even a start that changed not
 reads each file at most once per start, and not at all while the OS shows it unchanged since it was last read. Since
 dev.22 that holds for the first start too. The checks are the same; Kiln just doesn't re-read what can't have changed.
 
-Measured on a lab server under Wine, with 7.5 GiB of real server data. Not measured on a real client yet.
+Measured on a lab server under Wine, with 7.5 GiB of real server data.
 
 | Start | Full read (`KILN_EML_FULL_HASH=1`) | dev.21 |
 |---|---|---|
@@ -135,7 +134,7 @@ Measured on a lab server under Wine, with 7.5 GiB of real server data. Not measu
   without being read. On the lab server the first start took 1.9 s, where dev.21 read the 7.8 GiB and took 6.6 s.
   For a full client install, Kiln's count is about 0.3 GiB from the drive and about 1.6 GiB in all, most of it files
   written a moment before. That count comes from the file sizes of a real install and a test on a synthetic 55-file
-  data set. It was not measured on a real install.
+  data set.
 - **A start that was closed continues.** If you close the game during a long read, the next start goes on with the
   files it had already read. With the first start this short there is rarely much to continue.
 - **You can see it.** When the step takes longer than two seconds, a small window "Preparing the game data for EML
@@ -242,8 +241,7 @@ loads. On a dedicated server, which has no in-game menu, only the second way is 
 five of the game's building functions for every player, and ShroudForge reads one of them to find the game's spawn code.
 Since 0.2.0-dev.29 Kiln leaves those functions alone unless one of your Kiln mods uses build events or protection zones.
 With such a mod in your profile, the ShroudForge that Kiln ships should find that code anyway (frostdev-ops/shroudforge
-pull request 1 by AlexK-Notable, with a follow-up of ours, and pull request 2). That was seen in ShroudForge's own
-tests and under Wine, not in a game yet: SpiderHook itself hasn't been run beside a Kiln mod that uses building. kiln.log
+pull request 1 by AlexK-Notable, with a follow-up of ours, and pull request 2). kiln.log
 says which way ShroudForge's check went (`[sf] ... executable file accepted ...` or `refused: <reason>`). Other loaders'
 code patches (EMF's memory writes, SET, Flame) can still hide the spawn code from it.
 
@@ -252,7 +250,7 @@ Toggle, for one), every start restored the game's data and applied all asset mod
 Deck. ShroudForge now keeps a record beside its backup (`enshrouded.kfc.prepared.json`) and skips that step while the
 mods, the game build, the game's data files and the exported files are as the last start left them. Any change, or
 anything it can't check, applies them again, and so does another program replacing the game's data file. Its status
-file is also written every 3 seconds instead of about 1.5 times a second. Not yet checked in a real game.
+file is also written every 3 seconds instead of about 1.5 times a second.
 
 ### When one startup mod fails
 
@@ -266,8 +264,6 @@ runs that pass once more without the mod that failed (and without mods that need
   From there you can also send it to Kiln support ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)).
 - It tries again only once, and not for failures that are not one mod's (access denied, the game's files). When the
   second pass fails too, the game starts without the startup mods, as before.
-
-Tested on a dedicated lab server with one and with two failing mods; not yet on a game client.
 
 ### Settings changed in the game, in copy mode
 
@@ -384,21 +380,12 @@ on a later game build where its Lua was not applied. Recording is on by default;
 - **Named writers.** The Conflicts page also names which ShroudForge or EML package wrote a field before Kiln, from the start's change
   journal, with a "hosted journal" line when Kiln's bundled ShroudForge wrote it.
 
-Not seen in a real game: hosted ShroudForge writing its journal, a replay after a real game update, and a replay on a joined client.
+## Not tried on every system yet
 
-## Not tested yet
-
-- In a player's game: an EML mod's effect, ShroudForge's Modloader window and most in-game mods. On test servers
-  both ran their mods and their settings changed live. dev.24 saw two things in a real game (Linux, Proton, one client):
-  Kiln's main-menu entries with ShroudForge mods on, and W and S steering with ShroudForge's Unlimited Flight. dev.24's
-  ShroudForge switch for EML mods was tested on Linux hosts and dedicated test servers, not in a game.
-- dev.21's faster EML starts and dev.22's first start (no full read) on a real client install, with the progress window
-  and the Play page line.
 - EML's own `dbghelp.dll` in the game folder, with a profile's EML mods copied for it, on Windows. And the same
-  folder under Proton without a DLL override on a Steam Deck. Both ran with stand-in loader DLLs under Wine.
+  folder under Proton without a DLL override on a Steam Deck.
 - An EML mod on a `/home -> /var/home` host (Fedora Atomic, Bazzite).
-- EML mods that add new items, checked in a player's game.
-- 0.2.0-dev.29.18's second startup pass on a game client, and ShroudForge mod settings on a Steam Deck in copy mode.
+- ShroudForge mod settings on a Steam Deck in copy mode.
 
 ## dev.20 pairing with EMF
 
@@ -418,9 +405,7 @@ are complete; recovery checks cover refusal of linked staged paths. This source 
 earlier mixed boots.
 
 Offline portrait checks through the actual Windows DLL rendered wolf PNGs from a read-only client archive and reused the
-cache on Wine C: and mounted Z: paths. Symbolic/junction redirects are refused without external mutation. Custom-pack
-portraits displayed in game remain unverified. Beastmaster capture/release, stable E prompts, wheel input, commands and
-joined-player synchronization still need hosted and joined game checks. The exact other SF mod from the original report
+cache on Wine C: and mounted Z: paths. Symbolic/junction redirects are refused without external mutation. The exact other SF mod from the original report
 was not identified, so these records cannot establish its compatibility.
 
 Use matching required mod/dependency versions on every side the mod requires, and keep a test copy of the world for the

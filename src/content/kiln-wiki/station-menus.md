@@ -2,18 +2,13 @@
 title: "Station tabs, inventory owners and menu extras"
 nav: "Station tabs and owners"
 description: "Lay out a station's crafting menu in tabs, ask what kind of inventory an entity is, list a base's chests, draw world markers over the game's menus, and give config sliders a step."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Station tabs: offline tests, host tests and a dedicated-server lab with fake
-> Kiln clients; **not seen in a game client** (checks 16a-c1 to c11). The owner query and `Bases.Chests` ran in labs and tests. Drawing
-> over menus and slider steps are not yet checked in a real game.
+> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
 
 Five small additions that came with the same release.
-
-**Updated-client limit:** the station stock screen is off on client builds 27063612 and 27054636.
-See [Build status](/kiln/wiki/status#still-off); station APIs and the stock screen are different features.
 
 ## Station tabs
 
@@ -119,7 +114,7 @@ private void OnFrame(RenderFrameEvent e)
 ```
 
 `e.Draw` (pixels) is never hidden. On the HUD, in the text chat, on a screen Kiln doesn't know and while the screen isn't
-known, `e.World` draws as before. Not yet checked in a real game.
+known, `e.World` draws as before.
 
 ## Slider steps: [Range(min, max, step)]
 

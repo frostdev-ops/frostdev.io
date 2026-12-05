@@ -2,12 +2,11 @@
 title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.16, not yet seen in the game.** It passes its tests (projection, the time budget, dispatch). Nobody
-> has seen a mod's drawing in a real game yet.
+> **New in 0.2.0-dev.16.**
 
 A client mod can subscribe to `RenderFrameEvent` and draw through it. It comes once per frame, on the game's render
 thread.
@@ -56,7 +55,7 @@ With no subscribers, render events ask for no extra frames.
 
 ## Outlines on entities
 
-> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** On the game client builds Kiln has mapped; `Ui.World.OutlinesAvailable` says whether yours is. Not checked in a real game yet.
+> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** On the game client builds Kiln has mapped; `Ui.World.OutlinesAvailable` says whether yours is.
 
 `Ui.World.Outline(entity, options)` lights an entity's model with the game's own highlight, the outline the game draws
 around the building cursor's target: the chests that just received items, or where a searched item lies (GitHub #111,

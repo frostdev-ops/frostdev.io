@@ -2,8 +2,8 @@
 title: "Kiln in the game"
 nav: "In the game"
 description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler, chat history, other mods' slash commands, and the keys of Kiln's menus."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
@@ -23,8 +23,7 @@ line, switch **mainMenuFooter** off under **Settings > Kiln** in the Kiln menu: 
 line as it always did.
 
 **When mods did not start** (since 0.2.0-dev.32.9), the game shows one notice at the first main menu, and the launcher's
-Play page lists each mod that did not start with a one-line reason ([Install Kiln](/kiln/wiki/install#install)). Not yet
-tried in a running game.
+Play page lists each mod that did not start with a one-line reason ([Install Kiln](/kiln/wiki/install#install)).
 
 **A game version Kiln has not verified** (since 0.2.0-dev.32.6) makes the game ask, before any mod loads, whether to
 continue with mods anyway. The answer **Yes, continue with mods** is selected first (since 0.2.0-dev.32.9), so Enter
@@ -123,15 +122,13 @@ once, also when made in the launcher while the game runs. In `kiln/kiln.json`:
 `look` is `game`, `translucent`, `kiln` or `theme` (then `theme` names it, `"<mod id>:<theme>"`). Mods' windows follow
 your look too, unless a mod gives its windows a [theme of its own](/kiln/wiki/ui-looks).
 
-Not yet seen in a real game: the look was checked in Kiln's preview renderer with the game's real colours and fonts. If
-something looks wrong, send `kiln/logs/kiln.log`.
+If something looks wrong, send `kiln/logs/kiln.log`.
 
 ## Graphics
 
 Since 0.2.0-dev.29.18: Kiln's own graphics tools, under **Settings > Graphics** in the Kiln menu (Insert) and on the
 launcher's **Settings**, **Graphics** card. They do what players used extra mods for. **Everything is off until you turn it on**,
-and nothing changes for anyone who doesn't. Not yet checked in a real game, except AMD FSR running on an RX 9070 XT
-([below](#behind-the-games-fsr-3)).
+and nothing changes for anyone who doesn't.
 
 - **Frame cap.** Paces the frames the game renders, from 20 to 500 a second: the finished frame shows at once, and the
   game starts its next one on time. The lowest limit wins, so the game's own frame limit or V-Sync at a lower rate
@@ -310,4 +307,4 @@ game hosts (offline or co-op). See [Player rules and creative mode](/kiln/wiki/p
 Since 0.2.0-dev.32.9 the creative menu is drawn with the same pieces as Kiln's own pages. It fits at any screen and Kiln
 size, and works with a controller. **Items** shows the game's item names, puts character looks ("Beard: Full") in their own
 category, and uses visual pickers for level, rarity, upgrades, gem slot and count. **Powers** and **World** are rebuilt the
-same way. Not yet tried in a running game.
+same way.

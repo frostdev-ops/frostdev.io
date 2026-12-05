@@ -2,8 +2,8 @@
 title: "Kiln in your language"
 nav: "Languages"
 description: "Pick the launcher's and Kiln's in-game language (English, Simplified Chinese and nine more), help translate Kiln, give your own mod texts in several languages, follow Kiln's language in a mod, and read the game's own texts."
-status: "pending"
-updated: "2026-11-19"
+status: "works"
+updated: "2026-12-05"
 ---
 
 New in 0.2.0-dev.29.16. The Kiln Launcher and Kiln's own texts in the game (its menus, windows and messages) can be
@@ -137,14 +137,6 @@ if (Content.TextAvailable)                       // false on a dedicated server
   `GameDataEntry.TooltipValues` does the same for a perk, a buff or a skill node. They are the item type's base numbers:
   a stack's level, rarity and the player's attributes are not applied.
 - Native plugins get `text` and `text_info` in `kiln_content.h`.
-
-Not yet checked in a real game: a dedicated lab server reported it as not available there, as it must.
-
-## Not yet seen in a real game
-
-The translated menus and the Chinese, Japanese and Korean fonts were rendered with Kiln's preview tool using the game's
-real fonts, and pass the translation checks; nobody has seen them in the game yet. That includes the Chinese of
-0.2.0-dev.29.18 and the nine languages of 0.2.0-dev.29.19, with Cyrillic in the game, and `KilnLanguage` in a mod.
 
 The translators' guides are in Kiln's repository, `docs/kiln/translating.md` and `docs/kiln/translating-game.md`, on
 [GitHub](https://github.com/frostdev-ops/kiln).

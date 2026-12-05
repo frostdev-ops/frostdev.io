@@ -2,8 +2,8 @@
 title: "Map menus, markers and personal pins"
 nav: "Map and markers"
 description: "Add map actions with permission checks, draw session markers and read or change the local character's saved map pins."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 Kiln provides the **framework for map mods**: players see nothing new until a mod uses it. `Kiln.Map` handles map views,
@@ -55,10 +55,3 @@ work, but does not remove pins it already made.
 This is **local-client only**, including a hosting client. A dedicated server cannot read another player's saved
 pins; it returns unavailable. Sharing is a mod's choice, not automatic replication. In menus or without a valid
 character sample, new reads and writes are unavailable rather than using stale pins.
-
-## Verification limits
-
-Server map actions passed dedicated-server bot labs. Client clicks and popups, saved-pin changes on a real character,
-world labels in the game's text styles and joined-player presentation are not yet verified in a real game.
-The updated clients have map anchors and personal-pin support; see [Build status](/kiln/wiki/status#game-builds-and-what-works)
-for the distinction between enabled, measured and seen in play.

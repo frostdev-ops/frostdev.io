@@ -2,8 +2,8 @@
 title: "World and furniture blocks"
 nav: "World blocks"
 description: "Crafting props, nearby-prop recipes, container loot, lids, doors and collision boxes."
-status: "pending"
-updated: "2026-11-17"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **New in 0.2.0-dev.20.** Crafting props, default loot, lid and door controls, and several collider boxes require

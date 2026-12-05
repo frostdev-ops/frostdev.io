@@ -2,8 +2,8 @@
 title: "The Kiln menu in the game"
 nav: "The Kiln menu"
 description: "Open the full-screen Kiln menu, change settings and keys, browse commands, inspect conflicts and use Creative's visual pickers."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 Press **Insert**, or choose **Mods** in the game's main or pause menu. Kiln's menu is a full-screen page in the game's
@@ -70,9 +70,3 @@ or may have failed while starting. Read its reason rather than assuming every in
 
 An unverified game version asks whether to continue with mods; the question starts on **Yes, continue with mods**.
 See [Starting without mods and backups](/kiln/wiki/backups) before choosing No for a modded world.
-
-## What is not verified in a real game
-
-The rebuilt menu, frames, blur, notices, controller navigation, Commands, mods' own sections and Creative's rebuilt
-window have offline rendering, host or unit checks, not a complete real-game pass. The mod-start notice is also
-unverified in a running game. See [Current status](/kiln/wiki/status#untested-in-a-real-game).

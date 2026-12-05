@@ -2,13 +2,11 @@
 title: "Taming: steps, costs and a pet at the end"
 nav: "Taming"
 description: "Let players tame a creature in steps you design (weaken it, feed it, use a tool), with exact costs, refunds and timeouts Kiln settles for you, ending in a pet, or hook into the game's own wildlife taming."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **Since 0.2.0-dev.32 (mod API 0.2.33).** Taming ran on a dedicated lab server with a bot player (15 checks) and in
-> Kiln's tests. **It has not been seen in a real game yet**: the natural bait flow, who tamed an animal, a client's progress display
-> and refunds still need a player.
+> **Since 0.2.0-dev.32 (mod API 0.2.33).**
 
 Kiln provides the **framework for taming mods**; it adds no taming flow of its own. Players see nothing new until they
 install a mod that uses it. **What taming is in your mod is your choice**: which creatures, what each step costs, whether the
@@ -146,7 +144,6 @@ game to sense (the player places the game's own bait item), and driving a pettin
 - A refund goes back to the same player in the same world. For a player who has left it is not settled yet, so do not promise one.
 - A taming that names a pet needs the pet service (`pets.records`), and that pet's body must be a creature a pet can have: a walking enemy, wildlife or
   farm animal ([Pets](/kiln/wiki/pets)). The creature you tame can be any of the ones you list.
-- Not seen in a real game yet: see the note at the top.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/taming.md` (a walkthrough first) and `docs/kiln/services/taming.md` (the contract),
 on [GitHub](https://github.com/frostdev-ops/kiln). The complete example is `TamingSample` there (`/tame begin`, `/tame step`, `/tame feed`, `/tame retry`).

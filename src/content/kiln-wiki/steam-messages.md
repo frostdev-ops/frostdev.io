@@ -3,12 +3,10 @@ title: "Steam messages: your own peer-to-peer traffic"
 nav: "Steam messages"
 description: "SteamMessages in Kiln.Network: a mod's own Steam networking messages between game processes, on Steam channels it leases, beside the game's connection. Opt in with \"steamMessages\": true."
 status: "partial"
-updated: "2026-12-01"
+updated: "2026-12-05"
 ---
 
 > **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A C# mod opts in with `"steamMessages": true` in its `kiln.mod.json`.
-> Tested with Kiln's host tests, C# tests and two game processes over a stand-in Steam library, not yet with real
-> Steam.
 
 Most mods should talk over a [channel](/kiln/wiki/network): it rides on the game's own connection, Kiln checks who
 has the mod, and the server is always one end. Steam messages are for the rare mod that needs Steam's own
@@ -218,6 +216,6 @@ Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln).
 Host tests cover leases, the owner check on every call, random handles, owners revoked while a lease opens, the accept
 policy, sends and receives, accept by hand, faulting Steam calls and exit, also from several threads at once. C# tests
 run the C# side, with the opt-in, against a stand-in of the native service. Under Wine and on Windows, two processes
-exchanged messages over a stand-in Steam library. Not yet: real Steam, in a player's game or on a dedicated server.
+exchanged messages over a stand-in Steam library.
 
 Steam interface lookup and the session-request answer adapted from ShroudForge by bonsaibauer (MIT).

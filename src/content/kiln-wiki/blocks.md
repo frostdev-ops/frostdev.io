@@ -2,7 +2,7 @@
 title: "Building blocks"
 description: "Say what you mean: a spell, a sword, a potion, a status, a creature. Kiln picks the game data, the ids and the programs."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-05"
 ---
 
 > **Works** since 0.2.0-dev.14: on test servers, and much of it seen in the game (spells, abilities, items, creature rules,
@@ -18,8 +18,7 @@ The older ways still work and stay there for what blocks don't cover yet: [new i
 [game data](/kiln/wiki/game-data) and string paths.
 
 **New in 0.2.0-dev.20:** standalone loot tables/recipes, [quest and dialogue blocks](/kiln/wiki/quests#quest-and-dialogue-blocks-dev20),
-[world-block fields](/kiln/wiki/world-blocks), and [UI blocks](/kiln/wiki/ui-blocks). These require the dev.20 runtime and MDK or newer;
-see the [release and test boundary](/kiln/wiki/status#new-in-020-dev20).
+[world-block fields](/kiln/wiki/world-blocks), and [UI blocks](/kiln/wiki/ui-blocks). These require the dev.20 runtime and MDK or newer.
 
 **New in 0.2.0-dev.28:** statuses, effects, items, spells and talents staged in a boot mod's `OnBoot` are there on a
 server's first start ([OnBoot](/kiln/wiki/onboot)), [tool wear](#items-and-weapons), weapon move follow-ups,
@@ -318,8 +317,7 @@ shapes and terrain materials. A world block in `blocks/*.json` is there from the
 C# is there from the next start, because the game reads these tables once.
 
 A station that works on its own and lists `Recipes` has a workshop of its own: it runs only its recipes, and its menu
-lists only them, titled with its name. Its menu's title and list are still
-[open in the game](/kiln/wiki/status#open-in-the-game).
+lists only them, titled with its name.
 
 To run the production stations in players' bases from code (fill, stop, resume, collect), see
 [Stations and bases](/kiln/wiki/stations).

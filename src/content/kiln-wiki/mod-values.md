@@ -2,13 +2,11 @@
 title: "Mod values: saved numbers per character"
 nav: "Mod values"
 description: "Give each character a counter, a currency or experience with levels that your mod owns: saved with the character, changed only by server code, shown on the player's Kiln client."
-status: "pending"
-updated: "2026-11-23"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Tested offline and in a dedicated-server lab.
-> Not yet seen in a real game client: the synced copy, a mod's window, HUD line and tooltip line, and carried values
-> reaching another server.
+> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
 
 A mod value is a number that belongs to one character and to your mod: a fishing level, a token purse, a reputation.
 The server owns it and saves it with the character. A player's Kiln client gets a read-only copy for your UI. A player

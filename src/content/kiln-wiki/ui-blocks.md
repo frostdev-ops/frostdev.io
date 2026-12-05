@@ -2,8 +2,8 @@
 title: "UI as blocks"
 nav: "UI blocks"
 description: "Define windows, HUD lines and keys in JSON or typed blocks, with config bindings and actions."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **New in 0.2.0-dev.20.** These blocks require the dev.20 runtime and MDK or newer. Their rendering, clicks, key/gamepad input and

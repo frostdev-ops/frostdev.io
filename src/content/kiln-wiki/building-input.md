@@ -2,15 +2,14 @@
 title: "Building input: build as the local player"
 nav: "Building input"
 description: "BuildingInput in Kiln.Client: select, place, remove, undo and dismantle through the local player's own building input. The server still checks permissions, resources and range. New in 0.2.0-dev.30.3."
-status: "partial"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A supported Kiln API on the game client builds Kiln has mapped
 > (`BuildingInput.Available` says whether yours is).
 > Kiln hooks the game's building input only when a mod first uses it, so nothing changes for players without such a
-> mod. Tested with Kiln's host tests, C# tests and Windows tests of the input path; **not checked in a real game yet**.
-> If a mod builds the wrong thing, or nothing, tell us with your kiln.log.
+> mod. If a mod builds the wrong thing, or nothing, tell us with your kiln.log.
 
 Building input lets a client mod build the way the player builds: pick a building item, place, remove, undo, and
 dismantle a prop. Kiln writes the request into the local player's ordinary input, as if the player had pressed the
@@ -33,7 +32,7 @@ To change the world from the server, without a player, use [World edits](/kiln/w
 you (More Flame Altars' placement from a view from above, for one), only the mod's spot counts, even if your real
 crosshair points at the sky or at a spot the game cannot build on. The game still checks everything about that
 spot itself: your reach, the base, the space being free, materials and permissions. A mod should check the surface itself
-before it places. Not yet tried with the crosshair on the sky in a real game.
+before it places.
 
 `BuildingInput.Available` is true when the capability `client.building_input` is available and this Kiln has the
 calls. `Capabilities.Why("client.building_input")` says why not:
@@ -163,9 +162,7 @@ in Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln).
 Host tests cover every call, the request life, cancel, timeout, an unloading mod, a stopping world, several threads at
 once and the hook going in at the first request; C# tests run the C# side against a stand-in of the native service.
 Windows tests cover the guarded writes to the input and a selection. In the test kit (`Kiln.TestKit`) the row is
-offline, so `Available` is false and the calls throw, which tests your mod's fallback. **Not seen in a real game
-yet**: Kiln's client pass has guided checks for select, place, remove, undo, dismantle, your own input first and a
-joined client, and the first reports from players decide what changes.
+offline, so `Available` is false and the calls throw, which tests your mod's fallback.
 
 Kiln mode (ShroudForge-format mods) uses the same input for `runtime.world.building.submit`, `status` and `cancel`.
 

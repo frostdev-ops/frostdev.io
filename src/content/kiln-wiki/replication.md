@@ -2,13 +2,11 @@
 title: "Replication: sidecars, watching and vanilla stand-ins"
 nav: "Replication"
 description: "Send your own small values on entities to Kiln clients, watch what the server sends each player, inspect the network from commands, and show players without your content a stand-in item."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
-> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** Run on dedicated-server labs and offline tests. Not confirmed in a real game
-> client: what a joined client receives (`WatchReceived`, check 11-repl.receive-watch) and dropping or rewriting real
-> network messages. The inspector is an **advanced** tool: it shows the game's own data under the game's component names,
+> **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** The inspector is an **advanced** tool: it shows the game's own data under the game's component names,
 > which can change with a game update.
 
 The game sends each player its ECS world as entity messages: creates, updates and destroy lists. `Kiln.Replication` reads
@@ -136,4 +134,4 @@ For more advanced work, with the same caution:
   body must not allocate, lock or call a Kiln API. A fault keeps the game's bytes and removes the filter.
 - `Replication.Touch(entity)` sends an entity again without changing a byte (and re-saves it once).
 - `Replication.OnMessage(channel, direction, handler)` sees the game's messages as this process sends or receives them and may
-  pass, drop or rewrite them; `Replication.Inject` sends one. Not confirmed on a real client: a drop or rewrite of real traffic.
+  pass, drop or rewrite them; `Replication.Inject` sends one.

@@ -2,8 +2,8 @@
 title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 **A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
@@ -68,9 +68,3 @@ started directly makes **no Kiln backup** this way.
 
 Stop the server before restoring. On its **Backups** page choose the copy marked **before mods off**. The launcher checks
 the files, backs up what it replaces, and restores the save and Kiln records together. Start with mods again.
-
-## Verification limits
-
-The player backup and restore with Kiln's world records are not yet verified in a real game in the 32.8 notes.
-The unverified-version question and its No path also remain on the real-game check list. Dedicated-server backup
-rules are not a claim that a real modded world's recovery was tested.

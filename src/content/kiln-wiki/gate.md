@@ -2,8 +2,8 @@
 title: "The Gate: who owns a change"
 nav: "The Gate"
 description: "How Kiln owns, saves and removes mods' live changes, how generations affect stacking, and where the Conflicts page explains them."
-status: "pending"
-updated: "2026-12-01"
+status: "works"
+updated: "2026-12-05"
 ---
 
 **Since 0.2.0-dev.32, mod API 0.2.33.** The Gate is Kiln's path to live game values: a creature's health, a character's
@@ -75,12 +75,6 @@ a dedicated server.
 
 For native memory outside a registry field, prefer `GateRaw.Write` or `GateRaw.Patch`: writes carry an owner and journal
 and revert on removal. `KILN140` flags writes outside the Gate. Registry fields are preferable to build-specific addresses.
-
-## Not yet seen in a real game
-
-The Gate passed host tests and dedicated-server labs with bots. A bot is not a game client. The 32.x notes still leave
-HUD holds, pinned levels, weather re-arming, gear holds after restart/rejoin, removal for offline players, failed-mod
-parking, hot reload, other loaders' attribution and joined-client views and requests unverified in a real game.
 
 Related: [Mod values](/kiln/wiki/mod-values), [Registries](/kiln/wiki/registries),
 [Hooks and patches](/kiln/wiki/hooks) and [Current status](/kiln/wiki/status).

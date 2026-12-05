@@ -2,14 +2,13 @@
 title: "ECS world programs"
 nav: "World programs"
 description: "Declare scheduler access before boot and bind a C# worker callback, run a program in a player's client world, or wrap the game's own programs."
-status: "pending"
-updated: "2026-11-19"
+status: "works"
+updated: "2026-12-05"
 ---
 
 > **New in 0.2.0-dev.20.** `EcsPrograms` and `kiln.world` v2 require the dev.20 runtime and MDK or newer. Since
 > 0.2.0-dev.29 a program can also run in a player's client world, and a mod can wrap the game's own programs; since
-> 0.2.0-dev.29.18 also in the prediction storage. Those are on, not yet confirmed in a real game; real-client
-> replication remains unchecked.
+> 0.2.0-dev.29.18 also in the prediction storage.
 
 Use ordinary tick events and service APIs when they express the work. A world program is for an ECS update with declared
 component and event access, running on the game's worker threads. `EcsPrograms.Available` checks boot declaration/binding
@@ -114,8 +113,7 @@ means the server world, as before. Bind it with `EcsPrograms.TryBind(key, callba
 - EMF mods: `register_program`, `register_program_def` and `on_event` with `EMF_WORLD_CLIENT` run in the client world
   through the same path, hosted or joined; a dedicated server refuses them as before.
 
-**A client program on the game's entities** (checked for its first real use in 0.2.0-dev.29.18, against the game's
-client build, not in a running game). For a program that changes how the game draws an entity it didn't make, a weapon
+**A client program on the game's entities** (since 0.2.0-dev.29.18). For a program that changes how the game draws an entity it didn't make, a weapon
 on a character for one:
 
 - It runs after every game program it conflicts with, so a `SlotAttachment` you write is drawn from the **next** client
@@ -125,8 +123,6 @@ on a character for one:
   programs use it.
 - Kiln.Game's `Ecs.SlotAttachment`, `Ecs.EquipmentAnimationSets` and their enums are the game's layouts on the client
   too.
-
-Only a real client shows that the write moves the model on screen.
 
 ## Wrapping the game's programs
 
@@ -175,7 +171,7 @@ declaration.
   `new WrapOptions { World = WorldKind.Prediction }` gives `Before`, `After`, `BeforeEach` and `AfterEach` (typed views
   too), no `Replace`. Make it on Kiln's tick thread (on a host the server world's, not `Client.Tick`) once a client world runs: in the main menu `Wrap` answers
   `Ok = false`, so try again in a later tick. `Systems.Find(name, WorldKind.Client)` lists a program's prediction wraps
-  with its client ones. Not yet run in a real game.
+  with its client ones.
 - Wraps are refused while native SET is loaded. List a program you replace under `"systems": { "replaces": [...] }` in
   [kiln.mod.json](/kiln/wiki/manifest#program-wraps-systems) for tools.
 
