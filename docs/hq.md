@@ -273,13 +273,15 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
 
 - **Endpoints** (Glaze calls them; `POST` only, `application/json`, no CORS headers, nothing logged):
   `POST /glaze/reports/api/submit` (body at most 1 MiB, through the gallery's body reader and its in-flight upload
-  budget) answers `201 { ok, ref: "gr_…", token }`; 400 bad JSON, 403 an Origin that isn't an extension's
-  (`chrome-extension://`, `moz-extension://`, `safari-web-extension://`; no Origin at all passes, since a web page's
-  POST always has one and a browser may leave it off an extension's), 413, 415, 422 with `problems` keyed by field
+  budget) answers `201 { ok, ref: "gr_…", token }`. Errors include 400 for bad JSON, 403 for a refused Origin,
+  413 for an oversized body, 415 for a non-JSON content type, 422 with `problems` keyed by field
   (`schema`, `summary`, `contact`, `created`, `glaze.version`, …), 429 with `retry-after`, 503 when full.
   `POST /glaze/reports/api/delete` `{ ref, token }` (at most 1 KiB) answers `200 { ok: true }`, or one 404 for an unknown
-  report and a wrong token alike. The Origin check identifies the browser's extension scheme. It cannot authenticate a
-  particular Glaze installation.
+  report and a wrong token alike. Both routes accept `chrome-extension://`, `moz-extension://` and
+  `safari-web-extension://` origins. Browsers may omit Origin, and Safari can send `Origin: null` for a host-granted
+  request. When Fetch Metadata identifies the sender as same-origin, the null exception requires `no-cors` mode.
+  A page with an opaque origin needs a preflight to send JSON. The gallery answers OPTIONS with 405 and nginx denies
+  it at the proxy. These checks do not authenticate an installation.
 - **Limits**: 5 reports a UTC day from one network (the gallery's keyed daily network hash, never kept with a report),
   200 a day in all, at most 2000 kept and 1 GiB kept (a 503 above either).
 - **Filters**: Open (new and investigating), New, Investigating, Fixed, Closed, All; 50 a page, newest first, Show older

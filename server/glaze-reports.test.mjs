@@ -153,8 +153,7 @@ test('a report is stored as sent with its columns and a hash of its token; no co
   for (const origin of ['moz-extension://0d4a3c5e-1234-4abc-9def-0123456789ab', 'safari-web-extension://0D4A3C5E-1234-4ABC-9DEF-0123456789AB']) assert.equal((await submit(report(), { origin })).status, 201, origin);
   // no Origin at all: an extension request a browser sends without one (web pages always send it on a POST)
   assert.equal((await submit(report(), { origin: '' })).status, 201, 'no Origin');
-  // Origin: null: Safari sends a granted host's POST no-cors, and Glaze 4.0.13's referrerPolicy 'no-referrer' makes it null
-  // there. A page can't send this JSON across origins: the type needs a preflight this server never grants.
+  // Safari can send Origin: null for a host-granted report request.
   assert.equal((await submit(report(), { origin: 'null' })).status, 201, 'Origin: null');
   assert.equal((await del({ ref: 'gr_aaaaaaaaaaaa', token: 'x'.repeat(43) }, { origin: 'null' })).status, 404, 'Delete with Origin: null');
 });
@@ -338,7 +337,8 @@ test('nginx passes both endpoints POST only, sized to the limit, without cookies
   for (const [p, size] of [[REPORTS_SUBMIT, `${REPORT_BODY_MAX / 1024}k`], [REPORTS_DELETE, '1k']]) {
     const body = conf.match(new RegExp(`location = ${p.replace(/\//g, '\\/')} \\{([\\s\\S]+?)\\n\\}`))?.[1];
     assert.ok(body, p);
-    for (const text of ['access_log off;', 'limit_except POST {', `client_max_body_size ${size};`, 'proxy_pass http://127.0.0.1:8788;',
+    assert.match(body, /limit_except POST\s*\{\s*deny all;\s*\}/);
+    for (const text of ['access_log off;', `client_max_body_size ${size};`, 'proxy_pass http://127.0.0.1:8788;',
       'error_log /dev/null;', 'proxy_set_header X-Real-IP $remote_addr;', 'proxy_set_header X-Forwarded-For "";', 'proxy_set_header Cookie "";', 'Cache-Control "no-store"',
       'X-Content-Type-Options "nosniff"', 'X-Frame-Options "DENY"']) assert.ok(body.includes(text), `${p}: ${text}`);
     assert.doesNotMatch(body, /Access-Control/i, 'no CORS headers');
@@ -370,10 +370,10 @@ async function startWithoutListener(options = {}) {
 }
 
 // Exercise the gallery request handler and SQLite without an OS listener.
-function localRequest(url, body, headers = {}) {
+function localRequest(url, body, headers = {}, method = body === undefined ? 'GET' : 'POST') {
   const req = Readable.from(body === undefined ? [] : [Buffer.from(body)]);
-  Object.assign(req, { method: body === undefined ? 'GET' : 'POST', url, socket: { remoteAddress: '127.0.0.1' },
-    headers: { origin: EXT, 'content-type': 'application/json', ...headers } });
+  Object.assign(req, { method, url, socket: { remoteAddress: '127.0.0.1' },
+    headers: { origin: EXT, ...(body !== undefined && { 'content-type': 'application/json' }), ...headers } });
   return new Promise((resolve) => {
     const responseHeaders = new Headers();
     g.server.emit('request', req, {
@@ -386,6 +386,66 @@ function localRequest(url, body, headers = {}) {
     });
   });
 }
+
+test('a first-party JSON request with a redacted Origin cannot submit or delete a report', async () => {
+  await startWithoutListener();
+  const body = JSON.stringify(report());
+  const seed = await localRequest(REPORTS_SUBMIT, body);
+  assert.equal(seed.status, 201);
+  const { ref, token } = await seed.json();
+  const before = quota();
+  for (const metadata of [
+    { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'same-origin' },
+    { 'sec-fetch-mode': 'same-origin' },
+    { 'sec-fetch-site': 'same-origin' },
+  ]) {
+    const page = { origin: 'null', ...metadata };
+    const posted = await localRequest(REPORTS_SUBMIT, body, page);
+    const deleted = await localRequest(REPORTS_DELETE, JSON.stringify({ ref, token }), page);
+    assert.deepEqual([posted.status, deleted.status], [403, 403], JSON.stringify(metadata));
+  }
+  assert.deepEqual(rows().map(row => row.id), [ref]);
+  assert.deepEqual(quota(), before);
+});
+
+test('null-origin preflights and simple POSTs cannot change reports; the Safari JSON round trip succeeds', async () => {
+  await startWithoutListener();
+  // A browser with host permission may label an extension request same-origin.
+  const safari = { origin: 'null', 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'same-origin' };
+  const body = JSON.stringify(report());
+  const posted = await localRequest(REPORTS_SUBMIT, body, safari);
+  assert.equal(posted.status, 201);
+  const { ref, token } = await posted.json();
+  const deletion = JSON.stringify({ ref, token });
+  const before = quota();
+  for (const [route, payload] of [[REPORTS_SUBMIT, body], [REPORTS_DELETE, deletion]]) {
+    const preflight = await localRequest(route, undefined, {
+      origin: 'null', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type',
+    }, 'OPTIONS');
+    assert.equal(preflight.status, 405, route);
+    assert.equal(preflight.headers.get('allow'), 'POST');
+    assert.deepEqual([...preflight.headers.keys()].filter(k => k.startsWith('access-control-')), []);
+    for (const type of [undefined, 'text/plain;charset=UTF-8', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=test']) {
+      const refused = await localRequest(route, payload, { origin: 'null', 'content-type': type });
+      assert.equal(refused.status, 415, `${route} ${type}`);
+    }
+  }
+  assert.deepEqual(rows().map(row => row.id), [ref]);
+  assert.deepEqual(quota(), before);
+  assert.equal((await localRequest(REPORTS_DELETE, deletion, safari)).status, 200);
+  assert.equal(rows().length, 0);
+});
+
+test('the null Origin exception is confined to the public report routes', async () => {
+  const owner = await startWithoutListener();
+  for (const route of ['/security/api/request', '/glaze/looks/api/submit', '/glaze/mods/api/submit']) {
+    assert.equal((await localRequest(route, '{}', { origin: 'null' })).status, 403, route);
+  }
+  const { ref } = await (await localRequest(REPORTS_SUBMIT, JSON.stringify(report()))).json();
+  const route = `/hq/api/glaze-reports/${ref}/delete`;
+  assert.equal((await localRequest(route, '{}', { ...owner, origin: 'null' })).status, 403);
+  assert.ok(g.reports.get(ref));
+});
 
 test('the original JSON survives submission, HQ detail, download and CLI without numeric rounding', async () => {
   const owner = await startWithoutListener();

@@ -1,7 +1,7 @@
 // Glaze's diagnostic reports: what a student sends from Glaze's Settings after reviewing it (Glaze's version, browser and
 // system, redacted settings, feature status, Glaze's own error log, and the page's structure only when they tick it).
 // Kept in the gallery's database and handled in HQ (docs/hq.md, Glaze reports); agents read one with the gallery's CLI.
-// Reports are untrusted JSON, displayed as text. The public endpoints refuse any Origin but an extension's. The delete token
+// Reports are untrusted JSON, displayed as text. The public endpoints take JSON POSTs without granting CORS. The delete token
 // goes back to the sender. The database holds its hash. Network counts use a separate key for each UTC day and are
 // removed by hourly cleanup.
 // No report is logged.
@@ -27,7 +27,7 @@ export const REPORT_ID = /^gr_[a-z2-7]{12}$/;
 export const REPORT_FILTERS = { open: ['new', 'investigating'], new: ['new'], investigating: ['investigating'], fixed: ['fixed'], closed: ['closed'], all: REPORT_STATUSES };
 export const REPORT_PAGE = 50;
 export const REPORT_CURSOR = /^(\d{1,15})\.(gr_[a-z2-7]{12})$/;
-// Chrome and Edge, Firefox, Safari. Nothing else may post a report.
+// Explicit extension origins from Chrome and Edge, Firefox, and Safari.
 export const EXTENSION_ORIGIN = /^(?:chrome-extension|moz-extension|safari-web-extension):\/\/[A-Za-z0-9-]{1,64}$/;
 export const REPORT_ENGINES = ['chromium', 'gecko', 'webkit'];
 export const REPORT_CHANNELS = ['chrome-store', 'edge-store', 'firefox-amo', 'safari-appstore', 'safari-dmg', 'unpacked', 'other'];
@@ -127,6 +127,16 @@ export const reportMail = (r, { siteOrigin, from, to }) => ({
   text: [`Version: ${mailVersion.test(r.version) ? r.version : '—'}`, `Browser: ${productLabel(r.browser, mailBrowser)}`, `System: ${productLabel(r.os, mailSystem)}`, '', `${siteOrigin}/hq#glaze/reports/all/${r.id}`, ''].join('\n'),
 });
 
+function acceptsReportOrigin(headers) {
+  const origin = headers.origin;
+  if (origin !== 'null') return origin === undefined || EXTENSION_ORIGIN.test(origin);
+  // Safari sends a host-granted request as no-cors. A page on our own site can also redact its Origin,
+  // and can send JSON without a preflight. An ordinary page's no-cors request cannot set a JSON type.
+  const mode = headers['sec-fetch-mode'];
+  if (mode === 'no-cors') return true;
+  return mode !== 'same-origin' && headers['sec-fetch-site'] !== 'same-origin';
+}
+
 /**
  * The reports' store and Glaze's two endpoints. db: the gallery's DatabaseSync (its quota table holds the daily counts);
  * clientKey(req, day): the sender's network as a keyed hash under today's key; mailOn: whether new reports wait for a mail
@@ -177,11 +187,7 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
   /** POST REPORTS_SUBMIT and REPORTS_DELETE. send(res, status, body, headers) and readJson(req, max) are the gallery's. */
   const handle = async (req, res, url, { readJson, send }) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only.' }, { allow: 'POST' });
-    // A web page's POST always carries its Origin: only an extension's, none (a browser may leave it off an extension's
-    // request) or null (Safari's no-cors request under 'no-referrer', Glaze 4.0.13) passes. A null-origin page can't send
-    // this JSON anyway: the type needs a preflight this server never grants. Treat every submitted field as untrusted.
-    const origin = req.headers.origin;
-    if (origin !== undefined && origin !== 'null' && !EXTENSION_ORIGIN.test(String(origin))) return send(res, 403, { error: 'An extension Origin is required.' });
+    if (!acceptsReportOrigin(req.headers)) return send(res, 403, { error: 'An extension Origin is required.' });
     if (url.pathname === REPORTS_DELETE) {
       const b = await readJson(req, REPORT_DELETE_MAX);
       const row = typeof b.ref === 'string' && REPORT_ID.test(b.ref) ? q.token.get(b.ref) : null;
