@@ -153,11 +153,15 @@ test('a report is stored as sent with its columns and a hash of its token; no co
   for (const origin of ['moz-extension://0d4a3c5e-1234-4abc-9def-0123456789ab', 'safari-web-extension://0D4A3C5E-1234-4ABC-9DEF-0123456789AB']) assert.equal((await submit(report(), { origin })).status, 201, origin);
   // no Origin at all: an extension request a browser sends without one (web pages always send it on a POST)
   assert.equal((await submit(report(), { origin: '' })).status, 201, 'no Origin');
+  // Origin: null: Safari sends a granted host's POST no-cors, and Glaze 4.0.13's referrerPolicy 'no-referrer' makes it null
+  // there. A page can't send this JSON across origins: the type needs a preflight this server never grants.
+  assert.equal((await submit(report(), { origin: 'null' })).status, 201, 'Origin: null');
+  assert.equal((await del({ ref: 'gr_aaaaaaaaaaaa', token: 'x'.repeat(43) }, { origin: 'null' })).status, 404, 'Delete with Origin: null');
 });
 
 test('refused: other origins, methods and types, malformed JSON, schema problems; nothing stored or counted', async () => {
   await start();
-  for (const origin of ['https://frostdev.io', 'https://evil.example', 'null', 'chrome-extension://', 'chrome-extension://abc/x', 'http://chrome-extension.example']) {
+  for (const origin of ['https://frostdev.io', 'https://evil.example', 'chrome-extension://', 'chrome-extension://abc/x', 'http://chrome-extension.example']) {
     assert.equal((await submit(report(), { origin })).status, 403, origin);
     assert.equal((await del({ ref: 'gr_aaaaaaaaaaaa', token: 'x'.repeat(43) }, { origin })).status, 403, origin);
   }
