@@ -177,9 +177,11 @@ export function glazeReports({ db, now = () => Date.now(), clientKey, mailOn = f
   /** POST REPORTS_SUBMIT and REPORTS_DELETE. send(res, status, body, headers) and readJson(req, max) are the gallery's. */
   const handle = async (req, res, url, { readJson, send }) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only.' }, { allow: 'POST' });
-    // A web page's POST always carries its Origin: only an extension's, or none (a browser may leave it off an extension's
-    // request), passes. Treat every submitted field as untrusted.
-    if (req.headers.origin !== undefined && !EXTENSION_ORIGIN.test(String(req.headers.origin))) return send(res, 403, { error: 'An extension Origin is required.' });
+    // A web page's POST always carries its Origin: only an extension's, none (a browser may leave it off an extension's
+    // request) or null (Safari's no-cors request under 'no-referrer', Glaze 4.0.13) passes. A null-origin page can't send
+    // this JSON anyway: the type needs a preflight this server never grants. Treat every submitted field as untrusted.
+    const origin = req.headers.origin;
+    if (origin !== undefined && origin !== 'null' && !EXTENSION_ORIGIN.test(String(origin))) return send(res, 403, { error: 'An extension Origin is required.' });
     if (url.pathname === REPORTS_DELETE) {
       const b = await readJson(req, REPORT_DELETE_MAX);
       const row = typeof b.ref === 'string' && REPORT_ID.test(b.ref) ? q.token.get(b.ref) : null;
