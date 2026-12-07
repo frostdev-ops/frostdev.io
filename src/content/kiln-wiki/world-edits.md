@@ -2,7 +2,7 @@
 title: "World edits"
 description: "Dig, build, flatten and paint terrain, place props, paste schematics, lay terrain overlays, and ask the world about ground, sight and paths. Players without Kiln see it all."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 Kiln uses the game's own building and terraforming, so every player sees the edits. It adds the areas it edits to the save, so
@@ -211,6 +211,13 @@ byte for byte, and a qualification pack for a lab server. None of it is a mod AP
 dedicated lab server reads a Kiln-written tile back cell for cell; **no game client has shown one**: holes, the old horizon, seams across
 levels of detail, collision and a joined or hosted client are still to be checked. For ground a mod can change today, use an
 overlay above. `docs/kiln/modding/terrain-tiles.md` in Kiln's repository ([GitHub](https://github.com/frostdev-ops/kiln)) has a walkthrough for an overlay and the tools.
+
+## Bigger edits
+
+An edit that should undo as one step, a job spread over many ticks, cells prepared on a worker, a surface preview for a
+client, the game's own placement checks, water, and props at a scale of their own are on
+[Big edits: groups, jobs, previews and water](/kiln/wiki/build-edits). Mods without code can place saved schematics with a
+[data pack's `structures`](/kiln/wiki/data-packs#structures-a-schematic-placed-for-you).
 
 ## Limits
 

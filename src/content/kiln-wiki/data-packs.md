@@ -2,7 +2,7 @@
 title: "Data packs"
 description: "Change items, recipes, loot and drops with JSON in your mod. They apply at world load and come off with the mod."
 status: "works"
-updated: "2026-12-02"
+updated: "2026-12-07"
 ---
 
 Use the [Data Pack Generator](/kiln/datapack-generator) to browse game data, make changes, and check your pack. Use **Add to Kiln** to review an install or update in Kiln 0.2.0-dev.32.10 or newer. You can also download the ZIP and drop it onto **Add mods** in Kiln.
@@ -69,6 +69,12 @@ arsenals, perks, skills, buffs, abilities, the world's build rules, difficulty b
 In the [Data Pack Generator](/kiln/datapack-generator), open **Progression**. To match the 32.10 sample, set **Skill points per Shroud Root** to **2**, **Skill points per Elixir Well** to **4**, and **Skill points per level-up** to **3**. Add each change, then choose **Add to Kiln** or download the ZIP.
 
 Root and well rewards need Kiln 0.2.0-dev.32.10 (mod API 0.2.38) or newer. Restart after changing them. In multiplayer, install the same pack on the server and every client. A pack can also override one specific root or well through the `knowledge` registry; that edit takes precedence over the setting for all roots or all wells.
+
+**With another mod that writes skill points (0.2.0-dev.32.14).** A mod outside Kiln's registry, such as a ShroudForge
+Lua mod under hosted ShroudForge or a native DLL, can write the amounts at run time. Kiln keeps the copy the game reads in
+step with it, and a pack's explicit edit wins: an amount your pack sets stays yours (kiln.log says "keeps Kiln's value"),
+and every amount it does not set follows the other mod. An edit to the vanilla value sets nothing, so that amount follows
+the other mod too.
 
 ## Picking entries
 
@@ -195,6 +201,74 @@ Later entries win within a pack, the later mod between packs, and code over pack
 file and don't stop the rest. Registry edits (dev.31+) are reported alongside these: the launcher's Conflicts view shows
 which edit won and why one was refused ([Registries](/kiln/wiki/registries#several-mods-one-field)).
 
+## Structures: a schematic placed for you
+
+Since 0.2.0-dev.32.16. Put schematics (`.kschem`, from `Schematic.Save` or `/build capture <name>`) in a `structures/`
+folder beside `content/`, and say in a `"structures"` section when each one goes into the world. No code is needed, so a
+data-only mod works.
+
+```json
+{
+  "format": 1,
+  "structures": {
+    "watchtower": { "at": [3024, 902.6, 1552], "rotation": 90 },
+    "camp":       { "schematic": "camp-small", "place": "command", "mode": "merge" },
+    "shrine":     { "place": "event", "event": "first-flame", "at": [3100, 905, 1600], "displayName": "Ancient Shrine" }
+  }
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `schematic` | the structure's name | a file in the mod's `structures/` folder (a plain name, `.kschem` added if missing) |
+| `place` | `"once"` | `"once"`: once per world at `at`, as soon as the world runs. `"command"`: when asked. `"event"`: when `event` is raised |
+| `at` | none | `[x, y, z]` in metres; needed for `"once"`. A request's own point wins |
+| `rotation` | `0` | `0`, `90`, `180` or `270` degrees about the vertical |
+| `mode` | `"replace"` | `"replace"` (every cell, air too) or `"merge"` (only the schematic's solid cells) |
+| `clearProps` | `false` | remove building props in its box first |
+| `flags` | none | `"inBases"`, `"respectZones"`, `"allowAltars"`, `"transient"`, `"gameSave"`. Without `inBases` it is not placed into a player's base |
+| `event` | none | the event's name; needed with `"place": "event"` |
+| `repeat` | `false` | `"command"` and `"event"` only: placed again at every request |
+| `displayName` | the schematic's name | what `/structure` shows |
+
+A structure's id is `<mod>:<name>`. Kiln places it **as your mod**, once per world: a restart, a reload or a second request
+does not place it again, and renaming the mod or the structure places it again. A rule that cannot work (an unknown
+`place` or flag, `"once"` without `at`, a missing schematic) is a pack error that names the structure; the pack's other
+structures still apply. If a paste is refused (a base, a zone, tiles that did not load), kiln.log says why once and it is
+not tried again until the pack applies again, the next start, or someone asks.
+
+Admins use `/structure list`, `/structure place <mod>:<name> [0|90|180|270] [x y z]`, `/structure event <name> [x y z]` and
+`/structure forget <mod>:<name>`. Code uses `Build.PlaceStructure`, `Build.RaiseStructureEvent` and `Build.ForgetStructure`,
+checked with `Build.StructuresAvailable`. It is a normal Build edit on the server: bases, zones and altars follow the
+flags, and `/build undo` takes a player's placement back. Not yet seen on a real server: placing at the world's first
+start, the record across a restart, and a structure far from every player.
+
+## Rules on your own added items
+
+Since 0.2.0-dev.32.11, for a mod built for the [Gate](/kiln/wiki/gate) (`"gate": 1`). Most of its data pack rules become
+registry edits, but a rule that names an entry **the same mod adds** (`<modid>.<name>` in an `add` list of one of its
+`content/*.json` files) stays an ordinary data pack rule. The registry knows such an item only from each world's start, so
+the rule applies to it as it did before the Gate. Flamebound Ledger's placement collider is one:
+
+```json
+{
+  "format": 1,
+  "items": { "add": [ { "name": "kiln-storage-terminal.flamebound-ledger", "base": "Prop_Storage_24_T1_Box", "guid": "..." } ] },
+  "itemdata": { "kiln-storage-terminal.flamebound-ledger": { "equipment.placementColliders[0].dataArray[0].shape.halfSize.x": 0.438 } }
+}
+```
+
+kiln.log names the rule and says it "stays a data pack rule of the old path": that is not an error.
+
+- **Selectors:** name added entries `<modid>.<name>`. A glob counts only when its literal prefix starts with `<modid>.` and
+  it matches one of your added entries; that whole rule then stays on the old path, game entries it matches included.
+  `*`, `Prop_*` and unprefixed names go on as before.
+- **Sections:** `items`, `gear`, `itemdata` and `loot` on your added items, `recipes` on your added recipes, `perks`,
+  `arsenals`, `buffs` and `skills` on entries you add there, and a recipe's `inputs` or `outputs` that name an added item.
+- **Not covered:** an item you add from code (`NewContent.Register`) is not in a pack's `add` list. A rule that names it, or
+  another mod's added item, by its debug name is refused: use its Kiln id from `registry.json` (`other-mod:thing`).
+  Before 0.2.0-dev.32.11 the stage refused each value of such a rule and applied it nowhere.
+
 ## From code
 
 ```csharp
@@ -206,7 +280,9 @@ Content.OnReady(_ =>
 });
 ```
 
-`OnReady` runs after the packs at every world load. `Content.Apply(json)` takes the pack format from code.
+`OnReady` runs after the packs at every world load. `Content.Apply(json)` takes the pack format from code. In a mod built
+for the [Gate](/kiln/wiki/gate), per-entry writes like the ones above are grouped into one registry change a step, and
+`Content.Apply` stays the fastest way to write many entries ([Content writes in a Gate mod](/kiln/wiki/gate#content-writes-in-a-gate-mod)).
 
 A recipe's water (0.2.0-dev.30.3, mod API 0.2.13): `Content.Recipes.Get(...)!.CraftingWater = 3` sets a game recipe's
 charges a craft (0 to 1023; `Reset("waterCharges")` puts the game's back), and `RecipeDefinition.Water` gives a new

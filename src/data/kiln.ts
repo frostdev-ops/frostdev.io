@@ -37,6 +37,7 @@ export const kilnWikiSections = [
       'stations',
       'station-menus',
       'world-edits',
+      'build-edits',
       'player-rules',
       'world-progress',
     ],
@@ -131,6 +132,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'ui-looks': ['Kiln.Ui'],
   'ui-kit': ['Kiln.Ui'],
   'world-edits': ['Kiln.Build', 'Kiln.Queries', 'Kiln.Terrain'],
+  'build-edits': ['Kiln.Build'],
   'world-programs': ['Kiln.Systems', 'Kiln.Game'],
   'world-progress': ['Kiln.Quests'],
 };
