@@ -243,7 +243,7 @@
       el('li', { text: 'ShroudForge’s GitHub counter also counts manual or bot downloads of that checksum file.' }),
       el('li', { text: 'Players who run ShroudForge mods through Kiln skip ShroudForge’s own check, so they are not in its number.' }));
     host.append(el('h2', { text: 'Kiln game starts against ShroudForge update checks' }),
-      el('p', { class: 'sub', text: 'The same event on both sides: one count per game start. Days are UTC; today is not over.' }), say, chart, C.folded(table), caveats);
+      el('p', { class: 'sub', text: 'The same event on both sides: one count per game start. Days are UTC; today is not over.' }), say, chart, ...(table ? [C.folded(table)] : []), caveats);
     return { destroy() {} };
   }
 

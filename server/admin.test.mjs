@@ -1929,7 +1929,8 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
   assert.ok(!all(host).some((n) => n.tagName === 'a' && /javascript:/.test(n.attrs.href || '')));
 });
 
-test('Active users view: bars, lines, the estimate, an inflated day, the pairing with ShroudForge and the folded tables draw from active.json and kiln.json', async () => {
+/** Opens HQ's #active in a page of fake nodes, with `files` as /hq/api/stats/<name>: the view's node, and what it holds. */
+async function activePage(files) {
   class Node {
     constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this._text = ''; this.className = ''; this.hidden = false; }
     set textContent(text) { this._text = String(text); this.children = []; }
@@ -1942,9 +1943,23 @@ test('Active users view: bars, lines, the estimate, an inflated day, the pairing
     addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
     get classList() { return { remove() {}, toggle: () => false }; }
   }
-  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
   const nodes = new Map();
   const byId = (id) => { if (!nodes.has(id)) nodes.set(id, new Node('div')); return nodes.get(id); };
+  const location = { hash: '#active', assign() {} };
+  const context = vm.createContext({
+    document: { getElementById: byId, querySelector: byId, body: new Node('body'), hidden: false, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) },
+    location, history: { replaceState() {} }, window: { addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    fetch: async (url) => { const m = /^\/hq\/api\/stats\/(\w+)$/.exec(url); return m && files[m[1]] ? Response.json(files[m[1]]) : Response.json({ error: 'not here' }, { status: 404 }); },
+    setInterval() {}, setTimeout() {}, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} }, console,
+    addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: true }), // as the page's window, with reduced motion
+  });
+  for (const file of ['charts.js', 'versus.js', 'app.js']) vm.runInContext(readFileSync(`server/admin/${file}`, 'utf8'), context);
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  return { view: byId('view-active'), all };
+}
+
+test('Active users view: bars, lines, the estimate, an inflated day, the pairing with ShroudForge and the folded tables draw from active.json and kiln.json', async () => {
   const day = (name, o) => ({ day: name, final: true, launcher: 0, channels: {}, systems: {}, countries: {}, starts: 0, startChannels: {}, startCountries: {}, ours: 0, other: 0, ...o });
   const real = (name, checks, starts) => day(name, { launcher: checks, channels: { dev: checks - 20, beta: 20 }, starts, startChannels: { dev: starts - 10, beta: 10 }, startCountries: { US: starts - 100, DE: 100 }, estStarts: Math.round(checks * 2.2) });
   const active = {
@@ -1957,17 +1972,7 @@ test('Active users view: bars, lines, the estimate, an inflated day, the pairing
   const kiln = { days: [{ day: '2026-12-02', final: true }, { day: '2026-12-03', final: true }], clients: ['launcher'], files: [{ kind: 'launcher', file: 'windows/a-setup.exe' }, { kind: 'launcher', file: 'linux/a.AppImage' }],
     rows: [[0, 0, 0, 0, 0, 0, 300, 300], [1, 0, 0, 0, 0, 0, 280, 280], [1, 1, 0, 0, 0, 0, 20, 20]] };
   const files = { active, kiln, public: { history: [] } };
-  const location = { hash: '#active', assign() {} };
-  const context = vm.createContext({
-    document: { getElementById: byId, querySelector: byId, body: new Node('body'), hidden: false, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) },
-    location, history: { replaceState() {} }, window: { addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
-    fetch: async (url) => { const m = /^\/hq\/api\/stats\/(\w+)$/.exec(url); return m && files[m[1]] ? Response.json(files[m[1]]) : Response.json({ error: 'not here' }, { status: 404 }); },
-    setInterval() {}, setTimeout() {}, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} }, console,
-    addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: true }), // as the page's window, with reduced motion
-  });
-  for (const file of ['charts.js', 'versus.js', 'app.js']) vm.runInContext(readFileSync(`server/admin/${file}`, 'utf8'), context);
-  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
-  const view = byId('view-active');
+  const { view, all } = await activePage(files);
   const text = view.textContent;
   for (const needle of ['Active users', 'Game starts a day', 'Update checks a day', 'Launcher checks a day', 'Estimated launcher starts a day', 'Kiln game starts against ShroudForge update checks',
     'Launcher checks per day', 'Game starts per day', 'Game starts by channel', 'Systems', 'Countries', 'Game starts per launcher check', 'Secondary view', 'Kiln’s game starts miss launchers older than 0.2.0-dev.32.3',
@@ -1991,4 +1996,19 @@ test('Active users view: bars, lines, the estimate, an inflated day, the pairing
   // the systems card: windows 300 + 280, linux 20
   assert.match(text, /97 % Windows, 3 % Linux/);
   assert.match(text, /Steam Deck/);
+});
+
+test('Active users view: with no days, no game starts or no ShroudForge numbers it says so instead of drawing nothing or failing', async () => {
+  const day = (name, o) => ({ day: name, final: true, launcher: 0, channels: {}, systems: {}, countries: {}, starts: 0, startChannels: {}, startCountries: {}, ours: 0, other: 0, ...o });
+  for (const [name, active, needle] of [
+    ['no day at all', { days: [], other: null }, 'No launcher checks counted yet.'],
+    ['checks only, an older active.json without the new fields', { days: [{ day: '2026-12-02', final: true, launcher: 700, channels: { dev: 700 }, systems: {}, countries: {}, starts: 0, startChannels: {}, other: 0 }], other: null }, 'Appears once launchers of 0.2.0-dev.32.3 or later start the game.'],
+    ['game starts, ShroudForge not collected', { days: [day('2026-12-02', { launcher: 700, channels: { dev: 700 }, starts: 900, startChannels: { dev: 900 }, startCountries: { US: 900 } })], other: { days: [], eras: [], average: null } }, 'Nothing to compare yet'],
+  ]) {
+    const { view } = await activePage({ active, kiln: { __error: 'not here' }, public: { history: [] } });
+    const text = view.textContent;
+    assert.ok(text.includes('Active users'), name);
+    assert.ok(text.includes(needle), `${name}: ${needle}`);
+    assert.ok(!/Couldn’t draw|\bundefined\b|NaN/.test(text), `${name}: ${text.slice(0, 300)}`);
+  }
 });
