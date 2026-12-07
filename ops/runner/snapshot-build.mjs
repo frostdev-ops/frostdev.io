@@ -22,7 +22,18 @@ if (args.length) for (const line of readFileSync(args[1], 'utf8').split('\n')) {
   if (m) env[m[1]] = m[2].replace(/\r$/, '');
 }
 if (!env.HCLOUD_TOKEN) { console.error('HCLOUD_TOKEN is required (or use --env-file).'); process.exit(2); }
-const api = hetzner({ token: env.HCLOUD_TOKEN });
+// This is an operator-only command. Log fixed status categories, never provider text, request bodies or URLs.
+const safeCodes = new Set(['forbidden', 'unauthorized', 'invalid_input', 'resource_unavailable', 'resource_limit_exceeded',
+  'uniqueness_error', 'unsupported_error', 'not_found', 'locked', 'rate_limit_exceeded', 'service_error']);
+let stage = 'setup';
+const api = hetzner({ token: env.HCLOUD_TOKEN, fetcher: async (...args) => {
+  const response = await fetch(...args);
+  if (!response.ok && !(args[1]?.method === 'DELETE' && response.status === 404)) {
+    const code = (await response.clone().json().catch(() => null))?.error?.code;
+    console.error(`Snapshot ${stage}: Hetzner HTTP ${response.status}${safeCodes.has(code) ? ` (${code})` : ''}`);
+  }
+  return response;
+} });
 const work = mkdtempSync(path.join(tmpdir(), 'runner-snapshot-'));
 let serverId = null, firewallId = null, cleaning = false, cancelled = false;
 const run = (cmd, argv, opts = {}) => {
@@ -68,14 +79,18 @@ try {
   run('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', path.join(work, 'key')]);
   const type = env.RUNNER_SERVER_TYPE || 'cpx41';
   if (!(await api.list('server_types')).some((t) => t.name === type && t.architecture === 'x86')) throw new Error('Not x86');
+  stage = 'create firewall';
   const fw = await api.call('POST', '/firewalls', { name, rules: [{ direction: 'in', protocol: 'tcp', port: '22', source_ips: ['0.0.0.0/0', '::/0'] }] });
   firewallId = fw.firewall.id;
+  stage = 'create VM';
   const created = await api.call('POST', '/servers', { name, image: 'ubuntu-24.04', server_type: type, location: env.RUNNER_LOCATION || 'nbg1',
     labels: { 'frostdev-runner-snapshot-build': '1' }, firewalls: [{ firewall: firewallId }],
     user_data: '#cloud-config\n' + JSON.stringify({ ssh_pwauth: false, disable_root: false,
       ssh_authorized_keys: [readFileSync(path.join(work, 'key.pub'), 'utf8').trim()] }) });
   serverId = created.server.id;
+  stage = 'wait for VM';
   await waitAction(created.action);
+  stage = 'provision VM';
   const ip = (await api.call('GET', `/servers/${serverId}`)).server.public_net.ipv4.ip;
   const ssh = ['-i', path.join(work, 'key'), '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
     '-o', 'StrictHostKeyChecking=accept-new', '-o', `UserKnownHostsFile=${path.join(work, 'known_hosts')}`];
@@ -92,9 +107,11 @@ try {
   run('scp', [...ssh, path.join(dir, 'provision.sh'), path.join(dir, 'runner-watch.py'), path.join(dir, 'runner-checkout.py'), path.join(dir, 'runner-lab.sh'), path.join(dir, 'runner-help'), `root@${ip}:/root/runner-provision/`]);
   run('ssh', [...ssh, `root@${ip}`, 'bash /root/runner-provision/provision.sh']);
   if (cancelled) throw new Error('Cancelled');
+  stage = 'power off VM';
   await waitAction((await api.call('POST', `/servers/${serverId}/actions/poweroff`)).action);
+  stage = 'create image';
   const image = await api.call('POST', `/servers/${serverId}/actions/create_image`, { type: 'snapshot', description: 'frostdev runner x86 lab/build', labels: { 'frostdev-runner-snapshot': '1' } });
   await waitAction(image.action);
   console.log(`Runner snapshot image id: ${image.image.id}`);
-} catch { console.error('Snapshot build failed; credentials and provider details suppressed.'); process.exitCode = 1; }
-finally { await cleanup(); }
+} catch { console.error(`Snapshot build failed at ${stage}; credentials and provider details suppressed.`); process.exitCode = 1; }
+finally { stage = 'cleanup'; await cleanup(); }
