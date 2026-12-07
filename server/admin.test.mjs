@@ -698,6 +698,7 @@ test('crucible: needs HQ sign-in, sends only the admin secret (no cookie, no vis
   crucibleAnswer = () => [200, STATS];
   assert.equal((await request('/api/crucible/stats')).status, 401);
   assert.equal((await request('/api/crucible/stats', { method: 'POST', origin: ORIGIN, body: {} })).status, 401);
+  assert.equal((await request('/api/crucible/packs?visibility=link')).status, 401, 'private packs are listed to a session only');
   assert.equal(crucibleSeen.length, 0, 'nothing reaches Crucible without a session');
   const r = await cr('/stats', who, { headers: { 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '203.0.113.9', 'x-crucible-admin': 'visitor-guess' } });
   assert.equal(r.status, 200);
@@ -709,9 +710,10 @@ test('crucible: needs HQ sign-in, sends only the admin secret (no cookie, no vis
   for (const h of ['x-real-ip', 'x-forwarded-for', 'cookie', 'x-csrf-token', 'origin', 'forwarded']) assert.equal(seen.headers[h], undefined, h);
   // the query is rebuilt from known parameters only
   assert.equal((await cr('/packs?visibility=public', who)).status, 200);
+  assert.equal((await cr('/packs?visibility=link', who)).status, 200);
   assert.equal((await cr('/packs?hidden=1', who)).status, 200);
   assert.equal((await cr('/reports?state=closed', who)).status, 200);
-  assert.deepEqual(crucibleSeen.slice(1).map((s) => s.url), ['/admin/packs?visibility=public', '/admin/packs?hidden=1', '/admin/reports?state=closed']);
+  assert.deepEqual(crucibleSeen.slice(1).map((s) => s.url), ['/admin/packs?visibility=public', '/admin/packs?visibility=link', '/admin/packs?hidden=1', '/admin/reports?state=closed']);
 });
 
 test('crucible: only allowlisted routes and methods, ids checked, mutations need Origin and CSRF', async () => {
@@ -834,6 +836,112 @@ test('crucible: a Blueprint report (kept on its packs row) links its page throug
   // the queue uses it for a reported Blueprint and for a comment on one (subject.on)
   const source = readFileSync('server/admin/crucible.js', 'utf8');
   assert.match(source, /blueprintHref\(s\)/); assert.match(source, /blueprintHref\(s\?\.on\)/);
+});
+
+test('crucible UI: private (link-only) packs get a tile and a list with Hide, Restore and Take down; signed-out shares show no owner; reports find them', async () => {
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this.value = ''; this._text = ''; this.className = ''; this.disabled = false; this.isConnected = true;
+      this.classList = { add: (c) => { this.className = `${this.className} ${c}`.trim(); } }; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    set innerHTML(_) { throw new Error('untrusted markup sink'); }
+    get firstChild() { return this.children[0] ?? null; }
+    get id() { return this.attrs.id; }
+    append(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this.children.push(...nodes); }
+    replaceChildren(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this._text = ''; this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
+    async fire(type) { for (const fn of this.events[type] || []) await fn({ preventDefault() {}, target: this }); }
+    closest() { return null; } querySelector() { return null; }
+    focus() {} showModal() { this.open = true; } close() { this.open = false; this.fire('close'); } remove() { body.children = body.children.filter((n) => n !== this); }
+  }
+  const body = new Node('body');
+  // an owner key's hash is never in Crucible's admin answer; were it there, the page must still not show it
+  const KEY_HASH = 'f'.repeat(64);
+  const ada = { id: '123456789012345678', name: 'Ada', avatarUrl: null };
+  const owned = { id: 'pk_owned1', slug: 'owned', code: 'KP-AAAA-BBBB', title: HOSTILE, owner: ada, visibility: 'link', upvotes: 0, comments: 0, installs: 7, mods: 12,
+    versions: 3, size: 1234567, created: '2026-11-20T10:00:00.000Z', updated: '2026-12-01T10:00:00.000Z', autoHidden: false, removedReason: null };
+  const signedOut = { id: `anon_${'a'.repeat(32)}`, slug: 'quick', code: 'KP-CCCC-DDDD', title: 'Quick share', owner: { id: '', name: 'Anonymous', avatarUrl: null }, visibility: 'link',
+    upvotes: 0, comments: 0, installs: 1, mods: 4, created: '2026-11-21T10:00:00.000Z', updated: '2026-11-22T10:00:00.000Z', autoHidden: true, removedReason: null, ownerCapHash: KEY_HASH };
+  const pub = { ...owned, id: 'pk_public1', slug: 'public-pack', code: 'KP-EEEE-FFFF', title: 'Public pack', visibility: 'public', versions: undefined, size: undefined };
+  const by = { id: '223456789012345678', name: 'R', avatarUrl: null };
+  // no subject (a Crucible older than 43bdc4a): the queue names the pack from the lists it loaded
+  const REPORTS = { reports: [
+    { id: `rpt_${'a'.repeat(26)}`, target: { type: 'version', id: `pv_${'c'.repeat(26)}` }, pack: owned.id, by, reason: 'broken', text: '', created: '2026-12-02T10:00:00.000Z' },
+    { id: `rpt_${'b'.repeat(26)}`, target: { type: 'pack', id: signedOut.id }, pack: signedOut.id, by, reason: 'other', text: '', created: '2026-12-02T10:00:00.000Z' },
+  ] };
+  const answers = { '/stats': { ...STATS, packs: { public: 1, link: 54, hidden: 1 } }, '/reports': REPORTS, '/packs?visibility=public': { packs: [pub] },
+    '/packs?visibility=link': { packs: [owned, signedOut] }, '/packs?visibility=removed': { packs: [] }, '/packs?hidden=1': { packs: [signedOut] }, '/blocklist': { blocked: [] }, '/bans': { bans: [] } };
+  const gets = [], posts = [];
+  const context = vm.createContext({
+    document: { body, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) }, location: { hash: '#crucible', assign() {} }, URL, console,
+    fetch: async (url, init = {}) => {
+      const p = url.replace(/^\/hq\/api\/crucible/, '');
+      if (!init.method || init.method === 'GET') { assert.ok(answers[p], `Unexpected UI fetch ${url}`); gets.push(p); return Response.json(answers[p]); }
+      posts.push({ p, init });
+      return Response.json({ ok: true });
+    },
+  });
+  vm.runInContext(readFileSync('server/admin/charts.js', 'utf8'), context);
+  vm.runInContext(readFileSync('server/admin/crucible.js', 'utf8'), context);
+  const host = new Node('section'), toasts = [];
+  const head = (...parts) => { const n = new Node('div'); n.append(...parts.filter((p) => typeof p === 'string' || p instanceof Object)); return n; };
+  await context.HQCrucible.view(host, { csrf: () => 'session-csrf', toast: (t) => toasts.push(t), head, onStats() {} });
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  const find = (node, tag, text) => all(node).find((n) => n.tagName === tag && (!text || n.textContent === text));
+  const sectionOf = (id) => all(host).find((n) => n.tagName === 'section' && n.attrs['aria-labelledby'] === `crucible-${id}-title`);
+  const rowOf = (node, text) => all(node).find((n) => n.tagName === 'li' && n.textContent.includes(text));
+  assert.ok(gets.includes('/packs?visibility=link'), 'the view loads the link-only packs');
+
+  // the tile, next to the public one
+  const tiles = all(host).filter((n) => n.className === 'card tile');
+  assert.deepEqual(tiles.slice(0, 2).map((t) => [t.children[0].textContent, t.children[1].textContent]), [['Public packs', '1'], ['Private packs', '54']]);
+
+  // the list: title as text, owner name and id or "no account (owner key)", facts, a link to the share page, the actions
+  const priv = sectionOf('private');
+  assert.equal(find(priv, 'h2').textContent, 'Private packs');
+  assert.ok(priv.textContent.includes('2 listed of 54, 1 shared without an account.'));
+  const mine = rowOf(priv, HOSTILE), anon = rowOf(priv, 'Quick share');
+  assert.ok(mine.textContent.includes('by Ada (123456789012345678) · link-only'));
+  assert.match(mine.textContent, /12 mods · 3 versions · 1\.2 MB latest version · 7 installs · created .+ · updated /);
+  assert.ok(anon.textContent.includes('no account (owner key) · link-only'));
+  assert.match(anon.textContent, /4 mods · 1 installs · created /);
+  assert.doesNotMatch(anon.textContent, /version|Anonymous/, 'no version count or size unless Crucible sends them; no stand-in owner name');
+  assert.deepEqual(all(priv).filter((n) => n.tagName === 'a').map((a) => a.attrs.href), ['/kiln/crucible/p/KP-AAAA-BBBB', '/kiln/crucible/p/KP-CCCC-DDDD']);
+  assert.ok(find(mine, 'button', 'Hide') && find(mine, 'button', 'Take down…'));
+  assert.equal(find(anon, 'span', 'Hidden')?.className, 'badge pending');
+  assert.ok(find(anon, 'button', 'Restore') && find(anon, 'button', 'Take down…'));
+  assert.ok(!all(host).some((n) => n._text.includes(KEY_HASH) || Object.values(n.attrs).some((v) => v.includes(KEY_HASH))), 'no owner-key hash anywhere');
+
+  // reports about a private pack find it: its title and owner, not its id
+  const queue = sectionOf('reports');
+  assert.ok(rowOf(queue, `of “${HOSTILE}”`)?.textContent.includes('· by Ada'), 'a version report names its private pack and owner');
+  const anonReport = rowOf(queue, 'Quick share');
+  assert.ok(anonReport.textContent.includes('no account (owner key)'));
+  assert.ok(find(anonReport, 'button', 'Restore pack'));
+
+  // the filter narrows by title, owner, id or code
+  const filter = all(priv).find((n) => n.tagName === 'input' && n.attrs['aria-label'] === 'Filter the private packs');
+  filter.value = 'owner key'; await filter.fire('input');
+  assert.ok(priv.textContent.includes('1 match') && !priv.textContent.includes(HOSTILE) && priv.textContent.includes('Quick share'));
+  filter.value = 'kp-aaaa'; await filter.fire('input');
+  assert.ok(priv.textContent.includes(HOSTILE) && !priv.textContent.includes('Quick share'));
+  filter.value = ''; await filter.fire('input');
+
+  // Hide asks first, says what it does to a link, and posts with the session's CSRF token; Restore posts at once
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  find(rowOf(priv, HOSTILE), 'button', 'Hide').fire('click');
+  await tick();
+  const dialog = body.children.at(-1);
+  assert.equal(dialog.tagName, 'dialog');
+  assert.ok(dialog.textContent.includes('stops opening from its link or code until you restore it'));
+  await find(dialog, 'form').fire('submit');
+  await tick();
+  await find(rowOf(sectionOf('private'), 'Quick share'), 'button', 'Restore').fire('click');
+  await tick();
+  assert.deepEqual(posts.map(({ p, init }) => [init.method, p, init.headers['x-csrf-token'], init.body]),
+    [['POST', `/packs/${owned.id}/hide`, 'session-csrf', '{}'], ['POST', `/packs/${signedOut.id}/restore`, 'session-csrf', '{}']]);
+  assert.deepEqual(toasts, ['Pack hidden from Crucible.', 'Pack restored.']);
 });
 
 // ---- frostdev.io/security's review requests in HQ (server/security-requests.mjs, server/admin/security.js) -------------

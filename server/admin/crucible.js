@@ -1,5 +1,6 @@
 /* frostdev HQ: Crucible, Kiln's modpacks (frostdev.io/kiln/crucible). Numbers, the reports queue, recent public packs,
-   what is hidden or taken down, the file blocklist, account bans and deleting a person's data. Everything goes through
+   the private (link-only) packs, what is hidden or taken down, the file blocklist, account bans and deleting a person's
+   data. Private packs are listed here only: no public page or API lists them. Everything goes through
    HQ's server (/hq/api/crucible/..., gallery-admin.mjs), which forwards an allowlist of Crucible's local admin routes.
    Text from packs, reports and comments reaches the page as text only. The shell (app.js) calls view(host, ctx). */
 'use strict';
@@ -8,7 +9,7 @@
   const { el, fmt, compact, spark, tile } = globalThis.HQCharts;
   const REASONS = { malware: 'Malware', stolen: 'Stolen work', broken: 'Broken', offensive: 'Offensive', other: 'Other' };
   const TARGETS = { pack: 'Pack', version: 'Version', comment: 'Comment' };
-  let ctx = null, host = null, data = {}, blockFilter = '';
+  let ctx = null, host = null, data = {}, blockFilter = '', linkFilter = '';
   const parts = {};
 
   /** One admin call. Resolves { ok, status, body }; a 401 means HQ's own session ended. */
@@ -36,6 +37,10 @@
     const href = blueprintHref(s), text = s?.title || s?.code || 'Blueprint';
     return href && s.visibility !== 'removed' && s.visibility !== 'deleted' ? el('a', { href, rel: 'noopener', text }) : el('span', { text });
   };
+  /** A pack shared signed out has no account: Crucible sends its owner with id '' and keeps only its owner key's hash,
+   *  which no admin answer carries. */
+  const ownerKey = (p) => p?.owner?.id === '';
+  const ownerOf = (p) => (ownerKey(p) ? 'no account (owner key)' : `by ${p?.owner?.name || 'unknown'} (${p?.owner?.id || '?'})`);
   const packLink = (p) => { const href = packHref(p); return href && p.visibility !== 'removed' && p.visibility !== 'deleted' ? el('a', { href, rel: 'noopener', text: p.title || p.id }) : el('span', { text: p.title || p.id }); };
   const section = (id, title, sub, ...kids) => {
     const h = el('h2', { id: `crucible-${id}-title`, tabindex: '-1', text: title });
@@ -104,7 +109,7 @@
 
   // ---- data ----------------------------------------------------------------------------------------------------------
   const SOURCES = {
-    stats: '/stats', reports: '/reports', public: '/packs?visibility=public', removed: '/packs?visibility=removed', hidden: '/packs?hidden=1', blocklist: '/blocklist', bans: '/bans',
+    stats: '/stats', reports: '/reports', public: '/packs?visibility=public', link: '/packs?visibility=link', removed: '/packs?visibility=removed', hidden: '/packs?hidden=1', blocklist: '/blocklist', bans: '/bans',
   };
   async function load(which = ['all']) {
     const names = which.includes('all') ? Object.keys(SOURCES) : which;
@@ -118,7 +123,7 @@
     draw();
   }
   const ok = (v) => v && !v.__error;
-  const packById = (id) => ['public', 'hidden', 'removed'].map((n) => (ok(data[n]) ? data[n].packs : [])).flat().find((p) => p.id === id);
+  const packById = (id) => ['public', 'link', 'hidden', 'removed'].map((n) => (ok(data[n]) ? data[n].packs : [])).flat().find((p) => p.id === id);
 
   // ---- drawing -------------------------------------------------------------------------------------------------------
   function draw() {
@@ -131,13 +136,13 @@
       return;
     }
     if (!parts.root) build();
-    for (const [name, fn] of Object.entries({ numbers, reports, packs, hiddenList, blocklist, bans })) parts[name].replaceChildren(...[fn()].flat().filter(Boolean));
+    for (const [name, fn] of Object.entries({ numbers, reports, packs, privateList, hiddenList, blocklist, bans })) parts[name].replaceChildren(...[fn()].flat().filter(Boolean));
     if (host.firstChild !== parts.root) host.replaceChildren(parts.root);
   }
 
   function build() {
     const refresh = button('Refresh', 'secondary', async (b) => { b.disabled = true; await load(); b.disabled = false; ctx.toast('Crucible refreshed.'); });
-    for (const n of ['numbers', 'reports', 'packs', 'hiddenList', 'blocklist', 'bans']) parts[n] = el('div', { class: 'stack-v' });
+    for (const n of ['numbers', 'reports', 'packs', 'privateList', 'hiddenList', 'blocklist', 'bans']) parts[n] = el('div', { class: 'stack-v' });
     parts.root = el('div', { class: 'kiln-palette' },
       ctx.head('Kiln', 'Crucible', 'Modpacks on frostdev.io/kiln/crucible: reports, takedowns, the file blocklist and accounts. Actions here are written to Activity.',
         el('div', { class: 'links' }, el('a', { href: '/kiln/crucible', text: 'Crucible ↗' }), el('a', { href: '/kiln/crucible/copyright', text: 'Copyright page ↗' })), refresh),
@@ -145,6 +150,8 @@
       el('div', { class: 'crucible' },
         section('reports', 'Reports', 'Open reports, grouped by what they are about. Three accounts reporting the same thing hide it until you decide.', parts.reports),
         section('packs', 'Recent public packs', 'The 200 public packs changed most recently.', parts.packs),
+        section('private', 'Private packs', 'Link-only packs: never in the gallery or search; anyone with the link or code can open them. Only HQ lists them, the 200 changed most recently.',
+          privateFilter(), parts.privateList),
         section('hidden', 'Hidden and taken down', 'Hidden packs wait for you (reports or your Hide); taken-down packs are gone for good.', parts.hiddenList),
         el('div', { class: 'grid' },
           section('blocklist', 'File blocklist', 'Files Crucible refuses to store or serve, by sha256. Takedowns add their files here.', blockForm(), parts.blocklist),
@@ -165,7 +172,8 @@
       return node;
     };
     return el('section', { class: 'tiles', 'aria-label': 'Crucible in numbers' },
-      t('Public packs', compact(s.packs.public), `${fmt(s.packs.link)} link-only packs`),
+      t('Public packs', compact(s.packs.public), 'Listed in the gallery.'),
+      t('Private packs', compact(s.packs.link), 'Link-only: opened by their link or code.'),
       t('Open reports', compact(s.openReports), s.openReports ? 'Waiting in the queue below.' : 'Nothing reported.', { attention: s.openReports > 0 }),
       t('Hidden packs', compact(s.packs.hidden), 'Hidden by reports or by you.', { attention: s.packs.hidden > 0 }),
       t('Installs today', compact(s.installsToday), `${fmt(installs.reduce((a, b) => a + b, 0))} over the last ${installs.length || 0} days`, { values: installs }),
@@ -202,7 +210,7 @@
     const name = type === 'pack' ? (bp ? `Blueprint “${label}” (${bp.code || id})` : label)
       : type === 'version' ? `Version ${s?.version || id}${s?.number ? ` (#${s.number})` : ''} of “${label}”`
       : `Comment${pack || g.pack ? ` on “${label}”` : ` ${id}`}`;
-    const page = bp ? blueprintLink(bp) : isPack && s?.slug ? packLink({ id: g.pack || id, slug: s.slug, title: s.title, visibility: s.visibility }) : pack ? packLink(pack) : null;
+    const page = bp ? blueprintLink(bp) : isPack && s?.slug ? packLink({ id: g.pack || id, slug: s.slug, code: pack?.code, title: s.title, visibility: s.visibility }) : pack ? packLink(pack) : null;
     const actions = [button(`Close ${g.list.length > 1 ? `all ${g.list.length}` : ''}`.trim(), 'secondary', (b) => closeAll(b, g))];
     if (isPack && s !== null) {
       const packId = type === 'pack' ? id : g.pack;
@@ -217,7 +225,7 @@
       actions.push(button('Remove comment…', 'danger', (b) => act(b, `/comments/${id}/remove`, { done: 'Comment removed.',
         dialog: { title: 'Remove this comment?', text: 'Its text is deleted and replaced by “removed”. Its reports are closed.', confirm: 'Remove' } })));
     }
-    const owner = pack && type !== 'comment' ? ` · by ${pack.owner?.name || 'unknown'}` : '';
+    const owner = pack && type !== 'comment' ? ` · ${ownerKey(pack) ? 'no account (owner key)' : `by ${pack.owner?.name || 'unknown'}`}` : '';
     const about = s === null ? el('p', { class: 'warn', text: `The reported ${(TARGETS[type] || type).toLowerCase()} is gone; close the report.` })
       : type === 'comment' && s ? el('div', { class: 'quote subject' },
         el('span', { class: 'sub', text: `Comment by ${s.by?.name || 'unknown'} (${s.by?.id || '?'})${s.deleted ? ' · deleted' : ''}` }),
@@ -253,18 +261,23 @@
   }
 
   function packRow(p, { hidden = false, removed = false } = {}) {
+    const link = p.visibility === 'link';
     const actions = [];
     if (!removed) {
       if (p.autoHidden) actions.push(button('Restore', 'secondary', (b) => act(b, `/packs/${p.id}/restore`, { done: 'Pack restored.' })));
       else actions.push(button('Hide', 'secondary', (b) => act(b, `/packs/${p.id}/hide`, { done: 'Pack hidden from Crucible.',
-        dialog: { title: 'Hide this pack?', text: `“${p.title}” leaves search and its page until you restore it. Nothing is deleted.`, confirm: 'Hide', danger: false } })));
+        dialog: { title: 'Hide this pack?', text: link ? `“${p.title}” stops opening from its link or code until you restore it. Nothing is deleted.`
+          : `“${p.title}” leaves search and its page until you restore it. Nothing is deleted.`, confirm: 'Hide', danger: false } })));
       actions.push(button('Take down…', 'danger', (b) => act(b, `/packs/${p.id}/takedown`, { body: takedownBody, dialog: takedownDialog('this pack', p.title), done: 'Pack taken down.' })));
     }
+    // version count and size come only from a Crucible whose admin list sends them (versions; size: the latest version's bytes)
+    const more = [typeof p.versions === 'number' ? `${fmt(p.versions)} version${p.versions === 1 ? '' : 's'}` : '', typeof p.size === 'number' ? `${bytes(p.size)} latest version` : ''].filter(Boolean);
     const facts = removed ? `taken down ${when(p.updated)}${p.removedReason ? ` — “${p.removedReason}”` : ''}`
-      : `${fmt(p.mods || 0)} mods · ${fmt(p.installs || 0)} installs · ${fmt(p.upvotes || 0)} upvotes · ${fmt(p.comments || 0)} comments · updated ${when(p.updated)}`;
+      : [`${fmt(p.mods || 0)} mods`, ...more, `${fmt(p.installs || 0)} installs`,
+        ...(link ? [`created ${when(p.created)}`] : [`${fmt(p.upvotes || 0)} upvotes`, `${fmt(p.comments || 0)} comments`]), `updated ${when(p.updated)}`].join(' · ');
     return el('li', { class: 'cr-item' }, el('div', { class: 'cr-top' },
       el('div', {}, packLink(p), hidden || p.autoHidden ? el('span', { class: 'badge pending', text: 'Hidden' }) : null, removed ? el('span', { class: 'badge removed', text: 'Taken down' }) : null,
-        el('p', { class: 'sub', text: `by ${p.owner?.name || 'unknown'} (${p.owner?.id || '?'}) · ${p.visibility}` }), el('p', { class: 'sub', text: facts })),
+        el('p', { class: 'sub', text: `${ownerOf(p)} · ${link ? 'link-only' : p.visibility}` }), el('p', { class: 'sub', text: facts })),
       actions.length ? el('div', { class: 'actions' }, ...actions) : null));
   }
 
@@ -272,6 +285,24 @@
     const v = data.public;
     if (!ok(v)) return warn(`Public packs: ${v?.__error || 'not available'}`);
     return v.packs.length ? el('ul', { class: 'cr-list' }, ...v.packs.slice(0, 50).map((p) => packRow(p))) : empty('No public packs yet.');
+  }
+
+  function privateFilter() {
+    const filter = el('input', { type: 'search', placeholder: 'Filter by title, owner, id or code', 'aria-label': 'Filter the private packs', value: linkFilter });
+    filter.addEventListener('input', () => { linkFilter = filter.value; parts.privateList.replaceChildren(...[privateList()].flat()); });
+    return filter;
+  }
+
+  function privateList() {
+    const v = data.link;
+    if (!ok(v)) return warn(`Private packs: ${v?.__error || 'not available'}`);
+    if (!v.packs.length) return empty('No private packs.');
+    const total = ok(data.stats) ? data.stats.packs.link : 0;
+    const q = linkFilter.trim().toLowerCase();
+    const shown = v.packs.filter((p) => !q || [p.title, p.id, p.code, ownerOf(p)].some((s) => String(s || '').toLowerCase().includes(q)));
+    return [el('p', { class: 'sub', text: `${fmt(v.packs.length)} listed${total > v.packs.length ? ` of ${fmt(total)}` : ''}, ${fmt(v.packs.filter(ownerKey).length)} shared without an account`
+      + `${q ? `; ${fmt(shown.length)} match` : ''}${shown.length > 100 ? '; the first 100 are shown' : ''}.` }),
+      shown.length ? el('ul', { class: 'cr-list' }, ...shown.slice(0, 100).map((p) => packRow(p))) : empty('No matches.')];
   }
 
   function hiddenList() {
