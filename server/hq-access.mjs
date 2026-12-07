@@ -158,7 +158,7 @@ export function memberStats(name, text) {
   if (name === 'kiln' || name === 'active') return text;
   let data;
   try { data = JSON.parse(text); } catch { return null; }
-  if (!data || typeof data !== 'object') return null;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   if (name === 'public') {
     return JSON.stringify({ generated: data.generated, sources: onlyKiln(data.sources),
       history: (Array.isArray(data.history) ? data.history : []).map((point) => ({ day: point?.day, ...onlyKiln(point) })), errors: onlyKiln(data.errors) });
