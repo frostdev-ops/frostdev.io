@@ -1,11 +1,11 @@
 ---
 title: "Install Kiln"
-description: "Install Kiln for Enshrouded, import downloaded mod archives, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
+description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-06"
 ---
 
-> **Current release: Kiln 0.2.0-dev.32.9.** Mod API 0.2.37; MDK 0.2.0-dev.32.9. Dev.32 is on the release channel.
+> **Current release: Kiln 0.2.0-dev.32.25.** Mod API 0.2.49; MDK 0.2.0-dev.32.25. Dev.32 is on the release channel.
 >
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
@@ -25,9 +25,9 @@ under Wine with such paths, not on a Windows PC.
 
 1. Open the launcher. It finds Enshrouded in your Steam libraries by itself; if it doesn't, use **Add a folder**.
 2. Press **Install** on the Play page and confirm.
-3. Drop a mod's archive (zip, 7z or rar), folder or DLL anywhere on the launcher window, or choose it with **Add mods**.
-   It shows up in the list on Play, switched on; **Undo** takes it out again. A rar needs a tool that is already on your
-   PC (unrar, 7-Zip, bsdtar or Windows' tar); without one the launcher says to extract it first.
+3. Drop a mod's archive (zip, 7z or rar), a `.kiln` file, a folder or a DLL anywhere on the launcher window, or choose
+   it with **Add mods**. It shows up in the list on Play, switched on; **Undo** takes it out again. A rar needs a tool
+   that is already on your PC (unrar, 7-Zip, bsdtar or Windows' tar); without one the launcher says to extract it first.
 4. Press **Play**. The launcher shows what the start is doing until the game's main menu
    ([When you press Play](#when-you-press-play)).
 
@@ -55,6 +55,32 @@ notice about it at the first main menu. The launcher shows the same thing in a d
 
 Steam's Play button also starts Kiln, with the mods you switched on in the launcher.
 
+**Play checks your profile first** (since 0.2.0-dev.32.21). If the launcher can't load the profile you picked, the game
+does not start, and Play says so with the reason ("The game did not start. Check your profile in Settings and try
+again."), instead of quietly starting without your mods.
+
+### Mods as one `.kiln` file
+
+Since 0.2.0-dev.32.23 an author can ship a mod as a single `.kiln` file. Add it like any mod: double-click it, drop it on
+the launcher, or pick it with **Add mods**. It goes into your list, switched on, with its name, version and icon read from
+the file. Updating a `.kiln` keeps your settings and the mod's saved data.
+
+- **A folder with the same id wins.** If you also have that mod as a folder, Kiln uses the folder, and the list on Play
+  says "The folder wins over this .kiln package". Move the folder away to use the package.
+- **`.kiln` is a mod, `.kilnpack` is a modpack.** A `.kilnpack` from Crucible opens the pack preview instead
+  ([Crucible: install a pack](/kiln/wiki/crucible-install)). Renaming another kind of file to `.kiln` does not make it a mod.
+- **Its own icon.** On Windows and Linux, `.kiln` and `.kilnpack` files show Kiln's mod and modpack icons, and a double
+  click opens them in the launcher, as if you had dropped them on it (since 0.2.0-dev.32.24). Since 0.2.0-dev.32.25 the
+  icons also show in GNOME Files (Nautilus) and other GTK file managers, instead of a generic package icon. A .deb or
+  .rpm install also removes the old file-type list that an earlier AppImage left in your home folder. A program you
+  chose yourself for these files stays your choice. The icons and the double click were checked by tests, not yet on a
+  real Windows desktop.
+- **Models, materials and game data.** A `.kiln` mod that makes models or materials from your game gets them prepared
+  before the game starts, like a folder mod (since 0.2.0-dev.32.25: this fixes missing models and content errors with
+  Flamebound Ledger 0.9.0 as a `.kiln`), and one that reads the game's data while the game starts gets that data too
+  ([below](#game-data-for-onboot-mods)). The cooked files are kept in Kiln's data folder, never inside the `.kiln` file.
+
+Flamebound Ledger's models as a `.kiln` have not been seen in a real game yet.
 Since 0.2.0-dev.32.3, each successful game start through the launcher sends one background request with only its
 update channel: no account, identifier, mod list, game or server name. It does not delay the start, and refused starts
 and dedicated servers do not send it. The site keeps daily totals, not addresses. See [Privacy](/kiln/privacy).
@@ -80,6 +106,13 @@ another framework installed? Kiln keeps it, and copies your profile's mods for t
 copying over it (Ultimate ASI Loader, for example) replaces Kiln. Add the loader's download to the launcher like any
 mod instead; since 0.2.0-dev.29.4 Kiln places Ultimate ASI Loader as `xinput9_1_0.dll`
 ([Mods that run from the game folder](/kiln/wiki/other-mods#mods-that-run-from-the-game-folder)).
+
+**If another mod's installer already put Ultimate ASI Loader over Kiln's loader**, press **Repair**. Since
+0.2.0-dev.32.21 Play's message has a Repair button for it (it opens the **Runtime** page at Repair), the Runtime
+page offers it, and so does the Steam Deck's Kiln tab. Kiln puts its loader back, keeps Ultimate ASI Loader working as
+`xinput9_1_0.dll` and backs up the files it displaces. If a file is in the way and can't be kept safely, the launcher says
+why instead of overwriting it. Then press Play again. The same Repair answers EMF's installer putting its own loader over
+Kiln's ([EMF mods](/kiln/wiki/emf-mods#when-emf-itself-is-installed)).
 
 ### Custom game folders
 
@@ -124,6 +157,8 @@ and starts the game after. You don't need Kiln's source.
   when something is missing, the message says what to install.
 - A mod that is being cooked is not replaced or removed while you change its version or switch it off: the launcher
   asks you to wait.
+- A mod installed as a single [`.kiln` file](#mods-as-one-kiln-file) is cooked too (since 0.2.0-dev.32.25), and its
+  cooked files stay outside the file.
 - The launcher doesn't cook mods you put into the game folder by hand, nor the mods of a server it runs. Use
   `kiln cook` for those ([cooking on a server](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
 
@@ -137,8 +172,11 @@ after the cook: "Game data for OnBoot mods (about 300 MB, once per game build)".
 about 300 MB in the game folder, once per game update (about 200 MB before 0.2.0-dev.29.17, which made it again once). Without such a mod nothing runs. If the step fails, the game starts
 anyway and the launcher says so in one line.
 
-Starting from Steam doesn't make it; one start through the launcher with the mod on does. Since 0.2.0-dev.29 boot mods
-load in your game too (a world you host, and a server you join), with no setting: if you added `"preview"` to
+Starting from Steam doesn't make it; one start through the launcher with the mod on does. Since 0.2.0-dev.32.25 that
+includes a mod installed as a `.kiln` file (dropped into the mods folder or added to a profile): before, the launcher
+skipped this step for it, and the mod could find the game's data unavailable at startup.
+
+Since 0.2.0-dev.29 boot mods load in your game too (a world you host, and a server you join), with no setting: if you added `"preview"` to
 `kiln/kiln.json` for dev.28, it is no longer needed, and leaving it does no harm
 ([Where it runs](/kiln/wiki/onboot#where-it-runs)).
 
@@ -197,7 +235,7 @@ WINEDLLOVERRIDES="dinput8=n,b" %command%
 ```
 
 It does no harm where it isn't needed, so set it if you're unsure. The launcher shows what to change. It never edits
-Steam's settings.
+Steam's settings. Since 0.2.0-dev.32.21 a Steam Deck no longer gets a false "no dinput8 override" warning under Proton.
 
 **No "One Steam setting" banner where it isn't needed** (0.2.0-dev.29.18, by bisdat, GitHub #77, pull request #78). The
 launcher now reads which Proton Steam uses for Enshrouded (the game's own choice, or Steam's default for all games).
@@ -306,6 +344,17 @@ tab (between Editor and Help) bring the [Kiln Discord](https://discord.gg/7pjr8S
   choose to attach them to the post or not to send them. It is also on the Logs page, next to Play's problem banners
   (after the fix they already suggest) and on a notice when the game closed while Kiln wrote a crash report. When a
   report matches a known problem, its fix shows first, and you can still send.
+- **What a report holds.** Kiln's logs and state files, your profile, the launcher's log and lists of the game folder, and
+  since 0.2.0-dev.32.24 the end of the game's own log too, with names, paths and addresses replaced, so we can see why the
+  game stopped without asking for another file. It is part of Kiln's own group in the list shown before you send, not one
+  you can leave out. The report also says whether Kiln turned its overlay off after a start that crashed while the overlay
+  was starting, and if the game stopped with the "No allocator set in BaseDynamicArray" error while mods that change game
+  data were applied, it names those mods and suggests switching them off and on again one at a time. Since 0.2.0-dev.32.21,
+  when the game's mods did not load and Kiln 0.2.0-dev.31.29 or newer is installed, the report says that Kiln did not start
+  in that session instead of recommending an old-version fix, and it leaves that diagnosis out when the log is incomplete.
+- **A blocked request.** When something stops the report before it reaches Kiln support, the launcher says "The request was
+  blocked" instead of saying support can't be reached. Your draft is kept: try again later, or sign in with Discord and send
+  it that way.
 - **Your support posts and their replies** show on the page, with a number in the header for new replies. Each post has
   Open in Discord, It's fixed and Delete my post. A system notification for replies is a switch, off until you turn it
   on.
@@ -397,7 +446,7 @@ in the manifest for Kiln's check. Players of this build download and import that
 | Button | Loads |
 |---|---|
 | Vanilla | nothing, as if Kiln weren't installed. It warns first |
-| Without mods | Kiln, no mods |
+| Without mods | Kiln, no mods, on the game's clean data (below) |
 
 To play with another set of mods, load that profile in Settings, Profiles. There is no "play a profile once".
 
@@ -414,6 +463,16 @@ kept until you delete it. A **No** answered in the game itself, after a start fr
 first, and the question says so. To keep a modded world, answer Yes (or Continue in the launcher), or wait for the Kiln
 update that verifies the new game version.
 
+**Without mods puts the game's clean data back first** (since 0.2.0-dev.32.24). Some mods (EML mods, ShroudForge's
+startup mods) change the game's data files when you start with them, and a start without mods used to run on that changed
+data, which could crash the game. Now **Without mods** puts the clean data back before the game starts, but only the data
+Kiln or ShroudForge can prove they wrote at your last start with mods. If that can't be proved, nothing is touched, the
+game starts anyway, and `kiln/logs/kiln.log` says the game data may still be modified; Steam's **Verify integrity of game
+files** puts the original files back. Your mods' switches and settings stay as they are, and your next start with mods
+changes the data again as usual. **Vanilla** runs no Kiln code at all and puts nothing back, so after a start with such
+mods it runs on the changed data: start once with **Without mods**, or verify the files in Steam, first. On a game version
+Kiln has not verified, a start without mods restores nothing.
+
 Since 0.2.0-dev.29.4 **Vanilla** and **Without mods** refuse to start while a loader Kiln placed in the game folder is
 still there (Ultimate ASI Loader, a `powrprof.dll` plugin loader): the game would load it anyway. Switch that mod off and
 press Play once first.
@@ -428,8 +487,15 @@ also delete `~/.local/share/kiln`, `~/.config/kiln`, `~/.local/state/kiln` and `
 ## Your saves
 
 Kiln never writes your saves. The **Saves** page backs them up (it copies them) and restores them, never while the game
-runs; its list says which backups are the game's and which are Kiln's. The **Editor** page changes a save only when you
-use it.
+runs; its list says which backups are the game's and which are Kiln's. The button that opens your saves folder says **Open
+saves folder** since 0.2.0-dev.32.25, in every language (thanks HTR); it was an icon only. The **Editor** page changes a
+save only when you use it.
+
+**Worlds the game can load back** (since 0.2.0-dev.32.22). A world could stop loading with "game creation failed" after
+Kiln's tools (Kiln Shaper, for one) edited far underground, very high up or past the edge of the map. Kiln no longer
+saves edits in those places, and keeps its saved areas few enough for the game's own bases and world data. If some edits
+can't be saved, `kiln.log` says how many were left out. A world that already won't load is not repaired by this update:
+ask on the Kiln Discord and we'll help.
 
 **To get a world's Kiln content back** after a start without mods: close the game and don't load that world again.
 In the launcher, open **Saves**, **Backups**, pick the newest backup from before that start ("before a start without
@@ -445,6 +511,8 @@ The editor's rules:
   you changed nothing, it reads the save again by itself after you played.
 - An item that stacks takes any amount up to 65,535, which is what the save holds, with a note when that is above the
   game's stack size (a mod can raise stack sizes).
+- The level limit follows your data packs' level cap, including packs added since your last game start, instead of
+  stopping at 50 (since 0.2.0-dev.32.21). Without a usable cap it stays 50.
 - A save with items from a mod that is gone opens read-only.
 - It opens characters the new game saved (since 0.2.0-dev.32.8). An item it does not know is described as "an item Kiln
   does not know yet" (a newer game, a DLC, or a mod that is not installed).
