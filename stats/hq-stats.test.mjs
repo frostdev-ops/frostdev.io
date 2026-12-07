@@ -392,7 +392,7 @@ test('when Cloudflare refuses user agents, no stored final day is replaced by an
   assert.ok(existsSync(join(env.DATA_DIR, 'days', '2026-12-10.json')), 'a day not stored yet is still written');
 });
 
-test('estimated launcher starts: real checks times the median game starts per check of the last clean days', () => {
+test('game starts estimated from checks: real checks times the median game starts per check of the last clean days', () => {
   const day = (name, launcher, starts, extra = {}) => ({ day: name, final: true, launcher, starts, ...extra });
   // 12-01 is the first day with game starts (only launchers that had updated sent one): left out
   const days = [

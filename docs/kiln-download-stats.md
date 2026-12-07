@@ -124,7 +124,7 @@ carries no marker and that Cloudflare no longer has stays as stored and is `infl
 hatched and cut off, leaves it out of every headline, peak and estimate, and says so. Days before 2026-11-21 are not
 flagged: nothing of ours read the feed then.
 
-### Estimated launcher starts
+### Game starts estimated from checks
 
 `active.json` also holds `estStarts` per day and, once there are enough days, `normal`:
 `startsPerCheck` = the median, over the last 7 clean days, of that day's game starts divided by its launcher checks, and
@@ -134,6 +134,11 @@ sent one). `estStarts` = launcher checks x `startsPerCheck`, rounded. It is an e
 one: checks include the 6-hour re-checks and miss the Nexus Mods build, game starts miss launchers older than
 0.2.0-dev.32.3, and the ratio is that of the last days only (it moves while launchers update). HQ's "game starts per
 launcher check" chart shows the ratio per day, which is where a counting change such as the poller's shows.
+
+It estimates game starts, not launcher starts: launcher starts are not counted on their own (a check is a start or 6
+more hours open), so the re-checks cannot be taken out of the checks. Game starts per check is usually above 1 (the Nexus Mods
+build starts games but makes no check, and one launcher start can start the game more than once), so the estimate is
+usually above the checks. HQ labels it "game starts, estimated from checks".
 
 ### Game starts
 

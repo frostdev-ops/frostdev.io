@@ -24,7 +24,7 @@ export const CLASSIFIED = 2;
  *  every 10 minutes while it is open), the build page's poller since 2026-12-01 (about 12 a minute). A day from here that
  *  is stored under rule 1 and that Cloudflare no longer has is "inflated": it is shown as such, never as a real count. */
 export const OWN_AGENTS_SINCE = '2026-11-21';
-/** The days the estimate of launcher starts is calibrated on: the last this many clean days. */
+/** The days the estimate of game starts from checks is calibrated on: the last this many clean days. */
 export const CALIBRATION_DAYS = 7;
 export const UPDATES_PREFIX = '/kiln/updates/';
 export const UPDATES_SCOPE = { filters: [`clientRequestPath_like: "${UPDATES_PREFIX}%"`] };
@@ -65,7 +65,7 @@ export function reduceUpdateGroups(groups, newest) {
   return { rows: list(rows), starts: list(starts), skipped };
 }
 
-/** The ratio estimated launcher starts are worked out with: game starts per launcher check (and the other way round),
+/** The ratio game starts are estimated from checks with: game starts per launcher check (and the other way round),
  *  the median over the last [[CALIBRATION_DAYS]] clean days of the day's starts divided by its checks. A clean day is a
  *  final day whose checks are counted by the updater alone (not `inflated`) and that has at least 50 checks and 50 game
  *  starts. The first day with game starts is left out (only the launchers that had already updated to 0.2.0-dev.32.3 sent
@@ -84,7 +84,7 @@ export function startsPerCheck(days) {
 
 /** What the dashboard reads: per day the launcher's checks (all, and per channel and system), its game starts (all, and
  *  per channel and country; none on days stored before they were counted), our own programs' reads of the feed (`ours`),
- *  everything else, and an estimate of launcher starts (checks times the game starts per check of clean days, see
+ *  everything else, and an estimate of game starts from the checks (checks times the game starts per check of clean days, see
  *  [[startsPerCheck]]; null for a day that is `inflated`). A day stored under the old rule (see [[CLASSIFIED]]) from
  *  [[OWN_AGENTS_SINCE]] on is `inflated`: its checks include our own programs' reads and must not be shown as real. */
 export function buildUpdatesData(days, now, other = null) {
@@ -110,7 +110,7 @@ export function buildUpdatesData(days, now, other = null) {
   }
   const ratio = startsPerCheck(out.days);
   if (ratio) {
-    out.normal = { ...ratio, note: 'Estimated launcher starts = real launcher checks x game starts per check, the median of the last clean days: an estimate, not a count.' };
+    out.normal = { ...ratio, note: 'Game starts estimated from checks = real launcher checks x game starts per check, the median of the last clean days: an estimate of game starts (Nexus builds included), not of launcher starts, and not a count.' };
     for (const d of out.days) if (!d.inflated && d.launcher > 0) d.estStarts = Math.round(d.launcher * ratio.startsPerCheck);
   }
   const inflated = out.days.filter((d) => d.inflated).map((d) => d.day);

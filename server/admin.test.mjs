@@ -1974,7 +1974,7 @@ test('Active users view: bars, lines, the estimate, an inflated day, the pairing
   const files = { active, kiln, public: { history: [] } };
   const { view, all } = await activePage(files);
   const text = view.textContent;
-  for (const needle of ['Active users', 'Game starts a day', 'Update checks a day', 'Launcher checks a day', 'Estimated launcher starts a day', 'Kiln game starts against ShroudForge update checks',
+  for (const needle of ['Active users', 'Game starts a day', 'Update checks a day', 'Launcher checks a day', 'Game starts a day, estimated from checks', 'Kiln game starts against ShroudForge update checks',
     'Launcher checks per day', 'Game starts per day', 'Game starts by channel', 'Systems', 'Countries', 'Game starts per launcher check', 'Secondary view', 'Kiln’s game starts miss launchers older than 0.2.0-dev.32.3',
     'ShroudForge’s GitHub counter also counts manual or bot downloads', 'skip ShroudForge’s own check', '1 day is inflated (Nov 30)', 'Estimate, not a count']) assert.ok(text.includes(needle), needle);
   assert.ok(!/\bnull\b|undefined|NaN/.test(text.replace(/Show as table/g, '')), 'no stray null, undefined or NaN in the text');
