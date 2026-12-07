@@ -175,6 +175,15 @@ td.name small { display: block; color: var(--dim); font-size: .72rem; overflow-w
 .tip .key { width: 10px; height: 10px; border-radius: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .5rem; color: var(--muted); font-size: .76rem; }
 .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.line-key { display: inline-block; width: 1.2rem; height: 0; border-top: 3px solid var(--dim); border-radius: 2px; }
+.line-key.dash { border-top-style: dashed; }
+.swatch.hatch { background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 4px); border: 1px solid var(--muted); }
+.swatch.pale { background: var(--muted); opacity: .4; border: 1px dashed var(--muted); }
+.tip .row.note { grid-template-columns: 1fr; margin-top: .25rem; color: var(--dim); }
+.tablebox { margin-top: .5rem; }
+.tablebox summary { width: fit-content; cursor: pointer; color: var(--bright); font-size: .8rem; font-weight: 600; }
+.tablebox .scroll { max-height: 22rem; overflow: auto; margin-top: .4rem; }
+.caveats { margin: .75rem 0 1.5rem; padding-left: 1.1rem; display: grid; gap: .2rem; color: var(--dim); font-size: .8rem; }
 
 /* Lists of things to look at, health */
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
