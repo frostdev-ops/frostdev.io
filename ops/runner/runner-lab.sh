@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # These commands run only inside a member VM. Never deploy to any other server/game folder.
-export PATH="$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:/usr/lib/llvm-18/bin:$PATH"
 export DOTNET_ROOT="$HOME/.dotnet" XWIN_ROOT="$HOME/.cache/cargo-xwin/xwin"
 export KILN_OUT="$HOME/build" CARGO_TARGET_DIR="$HOME/build/cargo"
 export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0

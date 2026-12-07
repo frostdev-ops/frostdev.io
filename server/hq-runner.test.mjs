@@ -273,6 +273,9 @@ test('shell scripts parse, snapshot is scrubbed and reaper is independent of the
   }
   const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
   for (const value of ['--accept-license', '1.99.1', 'ssh_host_*', 'cloud-init clean', '2278520', 'dotnet-runtime-10.0.14-win-x64.zip', 'sha512sum -c -']) assert.ok(provision.includes(value), value);
+  // the Windows cross-build: clang-cl is only in clang-tools-18, and only under /usr/lib/llvm-18/bin on Ubuntu
+  assert.match(provision, /\bclang-tools-18\b/); assert.match(provision, /PATH="[^"]*\/usr\/lib\/llvm-18\/bin/);
+  assert.match(readFileSync(new URL('../ops/runner/runner-lab.sh', import.meta.url), 'utf8'), /PATH="[^"]*\/usr\/lib\/llvm-18\/bin/);
   const unit = readFileSync(new URL('../ops/frostdev-runner-reap.service', import.meta.url), 'utf8');
   assert.match(unit, /docker run --rm/); assert.match(unit, /--env-file \/etc\/glaze-gallery.env/); assert.match(unit, /glaze-gallery:\/data/);
 });

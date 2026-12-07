@@ -12,9 +12,12 @@ apt-get update
 printf 'steam steam/question select I AGREE\nsteam steam/license note\n' | debconf-set-selections
 apt-get install -y --no-install-recommends \
   wine64 wine32:i386 steamcmd xvfb xauth git rsync unzip zip jq python3 python3-pytest \
-  build-essential pkg-config cmake ninja-build clang lld llvm libssl-dev \
+  build-essential pkg-config cmake ninja-build clang lld llvm clang-18 clang-tools-18 lld-18 llvm-18 libssl-dev \
   libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
   file patchelf dbus-x11 nodejs npm
+# native/cmake/clang-cl-xwin.cmake and cargo-xwin call clang-cl, lld-link, llvm-rc, llvm-lib and llvm-mt by those names;
+# Ubuntu ships the unversioned names only in /usr/lib/llvm-18/bin (clang-cl is in clang-tools-18), so that goes on PATH.
+for tool in clang-cl lld-link llvm-rc llvm-lib llvm-mt; do test -x "/usr/lib/llvm-18/bin/$tool"; done
 id runner >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo runner
 install -d -o runner -g runner /home/runner/lab /home/runner/.cache
 # Shared build dependencies live in this non-secret account's home; no release/deployment credentials.
@@ -38,7 +41,7 @@ echo '36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  /tmp/run
 unzip -p /tmp/runner-bun.zip bun-linux-x64/bun > /usr/local/bin/bun
 chmod 755 /usr/local/bin/bun
 cat > /etc/profile.d/runner.sh <<'EOF'
-export PATH="$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:/usr/lib/llvm-18/bin:$PATH"
 export DOTNET_ROOT="$HOME/.dotnet"
 export XWIN_ROOT="$HOME/.cache/cargo-xwin/xwin"
 export XWIN_CACHE_DIR="$HOME/.cache/cargo-xwin"
