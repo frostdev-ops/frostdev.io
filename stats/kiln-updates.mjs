@@ -114,7 +114,7 @@ export function buildUpdatesData(days, now, other = null) {
     for (const d of out.days) if (!d.inflated && d.launcher > 0) d.estStarts = Math.round(d.launcher * ratio.startsPerCheck);
   }
   const inflated = out.days.filter((d) => d.inflated).map((d) => d.day);
-  if (inflated.length) out.inflated = { days: inflated, note: 'These days were stored before our own programs were told apart from launchers (2026-12-07) and Cloudflare no longer has them to ask again: their checks include our own build-status poller and the dev tool. Not real counts.' };
+  if (inflated.length) out.inflated = { days: inflated, note: 'Stored before our own programs were told apart from launchers (2026-12-07): their checks include our own build-status poller and the dev tool, so they are not real counts. A collection asks Cloudflare for them again while it still has them; a day it no longer has stays inflated.' };
   if (other) out.other = other;
   return out;
 }
