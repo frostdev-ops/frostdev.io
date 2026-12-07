@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { buildSiteData, collectSite, isGlaze, pageOf, reduceSiteGroups } from './site-pages.mjs';
 import { assetKind, buildPublicData, collectPublic, cwsUsers, github, SOURCES } from './public-numbers.mjs';
 import { collectAll } from './collect.mjs';
+import { classifyFeedAgent } from './kiln-downloads.mjs';
 
 const ZONE = '0123456789abcdef0123456789abcdef';
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
@@ -230,7 +232,7 @@ test('the whole collection: each part on its own, status.json says which failed,
 });
 
 // ---- launcher update checks (stats/kiln-updates.mjs) ----
-import { reduceUpdateGroups, buildUpdatesData, collectUpdates, otherLoaderDays, otherLoaderTotals } from './kiln-updates.mjs';
+import { reduceUpdateGroups, buildUpdatesData, collectUpdates, otherLoaderDays, otherLoaderTotals, startsPerCheck, CLASSIFIED, OWN_AGENTS_SINCE } from './kiln-updates.mjs';
 test('update checks: only answered manifest requests count, by channel and client', () => {
   const g = (path, status, ua, count, country = 'US') => ({ count, dimensions: { clientRequestPath: path, edgeResponseStatus: status, userAgent: ua, clientCountryName: country } });
   const { rows, skipped } = reduceUpdateGroups([
@@ -304,7 +306,7 @@ test('a final day stored before game starts were counted is asked again once, th
   mkdirSync(join(env.DATA_DIR, 'days'), { recursive: true });
   // the old collection's final day (no `starts`), and one this collection already wrote (starts: [] stays as it is)
   writeFileSync(join(env.DATA_DIR, 'days', `${old}.json`), JSON.stringify({ day: old, final: true, rows: [] }));
-  writeFileSync(join(env.DATA_DIR, 'days', `${done}.json`), JSON.stringify({ day: done, final: true, rows: [], starts: [] }));
+  writeFileSync(join(env.DATA_DIR, 'days', `${done}.json`), JSON.stringify({ day: done, classified: CLASSIFIED, final: true, rows: [], starts: [] }));
   await collectUpdates(env, at('2026-12-03', 12));
   const read = (day) => JSON.parse(readFileSync(join(env.DATA_DIR, 'days', `${day}.json`), 'utf8'));
   assert.deepEqual(read(old).starts.map((r) => r[4]), [1], 'the old day got its starts');
@@ -313,6 +315,132 @@ test('a final day stored before game starts were counted is asked again once, th
   const asked = cf.queries.length;
   await collectUpdates(env, at('2026-12-03', 13));
   assert.ok(!cf.queries.slice(asked).some((q) => q.includes(`datetime_geq: "${old}T00:00:00.000Z"`)), 'the old day is not asked again');
+});
+
+test('update checks: the launcher\'s updater counts, our own programs are "ours", tools and the rest are "other"', () => {
+  const g = (ua, count, extra = {}) => ({ count, dimensions: { clientRequestPath: '/kiln/updates/dev/latest.json', edgeResponseStatus: 200, userAgent: ua, clientCountryName: 'US', ...extra } });
+  const { rows } = reduceUpdateGroups([
+    g('tauri-plugin-updater/2.14.1', 40), g('tauri-plugin-updater/2.14.1', 6, { clientCountryName: 'DE' }),
+    g('kiln-build-status', 17000), g('kiln-dev', 112), g('curl/8.5.0', 3), g('', 2), g('Some-Tauri-App/1', 4),
+    g('tauri-plugin-updater/2.14.1', 5, { verifiedBotCategory: 'Monitoring & Analytics' }),
+  ]);
+  const by = (client) => rows.filter((r) => r[2] === client).reduce((a, r) => a + r[4], 0);
+  assert.deepEqual({ launcher: by('launcher'), ours: by('ours'), tool: by('tool'), other: by('other'), bot: by('bot') }, { launcher: 46, ours: 17112, tool: 3, other: 6, bot: 5 });
+  const [day] = buildUpdatesData([{ day: '2026-12-02', classified: CLASSIFIED, final: true, rows, starts: [] }], Date.parse('2026-12-03T12:00:00Z')).days;
+  assert.equal(day.launcher, 46, 'the check count is the updater\'s alone');
+  assert.equal(day.ours, 17112, 'our own reads of the feed are told apart, not dropped');
+  assert.equal(day.other, 14, 'tools, bots and unknown agents');
+  assert.deepEqual(day.channels, { dev: 46 });
+  assert.equal(day.inflated, undefined);
+  // a game start keeps the rule it always had: the launcher's own agent
+  const starts = reduceUpdateGroups([{ count: 9, dimensions: { clientRequestPath: '/kiln/game-start/dev', edgeResponseStatus: 204, userAgent: 'kiln-launcher', clientCountryName: 'US' } }]).starts;
+  assert.deepEqual(starts, [['dev', 'US', 'launcher', '', 9]]);
+});
+
+test('a day stored under the old rule is asked again once while Cloudflare has it; one it no longer has is marked inflated, never shown as real', async (t) => {
+  const dir = tmp(t), now = at('2026-12-25', 12);
+  // oldest whole day Cloudflare keeps for a window of 2,678,400 s: 2026-11-25 (the stand-in's settings)
+  const tooOld = '2026-11-24', old = '2026-12-01', marked = '2026-12-02', before = '2026-11-10';
+  const ev = (day, agent, hour = 10, path = '/kiln/updates/dev/latest.json') => ({ at: at(day, hour), host: 'frostdev.io', path, type: 'json', status: 200, agent, country: 'US' });
+  const events = [
+    ev(old, 'tauri-plugin-updater/2.14.1'), ev(old, 'tauri-plugin-updater/2.14.1', 11), ev(old, 'kiln-build-status', 12), ev(old, 'kiln-build-status', 13), ev(old, 'kiln-build-status', 14), ev(old, 'kiln-dev', 15),
+    ev(marked, 'kiln-build-status'),                      // would be counted again if this day were asked: it is not
+  ];
+  const cf = cloudflare(t, events);
+  const env = { ...cf.env, DATA_DIR: join(dir, 'kiln-updates'), OUT_DIR: join(dir, 'out'), DAYS_BACK: '1' };
+  mkdirSync(join(env.DATA_DIR, 'days'), { recursive: true });
+  const store = (day, extra) => writeFileSync(join(env.DATA_DIR, 'days', `${day}.json`), JSON.stringify({ day, final: true, starts: [], ...extra }));
+  // the old rule counted every agent that says "kiln" or "tauri": 2 checks + 3 of our poller + 1 dev tool = 6
+  store(old, { rows: [['dev', 'US', 'launcher', '', 6]] });
+  store(tooOld, { rows: [['dev', 'US', 'launcher', '', 900]] });
+  store(before, { rows: [['dev', 'US', 'launcher', '', 400]] });
+  store(marked, { classified: CLASSIFIED, rows: [['dev', 'US', 'launcher', '', 1]] });
+  await collectUpdates(env, now);
+  const read = (day) => JSON.parse(readFileSync(join(env.DATA_DIR, 'days', `${day}.json`), 'utf8'));
+  assert.deepEqual(read(old).rows.map((r) => r.slice(2)).sort(), [['launcher', '', 2], ['ours', '', 4]].sort(), 'asked again: the updater alone is a launcher check');
+  assert.equal(read(old).classified, CLASSIFIED);
+  assert.ok(read(old).final);
+  assert.deepEqual(read(marked).rows, [['dev', 'US', 'launcher', '', 1]], 'a day stored under the new rule is left as it is');
+  assert.deepEqual(read(tooOld).rows, [['dev', 'US', 'launcher', '', 900]], 'a day Cloudflare no longer has is not overwritten with nothing');
+  assert.ok(!cf.queries.some((q) => q.includes(`datetime_geq: "${tooOld}T`)), 'and is not asked');
+  assert.ok(cf.queries.some((q) => q.includes(`datetime_geq: "${old}T00:00:00.000Z"`)));
+  const active = JSON.parse(readFileSync(join(env.OUT_DIR, 'active.json'), 'utf8'));
+  const day = (name) => active.days.find((d) => d.day === name);
+  assert.deepEqual({ launcher: day(old).launcher, ours: day(old).ours, inflated: day(old).inflated }, { launcher: 2, ours: 4, inflated: undefined });
+  assert.equal(day(tooOld).inflated, true, 'a day from the time our own programs polled the feed, stored under the old rule, is flagged');
+  assert.equal(day(before).inflated, undefined, `before ${OWN_AGENTS_SINCE} nothing of ours read the feed`);
+  assert.equal(day(tooOld).estStarts, undefined, 'and gets no estimate');
+  assert.deepEqual(active.inflated.days, [tooOld]);
+  // the next runs leave it alone: nothing is asked for the old day again
+  const asked = cf.queries.length;
+  await collectUpdates(env, now + 3_600_000);
+  assert.ok(!cf.queries.slice(asked).some((q) => q.includes(`datetime_geq: "${old}T00:00:00.000Z"`)), 'the repaired day is not asked again');
+});
+
+test('estimated launcher starts: real checks times the median game starts per check of the last clean days', () => {
+  const day = (name, launcher, starts, extra = {}) => ({ day: name, final: true, launcher, starts, ...extra });
+  // 12-01 is the first day with game starts (only launchers that had updated sent one): left out
+  const days = [
+    day('2026-11-29', 1500, 0), day('2026-12-01', 1500, 1800),
+    day('2026-12-02', 1000, 2000), day('2026-12-03', 1000, 2400), day('2026-12-04', 1000, 3000), day('2026-12-05', 1000, 1000), day('2026-12-06', 1000, 2600),
+    day('2026-12-07', 400, 900, { final: false }),
+  ];
+  const r = startsPerCheck(days);
+  assert.deepEqual(r.basis, ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+  assert.equal(r.startsPerCheck, 2.4, 'the median of 2.0, 2.4, 3.0, 1.0, 2.6: one odd day moves it little');
+  assert.equal(r.checksPerStart, 0.417);
+  // not clean: too few checks, an inflated day, too few game starts, a day that is not over; the first day with starts too
+  const mixed = [day('2026-12-01', 10, 10), day('2026-12-02', 20, 2000), day('2026-12-03', 5000, 2000, { inflated: true }), day('2026-12-04', 1000, 1),
+    day('2026-12-05', 1000, 2000, { final: false }), day('2026-12-06', 1000, 2000), day('2026-12-07', 1000, 3000)];
+  assert.deepEqual(startsPerCheck(mixed).basis, ['2026-12-06', '2026-12-07']);
+  assert.equal(startsPerCheck(mixed).startsPerCheck, 2.5);
+  // only the last 7 clean days: ratios 1..9 on 12-02..12-10 leave 3..9, whose median is 6
+  const long = [day('2026-12-01', 1000, 1000), ...Array.from({ length: 9 }, (_, i) => day(`2026-12-${String(i + 2).padStart(2, '0')}`, 1000, 1000 * (i + 1)))];
+  assert.equal(startsPerCheck(long).basis.length, 7);
+  assert.equal(startsPerCheck(long).basis[0], '2026-12-04');
+  assert.equal(startsPerCheck(long).startsPerCheck, 6);
+  assert.equal(startsPerCheck([day('2026-12-01', 1000, 2000), day('2026-12-02', 1000, 2000)]), null, 'one clean day after the first is not enough');
+  assert.equal(startsPerCheck([day('2026-12-01', 1000, 0), day('2026-12-02', 1000, 0), day('2026-12-03', 1000, 0)]), null, 'no game starts, no ratio');
+  // active.json: the estimate per day, none for an inflated day, none without a ratio
+  const rows = (n) => [['dev', 'US', 'launcher', '', n]], starts = (n) => [['dev', 'US', 'launcher', '', n]];
+  const data = buildUpdatesData([
+    { day: '2026-12-01', classified: CLASSIFIED, final: true, rows: rows(1500), starts: starts(1800) },
+    { day: '2026-12-02', classified: CLASSIFIED, final: true, rows: rows(1000), starts: starts(2000) },
+    { day: '2026-12-03', classified: CLASSIFIED, final: true, rows: rows(1000), starts: starts(2400) },
+    { day: '2026-12-04', final: true, rows: rows(18000), starts: starts(3000) },
+    { day: '2026-12-05', classified: CLASSIFIED, final: false, rows: rows(500), starts: starts(1200) },
+  ], Date.parse('2026-12-05T12:00:00Z'));
+  assert.equal(data.normal.startsPerCheck, 2.2, 'two clean days after the first: the median of 2.0 and 2.4');
+  assert.deepEqual(data.days.map((d) => d.estStarts), [3300, 2200, 2200, undefined, 1100]);
+  assert.equal(data.days[3].inflated, true);
+  assert.equal(buildUpdatesData([{ day: '2026-12-02', classified: CLASSIFIED, final: true, rows: rows(1000), starts: [] }], Date.now()).days[0].estStarts, undefined);
+});
+
+test('the build page\'s poller reads the update feed once every 10 minutes, as a program of ours', (t) => {
+  const py = spawnSync('python3', ['--version']);
+  if (py.status !== 0) return t.skip('python3 is not installed');
+  // the unit's loop runs every 5 s: 1,200 s of it is 240 asks of live_version(); the feed sees 3 (at 0, 600 and 1,200 s)
+  const script = `
+import importlib.util, io, json, sys
+spec = importlib.util.spec_from_file_location('kbs', sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+agents, state = [], {'fail': False}
+class Answer(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+def fake(request, timeout=0):
+    agents.append(request.get_header('User-agent'))
+    if state['fail']: raise OSError('down')
+    return Answer(json.dumps({'version': '0.2.0-dev.32.26'}).encode())
+m.urllib.request.urlopen = fake
+seen = [m.live_version(float(at)) for at in range(0, 1201, 5)]
+asks = len(agents)
+state['fail'] = True
+after = [m.live_version(float(at)) for at in range(1800, 1805)]   # one failed ask at 1,800 s: the last answer is kept
+print(json.dumps({'asks': asks, 'failed': len(agents) - asks, 'agents': sorted(set(agents)), 'first': seen[0], 'last': seen[-1], 'kept': after}))
+`;
+  const out = JSON.parse(execFileSync('python3', ['-I', '-c', script, new URL('../ops/kiln-build-status.py', import.meta.url).pathname], { encoding: 'utf8' }));
+  assert.deepEqual(out, { asks: 3, failed: 1, agents: ['kiln-build-status'], first: '0.2.0-dev.32.26', last: '0.2.0-dev.32.26', kept: Array(5).fill('0.2.0-dev.32.26') });
+  assert.equal(classifyFeedAgent(out.agents[0]).client, 'ours', 'what the poller says it is, is not a launcher check');
 });
 
 test('the other loader: checksum fetches and zips are summed, days are differences of the daily totals', async () => {

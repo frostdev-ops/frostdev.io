@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
-  buildPageData, classifyAgent, cleanReferrer, collect, countedByBytes, daysToFetch, describeFile, fetchLimits,
+  buildPageData, classifyAgent, classifyFeedAgent, cleanReferrer, collect, countedByBytes, daysToFetch, describeFile, fetchLimits,
   fetchWindow, fileKey, fileSizes, newestBrowsers, parsePath, readDays, reduceGroups, refusedField, render,
 } from './kiln-downloads.mjs';
 
@@ -136,6 +136,31 @@ test('a User-Agent becomes a kind of program, and a browser string no person run
   assert.equal(kind(CHROME, 'AI Crawler'), 'bot', 'what Cloudflare verified as a bot is one, whatever it calls itself');
   assert.equal(classifyAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.0.0 Safari/537.36').client, 'browser',
     'without a newest version to measure against, an old version alone decides nothing');
+});
+
+test('an update-feed request is a launcher check only from the launcher\'s updater; our own programs are "ours", tools stay tools', () => {
+  const feed = (agent, verifiedBot = '') => classifyFeedAgent(agent, { verifiedBot, newest: NEWEST });
+  // every release since 0.2.0-dev.10 sends the plugin's own agent, name and version: tauri-plugin-updater/2.14.1
+  assert.deepEqual(feed(UPDATER), { client: 'launcher', os: '' });
+  assert.deepEqual(feed('tauri-plugin-updater/2.9.0'), { client: 'launcher', os: '' });
+  assert.deepEqual(feed('tauri-plugin-updater'), { client: 'launcher', os: '' });
+  assert.equal(feed('  TAURI-PLUGIN-UPDATER/2.14.1 ').client, 'launcher');
+  // what polls the feed for us: the build page's poller, the dev TUI's channel line, the launcher's other requests
+  for (const agent of ['kiln-build-status', 'kiln-dev', 'kiln-launcher', 'kiln-launcher/0.2.0-dev.32.26', 'kiln-release/0.2.0', 'kilnctl/0.2.0', 'frostdev-stats', 'Kiln-Something/1']) {
+    assert.deepEqual(feed(agent), { client: 'ours', os: '' }, agent);
+  }
+  // as before: tools are tools, browsers are browsers, no agent is "other"
+  for (const [agent, expected] of [['curl/8.5.0', 'tool'], ['python-urllib/3.12', 'tool'], ['Wget/1.21.4', 'tool'], [CHROME, 'browser'], ['', 'other'], [undefined, 'other']]) {
+    assert.equal(feed(agent).client, expected, String(agent));
+  }
+  // an agent that merely says "kiln" or "tauri" is not a launcher check and not ours either
+  for (const agent of ['SomeKilnMirror/2', 'my-tauri-app/1.0', 'Mozilla/5.0 Tauri/2.0 kiln']) assert.equal(feed(agent).client, 'other', agent);
+  // a request Cloudflare verified as a bot is one, whatever it calls itself
+  assert.equal(feed(UPDATER, 'AI Crawler').client, 'bot');
+  assert.equal(feed('kiln-dev', 'Monitoring & Analytics').client, 'bot');
+  // the downloads' own classification is not touched: the launcher's own names stay "launcher" there
+  assert.equal(classifyAgent('kiln-build-status').client, 'launcher');
+  assert.equal(classifyAgent('kiln-launcher/0.2.0-dev.32.26').client, 'launcher');
 });
 
 test('the newest browser is the one most counted requests name; it never falls and rises one release at a time', () => {

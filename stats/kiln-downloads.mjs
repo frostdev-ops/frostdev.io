@@ -136,6 +136,29 @@ export function classifyAgent(agent, { verifiedBot = '', newest = { chrome: 0, f
   return { client: 'other', os };
 }
 
+/** The launcher's own update check names itself and its version: "tauri-plugin-updater/2.14.1". Kiln's launcher sets no
+ *  other agent for it (launcher/src-tauri/src/selfupdate builds the plugin's updater and adds no header; Cargo.lock has
+ *  tauri-plugin-updater 2.14.1 in every tagged release from 0.2.0-dev.10 on). */
+const UPDATER = /^tauri-plugin-updater(?:\/|$)/i;
+/** Our own programs, by the name they start with: kiln-build-status (ops/kiln-build-status.py, /kiln/build's poller),
+ *  kiln-dev (the dev TUI's channel line), kiln-launcher/<version> (the launcher's other requests), kiln-release, kilnctl,
+ *  frostdev-stats. */
+const OURS = /^(?:kiln|kilnctl|frostdev)(?:[-_/ ]|$)/i;
+
+/** classifyAgent for a request to an update feed (/kiln/updates/<channel>/latest.json). Only the launcher's updater is
+ *  "launcher" there, since only it is a launcher checking for an update; everything of ours that reads the feed is
+ *  "ours" (a poller is not a player), and the rest is classified as classifyAgent does, but never as "launcher": an
+ *  agent that merely says "kiln" or "tauri" is "other". Game starts (/kiln/game-start/) are not classified here: their
+ *  agent is kiln-launcher, counted as classifyAgent has always counted it. */
+export function classifyFeedAgent(agent, { verifiedBot = '', newest } = {}) {
+  const ua = typeof agent === 'string' ? agent.trim() : '';
+  if (!verifiedBot && UPDATER.test(ua)) return { client: 'launcher', os: '' };
+  const { client, os } = classifyAgent(agent, { verifiedBot, newest });
+  if (verifiedBot) return { client, os };
+  if (OURS.test(ua)) return { client: 'ours', os };
+  return { client: client === 'launcher' ? 'other' : client, os };
+}
+
 /** How often the measure may move up by one release: Chrome and Firefox both ship one about every four weeks. */
 const RELEASE_STEP_MS = 14 * 86_400_000;
 
