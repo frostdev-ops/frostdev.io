@@ -65,6 +65,15 @@ buffer (`--stdin --stdin-path Mod.cs`).
 Mod.cs:12:9: warning KL507: File/Directory access to the mod's own folder will not read a .kiln package: use Context.Files for package-relative reads, and Context.DataDirectory for writable state
 ```
 
+New in 0.2.0-dev.32.28: **KL214** (info) says when a manifest has a [`changelog`](/kiln/wiki/manifest#notes-per-version-changelog)
+but no entry for its own `version`: players who update to that version see no notes in the What's new window. A
+manifest without a `changelog` never gets it, and one whose `changelog` can't be read at all gets KL103 instead, saying
+why. Fix: add an entry for the version you publish.
+
+```text
+kiln.mod.json:3:14: info KL214: the changelog has no entry for version 1.4.0: players who update to it see no notes (add {"version": "1.4.0", "notes": [...]} to "changelog")
+```
+
 The known-items check also counts the items your `blocks/*.json` make. In a data pack such an item is named
 `<mod-id>.<block-key>` (also in `item:` look references), not its display name or the bare block key. An ability with an
 `item` defines `<mod-id>.<ability-key>.item`. Blueprints, building and terrain materials, building tools with their brushes

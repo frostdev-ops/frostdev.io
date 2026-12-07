@@ -27,6 +27,7 @@ with the code that loads it, so a manifest that builds is one Kiln accepts.
   "writes": ["Fuel"],             // components written through the game's write tracking
   "boot": true,                   // true | "required": Mod.OnBoot runs before the game starts
   "updates": { "provider": "github", "repository": "me/my-mod" },   // where new versions are published
+  "changelog": [{ "version": "1.4.0", "date": "2026-12-07", "notes": ["What changed"] }],   // notes per version
   "tests": { "autoRun": true }
 }
 ```
@@ -161,6 +162,39 @@ carries a `kiln-release.json` that tells the check the zip's name, size and chec
 with it you can leave out `asset`.
 
 A value Kiln can't read in `updates` is a warning and is ignored: the mod still loads, and `kiln lint` reports it.
+
+## Notes per version: `changelog`
+
+Since 0.2.0-dev.32.28 a mod can say what changed in each version. After a player updates it, the main menu shows the new
+notes once ([What's new](/kiln/wiki/kiln-menu#whats-new-after-mod-updates)), and the mod's page in the Kiln menu keeps every
+version's notes. The notes ship inside the mod, so they work from a folder, a `.kiln`, Crucible, Nexus or GitHub, and offline.
+
+```jsonc
+"version": "1.4.0",
+"changelog": [                            // optional; newest first by convention (Kiln sorts it anyway)
+  {
+    "version": "1.4.0",                   // required: a version, read like "version" (1.2 = 1.2.0)
+    "date": "2026-12-07",                 // optional: the release day, yyyy-MM-dd
+    "notes": [                            // required: 1 to 30 plain texts, one bullet each
+      "Weather presets can be saved per world.",
+      "Fixed the clock running fast after a reload."
+    ]
+  },
+  { "version": "1.3.0", "notes": ["First Kiln release."] }
+]
+```
+
+- **Plain text, one language.** Markup isn't read: `**`, `#` and links show as typed. A leading `- `, `* ` or `• ` is left
+  off the bullet. A line break inside a note starts a new line in the same bullet. Write the notes in the language of
+  the mod's page.
+- **Limits.** An entry's `version` can't be newer than the mod's own; a note is 1 to 500 characters; at most 64 entries
+  and 32,768 characters in all are kept, newest first. An entry that breaks a rule is left out with a warning in kiln.log
+  and the others are read. **It never refuses a mod**: with no notes Kiln loads it as before.
+- **When players see it.** Only after a real update, and only the entries newer than the version they last had (the new
+  one included). A mod just installed shows nothing, and neither does the first start with a Kiln that has this
+  window: that start only records each mod's version. Players can turn the window off for one mod or for all.
+- **kiln lint** says when the newest version has no entry ([KL214](/kiln/wiki/lint#kiln-lint)), and
+  [KL103](/kiln/wiki/lint#kiln-lint) says why a `changelog` can't be read.
 
 ## Steam messages: `steamMessages`
 

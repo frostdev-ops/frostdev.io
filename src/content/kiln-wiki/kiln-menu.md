@@ -31,6 +31,20 @@ itself and EMF's own console and Mods tab don't open. The change applies at the 
 launcher's profile can't be turned on here: its button is dimmed and points to the launcher's **Profiles**. When others
 need a mod (EMF's Lua host `lua`, for one), a line names the mods that stop with it. See [EMF mods](/kiln/wiki/emf-mods#install-a-mod).
 
+## What's new after mod updates
+
+Since 0.2.0-dev.32.28, when a Kiln mod you have updates and its author wrote notes for the new version, the main menu
+shows them once, in one window for every mod that updated: each mod's icon and name, "1.1.0 → 1.4.0", and the new
+versions' notes, newest first (at most ten versions a mod; the rest are on its Mods page). Tick **Don't show this mod's
+updates again** under a mod to stop it for that mod. **Got it**, the **X**, **Escape** or a controller's back closes the
+window and counts the notes as read. It opens at the main menu only, never in a world. A mod you just installed shows
+nothing, and neither does the first start with this Kiln (it only records each mod's version), so the first window
+comes with the first real update after that.
+
+Every mod with notes also has **WHAT'S NEW** on its Mods page: the newest version's notes, **Show every version** for
+the rest, and a **Show after updates** switch for that mod. To turn the window off for every mod, switch off **Mod
+changelogs** under **Settings > Kiln**. Mod authors write the notes in the [manifest](/kiln/wiki/manifest#notes-per-version-changelog).
+
 ## Settings and keys
 
 Changes apply as you make them: there is **no Apply button**. **Undo** takes back the last change.
@@ -40,7 +54,8 @@ Server-locked values are read-only when you join someone else's world.
 
 Under **Settings > Kiln**, choose text size (80–140 %), blur (On, Dim only, Off), reduced motion, interface sounds,
 look, language and controller glyphs. Automatic glyphs currently show Xbox buttons; choose PlayStation or Nintendo
-Switch yourself when needed. **Match game UI scale** follows the game's own scale by default.
+Switch yourself when needed. **Match game UI scale** follows the game's own scale by default. **Mod changelogs** (on by default) lets the main menu
+show a mod's new notes once after it updates ([What's new](#whats-new-after-mod-updates)).
 
 On **Keys**, select a cell and press its new key or button. Reset restores a default; Unbind removes a binding.
 The menu's own binding cannot be removed. The hint bar follows the input device you use; the right stick scrolls.
