@@ -1,13 +1,12 @@
 ---
 title: "What works today"
-description: "Kiln 0.2.0-dev.32.19: the game builds Kiln works on, what is still off, known limits, and game updates and saves."
-updated: "2026-12-05"
+description: "Kiln 0.2.0-dev.32.25: the game builds Kiln works on, what is still off, known limits, and game updates and saves."
+updated: "2026-12-07"
 ---
 
-**Current: Kiln 0.2.0-dev.32.19 · mod API 0.2.46 · MDK 0.2.0-dev.32.18.**
-32.19 changed only the runtime and the launcher, so the MDK stays at 32.18. A mod that uses something new in
-0.2.0-dev.32.18 declares `"apiVersion": "0.2.46"`. Every mod API change since dev.27 only added things, so older mods
-keep loading.
+**Current: Kiln 0.2.0-dev.32.25 · mod API 0.2.49 · MDK 0.2.0-dev.32.25.**
+A mod that uses something new in 0.2.0-dev.32.25 declares `"apiVersion": "0.2.49"`. Every mod API change since dev.27
+only added things, so older mods keep loading.
 
 This page is the short current summary. Release notes remain the detailed record.
 
@@ -58,6 +57,21 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
 - **Client skill requests** support hosted worlds only. Joined clients are refused.
 - A network pool already stuck full needs a restart. The receive budget prevents unbounded receive work; it does not
   empty a full pool. kiln.log warns when the session looks stuck.
+- **A few PCs crash at the first start with Kiln's overlay.** The game closes right after it sets up graphics; the next
+  start works because Kiln turned its overlay off. Turning the overlay off in the launcher avoids it. We're still
+  looking into it. See [Kiln in the game](/kiln/wiki/in-game).
+- **The melee impact pile-up** (kiln#116) is still open.
+- **A rented server where Kiln has never started** is still refused by the launcher when its host hides
+  `enshrouded_server.exe`. Start the server with Kiln once, then read it again
+  ([Rented server](/kiln/wiki/dedicated-servers#rented-server)).
+- **EMF mods on Kiln:** 103 of EmfApi v49's 144 C functions are full, 39 partial and 2 not available yet: map canvases and
+  minimap drawing (`canvas_set`, `canvas_draw`). `ground_at` is partial. The in-game notice about skipping EMF's own
+  loader is in English only. See [EMF mods](/kiln/wiki/emf-mods).
+- **`.kiln` files** are tested for install and update, not yet seen in a real game on a server or from a double-click on
+  a real desktop (Explorer, Finder, GNOME Files). Flamebound Ledger's models as a `.kiln` have not been seen in a real
+  game yet.
+- **Only Italian and Polish are fully up to date** in the launcher and the in-game menu. The other languages show newer
+  texts in English ([Languages](/kiln/wiki/languages)).
 
 ## Tested in real games
 

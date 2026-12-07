@@ -1,32 +1,48 @@
 ---
 title: "EMF mods"
 nav: "EMF mods"
-description: "Install EMF DLL and Lua mods with API v49 (EMF 0.6.22) support, current differences and server/client evidence limits."
+description: "Install EMF DLL and Lua mods on Kiln with API v49 (EMF 0.6.22) support: how Kiln hosts them without EMF's loader, what works, the current differences and the limits of what was tested."
 status: "partial"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 Kiln runs mods made for EMF (the Enshrouded Modding Framework), DLL and Lua mods, up to EMF 0.6.22 / API v49 (0.6.14 / v46
 since **0.2.0-dev.29.12**, 0.6.11 / v42 since dev.28, 0.6.8 / v40 since dev.27). You do not need EMF's `dinput8.dll` or its core.
-Kiln's EMF part is installed by default.
+Kiln's EMF part is installed by default. Since **0.2.0-dev.32.23** Kiln runs the mods itself and **never loads EMF's own
+loader**, which could stop Kiln features from working ([When EMF itself is installed](#when-emf-itself-is-installed)).
 
-The C table has **144 slots: 91 full, 28 partial, and 25 that answer "not available" for now** (functions EMF added
-between 0.6.3 and 0.6.19). That describes implemented contracts, not a claim that every mod or player-facing feature has
-been tested. [What that means for a mod](#mods-built-for-emf-063-to-068), [remaining differences](#what-doesnt-work-yet)
-and client checks are below.
+The C table has **144 slots: 103 full, 39 partial, and 2 that answer "not available" for now** (map canvases and minimap
+drawing, `canvas_set` and `canvas_draw`), as of 0.2.0-dev.32.25. That describes implemented contracts, not a claim that
+every mod or player-facing feature has been tested: most of what 0.2.0-dev.32.23 and 32.24 added is checked by host tests
+and on lab servers, and has **not yet been seen in a real game**. [What that means for a mod](#mods-built-for-emf-063-to-068),
+[remaining differences](#what-doesnt-work-yet) and client checks are below.
 
 ## Install a mod
 
 1. Put the mod in `emf/mods/<mod>/` in the game folder, with its `mod.json` and DLL, or as a single
    `emf/mods/<name>.dll`. Or drop it on the launcher window: it shows up in the list on **Play**.
-   Since 0.2.0-dev.31.3 Kiln brings EMF's own Lua host (1.43.0), so Lua mods work without EMF's `lua` mod. A `lua` mod you
-   add yourself, or switch off, still wins.
+   Since 0.2.0-dev.31.3 Kiln brings EMF's own Lua host (1.43.0), so Lua mods work without EMF's `lua` mod. Since
+   0.2.0-dev.32.24 that host comes from EMF 0.6.23, built for the game update of 2 December: with EMF 0.6.22's host,
+   Lua mods stopped working after that update. A `lua` mod you add yourself, or switch off, still wins.
 2. Switch it on. Most EMF mods start switched off. Kiln creates `kiln/config/emf/<mod>.ini` at the first start, with
-   every setting at its default. Set `enabled=1` there, or use the launcher's settings editor.
+   every setting at its default. Set `enabled=1` there, or use the launcher's settings editor. An EMF mod in your
+   profile is switched on in the launcher or in the game's Kiln menu (below).
 3. Start the game or the server. `kiln/logs/kiln.log` has one line per EMF mod, and each mod logs as `[emf:<mod>]`.
 
 If EMF ran in this folder before, the first start takes your old values from EMF's own config. After that, edit Kiln's
-file: Kiln rewrites EMF's copy at each start.
+file: Kiln rewrites EMF's copy at each start. Since 0.2.0-dev.32.24 Kiln also reads EMF settings files saved as UTF-16
+(for example with non-English text), and takes the on/off switch you set in EMF's own loader once, when you move to Kiln.
+
+**Mods stay on when you switch them on** (0.2.0-dev.32.24). An EMF mod like Beastmaster used to stay off after you
+switched it on in the launcher, because Kiln had written `enabled=0` into its settings file when the mod ships switched
+off, or after a start with the mod off. Kiln no longer switches EMF mods off by itself. Switching one on in the launcher
+now also sets `enabled=1` in its settings file when that file said off. If a mod's own settings keep it off, its row on
+the in-game Mods page says which file to check.
+
+**Switch EMF mods on and off in the game** (0.2.0-dev.32.24). EMF's own console and Mods tab don't open under Kiln. Each
+EMF mod has an **Enable** or **Disable** button in the Kiln menu (**Insert**, then **Mods**); it applies at the next start
+([Kiln menu](/kiln/wiki/kiln-menu)). A mod switched off in the launcher's profile stays off, and its button points to the
+launcher.
 
 **EMF's whole download** (0.2.0-dev.29.18). Drop EMF's zip on the launcher and its Lua mods (Beastmaster, Bounty
 Board, Wandering Champion, Grave Keeper, Hand-over, Kill Counter, Life Skills, Minimap, Necromancer) come in as EMF mods,
@@ -39,8 +55,10 @@ beside its DLL mods. Before, they were left out as "not a recognised mod package
 - **A missing required mod is named before Play** (0.2.0-dev.30.2). An EMF mod whose required mod isn't installed,
   switched on or in its version range says so on its row before you play: "Needs EMF's lua mod >=1.36, which isn't
   installed." For EMF's own mods (lua and the Lua mods in EMF's download) it adds that they come with EMF's release:
-  add EMF's zip with **Add mods**, or open **Get EMF**. With EMF's own loader installed, EMF decides at the start, so
-  the launcher only shows what EMF said after a start.
+  add EMF's zip with **Add mods**, or open **Get EMF**. The check also runs when EMF's loader files are in the game
+  folder, because Kiln, not that loader, hosts the mods.
+- **A mod that needs something Kiln doesn't have yet** (since 0.2.0-dev.32.23) shows "Some features are not available
+  yet" on its row, with the function names; the rest of the mod can still run. Before, such a call was lost silently.
 - EMF's own files in its download (its core, its builder of EML content and its frame-time recorder) are no longer
   added as DLL mods, which Kiln would have loaded at every start: they are part of EMF, and Kiln says so.
 
@@ -70,25 +88,34 @@ EMF 0.6.13 (API v43) and 0.6.14 (v44 to v46) added seven functions: the game's o
 Villager Jobs 1.5 need the whole v46 table to start, so until **0.2.0-dev.29.12** they stayed off on Kiln ("this mod
 was built for EMF API v46; the core is v42"), and with that Lua mod every Lua mod. Since 0.2.0-dev.29.12 Kiln serves
 the v46 table. The block queries and queued breaking work on Kiln's building service since 0.2.0-dev.30.6;
-`player_permissions` and villager moves still give their documented "not available" answers. Night Raids can query
+`player_permissions` since 0.2.0-dev.32.17 and villager moves since 0.2.0-dev.32.23. Night Raids can query
 walls and player-placed terrain. Since 0.2.0-dev.29.17 a mod that asks why
 breaking blocks is unavailable gets EMF's own "not available on this game version", which Night Raids 1.2.1 compares
 (GitHub #43).
 
 EMF 0.6.19 (API v47) added `find_wall_ex` and `spawn_facing`; EMF 0.6.20 (v48) and 0.6.22 (v49, Lua host 1.43) added no
 function slots, only fields. Kiln serves the whole table, so the mods built with those SDKs start (Lua 1.40 to 1.43,
-Night Raids 1.3.0, Beastmaster 1.19.0), and `"emf": 49` in a `mod.json` loads. Path queries (`path_find`) and the new
-calm, guard and wall-clear options are not carried: they get the documented "not available" answer.
+Night Raids 1.3.0, Beastmaster 1.19.0), and `"emf": 49` in a `mod.json` loads.
 
-Kiln doesn't carry every function EMF added since. These work: chat lines without a speaker (`chat_tell_ex`,
-`chat_broadcast_ex`), `world_to_screen`, hit observers (`on_hit`, since 0.2.0-dev.30.3), and, since 0.2.0-dev.31.13,
-buffs (giving and removing run the game's own buff natives, so the effect, the icon and saving are the game's), the
-local player's view, markers (a world label, Kiln's compass strip and the game's map) and enemy and move orders (the
-game's own AI attacks or walks). Player join, leave and death events, item names and the game's language, character
-names, changing hits (`on_hit_before`, hit rules), map clicks and map actions, canvases and the rest of the minimap's
-parts, `remove_building`, paths, doors, a player's game permissions and villager moves answer "not available", as EMF
-does on a game build it doesn't know: the rest of the mod runs. `kiln.log` says once per mod and function
-`... not supported (not available on Kiln yet)`, and `kiln/state/emf.json` lists the calls under `unsupported`.
+**What Kiln carries today** (0.2.0-dev.32.25): 103 of the 144 slots work as EMF documents and 39 work with a difference
+(listed in EMF's parity report, `emf-parity.md` in Kiln's docs). Over the releases that added:
+
+- before 0.2.0-dev.31: chat lines, `world_to_screen` and hit observers (`on_hit`, since 0.2.0-dev.30.3);
+- since 0.2.0-dev.31.13: buffs (giving and removing run the game's own buff natives, so the effect, the icon and saving
+  are the game's), the local player's view, markers (a world label, Kiln's compass strip and the game's map), and enemy and
+  move orders (the game's own AI attacks or walks);
+- since 0.2.0-dev.32.17: player join, leave and death events, item names, the game's language and a player's game
+  permissions;
+- since 0.2.0-dev.32.23: villagers that move, paths with jumps, doors and swimming (`path_find`, `path_cancel`), map
+  clicks and map actions, the map cursor and fog, markers with pictures, distance and bars, changing hits before they
+  land (`on_hit_before`, hit rules), fall, shroud, cold and drowning damage as `on_hit` events, doors that can be set and
+  locked, characters' names, `remove_building`, and enemy orders that deal extra damage;
+- since 0.2.0-dev.32.24: `ground_at`, which finds the ground (and a lake's surface) under a spot.
+
+Not yet: map canvases and the minimap's drawing (`canvas_set`, `canvas_draw`). A function Kiln does not carry answers
+"not available", as EMF does on a game build it doesn't know: the rest of the mod runs. `kiln.log` says once per mod and
+function `... not supported (not available on Kiln yet)`, and `kiln/state/emf.json` lists the calls under `unsupported`.
+Since 0.2.0-dev.32.23 the mod's row in the launcher says it too ("Some features are not available yet").
 
 What that means for EMF's own mods, read from their source:
 
@@ -96,8 +123,12 @@ What that means for EMF's own mods, read from their source:
 - **Beastmaster** runs on Kiln alone, without EMF, since 0.2.0-dev.31.13: taming takes the debuffs off a tamed beast, its
   spawn command uses the camera's direction, its markers show on the world, the compass strip and the map (players need
   Kiln 0.2.0-dev.31.12 or later on their own game to see them), and its Training Grounds can order attacks.
-- **teleports**: the map action (Shift and hold on the map) isn't offered; its commands work.
-- On Kiln an EMF mod's chat line always shows without a speaker's name, also a plain `chat_tell`.
+- **teleports**: since 0.2.0-dev.32.23 its map action (Shift and hold on the map) is offered, and since 0.2.0-dev.32.24
+  "Teleport here" on the map and `/tp.mark` find the ground, or a lake's surface, and take you there, instead of
+  saying "the ground cannot be read here". Both players need Kiln for the map action. Host tests only: not yet seen in
+  a real game.
+- On Kiln an EMF mod's chat line shows under each recipient's own name; a line sent as a notice (EMF's system lines) has
+  no name. Checked by host tests, not in the game's chat window.
 
 On a lab server with no players, EMF 0.6.8's own mods, built from EMF's source, started on Kiln with no EMF installed:
 `lua` 1.33.0 with eight Lua mods (Beastmaster 1.17.1 among them), and big_stacks, event_log, herald, raids, sleep and
@@ -134,18 +165,40 @@ EMF mods add commands (`/home`, `/unstuck`, `tp`, `herald.say` ...). On Kiln the
 Admins are players with the game's admin rights, or accounts listed in `kiln/config/emf/emf_core.ini`
 (`[chat] admins=...`). Kiln reads EMF's own `emf/emf_core.ini` when its own file is missing.
 
-## EMF installed too
+## When EMF itself is installed
 
-When EMF's own core is detected at startup, Kiln's EMF part steps aside and EMF runs the mods. Use one startup owner
-for EMF; loading another native core after mods have already started can still conflict. Since dev.22, while EMF's own
-loader is installed, the launcher copies your profile's EMF mods into `emf/mods/<name>/` for it, so they load too, and
-removes its copies when the loader is gone. Start once from the launcher's **Play** after you install EMF's loader. EMF's own
-`emf/config/<mod>.ini` still decides whether a mod is on; `kiln/state/emf.json` lists the copies, and the reason says
-when that file keeps one off.
+Since **0.2.0-dev.32.23** (kiln#187) Kiln never starts EMF's own loader or `emf_core.dll`, and Kiln's EMF part no longer
+steps aside when it finds them. EMF's loader could stop Kiln features from working, so Kiln runs your EMF mods itself.
+Kiln finds EMF's loader by what it exports, even under another file name. After an Install or Repair the launcher's
+**Install notes** say: **"Kiln skips EMF's loader because it runs EMF mods itself."** The game shows one note too:
+**"EMF's own loader is not needed: Kiln runs EMF mods itself"** (this one is in English only). Other
+chained DLLs still load.
 
-An older EMF 0.3.3 core goes idle on the tested game build, and Kiln's log says how to hand its mods to Kiln.
-Put `;` in front of EMF's line in `kiln/chain.ini`, then restart. EMF's files can stay in `emf/`; only its loader must
-not run.
+- **Install and Repair keep your files.** EMF's `dinput8.dll`, which the installer displaced, goes into the install backup
+  and is never chained ("Kiln kept a backup of EMF's loader. Your EMF mods and settings stay where they are."). EMF mods and
+  settings are not deleted, and Uninstall can put the original file back.
+- **Lists are commented, not deleted.** Entries for EMF's loader in `kiln/chain.ini`, `kiln/chain/once.ini` and
+  `dinput8-chain.ini` get `; kiln: EMF loader not needed:` in front, and the DLLs stay where they were. To hand the entry
+  back to another loader, remove that comment; Kiln itself still refuses to load EMF. Other entries, your comments and the
+  file's encoding are kept. A list that is a link, or too large to rewrite, stays unchanged ("Kiln left ... unchanged so
+  your other mods can still load. It skips EMF's loader when the game starts."); Kiln still skips EMF at startup.
+- **If another installer puts EMF's loader back over Kiln's** `dinput8.dll`, Play asks you to **Repair** first. Repair
+  puts Kiln's loader back and keeps EMF's file in a backup ("EMF replaced Kiln's loader. Choose Repair to put Kiln back.").
+- **If EMF's loader still runs next to Kiln** (since 0.2.0-dev.32.24: EMF's `dinput8.dll` back in place with Kiln's loader
+  in its own chain, or an older Kiln loader left behind), `kiln.log` warns once and the game shows one note: **"EMF's own
+  loader is running next to Kiln. Press Repair in the Kiln launcher to fix this."** Kiln's EML
+  layer and EMF part keep running. `kiln/state/eml.json` names the loader's file as `emfLoader`.
+- **EMF's own content building is switched off** (since 0.2.0-dev.32.24). When the game has an `emf\` folder, Install and
+  Repair set `[content] mode=off` in `emf\emf_core.ini` (the file is made with only that line when it is missing), so only
+  Kiln builds that data. Other lines and the file's encoding stay. Uninstalling Kiln puts your earlier setting back, if
+  you haven't changed it since.
+- **Don't arrange for another tool to start EMF's core next to Kiln.** That is outside Kiln's hosting path and can install
+  competing hooks or load mods twice.
+
+Your EMF mods keep their own folders (`emf/mods/<name>/`) and Kiln's settings files, and Kiln loads them. EMF's own
+files, an older EMF 0.3.3 core among them, can stay in `emf/`; only its loader must not run.
+
+These flows are covered by tests. Not yet seen in a real game on a player's own EMF install.
 
 ## dev.21 changes
 
@@ -195,10 +248,17 @@ New in 0.2.0-dev.30.3: EMF mods that react to hits get them (reported by PepegaJ
 after the server's step, with the fields EMF gives (attacker, target, amount, the killing blow and other flags, damage
 types, weapon, position). Terrain and building hits are not passed, and a joined player's game sees no hits, as on EMF.
 
-Not yet:
-- Fall, shroud, cold and drowning damage (`EMF_HIT_KIND_FALL` to `_DROWNING`, or `{kinds = ...}` with them in Lua) never
-  arrive. The mod's log says so once, at its first `on_hit`.
-- Changing a hit before it lands: `on_hit_before` and hit rules (`emf.hit_rule`) answer `false` / `nil`.
+Since **0.2.0-dev.32.23**:
+- Fall, shroud, cold and drowning damage (`EMF_HIT_KIND_FALL` to `_DROWNING`) arrive as `on_hit` events too, after the
+  step, with no attacker, weapon or reaction. A fall that the game's own managed code holds and releases later is not
+  reported.
+- A mod can change a hit before it lands: `on_hit_before` and hit rules (`hit_rule_add`, `hit_rule_remove`; `emf.hit_rule`
+  in Lua) scale or add to the amount, heal, set a minimum health or cancel the hit. Up to 64 rules and 16 callbacks.
+- An enemy order with `damage` adds that bonus to each hit on its target while the order holds.
+
+Not yet: changing fall, shroud, cold or drowning hits before they land. A request that includes those kinds is refused
+whole, rather than installing only the entity part. None of this has been seen in a real game: the hit changes are
+host-tested and the environment events have not run in a game at all.
 
 Buffs (API v32: `emf.buffs`, `emf.apply_buff`, `emf.on_buff` and the rest) work since 0.2.0-dev.31.13.
 
@@ -214,17 +274,24 @@ added in 0.6.3 to 0.6.22, see [above](#mods-built-for-emf-063-to-068).
 | Attributes and progression | health, stamina and mana work. XP/level adapters retain queued progression timing, thread and request-limit differences |
 | Setting a player's level | queued for a later server step; a nonzero XP adjustment follows the level result and can take more steps |
 | Mod windows | left/right clicks implemented, with Kiln's plain ImGui look. Since 0.2.0-dev.29 a window grows with what is in it (the Beastmaster stable, for one), up to 85 % of the screen height, and scrolls past that, as under EMF's own loader. Refused on dedicated servers, as in EMF |
-| Hits | `on_hit` and `emf.on_hit` since 0.2.0-dev.30.3, entity hits only: no fall, shroud, cold or drowning damage, no changing hits ([Hits](#hits)) |
+| Hits | `on_hit` since 0.2.0-dev.30.3; fall, shroud, cold and drowning events and changing entity hits before they land since 0.2.0-dev.32.23. Changing environment hits is not available ([Hits](#hits)) |
+| Maps and minimaps | map clicks, map actions, the cursor and fog since 0.2.0-dev.32.23 (with differences). Map canvases and the minimap's drawing are not available: EMF's minimap mod draws nothing |
+| Ground height | `ground_at` since 0.2.0-dev.32.24: the shroud there is always "unknown" and there is no reset-box check |
 | Spawn with an E prompt | the prompt appears a step or two after the spawn |
 | Images and portraits | decoded-pixel limits plus a 64 MB encoded-file limit. A portrait asked for from a tick or render thread is empty until its drawing finishes |
-| EMF's console window, debug bridge, save backups and profile manager | EMF's own tools, outside Kiln's EMF C API |
+| EMF's console window, debug bridge, save backups and profile manager | EMF's own tools, outside Kiln's EMF C API. Switch mods on and off in [the Kiln menu](/kiln/wiki/kiln-menu) instead |
 
 Inspect `kiln/logs/kiln.log` and `kiln/state/emf.json` for the mod's state and refusals. A full API contract does not mean a
 call can succeed in the wrong world, without its dependencies or without a welcomed peer.
 
 ## Tested
 
-The final source has host/ABI/adapter checks, the dedicated-server conformance probe and the two mixed-server boots above.
+0.2.0-dev.32.23 to 32.25 are checked by host tests of each adapter (villagers, paths, doors, map, markers, hits, chat),
+by tests of the launcher's install, Repair and switch-on code, and by the Kiln menu's switch tests. **They have not been
+seen in a real game**: the release notes list EMF as not verified in game, and each parity row says what a joined player
+would still have to show.
+
+The source before that has host/ABI/adapter checks, the dedicated-server conformance probe and the two mixed-server boots above.
 Earlier compatibility checks loaded all 13 DLL mods shipped with EMF 0.3.3, and its Lua host ran eight Lua mods. The clock
 mod's time display was seen in game. dev.21's hook and chat changes were tested under Wine and on lab servers. dev.27's
 v40 table and the mod check were tested on a lab server and with host tests against EMF's own wire code. Install matching Lua/dependency versions on every side the mod requires.
