@@ -4,7 +4,7 @@ description: "Kiln 0.2.0-dev.32.25: the game builds Kiln works on, what is still
 updated: "2026-12-07"
 ---
 
-**Current: Kiln 0.2.0-dev.32.26 · mod API 0.2.49 · MDK 0.2.0-dev.32.26.**
+**Current: Kiln 0.2.0-dev.32.27 · mod API 0.2.49 · MDK 0.2.0-dev.32.27.**
 A mod that uses something new in 0.2.0-dev.32.25 declares `"apiVersion": "0.2.49"`. Every mod API change since dev.27
 only added things, so older mods keep loading.
 

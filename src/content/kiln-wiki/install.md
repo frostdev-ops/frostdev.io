@@ -5,7 +5,7 @@ status: "works"
 updated: "2026-12-06"
 ---
 
-> **Current release: Kiln 0.2.0-dev.32.26.** Mod API 0.2.49; MDK 0.2.0-dev.32.26. Dev.32 is on the release channel.
+> **Current release: Kiln 0.2.0-dev.32.27.** Mod API 0.2.49; MDK 0.2.0-dev.32.27. Dev.32 is on the release channel.
 >
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
