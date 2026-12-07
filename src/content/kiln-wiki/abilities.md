@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -68,6 +68,24 @@ list. The buff icon disappearing from a real player's HUD is not checked in a ga
 `PlaySequence` plays the game's actions (a swing, an emote) on a player, NPC or creature. A cast played this way shows its
 animation but doesn't fire the spell.
 
+`Abilities.RenewBuff(target, buffId, duration, source)` (0.2.0-dev.31.34) sets a buff's time left to `duration` from now with
+no gap: it stays on, and so do its effects. **`Abilities.ApplyBuffWithItem(target, buffGuid, itemId, duration, source)`**
+(0.2.0-dev.32.23, mod API 0.2.47) applies a buff with a catalog item's own stats and default duration (a zero or missing
+duration uses the item's, a positive one replaces it). It neither uses nor consumes an inventory item, and `Ok` means the
+request went out, not that the buff stuck: the game still checks faction, slots and type. Server, tick thread; capability
+`abilities.buff_item`. The real food effect lines, durations and saves are not yet seen in a game.
+
+### Harvesting
+
+`Harvesting.Hit(entity, player)` (0.2.0-dev.32.17, mod API 0.2.45, capability `abilities.harvest`) gives one plant, bush, tree,
+rock or ore vein a harvesting hit credited to a player, so the game makes its own drops: the node's yield, the player's skill
+bonuses and regrowth, into the backpack or onto the ground as the game decides. Kiln adds no loot. Pass a wild node or a
+planted crop (Kiln hits its current growth stage). `Harvesting.TargetOf(entity)` says what a hit would land on without
+hitting. Server only, **tick thread** (both throw off it). A `HarvestResult` has a `Status` (`Ok` means the hit was queued,
+not that drops appeared; `NotHarvestable`, `NotLoaded`, `WrongSide`, `Unavailable`, `NotAPlayer`) and the target's
+never-null `DisplayName`. It adds no ownership check beyond the game's own: your mod chooses which nodes to harvest, and
+whether every protected-base case matches a player's swing is not verified in a game.
+
 ## Critical-hit attributes
 
 Since 0.2.0-dev.32.2, `Abilities.Crit(entity)` reads a `CritStats` snapshot of resolved gear, talents and buffs. It is
@@ -119,6 +137,62 @@ Use it rather than `ApplyBuff` for food: 148 foods and drinks share 16 buff type
 - Lab-tested: a mushroom eaten with the count going down, `Busy` for a second use, the food buff, a health potion,
   `EmptySlot`, `NotConsumable` for a sword and `NotOwnSlot`. Not yet checked with a real player: the buff bar's lines and
   time on their screen, and the animation other players see.
+
+## Spell combat preview
+
+Since 0.2.0-dev.32.1 `CombatPreview.PreviewSpell` says what a cast of a spell with an **owned staff** would deal, with that
+staff swapped into one snapshot of the caster's gear, talents and effects. It casts nothing, equips nothing, pays nothing and
+spawns nothing (kiln#166, thanks Enhok). Server only, on the tick thread. Kiln gives a number only for what it has mapped
+from the game's own code; every other value is a **gap** with its reason (`PreviewValue.Gap`, `Why`), never an estimate. A
+context revision keeps a stale preview from being shown as current.
+
+```csharp
+#pragma warning disable KILNX034
+var ctx = CombatPreview.Context(player)!;       // revision of the worn gear, held item, talents and effects
+var p = CombatPreview.PreviewSpell(player, staffRef, fireball, 0, SpellTargetProfile.Neutral, ctx.Revision);
+if (p.Status == SpellPreviewStatus.StaleContext) ctx = CombatPreview.Context(player)!;   // look again with the new one
+else if (p.Ok)
+{
+    label.Text = p.HitMax.Value == p.Hit.Value ? $"{p.Hit.Value:0}" : $"{p.Hit.Value:0}-{p.HitMax.Value:0}";
+    foreach (var e in p.Applied)                  // a burn, a slow: listed apart from the hit
+        lines.Add($"{e.DisplayName}: {(e.Duration.Known ? $"{e.Duration.Value:0.#} s" : e.Duration.Why)}");
+}
+```
+
+A refusal is a result: `StaleContext`, `StaleStaff`, `NotOwned`, `NotAStaff`, `NotASpell` or `NotAPlayer`.
+
+**New in 0.2.0-dev.32.25: the whole cast, on a neutral target** (experimental: `KILNX034`, opt in with
+`<NoWarn>$(NoWarn);KILNX034</NoWarn>`; a lab has not yet compared the numbers with real hits, and the Fireball preview is
+not yet seen in a real game). The older members keep their names (`HitDamage`, `BaseHitDamage`, `CritProbability`, `CritFactor`,
+`CritDamage`, `ExpectedDamagePerCycle`, `CastInterval`) and now carry numbers where they were gaps:
+
+| Member | What |
+|---|---|
+| `Hit`, `HitMax` | one hit on the neutral target in damage points, without a critical hit. A hit with a random factor (a bolt's spread) gives its exact range: `Hit` at the lowest factor, `HitMax` at the highest; otherwise they are equal |
+| `CritDamage`, `CritDamageMax` | the same hit when it is critical |
+| `CritProbability`, `CritFactor` | the chance of a critical hit (0 to 1) and its factor |
+| `HitsPerCast` | direct hits one cast lands on one target: 1 for a projectile, or the explosion it ends in |
+| `ExpectedDamagePerCycle` | `HitsPerCast` times the hit averaged with the critical hit, when every part is known and nothing reacts to the hit |
+| `ChargeTime`, `FireTime` | how long the cast charges and fires, in seconds, with the caster's own charge and fire speed |
+| `DamagePerSecond` | a gap for now: it needs the cast interval |
+| `Applied` | a `SpellAppliedEffect` per effect the hit puts on: `Kind` (`Periodic` damage, `Debuff`, or a `Buff` on the caster), `Duration`, for periodic damage `TickInterval` and `DamagePerTick` (gaps for now), and a never-null `DisplayName` |
+
+- **The neutral target** is dry, has no armour, no susceptibility, no creature kind or faction and no combat flags, so none
+  of the game's target-side steps apply. A real target can take more or less.
+- **The caster's own attributes are used**, with the previewed staff swapped in: what the held weapon's program, perks and
+  gem added is taken off and what the previewed staff would add is put on. A preview of the held staff changes nothing.
+- **Gaps say why**: a zone that can hit the same target again, a spell with several damage sites or several spawns, a
+  channelled spell, a summon; the average of a random factor; a computed hit input; the cast interval; the ticks of periodic
+  damage; an effect, perk or gem Kiln cannot evaluate exactly, named in the reason. A leech or proc that damages on its own
+  leaves the hit exact and makes the per-cycle number a gap.
+- **The context revision** now also covers the raw values of the attributes the preview reads, so a potion running out is a
+  new revision and the old preview is `StaleContext`.
+- **Numbers that moved:** `CritStats.ChanceFor` now adds the soaked adder right after the base chance, in the game's order,
+  and `HitDamage` and `BaseHitDamage` follow the game's float32 steps, so either can differ from 32.24 by one rounding step.
+- To read the parts of an actual hit, use [`Combat.OnDamageCalculated`](/kiln/wiki/damage); it is not a preview.
+
+Both checks the preview relies on (`combat.preview_hit`, `combat.preview_cast`) are on for every supported game build; where
+one is off, the numbers it covers are gaps that name the capability.
 
 ## Where a player looks
 

@@ -127,8 +127,9 @@ storage returns `Unavailable`, and `Indeterminate` means the commit cannot be pr
 with `RangedLayout.Select` or `Clear` also selects a staff or bow (`items.equip_layouts.ranged`); wands use the main hand
 and are not part of it.
 
-`CombatPreview.PreviewSpell` shows per-hit damage with a staff you own, without casting. Critical hits, damage per cast
-and cast interval are gaps with reasons, not guessed numbers.
+`CombatPreview.PreviewSpell` shows what a cast would deal with a staff you own, without casting: the hit and the critical hit
+on a neutral target, hits per cast, charge and fire times and the effects the hit puts on. What Kiln cannot work out exactly
+is a gap with a reason, not a guessed number. See [Abilities](/kiln/wiki/abilities#spell-combat-preview).
 
 ## Names, rules and reports
 
