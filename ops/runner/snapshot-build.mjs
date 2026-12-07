@@ -29,8 +29,11 @@ let stage = 'setup';
 const api = hetzner({ token: env.HCLOUD_TOKEN, fetcher: async (...args) => {
   const response = await fetch(...args);
   if (!response.ok && !(args[1]?.method === 'DELETE' && response.status === 404)) {
-    const code = (await response.clone().json().catch(() => null))?.error?.code;
-    console.error(`Snapshot ${stage}: Hetzner HTTP ${response.status}${safeCodes.has(code) ? ` (${code})` : ''}`);
+    const error = (await response.clone().json().catch(() => null))?.error;
+    const code = error?.code;
+    const knownFields = ['name', 'image', 'server_type', 'location', 'firewalls', 'labels', 'user_data', 'public_net', 'ssh_keys'];
+    const fields = knownFields.filter((field) => Array.isArray(error?.details?.fields) && error.details.fields.some((f) => f?.name === field));
+    console.error(`Snapshot ${stage}: Hetzner HTTP ${response.status}${safeCodes.has(code) ? ` (${code})` : ''}${fields.length ? `, fields: ${fields.join(', ')}` : ''}`);
   }
   return response;
 } });
@@ -77,14 +80,17 @@ const cleanup = async () => {
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { cancelled = true; });
 try {
   run('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', path.join(work, 'key')]);
-  const type = env.RUNNER_SERVER_TYPE || 'cpx41';
-  if (!(await api.list('server_types')).some((t) => t.name === type && t.architecture === 'x86')) throw new Error('Not x86');
+  stage = 'find x86 type and base image';
+  const type = (await api.list('server_types', { name: env.RUNNER_SERVER_TYPE || 'cpx41' })).find((t) => t.architecture === 'x86');
+  const base = (await api.list('images', { name: 'ubuntu-24.04', architecture: 'x86', type: 'system' }))[0];
+  if (!Number.isSafeInteger(type?.id) || !Number.isSafeInteger(base?.id)) throw new Error('No x86 type or base image');
   stage = 'create firewall';
   const fw = await api.call('POST', '/firewalls', { name, rules: [{ direction: 'in', protocol: 'tcp', port: '22', source_ips: ['0.0.0.0/0', '::/0'] }] });
   firewallId = fw.firewall.id;
   stage = 'create VM';
-  const created = await api.call('POST', '/servers', { name, image: 'ubuntu-24.04', server_type: type, location: env.RUNNER_LOCATION || 'nbg1',
+  const created = await api.call('POST', '/servers', { name, image: base.id, server_type: type.id, location: env.RUNNER_LOCATION || 'nbg1',
     labels: { 'frostdev-runner-snapshot-build': '1' }, firewalls: [{ firewall: firewallId }],
+    public_net: { enable_ipv4: true, enable_ipv6: true }, start_after_create: true,
     user_data: '#cloud-config\n' + JSON.stringify({ ssh_pwauth: false, disable_root: false,
       ssh_authorized_keys: [readFileSync(path.join(work, 'key.pub'), 'utf8').trim()] }) });
   serverId = created.server.id;
