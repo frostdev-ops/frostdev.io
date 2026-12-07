@@ -2,7 +2,7 @@
 title: "Game data"
 description: "Tune spells, creatures, attacks, buffs, perks and skill nodes with data packs, and clone them into new ones."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 Same rules as items: changes belong to your mod, come off when it unloads, and reach Kiln players through the server. They
@@ -79,6 +79,12 @@ in a real game, joined, with the mod on both sides. A perk runs only once its en
 yet: Kiln players without the mod.
 
 Players' games must know clones: set `"clients": "kiln"`.
+
+**A clone can name a drop table** (since 0.2.0-dev.32.25, kiln#198). On a template **clone** such as a crop's growth stage,
+`DefaultInventory.defaultInventory` (and `TransformToLoot.defaultInventory`) takes a [drops](/kiln/wiki/registries#a-drop-table-of-your-own-for-a-custom-crop)
+registry id (`game:<table>`, or `<mod>:<name>` of a table you add with `Drops.AddLike`) or a table's GUID. A game template
+keeps its own table: setting one there is refused (`{"reset": true}` back to the game's value still works); edit the table
+through the drops registry instead. This is a server-side edit: joined clients get the clone without the table reference.
 
 ### Room for buff clones
 
