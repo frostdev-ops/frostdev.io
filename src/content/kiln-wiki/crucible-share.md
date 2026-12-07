@@ -3,7 +3,7 @@ title: "Crucible: share your mods"
 nav: "Share your mods"
 description: "Turn the mods you play into a link and a short code for your friends, update that link when your mods change, or save the pack as a file."
 status: "works"
-updated: "2026-11-24"
+updated: "2026-12-07"
 ---
 
 **Crucible** is Kiln's modpack service on frostdev.io. You share the mods you play as a link and an eight-letter code.
@@ -36,10 +36,13 @@ your friends can scan with a phone.
 ## What goes into the pack
 
 - Every mod of the profile, exactly as your Library holds it, for every loader (Kiln, ShroudForge, EML, EMF and the
-  rest).
+  rest). A Kiln mod you have as a single [`.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file) travels as that file.
 - Your switches: a mod you switched off travels as an optional mod, off. Your friends can turn it on before they
   install.
 - Not your settings files, your saves or your worlds.
+- A mod from another loader that writes its own log beside its files (Item Skill Descriptions, for one) shares as it is:
+  since 0.2.0-dev.32.24 Kiln leaves such `*.log` files out when you add the mod, so a rewritten log is not a change
+  ([Profiles and mods](/kiln/wiki/profiles#the-library)). A pack that carries its mods' logs keeps them.
 
 A one-click share is **unlisted (link only)**: anyone with the link or code can open and install it, including
 someone it is forwarded to. It is not access-controlled or listed in the public gallery. To add your settings or your
@@ -50,7 +53,9 @@ Public publishing still requires a Discord sign-in and the existing checks and c
 
 Add, update, switch or remove a mod in a profile you shared, and **Share to Crucible** shows a **Pack changed** pill.
 Press it, then **Update link**. The link and the code stay the same; Crucible gets a new version of the pack and your
-friends see an update offer on their Play page ([installing a pack](/kiln/wiki/crucible-install#updates)).
+friends see an update offer on their Play page ([installing a pack](/kiln/wiki/crucible-install#updates)). Since
+0.2.0-dev.32.25 they can take it without starting the game, and only the mods you changed are downloaded again. Nothing
+changes for how you build the pack.
 
 For a link created while signed out, Kiln keeps a separate owner key in this device's launcher data, not in the link
 or code. Keep that data to update the same link: knowing the receiver code alone cannot change the pack, and signing

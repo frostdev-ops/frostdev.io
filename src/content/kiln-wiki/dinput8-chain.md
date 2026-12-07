@@ -2,7 +2,7 @@
 title: "dinput8-chain.ini: a shared spec for loaders"
 nav: "dinput8 chain spec"
 description: "The shared rules for dinput8-chain.ini, which EMF, Kiln, ShroudForge, XHL-Core and Auto Loot Plus read: written for EMF, public domain, and how Kiln follows it."
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 Many Enshrouded mod loaders and DLL mods want to be the game's `dinput8.dll`, and only one file can have that name.
@@ -99,7 +99,7 @@ work in `DirectInput8Create` must move it to `DllMain` or a thread it starts.
 |---|---|---|
 | EMF | yes (also lines before any section) | `[EMF]` (DLLs its installer renamed) |
 | ShroudForge | yes (it wants each entry inside `mods\<folder>\` and reports the others) | |
-| Kiln | yes (also lines before any section, quoted names and a comment after a name since 0.2.0-dev.27, and, as an exception to the section rule, `[EMF]`, for DLLs EMF's older installers renamed) | none: its own list is `kiln\chain.ini` |
+| Kiln | yes (also lines before any section, quoted names and a comment after a name since 0.2.0-dev.27, and, as an exception to the section rule, `[EMF]`, for DLLs EMF's older installers renamed). It skips EMF's own loader | none: its own list is `kiln\chain.ini` |
 | XHL-Core, Auto Loot Plus | yes | |
 
 Tell us when your tool reads the file, or reads it differently, so the table stays accurate.
@@ -108,10 +108,11 @@ Tell us when your tool reads the file, or reads it differently, so the table sta
 
 Kiln's own `dinput8.dll` starts DLLs from three lists, in this order:
 
-1. `kiln/chain.ini` `[chain]`: other `dinput8.dll` files the Kiln installer moved (EMF's loader, a stand-alone
-   dinput8 mod).
+1. `kiln/chain.ini` `[chain]`: other `dinput8.dll` files the Kiln installer moved (a stand-alone dinput8 mod, an
+   unknown proxy). **Not EMF's loader**: since 0.2.0-dev.32.23 Kiln never starts EMF's own loader or `emf_core.dll`.
 2. `dinput8-chain.ini` next to the game's exe: `[Chain]`, the lines before any section and `[EMF]`, in file order, by
-   the rules above.
+   the rules above. A line that names EMF's loader or `emf_core.dll` is skipped (Kiln finds them by what they export,
+   under any file name).
 3. `kiln/chain.ini` `[profile]`: the native mods of your profile that load in `dllmain`
    ([Kiln DLL mods](/kiln/wiki/other-mods#kiln-dll-mods)), and since 0.2.0-dev.29.4 Ultimate ASI Loader when you added
    it in the launcher (placed next to the game as `xinput9_1_0.dll`).
@@ -123,7 +124,11 @@ includes it.
 
 Where Kiln differs from the spec:
 
-- It reads `[EMF]`, EMF's own section, for DLLs that EMF's older installers renamed into it.
+- It reads `[EMF]`, EMF's own section, for DLLs that EMF's older installers renamed into it, and it skips EMF's own
+  loader wherever it is listed, since 0.2.0-dev.32.23 ([When EMF itself is installed](/kiln/wiki/emf-mods#when-emf-itself-is-installed)).
+  Install and Repair put `; kiln: EMF loader not needed:` in front of such a line in `kiln/chain.ini`, `kiln/chain/once.ini`
+  and `dinput8-chain.ini`, and leave the DLL where it is. Removing the comment hands the line back to another loader; Kiln
+  still refuses to load EMF.
 - Under Wine or Proton, when Wine loads its own copy of a DLL in place of the chained one (Ultimate ASI Loader as
   `xinput9_1_0.dll` is the known case), `proxy.log` says so since 0.2.0-dev.29 and names the override to set, for example
   `WINEDLLOVERRIDES="xinput9_1_0=n,b"`. Before, it said "loaded" while the DLL never ran.
@@ -132,8 +137,8 @@ Where Kiln differs from the spec:
   `xinput9_1_0.dll`, the name it works under. It never deletes one. Uninstalling puts it back, unless the file at
   `dinput8.dll` changed outside Kiln since: then that file stays and the original waits in Kiln's backup.
 - You can start a chained DLL later, after Kiln's own hooks, with `[late]` in `kiln/chain.ini`
-  ([Closed-source DLL mods](/kiln/wiki/other-mods#closed-source-dll-mods)). EMF's loader, when Kiln's installer moved
-  it, is never started late.
+  ([Closed-source DLL mods](/kiln/wiki/other-mods#closed-source-dll-mods)). EMF's loader is never started, early or
+  late.
 - **Without mods** in the launcher starts Kiln but none of the chain. **Vanilla** starts neither.
 - **Never copy another `dinput8.dll` over Kiln's.** Since 0.2.0-dev.29.2 the launcher says so and names the supported
   way: another name, listed in `dinput8-chain.ini` (for Ultimate ASI Loader, `xinput9_1_0.dll`). Since 0.2.0-dev.29.4

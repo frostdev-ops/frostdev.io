@@ -3,7 +3,7 @@ title: "Pack Studio: make your own modpack"
 nav: "Pack Studio"
 description: "Build a Crucible pack with optional mods, your settings, your own item and recipe changes, a test run, credits, and publish it as a link or for everyone."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 **Pack Studio** is the launcher's pack editor. Where [Share to Crucible](/kiln/wiki/crucible-share) shares your mods as
@@ -200,9 +200,24 @@ version.
 ![Not public yet: Crucible's reasons, with Make public to ask again](/projects/kiln/shots/studio-public-needs.webp)
 
 **Updates** are two clicks: change the pack, open **Publish**, press **Publish**. Players get the new version as an
-update offer, with their own changes kept. **Save as file** writes the pack as a `.kilnpack` instead, and **Put on a
-server** puts a published version on one of your servers in the launcher (stop the server first), with the modpack its
-players download.
+update offer, with their own changes kept, and they can take it without starting the game. **Save as file** writes the pack
+as a `.kilnpack` instead, and **Put on a server** puts a published version on one of your servers in the launcher, with
+the modpack its players download.
+
+**Put on a server shows what changes first** (since 0.2.0-dev.32.25). The dialog lists the mods that go on, and the
+launcher's mods on that server that the pack leaves out. Those come off into the launcher's backups, not into the bin,
+and the result has **Undo**. Mods that change skill costs are marked. Copies you put on the server by hand, Kiln.Admin
+and Kiln's own files stay. It asks before:
+
+- taking off a mod that changes skill costs, because players' talent trees are reset when they next join; **Keep <mod>,
+  put the pack on** is the main choice and leaves that mod on the server while the rest of the pack goes on;
+- adding a mod that changes every character that joins (Kindred Flame is the one Kiln knows);
+- replacing a copy you put there by hand;
+- stopping a running server. It is stopped for the install only after you say yes: it stops, the pack goes on, and it
+  starts again.
+
+The same asks and Undo are on the server's own Mods page ([Run a server](/kiln/wiki/servers#the-mods-page)). Not yet seen
+in a real game.
 
 ## Good to know
 

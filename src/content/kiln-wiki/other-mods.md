@@ -3,7 +3,7 @@ title: "Mods for other frameworks"
 nav: "Other frameworks"
 description: "Kiln runs mods made for EML, ShroudForge, EMF, SET, Greeneye, Creative Mode, Shroudtopia, Enshwick, shroudlink and Enshrouded ModLoader, unchanged, next to Kiln mods."
 status: "partial"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 Kiln loads mods made for other Enshrouded mod frameworks without rewriting them. It supplies the runtimes listed
@@ -19,7 +19,7 @@ mods next to ShroudForge mods, Flame mods from the game's `mods` folder, and not
 |---|---|---|---|---|
 | **EML** (Enshrouded Mod Loader) 0.2.0 | data mods: stats, stacks, recipes, new items | runs EML's own code before the game starts. Installed by default | works | drop the mod in, or import it in the launcher. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
 | **ShroudForge** 1.8.2 (bundled) | Lua mods, with settings | ships ShroudForge's runtime and runs it. Installed by default. Your own ShroudForge can be used instead | works | drop the mod in, or import it. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
-| **EMF** 0.3.3 through 0.6.22 / API v49 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln. Installed by default | 80 full / 19 partial / 45 unavailable C slots | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
+| **EMF** 0.3.3 through 0.6.22 / API v49 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln, without EMF's own loader. Installed by default | 103 full / 39 partial / 2 unavailable C slots | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
 | **SET** (Shrouded Engine Tweaks) 0.2.0 | Lua mods with windows and tweaks | runs SET's Lua API on Kiln, also on dedicated servers | server probe 39/0; API limits remain | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#set) |
 | **Greeneye Loader** 1.2.2 | client mods: The Worst Map Mod, Find, Quick Deposit, Town Portals | gives them Greeneye's whole API. Works on Linux too | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#greeneye-loader) |
 | **Flame** | Creative Mode | starts Creative Mode without its loader, from the game's `mods` folder | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#creative-mode-flame) |
@@ -75,6 +75,17 @@ a plain DLL. Since dev.22 mods are taken the way they are shared:
   ([details](/kiln/wiki/eml-shroudforge#eml-mods-with-a-modified-loader)).
 - **EMF's whole download** (0.2.0-dev.29.18): its Lua mods are added as EMF mods, beside its DLL mods, and EMF's own
   files (its core and tools) are no longer added as DLL mods ([EMF mods](/kiln/wiki/emf-mods#install-a-mod)).
+- **Kiln mods as one `.kiln` file** (since 0.2.0-dev.32.23). A `.kiln` is a ZIP with `kiln.mod.json` at its root. Drop it
+  on the window or choose it with **Add mods**, like any other mod; it is kept as it is in the Library. A `.kiln`
+  is a single Kiln mod, not a modpack (`.kilnpack`), and not a native plugin; a renamed ZIP is not converted
+  ([Mods as one `.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file)).
+- **Logs are left out** (since 0.2.0-dev.32.24). Adding another loader's mod (EML, XHL, ShroudForge, SET, Greeneye, Flame,
+  Shroudtopia, Enshwick, shroudlink, Ember or an Enshrouded ModLoader package) no longer copies its `*.log` files into the
+  Library, so a folder that holds a log has a different fingerprint than in older Kiln. Entries already in the Library
+  keep theirs, and a modpack keeps the logs it carries. Settings, DLLs and manifests still count.
+- **DLL mods mistaken for ShroudForge** (fixed in 0.2.0-dev.32.24). Loot Rarity Leveler, Endless Chests and Quiver &
+  Spellbook mention ShroudForge by name in their own DLLs, so Kiln took them for ShroudForge's loader: Add mods left Loot
+  Rarity Leveler out. Kiln now only counts ShroudForge's real files.
 - **One DLL in two forms** (0.2.0-dev.29.17). When a package carries a mod both as a Kiln native mod and as an `.asi`,
   the launcher places only the Kiln native mod and says so ([Kiln DLL mods](#kiln-dll-mods)).
 
@@ -116,6 +127,9 @@ Check the guide for your framework before combining loaders; use one startup own
 - **Kiln steps aside.** When another framework's own loader runs in the game, Kiln's part for that framework does
   nothing, and that loader runs its mods. `kiln/logs/kiln.log` says `steps aside`. A native loader arriving after a mod
   has already started can still conflict; detection cannot undo arbitrary native hooks or threads.
+  **EMF is the exception** (since 0.2.0-dev.32.23): Kiln never loads EMF's own loader and always runs EMF mods itself,
+  because EMF's loader could stop Kiln features from working. See
+  [When EMF itself is installed](/kiln/wiki/emf-mods#when-emf-itself-is-installed).
 - **Kiln fills in.** When the other loader's files are there but it didn't start, for example on Linux or a Steam Deck
   where Proton doesn't load it, Kiln runs its mods instead. Since dev.22 Kiln checks that the file really is the loaded
   code. Before, under Proton without a DLL override, it could step aside for a loader file that never ran, and nothing
@@ -209,10 +223,10 @@ mods in your [modpack](/kiln/wiki/modpacks).
 - **A loader that was already running.** Enshwick's own loader may see a mod copied while it was running only from the
   next start.
 - **EMF.** Kiln serves EMF 0.6.22's API v49, so mods built
-  for EMF 0.6.3 and later start; 49 of the functions EMF added since 0.6.3 answer "not available" for now. Mods
-  requesting above API v49 are refused. Kiln bundles EMF's Lua host 1.43.0; Lua mods do not need a separately installed
-  EMF `lua` mod.
-  [Mods built for EMF 0.6.3 to 0.6.8](/kiln/wiki/emf-mods#mods-built-for-emf-063-to-068).
+  for EMF 0.6.3 and later start; 2 of the 144 C functions (map canvases and minimap drawing) answer "not available" for
+  now, and 39 work with a difference. Mods requesting above API v49 are refused. Kiln bundles EMF's Lua host 1.43.0 (from
+  EMF 0.6.23 since 0.2.0-dev.32.24); Lua mods do not need a separately installed EMF `lua` mod.
+  [Mods built for EMF 0.6.3 to 0.6.22](/kiln/wiki/emf-mods#mods-built-for-emf-063-to-068).
 - **SET.** SET itself only runs in worlds you host. Kiln's dedicated-server probe passes 39/0; game options, `Admin.send`,
   ImGui Debug and SET's `settings.ini` editor remain unavailable. If another tool's `powrprof.dll` is loaded (Enshwick's
   own, Shared XP), Kiln's SET part stays off.
@@ -321,8 +335,9 @@ can't apply is reported in kiln.log as not applied.
 
 What loading late can't do:
 
-- **EMF's own loader** always loads first. The launcher shows it as "Always loads first", without a switch.
-- **A DLL another loader already started** (with EMF's loader chained, it starts the DLLs in `dinput8-chain.ini`) is
+- **EMF's own loader** is never loaded by Kiln since 0.2.0-dev.32.23: Kiln runs EMF mods itself
+  ([When EMF itself is installed](/kiln/wiki/emf-mods#when-emf-itself-is-installed)).
+- **A DLL another loader already started** (a chain loader that starts the DLLs in `dinput8-chain.ini` itself) is
   reported as `already-loaded`. Use a compat rule, or switch one side off.
 - **A disabled native mod's** late DLL doesn't load. An early or boot native mod can't require a late one.
 - **`disable` on a native mod** whose DLL already loaded at `dllmain` is reported as not applied. Start again from the

@@ -3,7 +3,7 @@ title: "EML and ShroudForge mods"
 nav: "EML and ShroudForge"
 description: "Kiln runs EML data mods and ShroudForge's Lua mods unchanged, with no extra loader and no Wine settings."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 EML (the Enshrouded Mod Loader) and ShroudForge are the frameworks with the most Enshrouded mods. Both come with Kiln
@@ -77,6 +77,27 @@ made, the launcher's **Engines** view (Logs, Engines) offers **Restore the game'
 It isn't offered while ShroudForge prepares the game's data for your profile, and it has not run on Windows or on a real
 game folder yet. If it doesn't appear or refuses, the manual way still works: move the extra `enshrouded_NNN.dat` files
 and the two `.bak` files out of the game folder.
+
+### Play once without mods puts the game's data back
+
+New in 0.2.0-dev.32.24. EML mods and ShroudForge's startup mods change the game's data files when you start with them.
+**Just once**, **Without mods** used to run on that changed data, and the game could crash (a player's game crashed on
+93,194 resources against the game's 92,960). Now Kiln puts the game's clean data back before the game starts:
+
+- **EML's data** goes back to the vanilla backup Kiln made, with the same ownership checks as a normal start: only
+  output Kiln can prove it wrote.
+- **ShroudForge's data** goes back only when ShroudForge can prove the changed data is its own from your last start with
+  mods. Then ShroudForge puts its own clean copy back, and nothing else.
+- If neither can be proved (the backup is of an earlier game build and no ShroudForge pass is on record), nothing is
+  touched, the game starts anyway and `kiln/logs/kiln.log` warns that the game data may still be modified. Steam's
+  **Verify integrity of game files** puts the original files back.
+- `kiln/state/eml.json` says what happened under `playOnce`: `restored`, `clean`, `shroudforge`, `left` or `not-restored`,
+  with `mayBeModified` and the reason.
+- Your mods' switches and ShroudForge's settings don't change, and your next start with mods changes the data again as
+  usual. On a game version Kiln has not verified, a start without mods restores nothing. **Vanilla** runs no Kiln code
+  and puts nothing back.
+
+Not yet seen in a real game. See also [Play without mods](/kiln/wiki/install#play-without-mods).
 
 ### EML mods that bring their own DLL
 
@@ -251,6 +272,21 @@ Deck. ShroudForge now keeps a record beside its backup (`enshrouded.kfc.prepared
 mods, the game build, the game's data files and the exported files are as the last start left them. Any change, or
 anything it can't check, applies them again, and so does another program replacing the game's data file. Its status
 file is also written every 3 seconds instead of about 1.5 times a second.
+
+### ShroudForge after a game update
+
+Fixed in 0.2.0-dev.32.24. After a game update Kiln makes a fresh clean copy of the game's data for EML mods. It used to
+leave ShroudForge's note about the old copy behind, so ShroudForge refused to start with "enshrouded.kfc.bak was
+replaced". Kiln now moves that note together with the old copy. If ShroudForge already refuses to start for you, verify
+the game files in Steam once, then press Play.
+
+**OptiScaler can stay in the game folder** (0.2.0-dev.32.24). While Kiln starts ShroudForge it no longer loads files from
+the game folder, such as OptiScaler's `version.dll`; Kiln looks for ShroudForge's own dependencies in its folder and in
+System32.
+
+**DLL mods are no longer taken for ShroudForge** (0.2.0-dev.32.24). Loot Rarity Leveler, Endless Chests and Quiver &
+Spellbook mention ShroudForge by name inside their own DLLs, and Kiln used to take them for ShroudForge's loader. Kiln now
+only counts ShroudForge's real files.
 
 ### When one startup mod fails
 

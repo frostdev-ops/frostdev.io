@@ -3,7 +3,7 @@ title: "Crucible: install a pack"
 nav: "Install a pack"
 description: "Open a pack from a link or a code, read its preview, install it as a profile of its own, and take its updates without losing your own changes."
 status: "works"
-updated: "2026-11-21"
+updated: "2026-12-07"
 ---
 
 A friend sent you a Crucible link or code, or you found a pack on the [Crucible website](/kiln/wiki/crucible-website).
@@ -23,7 +23,14 @@ space: `k4tw9xrb`, `K4TW 9XRB` and `K4TW-9XRB` are the same code.
 
 ![Got a code?: the code box with Paste and Open](/projects/kiln/shots/crucible-code.webp)
 
-**From a file.** Drop a `.kilnpack` file on the launcher window.
+**From a file.** Drop a `.kilnpack` file on the launcher window. Since 0.2.0-dev.32.24 `.kilnpack` files show Kiln's
+own modpack icon (in GNOME Files too since 0.2.0-dev.32.25), and double-clicking one opens it in the launcher, like
+dragging it in (Linux and Windows; not yet seen on a real desktop). Don't confuse it with a single mod: a `.kiln` file is [one mod](/kiln/wiki/install#mods-as-one-kiln-file),
+and a `.kilnpack` is a whole pack.
+
+**A newer version of a pack you already have.** Open the file and the preview says "You have version 1 of this pack. This
+file is version 2." with **Update to 2** (since 0.2.0-dev.32.25). It opens the same update screen as below, and your own
+settings and changes are kept. An older file loads or repairs the pack as before.
 
 ## Read the preview
 
@@ -65,7 +72,8 @@ Your worlds are shared between profiles. Start a new world for a pack that chang
 
 ## Updates
 
-When the creator updates the pack, your Play page shows **Pack update** with what changed. Press **See changes**.
+When the creator updates the pack, your Play page shows **Pack update** with what changed. Press **See changes**. The same
+screen opens from **Settings**, **Profiles** and from a newer `.kilnpack` file.
 
 ![Pack update on Play: "Ashen Frontier 1 → 2 by Stonewright: 1 added, 2 updated, 1 removed" with See changes](/projects/kiln/shots/crucible-update-banner.webp)
 
@@ -78,7 +86,24 @@ kept. **Your own changes stay**:
   apply instead.
 
 When you and the pack changed the same setting differently, it's under **Needs you**: choose **Take** (the pack's
-value) or **Keep** (yours). Your saves are backed up first. Then press **Update and play**, or **Not now**.
+value) or **Keep** (yours). Your saves are backed up first. Then press **Update**, or **Not now**.
+
+**Update doesn't start the game** (since 0.2.0-dev.32.25). The screen opens almost at once, because it no longer downloads
+the mods first. **Update** then downloads only the mods that changed, several at a time, adds them to your Library and
+gets your profile and the game folder ready. Each step shows while it runs: Download what changed, Check the files, Add
+new mods to your Library, Apply it to your profile, Get the game folder ready. It ends with one line, such as "Ready:
+Play starts the game right away. Took 3 s.", with **Undo**, **Close** and **Play**. If the pack's profile isn't the one
+loaded, the line says "Your profile is updated. Load it when you want to play it." In Kiln's test with an 18-mod,
+118 MB pack, opening the screen and updating took 2.4 seconds instead of 34, and updating from a `.kilnpack` file took
+9 seconds instead of 23.
+
+Play never takes a new pack version on its own, because an update can need your choice for a setting: a pack you
+haven't pressed **Update** for stays on its version, and the banner stays.
+
+**While the game is running with the pack**, the screen says so ("Update downloads it now and finishes when you next press
+Play"). Update downloads what changed and touches nothing the game is using. The result reads "<pack> <version> is
+downloaded", and the update finishes the next time you press **Play**, before the game starts. If that can't finish, you
+keep the version you had, a message says so, and the game starts anyway. Not yet seen in a real game.
 
 ![The update screen: added, updated and removed mods, your changes kept, a setting that needs your choice, Update and play](/projects/kiln/shots/crucible-update.webp)
 
@@ -98,6 +123,7 @@ Open **Settings**, **Profiles**. The Crucible card lists your installed packs:
 - **"We couldn't find that code."** Check the code with your friend. Codes have eight letters and numbers.
 - **"Kiln can't reach Crucible."** Ask your friend for the pack file (**Save as file**) and drop it on the launcher.
 - **"This pack is no longer on Crucible."** Its creator deleted it, or it was taken down.
-- **"Close Enshrouded first."** A pack can't be installed or updated while the game runs.
+- **"Close Enshrouded first."** Some steps of a pack can't run while the game does. An update can still download and wait
+  for your next Play (above), and an install adds the pack and waits for you to load it once the game is closed.
 
 Make your own pack: [share your mods](/kiln/wiki/crucible-share) or [Pack Studio](/kiln/wiki/pack-studio).
