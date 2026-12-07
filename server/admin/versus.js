@@ -231,7 +231,7 @@
       bars: [{ name: 'Kiln game starts', color: 'var(--people)', values: per('kiln') }, { name: 'ShroudForge update checks', color: 'var(--auto)', values: per('sf') }],
       lines: [{ name: 'Kiln, 7-day peak', color: 'var(--bright)', values: per('kilnPeak'), points: true }, { name: 'ShroudForge, 7-day peak', color: AMBER, values: per('sfPeak'), points: true },
         { name: 'Kiln ÷ ShroudForge, 7-day peaks (right axis)', color: 'var(--indigo-2)', values: per('ratio'), axis: 'right', dash: true, points: true, format: times }],
-      left: { title: 'Game starts or update checks per day' }, right: { title: 'Kiln ÷ ShroudForge (times)', integer: false, format: (v) => `${v.toFixed(v < 10 && v % 1 ? 1 : 0)}×` },
+      left: { title: 'Game starts or update checks per day' }, right: { title: 'Kiln ÷ ShroudForge (times)', integer: false, format: (v) => `${Number(v.toFixed(2))}×` },
       empty: 'Nothing to compare yet: Kiln counts game starts from launchers of 0.2.0-dev.32.3 on, and ShroudForge’s daily numbers start once two days in a row have been collected.',
     });
     const say = el('p', { class: 'vs-verdict', role: 'status' });

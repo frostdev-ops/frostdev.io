@@ -306,7 +306,7 @@
     // each finished day's 7-day peak: the most of that day and the six before it
     const startPeaks = new Map(startDays.map((d, i) => [d.day, d.final ? Math.max(...startDays.slice(Math.max(0, i - 6), i + 1).filter((x) => x.final).map((x) => x.starts)) : null]));
     // checks are only real up to the last day that is not inflated: say so when later days are
-    const staleSince = real.length && finals.at(-1) && real.at(-1).day !== finals.at(-1).day ? real.at(-1).day : '';
+    const staleSince = real.length && finals.some((d) => d.inflated && d.day > real.at(-1).day) ? real.at(-1).day : '';
     const startsPeak = peak7(startsFinal, (d) => d.starts), checksPeak = peak7(real, (d) => d.launcher), estPeak = peak7(withEst, (d) => d.estStarts);
     // ShroudForge's number: its 7-day peak, or the average of its current release until it has daily numbers
     const other = data.other || null;

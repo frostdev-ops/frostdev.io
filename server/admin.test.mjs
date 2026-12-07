@@ -2011,4 +2011,8 @@ test('Active users view: with no days, no game starts or no ShroudForge numbers 
     assert.ok(text.includes(needle), `${name}: ${needle}`);
     assert.ok(!/Couldn’t draw|\bundefined\b|NaN/.test(text), `${name}: ${text.slice(0, 300)}`);
   }
+  // a last day with no checks is not an inflated one: the checks tile keeps its number and says nothing of inflation
+  const quiet = { days: [day('2026-12-01', { launcher: 700, channels: { dev: 700 } }), day('2026-12-02', { launcher: 650, channels: { dev: 650 } }), day('2026-12-03')], other: null };
+  const { view } = await activePage({ active: quiet, kiln: { __error: 'not here' }, public: { history: [] } });
+  assert.ok(!view.textContent.includes('Later days are inflated'), view.textContent.slice(0, 400));
 });

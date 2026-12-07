@@ -128,7 +128,7 @@
   /** An axis for values that may be fractions (ratios): steps of 1, 2 or 5 times a power of ten, at most six of them.
    *  `decimals` is how many a tick's label needs. */
   function axisNice(most) {
-    const top = Math.max(most, 1e-9);
+    const top = most > 0 ? most : 1; // nothing to draw yet: a plain 0 to 1, not steps of a billionth
     const rough = top / 5;
     const power = 10 ** Math.floor(Math.log10(rough));
     const step = [1, 2, 5, 10].map((m) => m * power).find((candidate) => candidate >= rough - 1e-12);
