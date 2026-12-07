@@ -1,9 +1,9 @@
 ---
 title: "Kiln in the game"
 nav: "In the game"
-description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler, chat history, other mods' slash commands, and the keys of Kiln's menus."
+description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler and when it turns itself off, chat history and the chat log, other mods' slash commands, and the keys of Kiln's menus."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-06"
 ---
 
 What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
@@ -54,6 +54,19 @@ stays in the middle and the world shows at the sides.
 | **Conflicts** | where two or more mods change the same record of the game's data: the mods in the order they apply, and which value is in effect and why |
 | **Mods' own sections** | a mod can add up to two sections of its own (a ledger, a map of its places). They sit under a **Mods** caption between Conflicts and Tools, each with the mod's icon. They work like Kiln's own |
 | **Tools** (Developer) | for troubleshooting: the log, the hooks, the status pages (the overlay, Kiln's windows, the network's counters) and a test notice |
+
+**EMF mods** (since 0.2.0-dev.32.24). Kiln runs EMF mods itself, so EMF's own console and Mods tab don't open. An EMF
+mod's gold button on its page is **Enable mod** or **Disable mod** instead; the change applies at the next start. A mod
+switched off in the launcher's profile can't be turned on here: its button is dimmed and says "Switched off in the
+profile: turn it on in the Kiln launcher (Profiles)". For a mod that others need (EMF's Lua host, `lua`), a line names
+the mods that stop with it, for example "Mods that need it stop when it is off: Kill Counter, Shroudsurge". If a mod's own
+settings keep it off, the page says which file to check ([EMF mods](/kiln/wiki/emf-mods#install-a-mod)).
+
+**Server windows** (since 0.2.0-dev.32.20, kiln#185). A window a server offers you under **Server** (Kilnwarden's setup,
+for one) wraps every line at its width instead of running off the edge: text, checklist lines and their details, field
+labels and hints, table cells and links. Since 0.2.0-dev.32.21 classic field labels and long button labels wrap too
+instead of clipping, and checklist details stay aligned. You can resize the window by its right edge, bottom edge or
+bottom right corner; it keeps the size you gave it, per window, between game starts, and always stays on the screen.
 
 **Settings** work like this:
 
@@ -242,9 +255,23 @@ same, and two of them in one frame can clash.
   quit doesn't count on Linux and the Steam Deck. On Windows Kiln doesn't see a normal quit yet, so a quit in those
   moments (about a second at 60 frames a second, or those 30 seconds) costs one start without the overlay; the start
   after tries it again.
+- **If graphics memory runs out** (since 0.2.0-dev.32.21), Kiln turns its overlay off for that game session instead of
+  carrying on and risking a game crash. Where the graphics driver reports its free memory, Kiln checks it before each big
+  allocation of its own and turns the overlay off first when there isn't enough; `kiln.log` says how much was needed and
+  free. The game keeps running, and the next start tries the overlay again.
+- **Changing V-sync** or other graphics settings with mods on no longer freezes the picture (0.2.0-dev.32.21).
+- **HDR displays** (0.2.0-dev.32.21). Kiln's menus, HUD, windows and world labels now use a comfortable brightness on HDR
+  screens; SDR looks the same as before. The see-through edges of Kiln's menu still blend slightly darker on HDR.
+- **A few PCs crash at the first start with the overlay.** The game closes right after it sets up graphics, and the next
+  start works, because Kiln turned its overlay off. We're still looking into it. Turning Kiln's overlay off in the
+  launcher (**Settings**, the Kiln card, **Overlay**) avoids it. A support report says whether Kiln turned its overlay off.
 - **The crash guard starts fresh after an update** (0.2.0-dev.29.19). A lock an older Kiln left after two failed
   overlay starts kept the overlay's drawing off after an update, also when the update fixed the cause. The guard now
   notes the Kiln version that wrote it, and a record of another version starts fresh; kiln.log says so.
+
+**OptiScaler can stay in the game folder with ShroudForge** (since 0.2.0-dev.32.24). While Kiln starts ShroudForge it no
+longer loads files from your game folder, such as OptiScaler's `version.dll`, so they don't start early through
+ShroudForge.
 
 Not yet checked on a PC with OptiScaler. If Kiln's menu is missing or the game closes, send a
 [support report](/kiln/wiki/debugging#save-a-support-report): it includes `OptiScaler.ini`.
@@ -264,9 +291,16 @@ with `"ui": {"chatHistory": true}` in `kiln/kiln.json`, then restart the game.
 | After a restart | only lines starting with `/`, the last 200, in `kiln/data/kiln.ui/chat-history.json` in the game folder |
 | Never | other players' lines, very long lines, and any line with a word that looks like a password, key or token (`password`, `pass`, `token`, `key`, `secret`, `login`, `auth`...) |
 
-Delete the file to forget your commands. It belongs to the game folder, not to a Steam account. Up and Down with Ctrl,
-Shift or Alt stay the game's, and so do the arrows while an input method (Chinese, Japanese, Korean) is composing.
-There is no mod API: Kiln never reads or logs the text. Tested in the game by bisdat.
+Delete the file to forget your commands, or press **Clear Up/Down history** in the chat log panel ([below](#the-chat-log)).
+It belongs to the game folder, not to a Steam account. Up and Down with Ctrl, Shift or Alt stay the game's, and so do the
+arrows while an input method (Chinese, Japanese, Korean) is composing. Kiln never reads or logs the text. Tested in the
+game by bisdat.
+
+**Commands with passwords are not kept** (since 0.2.0-dev.32.24). Lines of `/login`, `/password`, `/register` and `/auth`,
+and of any command a server's mod marks as taking a secret, are never kept in your Up and Down history or in the chat
+log, not even until you quit. Kiln learns a server's marked commands when you join a Kiln server. On a server without
+Kiln, only the four built-in commands count. (A mod author marks a command with `Sensitive`; that is in the
+[API reference](/kiln/api/).)
 
 **Search with Ctrl+R** (0.2.0-dev.30.3, by bisdat, GitHub #44; he tested it in game on Proton, HUD and Social chat). With chat history on, press **Ctrl+R** while typing in
 the chat to search the lines Up and Down would bring back.
@@ -281,6 +315,35 @@ the chat to search the lines Up and Down would bring back.
   starting an input method closes it.
 - While the search is open it has the keyboard: mods' key bindings and Kiln's menu key get no presses.
 - Nothing new is saved, and the search text is never logged.
+
+## The chat log
+
+New in 0.2.0-dev.32.24 (GitHub #44). With the cursor in the chat field (the HUD's or the Social page's), press
+**PageUp** to see the chat lines of this game session in a panel above the chat field, newest at the bottom. It works on
+any server and in offline worlds, and changes nothing for the server or other players. It needs **Chat log** and **Chat
+completion** on (both are on by default; the launcher's **Settings**, Kiln's settings, **In the game**).
+
+- **Up** and **Down** choose a line, **PageUp** and **PageDown** move a page, the mouse wheel scrolls.
+- **Type** to search. The newest match is chosen first, and what you had typed in the chat stays as it was.
+- **Tab** and **Shift+Tab** (or a click on a chip) switch the filter: **All**, **Players**, **Server and mods** (server
+  notices, joins and leaves, Kiln's and mods' lines) and **Mine** (your own lines).
+- **Enter** puts the chosen line in the chat field, without the speaker's name, and closes the panel. It is not sent:
+  press Enter again, or edit it first. **Ctrl+C** copies the line as shown.
+- **Esc** clears your search; with no search it closes the panel; another Esc closes the chat as usual.
+- **Clear** (top right) empties the chat log. **Clear Up/Down history** beside it (shown while chat history is on) forgets
+  every line Up, Down and Ctrl+R bring back, and empties `chat-history.json`. It asks first: **Forget them** or **Keep**.
+- Lines from mods keep their colours, and their clickable words still work while you are on the same server.
+- A line that says "Another server or world" marks where you changed server or world.
+
+The panel's key is **Chat log (in the chat field)** on the **Keys** page, under Kiln. You can give it another keyboard key
+or a controller button combination (for example LB + X), but not a mouse button. With a controller bound to it, the d-pad
+chooses, LB and RB move a page, A puts the line in the chat, X switches the filter and B goes back; searching needs a
+keyboard. Kiln keeps the last 2000 lines the game received (200 to 10000: `"chatLogLines"` under `"ui"` in
+`kiln/kiln.json`), in memory only. Nothing is saved to a file or written to `kiln.log`, and it is gone when you quit.
+
+**A usage hint under Tab completion** (since 0.2.0-dev.32.24). When you press Tab in the chat on a Kiln server, the chosen
+command now shows how to type it (for example `/zone create <name> [size]`) and what it does, under the list of matches. It
+uses the same command list as the Kiln menu's **Commands** page; a server without that list shows no hint.
 
 ## Other mods' slash commands
 

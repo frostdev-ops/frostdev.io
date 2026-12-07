@@ -3,7 +3,7 @@ title: "The Kiln menu in the game"
 nav: "The Kiln menu"
 description: "Open the full-screen Kiln menu, change settings and keys, browse commands, inspect conflicts and use Creative's visual pickers."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-06"
 ---
 
 Press **Insert**, or choose **Mods** in the game's main or pause menu. Kiln's menu is a full-screen page in the game's
@@ -17,7 +17,7 @@ then out of the menu. **Q / E** or **LB / RB** switches sections.
 | Mods | mods of every framework, their icons, versions, state and reasons for errors; select a mod for its actions and settings |
 | Settings | Kiln and Graphics first, then each mod; search by name |
 | Keys | bindings grouped by mod, with Keyboard and Controller columns; shared bindings are marked |
-| Server | the host, connection, mod sync, warnings and server mods; server windows you can choose to open |
+| Server | the host, connection, mod sync, warnings and server mods; server windows you can choose to open. Those windows wrap their lines and you can resize them (since 0.2.0-dev.32.20) |
 | Commands | in a world only: the server's commands you may use |
 | Conflicts | what mods change, which value wins and why; names first, raw details on demand |
 | Mods' own sections | up to two per mod, between Conflicts and Developer; the list scrolls when needed |
@@ -25,6 +25,11 @@ then out of the menu. **Q / E** or **LB / RB** switches sections.
 
 A mod's page shows player-facing names. Its ids and folder appear on demand, not as a second line under every name.
 The launcher handles mod versions and updates.
+
+**EMF mods** (since 0.2.0-dev.32.24) have **Enable mod** or **Disable mod** as their gold button, because Kiln runs them
+itself and EMF's own console and Mods tab don't open. The change applies at the next start. A mod switched off in the
+launcher's profile can't be turned on here: its button is dimmed and points to the launcher's **Profiles**. When others
+need a mod (EMF's Lua host `lua`, for one), a line names the mods that stop with it. See [EMF mods](/kiln/wiki/emf-mods#install-a-mod).
 
 ## Settings and keys
 
@@ -39,6 +44,8 @@ Switch yourself when needed. **Match game UI scale** follows the game's own scal
 
 On **Keys**, select a cell and press its new key or button. Reset restores a default; Unbind removes a binding.
 The menu's own binding cannot be removed. The hint bar follows the input device you use; the right stick scrolls.
+The chat log's key, **Chat log (in the chat field)**, is here too, and can be a controller button
+([The chat log](/kiln/wiki/in-game#the-chat-log)).
 
 ## Commands
 
@@ -50,6 +57,8 @@ Commands of other loaders are not listed. A server without the list says so; `/h
   in the rest. Kiln never sends it for you and never replaces a line you already started.
 - Use needs **Chat completion** on and a server whose commands start with `/`.
 - The **Commands** binding on Keys has no default key.
+- Under Tab completion in the chat, the chosen command shows how to type it and what it does, from this same list
+  (since 0.2.0-dev.32.24).
 
 ## Creative
 
