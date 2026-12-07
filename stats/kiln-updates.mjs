@@ -210,7 +210,12 @@ export async function collectUpdates(env, now = Date.now(), options = {}) {
     // a day stored before game starts were counted (no `starts`) is asked again once while Cloudflare still has it, so
     // starts that arrived before this collection was deployed are not lost; so is a day stored under the old rule that
     // counted every agent saying "kiln" or "tauri" (our own build-status poller, the dev tool) as a launcher check
-    const stored = readDays(env.DATA_DIR).map((day) => (Array.isArray(day.starts) && day.classified === CLASSIFIED ? day : { ...day, final: false }));
+    // Without user agents nothing can be classified: then no stored final day is asked again, and one is never replaced by
+    // an answer without them (a field Cloudflare refuses mid-run is dropped from `limits` for the rest of the run).
+    const onDisk = readDays(env.DATA_DIR);
+    const keep = new Set(onDisk.filter((day) => day.final).map((day) => day.day));
+    const agents = () => limits.fields.includes('userAgent');
+    const stored = agents() ? onDisk.map((day) => (Array.isArray(day.starts) && day.classified === CLASSIFIED ? day : { ...day, final: false })) : onDisk;
     const wanted = daysToFetch(stored, now, Math.max(1, Number(env.DAYS_BACK) || 3), limits.notOlderThan);
     const state = { queries: 0, truncated: 0 };
     const newest = env.NEWEST_FILE && existsSync(env.NEWEST_FILE) ? JSON.parse(readFileSync(env.NEWEST_FILE, 'utf8')) : undefined;
@@ -221,6 +226,7 @@ export async function collectUpdates(env, now = Date.now(), options = {}) {
       // the update checks, then the game starts (two queries of the same shape: one path prefix each)
       const groups = [...await fetchWindow(env, limits, ...window, state, UPDATES_SCOPE), ...await fetchWindow(env, limits, ...window, state, STARTS_SCOPE)];
       const { rows, starts, skipped } = reduceUpdateGroups(groups, newest);
+      if (!agents() && keep.has(name)) continue;
       writeAtomic(join(env.DATA_DIR, 'days', `${name}.json`), JSON.stringify({ day: name, fetched: run.at, classified: CLASSIFIED, final: now >= from + DAY_MS + SETTLE_MS, truncated: state.truncated - before, dropped: limits.dropped || [], skipped, rows, starts }));
     }
     Object.assign(run, { ok: true, days: wanted.length, queries: state.queries });

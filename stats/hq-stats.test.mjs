@@ -378,6 +378,20 @@ test('a day stored under the old rule is asked again once while Cloudflare has i
   assert.ok(!cf.queries.slice(asked).some((q) => q.includes(`datetime_geq: "${old}T00:00:00.000Z"`)), 'the repaired day is not asked again');
 });
 
+test('when Cloudflare refuses user agents, no stored final day is replaced by an answer that cannot be classified', async (t) => {
+  const dir = tmp(t), now = at('2026-12-10', 12), old = '2026-12-02';
+  const ev = (day, agent, path = '/kiln/updates/dev/latest.json') => ({ at: at(day, 10), host: 'frostdev.io', path, type: 'json', status: 200, agent, country: 'US' });
+  const cf = cloudflare(t, [ev(old, 'tauri-plugin-updater/2.14.1'), ev('2026-12-10', 'tauri-plugin-updater/2.14.1')],
+    { fail: (q) => (!q.includes('settings') && q.includes('userAgent') ? 'unknown field "userAgent"' : '') });
+  const env = { ...cf.env, DATA_DIR: join(dir, 'kiln-updates'), OUT_DIR: join(dir, 'out'), DAYS_BACK: '1' };
+  mkdirSync(join(env.DATA_DIR, 'days'), { recursive: true });
+  const before = { day: old, final: true, rows: [['dev', 'US', 'launcher', '', 6]], starts: [['dev', 'US', 'launcher', '', 9]] };
+  writeFileSync(join(env.DATA_DIR, 'days', `${old}.json`), JSON.stringify(before));
+  await collectUpdates(env, now);
+  assert.deepEqual(JSON.parse(readFileSync(join(env.DATA_DIR, 'days', `${old}.json`), 'utf8')), before, 'the stored day and its game starts stay as they were');
+  assert.ok(existsSync(join(env.DATA_DIR, 'days', '2026-12-10.json')), 'a day not stored yet is still written');
+});
+
 test('estimated launcher starts: real checks times the median game starts per check of the last clean days', () => {
   const day = (name, launcher, starts, extra = {}) => ({ day: name, final: true, launcher, starts, ...extra });
   // 12-01 is the first day with game starts (only launchers that had updated sent one): left out
