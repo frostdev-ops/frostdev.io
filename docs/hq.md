@@ -20,6 +20,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 | Kiln · Active users | `/hq#active` | `active.json` (Cloudflare, [Kiln download statistics](kiln-download-stats.md)) and `kiln.json`. Lead: Kiln's game starts (Kiln 0.2.0-dev.32.3 on) against ShroudForge's public update-check counter on GitHub, on one chart (bars per day, a 7-day peak line each, the Kiln/ShroudForge ratio on a right axis; `server/admin/versus.js`). Then, for a range of 14 days, 30 days or all: the launcher's own update checks with game starts estimated from them, game starts per day and by channel, launcher self-updates by system, the top 10 countries by game starts, and game starts per launcher check. Below: the older checks-plus-Nexus-estimate view (two numbers, a ring, both trends and when the lines would meet) |
 | Kiln · Crucible | `/hq#crucible` (`#kiln/crucible` too) | Crucible's local admin API through `/hq/api/crucible/...` (below) |
 | Kiln · Requests | `/hq#requests` | The request list `REQUESTS.md`, synced from the owner's PC, with Approve, Decline and Later on what waits (Requests, below) |
+| Kiln · Runner | `/hq#runner` | Your disposable x86 lab/build VM, budget, SSH key and runner-only API tokens (Runner, below) |
 | Glaze · Numbers | `/hq#glaze` | `public.json` (Chrome Web Store, Firefox Add-ons, GitHub releases) and the gallery's own records (`/hq/api/glaze`) |
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |
 | Glaze · Reports | `/hq#glaze/reports/<filter>/<ref>` | Diagnostic reports students send from Glaze (`/hq/api/glaze-reports`, below) |
@@ -282,6 +283,7 @@ HQ_MEMBERS=collaborator@example.org=kiln-stats,requests,crucible;reviewer@exampl
 | `kiln-stats` | Open Kiln · Downloads and Active users (with the Kiln against ShroudForge/EMF charts), and see the Kiln tiles and Health on the Overview | `GET /api/stats/kiln`, `active`, `public`, `status`; `versus.js` |
 | `requests` | Read Kiln's request list and Approve, Decline, Later, Custom or Undo | `GET /api/requests`, `POST /api/requests/decision`; `requests.js` |
 | `crucible` | Moderate Crucible: reports, takedowns, hiding, comments, the file blocklist, account bans | `/api/crucible/...`; `crucible.js` |
+| `runner` | Manage your own disposable lab/build VM, budget, SSH key and runner-only API tokens | Allowlisted `/api/runner/...`; `runner.js` (Runner, below) |
 
 Everything else is the admins': Glaze (numbers, Mods, Looks, Reports), Security requests, Activity and the audit log,
 frostdev.io page views, Rimeward, and the data behind them. One thing inside Crucible stays with the admins too:
@@ -303,6 +305,7 @@ is not.
 | `/`, `/logout`, `/api/me`, `/app.js`, `/charts.js` | any signed-in account (the page cut to the account's sections; code with no data) |
 | `/api/stats/kiln`, `/api/stats/active`, `/api/stats/public`, `/api/stats/status`, `/versus.js` | `kiln-stats` |
 | `/api/requests`, `/api/requests/decision`, `/requests.js` | `requests` |
+| `/api/runner/status`, `/api/runner/server`, `/api/runner/key`, `/api/runner/tokens`, `/api/runner/tokens/:id`, `/runner.js` | `runner` (unknown child paths stay admin-only) |
 | `/api/crucible`, `/api/crucible/...`, `/crucible.js` | `crucible` |
 | `/api/crucible/users/...` | admin |
 | `/api/stats/site` (and any other statistics name), `/api/glaze` | admin |
@@ -350,6 +353,182 @@ audit log: `/api/data` and `/api/audit` are admin-only, and so is the Activity v
 4. The member signs in at `https://frostdev.io/hq` with that Google account (the sign-in is the admins' own: the
    Google OAuth client must let the account sign in; if it is in testing mode, add the account as a test user in Google
    Cloud first). Removal needs no sign-out: from step 2 on, every request from the account is `401`.
+
+## Runner
+
+`/hq#runner` is a member's disposable **x86 lab and Linux build/test VM**, created from a Hetzner snapshot and **deleted**
+when finished. Powering off is not enough to stop billing. It has no access to other members' machines. The same
+route→section gate (`server/hq-access.mjs`, default deny) protects its page, script and API. Add `runner` to the
+account's `HQ_MEMBERS` sections, for example `collaborator@example.org=kiln-stats,requests,crucible,runner`.
+
+### Settings and budgets
+
+The owner maintains **`/etc/glaze-gallery.env` on loothing-vps**, root, mode 600. `ops/deploy-gallery.sh` passes it to
+Docker with `--env-file`; changing it requires recreating the container, not `docker restart`. Never copy it into an
+image or repository. `HCLOUD_TOKEN` is already supplied by the owner; no need to read or print the file to check it.
+
+| Variable | Meaning / default |
+|---|---|
+| `HCLOUD_TOKEN` | Read/write token for the runner's Hetzner Cloud project. Server-side only, never returned or logged |
+| `RUNNER_MONTHLY_CAP_EUR` | **30**, total estimated compute ceiling for all members per UTC month |
+| `RUNNER_HOURLY_EUR` | **Required**, positive euro/hour cost of the configured machine, including any hourly costs you want budgeted. Obtain the current price for its location; no guessed default |
+| `RUNNER_SERVER_TYPE` | `cpx41` (8 vCPU / 16 GB class). HQ verifies the provider's type is x86; ARM is rejected |
+| `RUNNER_LOCATION` | `nbg1`; select a location with that x86 type available |
+| `RUNNER_SNAPSHOT` | Numeric snapshot image id, or a Hetzner label selector. Unset: newest x86 snapshot with label `frostdev-runner-snapshot` |
+| `RUNNER_DAILY_HOURS` | `8` per member per UTC day (positive, at most the 12-hour hard maximum) |
+| `RUNNER_MEMBER_HOURS` | JSON object overriding daily hours by stable member id, e.g. `{"<id from status>":4}`. Default `{}`. No email in cloud labels |
+
+The member id is the first 32 hex characters of SHA-256 of the normalized email, stable across HQ database resets.
+An admin may operate their own runner through HQ too; API tokens require an explicit `HQ_MEMBERS` runner grant even
+for an admin. Nothing in an API body can choose another member, server id, machine type, image, repository or price.
+
+SQLite in HQ's data volume (`/data/gallery.db`) stores SSH public keys, token hashes, leases and the ledger. A closed
+lease credits **actual elapsed seconds** to each UTC day it overlaps; a live lease counts to now. A new lease is create
+time + the seconds left today, possibly shortened by the shared monthly budget. A lease can cross midnight: its
+seconds on the next day count there. No second VM is allowed until the live provider list confirms the first is gone.
+
+Compute estimates round each VM's lifetime up to a full billable hour. Live reservations round through lease end
+**plus five minutes of deletion grace**. The lease is cut to fit the remaining complete billable hours and ends before
+the UTC month boundary (also with deletion grace). A zero budget refuses create, rather than making a tiny VM. These
+are compute estimates, not a Hetzner invoice: snapshot storage, taxes and unconfigured extras are not magically covered.
+Include IPv4/other hourly charges in `RUNNER_HOURLY_EUR`. A prolonged provider/reaper outage can exceed the grace;
+monitor the timer and provider billing. Restore the ledger backup before allowing new creates after losing historic
+HQ data; the API cannot reconstruct the cost of previously deleted servers.
+
+A SQLite lock with a renewable two-minute expiry serializes creates, status reconciliation and the independent reaper
+across processes, including the shared cap. A timed-out create is **not retried**: its reservation is saved first and
+recovered from the unique server name. If no server is observed, create stays blocked conservatively for 12 hours.
+This trades temporary lost allowance for not accidentally buying a duplicate machine. Async deletes continue to count
+and block until the provider confirms disappearance; repeated deletes are safe.
+
+### API and personal tokens
+
+All paths below begin with `/hq/api/runner`. Session changes need HQ's usual `Origin` and `x-csrf-token` headers.
+The server enforces member scope, not the page. All calls and failed attempts are audited without request bodies,
+SSH keys, bearer credentials or provider responses. Server lifecycle audit entries include the server id.
+
+| Method | Path | Request / response |
+|---|---|---|
+| `GET` | `/status` | Own servers' id/state/IP/`leaseUntil` (Unix seconds), `secondsLeftToday`, total `monthSpendEur`, `monthReservedEur`, `monthlyCapEur`, `warning`, stable `member`, `pending` |
+| `POST` | `/server` | `{}`, `{"branch":"feature/name"}` or `{"pr":123}` → `201` with own server; default public Kiln `main` |
+| `DELETE` | `/server` | Delete own live VM(s), never power off; no server id accepted |
+| `GET`, `PUT` | `/key` | `{publicKey}`; PUT validates one Ed25519, RSA (2048+ bits) or P-256 public key. Comments discarded. Applies to next VM |
+| `GET` | `/tokens` | Own token ids and creation times, never hashes or credentials |
+| `POST` | `/tokens` | **Google session only** → `201 {id,token}`; token displayed once. At most 20 live tokens per member |
+| `DELETE` | `/tokens/:id` | **Google session only**, revoke own token |
+
+Personal tokens have 256 random bits; only SHA-256 is stored. `Authorization: Bearer fd_runner_...` is checked on every
+call against both the hash and the account's **current** `HQ_MEMBERS` runner grant. Removing that grant disables all its
+tokens immediately after the changed configuration is loaded. A bearer never falls back to a cookie and is refused on
+**every non-runner route**, including public HQ assets and unknown routes. Bearers cannot manage tokens (including list)
+and cannot open the runner script/page; they can only call the allowlisted runner API operations. Token management stays
+in HQ after Google sign-in. Revocation is immediate. The one issuance response is the sole response containing a token;
+subsequent responses, logs and audit rows do not contain it.
+
+CLI examples (use your token privately; never paste it into a report, URL, log or issue). `read` keeps it out of shell
+history, and feeding curl's header on stdin keeps it out of curl's process arguments:
+
+```sh
+printf 'Runner API token: '; read -r -s RUNNER_TOKEN; printf '\n'
+runner_api() {
+  printf 'Authorization: Bearer %s\n' "$RUNNER_TOKEN" |
+    curl --fail-with-body --silent --show-error --header @- "$@"
+}
+runner_api https://frostdev.io/hq/api/runner/status
+runner_api -X PUT -H 'Content-Type: application/json' \
+  --data "$(jq -n --rawfile key "$HOME/.ssh/id_ed25519.pub" '{publicKey:($key|rtrimstr("\n"))}')" \
+  https://frostdev.io/hq/api/runner/key
+runner_api -X POST -H 'Content-Type: application/json' --data '{"pr":123}' \
+  https://frostdev.io/hq/api/runner/server
+# Or --data '{"branch":"main"}' (not both branch and pr).
+runner_api -X DELETE https://frostdev.io/hq/api/runner/server
+unset RUNNER_TOKEN
+```
+
+### Reaper, idle shutdown and network
+
+`ops/frostdev-runner-reap.{service,timer}` runs every **two minutes** on loothing-vps. It uses a separate ephemeral
+container from the gallery image, the same env file and named data volume; **it still works if HQ is stopped or its
+runner tables were lost**. `server/runner-reap.mjs` lists every page of Hetzner's servers with
+`label_selector=frostdev-runner=1`, reconstructs missing lease entries and deletes any VM with:
+
+- `lease_until` missing, malformed or already reached;
+- provider state `off` (billing continues while off);
+- age at least **12 hours**, or an invalid creation timestamp.
+
+A failed deletion does not stop the other deletions. Each is logged and audited, and the ledger closes when absence is
+confirmed. An unknown member label does not protect a server from deletion. It never needs a session, token hash, SSH
+key or historical ledger to decide what to reap. The project token stays in HQ/the reaper container, never on the VM.
+
+Cloud-init writes the Unix lease file, creates key-only user **`runner` with passwordless sudo**, disables password and
+root SSH login, regenerates SSH host keys, and enables a minute timer. The VM's watcher `wall`s ten minutes before
+expiry and powers off at expiry. It also powers off after about **30 continuous idle minutes**: no established SSH
+connection, zero players and aggregate CPU below 5%. A2S_INFO on loopback query UDP 15637 checks players (including the
+challenge response); an unsupported/failed query is **busy**, not zero. CPU gaps/reboots reset the idle period. The
+separate cloud reaper performs the actual billable deletion even if a member disables the VM timer.
+
+HQ ensures a labeled firewall and attaches it at create: inbound **TCP 22 only and UDP 15636–15637 only**, IPv4/IPv6;
+no public HTTP/admin/lab-control port. Kiln's lab tooling selects `queryPort` per instance; its server docs/`kilnctl`
+default to 15637. This snapshot fixes it at 15637 and reserves 15636 for game traffic. Runtime reachability of the current
+game depot still needs a real VM/player check; no such check was performed while authoring this change.
+
+### Snapshot contents and build
+
+`ops/runner/build-snapshot.sh --dry-run` prints the API plan without credentials or network calls. The actual command,
+**for the owner to run, not yet run**, is `sudo ops/runner/build-snapshot.sh --env-file /etc/glaze-gallery.env` from a
+checkout on a build host with Node 22.18+, SSH and scp. Alternatively export `HCLOUD_TOKEN` privately on that build host.
+It validates x86, creates a temporary Ubuntu 24.04 server with a throwaway SSH key and SSH-only firewall, copies the
+provisioner, provisions over SSH, powers off, snapshots with label `frostdev-runner-snapshot=1`, deletes the VM/firewall,
+removes the local throwaway key and prints the image id. Failure cleanup recovers a lost create response by unique name;
+if the provider is unavailable it prints that name for immediate manual deletion. SIGKILL/power loss cannot guarantee
+cleanup: inspect the project for `frostdev-runner-snapshot-build=1` after an interrupted image build.
+
+The image contains:
+
+- Wine, Xvfb, SteamCMD and the **anonymous Windows dedicated server depot 2278520**, config/queryPort 15637, isolated Wine
+  prefix, build/start/stop helper `runner-lab`, and `~/runner-help` with exact build/test/lab/bot commands;
+- Rust **1.99.1**, Linux + x86_64 MSVC targets, CMake/Ninja, clang/clang-cl, lld/lld-link, LLVM tools, .NET SDK 10 and a
+  private Windows .NET 10 runtime, Python/pytest, Node/npm, Bun 1.4.2 and Linux GTK/WebKit/dbus development dependencies;
+- cargo-xwin and xwin's **Microsoft CRT/SDK baked in**, `xwin --accept-license` during provisioning, at
+  `~/.cache/cargo-xwin/xwin` (`XWIN_ROOT`). This is the owner-approved Windows DLL cross-build toolchain for the Wine
+  lab, not a Windows release/signing runner. `KILN_OUT`/`CARGO_TARGET_DIR` are per-runner; the release host's
+  `KILN_GLIBC_DIR`/Ubuntu 22.04 packaging environment is not needed for this Ubuntu lab's development builds;
+- no Nexus/GitHub/Discord/frostdev credentials, imaging SSH authorized keys, or SSH host keys; cloud-init state/logs and
+  machine id are cleaned before the snapshot. Host keys regenerate on first boot.
+
+On boot a service running as `runner` checks out the chosen **public** Kiln branch/PR with subprocess argument arrays,
+never a shell-interpolated ref or caller-supplied URL. It **does not automatically execute the chosen PR**. The member
+SSHs in and runs `runner-lab build`, then `runner-lab start`; `tools/deploy-server.sh` is used from that checkout. This
+makes builds/rebuilds explicit and keeps diagnostics available over SSH if that branch is broken.
+
+**Lab bot:** Kiln's native labbot is account-free (verified in `tools/lab/README.md`), so the helper builds/deploys
+`labbot-test` and enables its loopback-only lab transport on 26700 under policy `any`. Its Python control code comes
+from the chosen checkout's `tools/labbot`; no Steam account or real game client is included. A real client's graphics,
+login and multiplayer path are not tested by this bot.
+
+### Deploy in order (not performed)
+
+1. Merge the `hq-members` base and `hq-runner` commits into site main. Use a clean checkout and a release-tagged
+   `vendor/glaze` as required by `ops/deploy-gallery.sh`.
+2. Owner edits `/etc/glaze-gallery.env` privately: retain the existing `HCLOUD_TOKEN`, set `RUNNER_MONTHLY_CAP_EUR=30`,
+   set the current inclusive `RUNNER_HOURLY_EUR`, confirm type/location. Leave the member's `runner` grant out until
+   the reaper is verified in step 6. If Google OAuth is in Testing, add the account as a test user as with any HQ member.
+3. On an authorised build host with the token env available, review `--dry-run` then run the real snapshot builder.
+   Verify successful cleanup and record its image id. Set `RUNNER_SNAPSHOT=<that id>` in the VPS env file, or leave it
+   unset to choose the newest labeled image. Snapshot storage continues to cost money until old snapshots are deleted.
+4. Run `ops/deploy-gallery.sh` from the clean merged tree. It runs the server tests, stages the runner modules/page,
+   builds the image and recreates the gallery/HQ container, reading the env file. Sessions/data survive in the volume.
+5. Copy `ops/frostdev-runner-reap.service` and `.timer` to `/etc/systemd/system/` on loothing-vps. Run
+   `systemctl daemon-reload`, then `systemctl enable --now frostdev-runner-reap.timer`. **Do not grant member access to
+   create VMs without the reaper timer enabled and verified.** No nginx change is needed: `/hq/` already proxies.
+6. Check `systemctl list-timers frostdev-runner-reap.timer` and `journalctl -u frostdev-runner-reap.service -n 20`;
+   run `systemctl start frostdev-runner-reap.service` once to verify provider access. Then add `runner` to the member's
+   `HQ_MEMBERS` grant privately and recreate HQ with `ops/deploy-gallery.sh`. Check HQ/member scope, upload a public key
+   in the page, create one VM, check fresh host keys/key-only SSH, chosen checkout/build/test/lab, player
+   join, warning/idle shutdown and deletion. Monitor provider billing against the configured inclusive hourly price.
+   These live checks are intentionally left to deploy; no real Hetzner request was made during implementation.
+7. Back up the HQ data volume/ledger and monitor the reaper's failures. Review old snapshots and interrupted temporary
+   image-build VMs periodically. Removing a member blocks all future API calls but does not extend its current lease.
 
 ## Security requests
 
