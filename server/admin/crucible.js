@@ -156,7 +156,8 @@
         el('div', { class: 'grid' },
           section('blocklist', 'File blocklist', 'Files Crucible refuses to store or serve, by sha256. Takedowns add their files here.', blockForm(), parts.blocklist),
           section('bans', 'Account bans', 'A banned Discord account cannot share, publish, comment, vote or report.', banForms(), parts.bans),
-          section('forget', 'Delete a person’s data', 'For a deletion request: their packs (public ones are withdrawn for 30 days first), comments, upvotes and reports.', forgetForm()),
+          // erasing a person's data is the admins' alone (hq-access.mjs): the server refuses it for a member, so it isn't offered
+          ctx.canErase === false ? null : section('forget', 'Delete a person’s data', 'For a deletion request: their packs (public ones are withdrawn for 30 days first), comments, upvotes and reports.', forgetForm()),
         ),
       ),
     );
@@ -412,7 +413,7 @@
 
   globalThis.HQCrucible = {
     blueprintHref,
-    /** ctx: { csrf(), toast(text, error), head(eyebrow, title, sub, ...extra), onStats(stats) } */
+    /** ctx: { csrf(), toast(text, error), head(eyebrow, title, sub, ...extra), onStats(stats), canErase (false for a member) } */
     async view(target, c) {
       ctx = c; host = target;
       await load();

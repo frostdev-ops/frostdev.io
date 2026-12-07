@@ -10,8 +10,17 @@
   const { el, fmt, compact, spark, tile, dayLabel } = C;
   const $ = (id) => document.getElementById(id);
   const VIEWS = ['overview', 'kiln', 'active', 'crucible', 'requests', 'glaze', 'site', 'security', 'reports', 'gallery', 'activity'];
+  // The section each view belongs to (server/hq-access.mjs has the same table for the routes). The page hides what the
+  // account can't use; the server is what refuses it. A view nobody listed is the admins'.
+  const VIEW_SECTION = { overview: 'any', kiln: 'kiln-stats', active: 'kiln-stats', crucible: 'crucible', requests: 'requests' };
   const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', active: 'nav-active', crucible: 'nav-crucible', requests: 'nav-requests', glaze: 'nav-glaze', site: 'nav-site', security: 'nav-security', reports: 'nav-reports', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
-  let csrf = '', gallery = null, route = { view: 'overview' }, needsShown = -1;
+  let csrf = '', gallery = null, route = { view: 'overview' }, needsShown = -1, ready = false;
+  // the sections of the signed-in account (GET /hq/api/me); an admin has them all and `admin`
+  let sections = new Set();
+  const can = (section) => section === 'any' || sections.has(section);
+  const viewAllowed = (view) => can(VIEW_SECTION[view] || 'admin');
+  // a count beside a name in the rail; a member's page has no rail entry for what they can't use
+  const setCount = (id, text) => { const node = document.getElementById(id); if (node) node.textContent = text; };
   const cache = {};
   const explorers = {}, explorerState = {};
 
@@ -36,16 +45,16 @@
   };
   const ok = (v) => v && !v.__error;
   // Crucible's open reports beside its name in the rail
-  const crucibleCount = (s) => { $('count-crucible').textContent = ok(s) && s.openReports ? String(s.openReports) : ''; };
-  const crucibleCtx = () => ({ csrf: () => csrf, toast, head, onStats: crucibleCount });
+  const crucibleCount = (s) => setCount('count-crucible', ok(s) && s.openReports ? String(s.openReports) : '');
+  const crucibleCtx = () => ({ csrf: () => csrf, toast, head, onStats: crucibleCount, canErase: can('admin') });
   const crucibleStats = async () => { const s = await globalThis.HQCrucible.stats(crucibleCtx()); crucibleCount(s); return s; };
   // frostdev.io/security's new review requests beside their name in the rail
-  const securityCount = (n) => { $('count-security').textContent = n ? String(n) : ''; };
+  const securityCount = (n) => setCount('count-security', n ? String(n) : '');
   // Glaze's new diagnostic reports beside "Reports" in the rail
   let reportsNew = null;
-  const reportsCount = (n) => { reportsNew = n || 0; $('count-reports').textContent = n ? String(n) : ''; };
+  const reportsCount = (n) => { reportsNew = n || 0; setCount('count-reports', n ? String(n) : ''); };
   // Kiln requests waiting for the owner beside their name in the rail
-  const requestsCount = (n) => { $('count-requests').textContent = n ? String(n) : ''; };
+  const requestsCount = (n) => setCount('count-requests', n ? String(n) : '');
   const requestsCtx = () => ({ csrf: () => csrf, toast, head, onCount: requestsCount });
   const money = (n) => `$${(Number(n) || 0).toFixed(Number(n) >= 100 ? 0 : 2)}`;
   const ago = (iso) => {
@@ -97,7 +106,11 @@
 
   // ---- overview ----------------------------------------------------------------------------------------------------
   async function overview(host) {
-    const [kiln, site, pub, status, glaze, crucible, requests] = await Promise.all(['kiln', 'site', 'public', 'status', 'glaze', 'crucible', 'requests'].map((n) => get(n)));
+    // only what the account may read is asked for: a member's Overview is Kiln's, and the rest is never fetched (the server would refuse it)
+    const full = can('admin');
+    const want = (name, section) => (can(section) ? get(name) : Promise.resolve(null));
+    const [kiln, site, pub, status, glaze, crucible, requests] = await Promise.all([want('kiln', 'kiln-stats'), want('site', 'admin'), want('public', 'kiln-stats'),
+      want('status', 'kiln-stats'), want('glaze', 'admin'), want('crucible', 'crucible'), want('requests', 'requests')]);
     const g = gallery?.data();
     const kilnDays = ok(kiln) ? perDay(kiln, ['browser', 'launcher', 'tool']) : [];
     const siteDays = ok(site) ? perDay(site, ['browser']) : [];
@@ -107,25 +120,26 @@
     needsShown = needs;
     const hello = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
     const nexusDays = trend(pub, 'nexus:kiln', 'downloads');
+    const tiles = [
+      full && numberTile('Glaze', 'Needs you', g ? needs : null, { note: needs ? 'Gallery submissions a reviewer handed to a person.' : 'Nothing in the gallery is waiting for you.', href: needs ? (g.mods.some((r) => r.status === 'pending') ? '#glaze/mods/pending' : '#glaze/looks/pending') : '', attention: needs > 0 }),
+      can('kiln-stats') && numberTile('Kiln', 'Downloads, 30 days', ok(kiln) ? sum(kilnDays) : null, { values: kilnDays, note: 'People, launcher updates and tools on frostdev.io.', href: '#kiln' }),
+      can('crucible') && numberTile('Kiln', 'Crucible reports', ok(crucible) ? crucible.openReports : null, { href: '#crucible', attention: ok(crucible) && crucible.openReports > 0,
+        note: ok(crucible) ? `${fmt(crucible.packs.public)} public · ${fmt(crucible.packs.link)} private packs · ${fmt(crucible.installsToday)} installs today` : crucible?.setup === false ? 'Not set up: CRUCIBLE_ADMIN_SECRET is missing.' : 'Crucible isn’t answering.' }),
+      can('requests') && numberTile('Kiln', 'Requests waiting', ok(requests) ? requests.waiting : null, { href: '#requests', attention: ok(requests) && requests.waiting > 0,
+        note: ok(requests) && requests.waiting !== null ? 'Requests in REQUESTS.md with no decision yet.' : 'The request list hasn’t been synced.' }),
+      can('kiln-stats') && numberTile('Kiln', 'Nexus downloads', nexus?.downloads ?? null, { values: nexusDays, note: nexus ? `${fmt(nexus.endorsements || 0)} endorsements · ${nexus.version || ''}` : '', href: '#kiln' }),
+      full && numberTile('Glaze', 'Chrome Web Store users', cws?.users ?? null, { note: `Firefox daily users ${amo?.users != null ? fmt(amo.users) : '—'}`, href: '#glaze' }),
+      full && numberTile('Glaze', 'Release downloads', ghGlaze?.downloads ?? null, { values: trend(pub, 'github:glaze', 'downloads'), note: 'Every GitHub release, all time.', href: '#glaze' }),
+      full && numberTile('frostdev.io', 'Page views, 30 days', ok(site) ? sum(siteDays) : null, { values: siteDays, note: 'People only; Glaze pages are never counted.', href: '#site' }),
+      full && numberTile('frostdev.io', 'Security requests', g ? g.securityNew || 0 : null, { href: '#security', attention: !!g?.securityNew,
+        note: g?.securityNew ? 'New review requests from frostdev.io/security.' : 'No new review requests.' }),
+      full && numberTile('Glaze', 'New reports', reportsNew, { href: '#glaze/reports/new', attention: !!reportsNew,
+        note: reportsNew ? 'Diagnostic reports sent from Glaze.' : 'No new reports.' }),
+    ].filter(Boolean);
     host.replaceChildren(
-      head(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), hello, 'Kiln, Glaze and frostdev.io at a glance. Numbers are collected once an hour.'),
-      el('section', { class: 'tiles', 'aria-label': 'At a glance' },
-        numberTile('Glaze', 'Needs you', g ? needs : null, { note: needs ? 'Gallery submissions a reviewer handed to a person.' : 'Nothing in the gallery is waiting for you.', href: needs ? (g.mods.some((r) => r.status === 'pending') ? '#glaze/mods/pending' : '#glaze/looks/pending') : '', attention: needs > 0 }),
-        numberTile('Kiln', 'Downloads, 30 days', ok(kiln) ? sum(kilnDays) : null, { values: kilnDays, note: 'People, launcher updates and tools on frostdev.io.', href: '#kiln' }),
-        numberTile('Kiln', 'Crucible reports', ok(crucible) ? crucible.openReports : null, { href: '#crucible', attention: ok(crucible) && crucible.openReports > 0,
-          note: ok(crucible) ? `${fmt(crucible.packs.public)} public · ${fmt(crucible.packs.link)} private packs · ${fmt(crucible.installsToday)} installs today` : crucible?.setup === false ? 'Not set up: CRUCIBLE_ADMIN_SECRET is missing.' : 'Crucible isn’t answering.' }),
-        numberTile('Kiln', 'Requests waiting', ok(requests) ? requests.waiting : null, { href: '#requests', attention: ok(requests) && requests.waiting > 0,
-          note: ok(requests) && requests.waiting !== null ? 'Requests in REQUESTS.md with no decision yet.' : 'The request list hasn’t been synced.' }),
-        numberTile('Kiln', 'Nexus downloads', nexus?.downloads ?? null, { values: nexusDays, note: nexus ? `${fmt(nexus.endorsements || 0)} endorsements · ${nexus.version || ''}` : '', href: '#kiln' }),
-        numberTile('Glaze', 'Chrome Web Store users', cws?.users ?? null, { note: `Firefox daily users ${amo?.users != null ? fmt(amo.users) : '—'}`, href: '#glaze' }),
-        numberTile('Glaze', 'Release downloads', ghGlaze?.downloads ?? null, { values: trend(pub, 'github:glaze', 'downloads'), note: 'Every GitHub release, all time.', href: '#glaze' }),
-        numberTile('frostdev.io', 'Page views, 30 days', ok(site) ? sum(siteDays) : null, { values: siteDays, note: 'People only; Glaze pages are never counted.', href: '#site' }),
-        numberTile('frostdev.io', 'Security requests', g ? g.securityNew || 0 : null, { href: '#security', attention: !!g?.securityNew,
-          note: g?.securityNew ? 'New review requests from frostdev.io/security.' : 'No new review requests.' }),
-        numberTile('Glaze', 'New reports', reportsNew, { href: '#glaze/reports/new', attention: !!reportsNew,
-          note: reportsNew ? 'Diagnostic reports sent from Glaze.' : 'No new reports.' }),
-      ),
-      el('div', { class: 'grid two' }, healthCard(status, pub, glaze, g), card('Projects', 'Where each one lives.', projects(ghKiln, ghGlaze))),
+      head(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), hello, full ? 'Kiln, Glaze and frostdev.io at a glance. Numbers are collected once an hour.' : 'Kiln at a glance. Numbers are collected once an hour.'),
+      el('section', { class: 'tiles', 'aria-label': 'At a glance' }, ...tiles),
+      el('div', { class: 'grid two' }, can('kiln-stats') ? healthCard(status, pub, glaze, g) : null, card('Projects', 'Where each one lives.', projects(ghKiln, ghGlaze, full))),
     );
   }
 
@@ -158,14 +172,16 @@
     return card('Health', 'Collections, mail and the gallery’s switches.', el('ul', { class: 'checks' }, ...items));
   }
 
-  function projects(ghKiln, ghGlaze) {
+  function projects(ghKiln, ghGlaze, full = true) {
     const link = (text, href) => el('a', { href, rel: href.startsWith('http') ? 'noopener noreferrer' : null, text });
     const row = (name, detail, ...links) => el('li', { class: 'ok' }, el('span', { class: 'icon', text: '❄', 'aria-hidden': 'true' }), el('span', {}, el('span', { text: name }), el('small', { text: ` — ${detail}` })), el('span', { class: 'links' }, ...links));
     return el('ul', { class: 'checks' },
       row('Kiln', ghKiln ? `${fmt(ghKiln.stars || 0)} star${ghKiln.stars === 1 ? '' : 's'} · ${fmt(ghKiln.openIssues || 0)} open issues and PRs` : 'mod framework for Enshrouded', link('Page', '/kiln'), link('Nexus', 'https://www.nexusmods.com/enshrouded/mods/301'), link('GitHub', 'https://github.com/frostdev-ops/kiln')),
-      row('Glaze', ghGlaze ? `${fmt(ghGlaze.stars || 0)} star${ghGlaze.stars === 1 ? '' : 's'} · ${fmt(ghGlaze.openIssues || 0)} open issues and PRs` : 'for Blackboard, Canvas and Moodle', link('Page', '/glaze'), link('Gallery', '/glaze/looks'), link('GitHub', 'https://github.com/frostdev-ops/glaze')),
-      row('Rimeward', 'the signed-in app at frostdev.io', link('Admin', '/admin/users'), link('Page', '/rimeward')),
-      row('Guides', 'how-tos for every project', link('Guides', '/guides')),
+      ...(full ? [
+        row('Glaze', ghGlaze ? `${fmt(ghGlaze.stars || 0)} star${ghGlaze.stars === 1 ? '' : 's'} · ${fmt(ghGlaze.openIssues || 0)} open issues and PRs` : 'for Blackboard, Canvas and Moodle', link('Page', '/glaze'), link('Gallery', '/glaze/looks'), link('GitHub', 'https://github.com/frostdev-ops/glaze')),
+        row('Rimeward', 'the signed-in app at frostdev.io', link('Admin', '/admin/users'), link('Page', '/rimeward')),
+        row('Guides', 'how-tos for every project', link('Guides', '/guides')),
+      ] : []),
     );
   }
 
@@ -497,21 +513,29 @@
   const drawn = {};
   const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, requests: requestsView, glaze: glazeView, site: siteView, security: securityView, reports: reportsView };
   async function refreshView(view) {
-    if (!Object.hasOwn(views, view)) return;
+    if (!Object.hasOwn(views, view) || !viewAllowed(view)) return;
     const host = $(`view-${view}`);
     if (!drawn[view]) host.replaceChildren(el('p', { class: 'muted', text: 'Loading…' }));
     try { await views[view](host); drawn[view] = true; }
     catch (e) { host.replaceChildren(el('p', { class: 'warn', text: `Couldn’t draw this view: ${e.message}` })); }
   }
+  // A bookmark or typed address to a view the account can't use: this, and nothing of that view is asked for or drawn.
+  function denied() {
+    $('view-denied').replaceChildren(el('div', { class: 'view-head' }, el('div', {}, el('h1', { text: 'Not available' }), el('p', { class: 'sub', text: 'This page is not available for your account.' }))),
+      el('p', {}, el('a', { href: '#overview', text: 'Back to the overview' })));
+  }
   async function show() {
     route = readRoute();
+    const allowed = viewAllowed(route.view);
     if (route.view !== 'reports') globalThis.HQReports?.hide();
     document.body.classList.remove('menu-open'); $('menu').setAttribute('aria-expanded', 'false');
-    for (const v of VIEWS) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); node.hidden = route.view !== v; }
+    // a member's page has no node for a view they can't use
+    for (const v of [...VIEWS, 'denied']) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); if (node) node.hidden = (allowed ? route.view : 'denied') !== v; }
     const current = route.view === 'gallery' ? route.section : route.view;
-    for (const [key, id] of Object.entries(NAV)) { const a = $(id); if (key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', reports: 'Glaze reports', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[current] || 'HQ'} · frostdev HQ`;
-    gallery?.show(route.view === 'gallery' || route.view === 'activity' ? route : null);
+    for (const [key, id] of Object.entries(NAV)) { const a = $(id); if (!a) continue; if (allowed && key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', reports: 'Glaze reports', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[allowed ? current : 'denied'] || 'Not available'} · frostdev HQ`;
+    gallery?.show(allowed && (route.view === 'gallery' || route.view === 'activity') ? route : null);
+    if (!allowed) return denied();
     await refreshView(route.view);
   }
 
@@ -524,25 +548,32 @@
       location.assign(`${ROOT}/login`);
     } catch (e) { $('logout').disabled = false; toast(e.message, true); }
   });
-  window.addEventListener('hashchange', show);
-  gallery = globalThis.HQGallery || null;
-  const started = gallery ? gallery.start({
-    toast,
-    onData: (d) => {
-      if (!csrf) $('logout').disabled = false;
-      csrf = d.csrf; $('email').textContent = d.email;
-      securityCount(d.securityNew);
-      const reportsChanged = reportsNew !== (d.glazeReportsNew || 0);
-      reportsCount(d.glazeReportsNew);
-      // the overview's "Needs you" follows the gallery's own refreshes
-      const needs = d.looks.filter((r) => r.status === 'pending').length + d.mods.filter((r) => r.status === 'pending').length;
-      if (route.view === 'overview' && drawn.overview && (needs !== needsShown || reportsChanged)) overview($('view-overview')).catch(() => {});
-    },
-  }) : Promise.resolve();
-  // the gallery's data first: the overview counts what needs you
-  started.finally(show);
-  // the rail's count of waiting requests, whichever view opens first
-  get('requests').catch(() => {});
-  // numbers are collected once an hour: look again every ten minutes while the tab is open
-  setInterval(() => { if (!document.hidden && Object.hasOwn(views, route.view)) { for (const k of Object.keys(cache)) delete cache[k]; refreshView(route.view); } }, 600e3);
+  window.addEventListener('hashchange', () => (ready ? show() : undefined));
+  // Who is signed in and what they may use comes first: an admin goes on to the gallery's data and the whole page, a member
+  // to the views of their sections (the server refuses everything else).
+  async function boot() {
+    const me = await api('/api/me');
+    csrf = me.csrf; sections = new Set(me.sections); $('email').textContent = me.email; $('logout').disabled = false;
+    gallery = can('admin') ? globalThis.HQGallery || null : null;
+    const started = gallery ? gallery.start({
+      toast,
+      onData: (d) => {
+        csrf = d.csrf; $('email').textContent = d.email;
+        securityCount(d.securityNew);
+        const reportsChanged = reportsNew !== (d.glazeReportsNew || 0);
+        reportsCount(d.glazeReportsNew);
+        // the overview's "Needs you" follows the gallery's own refreshes
+        const needs = d.looks.filter((r) => r.status === 'pending').length + d.mods.filter((r) => r.status === 'pending').length;
+        if (route.view === 'overview' && drawn.overview && (needs !== needsShown || reportsChanged)) overview($('view-overview')).catch(() => {});
+      },
+    }) : Promise.resolve();
+    ready = true;
+    // the gallery's data first: the overview counts what needs you
+    started.finally(show);
+    // the rail's count of waiting requests, whichever view opens first
+    if (can('requests')) get('requests').catch(() => {});
+    // numbers are collected once an hour: look again every ten minutes while the tab is open
+    setInterval(() => { if (!document.hidden && Object.hasOwn(views, route.view)) { for (const k of Object.keys(cache)) delete cache[k]; refreshView(route.view); } }, 600e3);
+  }
+  boot().catch((e) => { if (e.message !== 'Signed out.') { toast(e.message, true); $('view-overview').replaceChildren(el('p', { class: 'warn', text: `Couldn’t start HQ: ${e.message}` })); $('view-overview').hidden = false; } });
 })();

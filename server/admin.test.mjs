@@ -543,12 +543,14 @@ test('HQ handles a malformed bookmark, opens old Look links, and reports failed 
     HQCharts: { el: node, fmt: String },
     HQGallery: { start: async (ctx) => ctx.onData({ csrf: 'csrf', email: EMAIL, looks: [], mods: [] }), show: (r) => routes.push(r) },
     fetch: async (url, init) => {
+      if (url === '/hq/api/me') return Response.json({ email: EMAIL, csrf: 'csrf', role: 'admin', sections: ['kiln-stats', 'requests', 'crucible', 'admin'] });
       if (url !== '/hq/logout') return Response.json({ error: 'Not collected' }, { status: 404 });
       assert.equal(init.headers['x-csrf-token'], 'csrf');
       return Response.json(logout === 200 ? { ok: true } : { error: 'Request refused.' }, { status: logout });
     }, setInterval() {}, setTimeout() {}, clearTimeout() {},
   });
   vm.runInContext(readFileSync('server/admin/app.js', 'utf8'), context);
+  for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve)); // who is signed in comes first (GET /hq/api/me)
   await events.hashchange();
   assert.match(context.document.title, /^Overview/);
   location.hash = '#looks/c-1234567890';
@@ -1539,7 +1541,8 @@ test('the overview updates when the gallery poll changes only the report count',
     document: { body: node(), getElementById: element, querySelector: element }, window: { addEventListener() {} }, location: { hash: '#overview' },
     HQCharts: { el: node, fmt: String, compact: String, tile(label, value) { if (label === 'New reports') values.push(value); return node(); } },
     HQGallery: { data: () => data, start: async ctx => { onData = ctx.onData; onData(data); }, show() {} },
-    fetch: async () => Response.json({}, { status: 404 }), setInterval() {},
+    fetch: async (url) => (String(url).endsWith('/api/me') ? Response.json({ email: EMAIL, csrf: 'csrf', role: 'admin', sections: ['kiln-stats', 'requests', 'crucible', 'admin'] })
+      : Response.json({}, { status: 404 })), setInterval() {},
   });
   vm.runInContext(readFileSync('server/admin/app.js', 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
@@ -1949,7 +1952,10 @@ async function activePage(files) {
   const context = vm.createContext({
     document: { getElementById: byId, querySelector: byId, body: new Node('body'), hidden: false, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) },
     location, history: { replaceState() {} }, window: { addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
-    fetch: async (url) => { const m = /^\/hq\/api\/stats\/(\w+)$/.exec(url); return m && files[m[1]] ? Response.json(files[m[1]]) : Response.json({ error: 'not here' }, { status: 404 }); },
+    fetch: async (url) => {
+      if (url === '/hq/api/me') return Response.json({ email: EMAIL, csrf: 'csrf', role: 'admin', sections: ['kiln-stats', 'requests', 'crucible', 'admin'] });
+      const m = /^\/hq\/api\/stats\/(\w+)$/.exec(url); return m && files[m[1]] ? Response.json(files[m[1]]) : Response.json({ error: 'not here' }, { status: 404 });
+    },
     setInterval() {}, setTimeout() {}, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} }, console,
     addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: true }), // as the page's window, with reduced motion
   });
