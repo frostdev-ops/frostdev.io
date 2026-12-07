@@ -3,7 +3,7 @@ title: "VS Code extension"
 nav: "VS Code extension"
 description: "Schemas, lint, game-id hover, build and deploy, the Testing view, logs, a server console, a debugger and Impact assembly."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 A `.vsix` you install yourself ([download](/kiln/download)). It isn't on the Marketplace or Open VSX.
@@ -40,6 +40,17 @@ Add this to `launch.json` and press F5, or right-click a running server: **Attac
 ```json
 { "type": "kiln", "request": "attach", "name": "Kiln: attach", "server": "my-server" }
 ```
+
+To debug a game client (Windows or Proton), name the install and consent to pausing the game. Not yet attached to a real
+client:
+
+```json
+{ "type": "kiln", "request": "attach", "name": "Kiln: attach to client", "client": "<install id or game folder>",
+  "allowClientPause": true, "maxPauseMs": 5000 }
+```
+
+Every breakpoint stops the whole game, and `allowClientPause` is required: without it nothing starts and the editor says
+why. A client's pause defaults to 5,000 ms before the debugger continues it (100 to 60000, best effort).
 
 netcoredbg comes with the extension. Deploy a Debug build: Release breakpoints never bind. See
 [Debugging](/kiln/wiki/debugging).

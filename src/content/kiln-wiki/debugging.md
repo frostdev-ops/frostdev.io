@@ -2,7 +2,7 @@
 title: "Debugging"
 description: "Why a mod didn't load, the support report to send, the fault policy, crash reports, the game's impact memory, and breakpoints in a running server."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 ## Start with kiln.log
@@ -221,4 +221,20 @@ Disconnecting or closing your editor never ends the server, and a server in a St
 
 After `kiln reload`, disconnect and attach again.
 
-Tested on dedicated servers under Linux and Wine. Windows servers are untested, and the game client isn't covered.
+Tested on dedicated servers under Linux and Wine. Windows servers are untested.
+
+### A game client
+
+`kiln debug --client <install> --allow-client-pause` attaches to the mods in a running **game client**, on Windows or under
+Proton. Built and covered by tests with fake processes, **not yet attached to a real game**. A breakpoint pauses the whole
+game, and a stopped client can lose its connection to the server it joined.
+
+- **Consent first.** `--client` without `--allow-client-pause` (`"allowClientPause": true` in a VS Code configuration)
+  starts nothing and answers `pause_consent_required`. `--max-pause-ms` (100 to 60000, 5000 by default for a client) makes
+  `kiln debug` continue by itself when a breakpoint holds the game longer; it is best effort, not protection.
+- **Look without pausing:** `kiln debug --client <install> --observe` follows Kiln's log and the session mode (menu,
+  hosted, joined) and starts no debugger, so it needs no consent. `--json` gives one object per line.
+- The game or server must allow it: `"developer_debugging": true` in `kiln/kiln.json` (the launcher's Settings, the Kiln
+  card, "Developer debugging"), then start it again. `--client` takes a Kiln install id or the game folder.
+- `kiln debug` proves the process it attaches to (its Windows PID, creation time, image hash and a session nonce) and
+  never picks one by name. A game inside the Steam Linux Runtime container cannot be reached from outside it.

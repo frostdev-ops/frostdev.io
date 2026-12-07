@@ -1,9 +1,9 @@
 ---
 title: "Inventory transfers"
 nav: "Inventory transfers"
-description: "Move gear with its state, put items on and take them off, swap whole sets of gear, read and set container names, keep items out of quick stack or move all, and keep data on one item."
+description: "Move gear with its state, put items on and take them off, swap whole sets of gear, react to items a player received, replace one item, read and set container names, keep items out of quick stack or move all, and keep data on one item."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer.
@@ -78,6 +78,88 @@ if (r.Status == ItemsStatus.SlotChanged) { /* the view was old: send the player 
 - Since dev.32 an `ItemsResult` (what `Items.Give` and `Items.Take` answer) is a Kiln result like the others: `Ok` is true only for `Done` (all of it) and
   `Reason` says why not. `Succeeded` still counts a partial give.
 
+### Moves within one owner
+
+Since 0.2.0-dev.32.11. `Items.MoveWithin(owner, expected, destination, count, options)` moves, merges or swaps items between
+two slots of the **same** owner (a backpack grid, one chest), as a player's drag inside an inventory does. Both slots must
+still hold what a read saw (`expected` and `destination` from `Items.Read(owner)`; gear by its item entity and stamp), else
+`SlotChanged`. Check `Items.MovesWithinAvailable` first.
+
+| Destination | What happens |
+|---|---|
+| empty | `count` move there (gear keeps its item entity): `Done` |
+| a stack of the same plain item | merged up to the stack limit; what does not fit stays: `Done` or `Partial`, `NoRoom` when full |
+| another item, or gear on either side | the whole source stack swaps with it: `Done` |
+| another item, and only part of the source stack | nothing (the game refuses that drag too): `NoRoom` |
+
+Equipped slots are always refused: use `Items.Equip` and `Unequip`. The action bar needs `MoveOptions.ActionBar`. A move
+that does not end in the planned result is rolled back, so no item is lost or copied. It is **not** an item received.
+
+### Taking gear without destroying its gem
+
+`Items.TakeChecked(target, slot)` (0.2.0-dev.32.11) takes one slot as read, like `TakeSlot`, but reads the item's gem slot
+again inside the take's own transaction. A gem socketed since your read gives `ItemsStatus.GemSocketed` and nothing is
+taken, where a plain take destroyed the gem with its carrier. Another item or item entity in the slot gives `SlotChanged`.
+A gem slot Kiln cannot read refuses gear. Since 0.2.0-dev.32.12 an item that was moved since you read it is refused too,
+even when it was put back into the same slot: a slot read carries a `MoveMark`, and the take compares it. Check
+`Items.CheckedTakesAvailable`. Not yet seen in a real game.
+
+### Knowing what a player received
+
+```csharp
+Events.On<ItemsReceivedEvent>(e =>
+{
+    if (e.ItemEntity.IsNone) return;                       // gear only: one event per piece
+    Log.Info($"{e.Player} got {e.DisplayName} lvl {e.Level} ({e.Kind} from {e.Source}, mod {e.Mod ?? "-"})");
+});
+```
+
+Since 0.2.0-dev.32.11. `ItemsReceivedEvent` reports items that entered a player's inventories, whatever put them there: a
+pickup, a container take, crafting output, a reward, `Items.Give`. It is one event per player and item for each of the game's
+inventory transactions (one per piece of gear), posted on the tick thread after the step, and it cannot be canceled.
+`Kind` is `Inventory` (taken from a holder: `Source` is it), `World` (picked up or gathered), `Created` (no source) or
+`Unknown`. `Mod` names the mod whose Kiln call did it (`"kiln"` for Kiln's own work, null when the game did). `Pickup` says the
+game sent its own pickup notice. A move inside one player's inventories, equip and unequip are no event. Since
+0.2.0-dev.32.12 `SourceOrigin` is `Mod` when a mod spawned the loose item that was picked up (`Spawn.Item`), with `SourceMod`.
+
+### Replacing one particular item
+
+`Items.Replace(owner, old, item, count, gear, options)` (0.2.0-dev.32.11, check `Items.ReplacesAvailable`) takes `old` (an
+`ItemInstanceRef` from an event, a slot or a give result) out of its slot and creates the new item there, in one transaction:
+both happen or neither. The new item's `ItemsReceivedEvent` names the old one in `Replaces` and `ReplacesDisplayName`, so
+another mod can follow a looted piece to its levelled copy or its next tier. Kiln checks the old item twice and never takes
+the mod's word for it.
+
+```csharp
+if (Items.ReplacesAvailable)
+    _ = Items.Replace(player, looted, nextTier, gear: new Gear(Level: 30, Rarity: ItemRarity.Epic));
+```
+
+Not yet seen in a real game.
+
+### From a joined client
+
+Since 0.2.0-dev.32.13. `Items` reads and moves the **server's** inventories. `ClientItems` is for a mod that runs on a
+**player's game**: a player who joined someone else's world, on any server with Kiln or without, or a hosting player's own
+game. It reads the inventories the server sent that game, and sends the local player's moves the way the game's own windows do.
+The server checks and runs each move as the player's own and changes nothing it refuses.
+
+```csharp
+if (ClientItems.ReadsAvailable && ClientItems.MovesAvailable && Client.HasLocalPlayer)
+    foreach (var chest in ClientItems.FindInventories(InventoryKinds.Containers))
+        if (ClientItems.Position(chest) is { } p && Near(p) && ClientItems.Read(chest) is { UsedSlots: > 0 })
+        {
+            var r = ClientItems.QuickStack(chest);               // the game's quick stack into it
+            if (!r.Ok) Log.Info($"not sent: {r.Reason}");
+        }
+```
+
+`Read`, `FindInventories`, `ContainerName` and `Position` read the client world on the game's main thread. `Move` (slot to
+slot, or a split), `QuickStack(chest)`, `MoveAll(chest)` and `Transfer(ClientTransfer)` queue a request, one every 100 ms. A
+move returns at once: `Ok` means queued, `ClientMove.State` turns `Sent` when the game took it, and you read again to see what
+the server did. Item instances and move marks belong to the server, so a client read has none. Capabilities `items.client_reads`
+and `items.client_moves`. Credit to GreeneyeDS's Quick Deposit and Find for the reference. Not yet tried in a real game.
+
 ## Equip and unequip
 
 ```csharp
@@ -91,6 +173,10 @@ New in 0.2.0-dev.27. Both run the game's own equip on the server, with all its c
 their own. `EquipResult` says what moved where, or why not; `EquipOptions.DryRun` asks without changing anything, and
 `EquipChangedEvent` follows each change Kiln made. Check the capability `items.equip` first. The sample `Loadouts` uses
 both.
+
+`Items.Equip` with a slot of a [player storage](/kiln/wiki/player-storage) does not equip in place: the game selects
+ammunition and gear only where it lies in the player's own inventories, so Kiln moves the stack into the backpack first
+and equips it there. Nothing moves it back (kiln#186).
 
 Since 0.2.0-dev.29 a player's equipment input can be refused before it happens with `PlayerEquippingEvent`
 ([Refusing a death, a pickup or an equip](/kiln/wiki/events#refusing-a-death-a-pickup-or-an-equip)).
@@ -127,8 +213,9 @@ storage returns `Unavailable`, and `Indeterminate` means the commit cannot be pr
 with `RangedLayout.Select` or `Clear` also selects a staff or bow (`items.equip_layouts.ranged`); wands use the main hand
 and are not part of it.
 
-`CombatPreview.PreviewSpell` shows per-hit damage with a staff you own, without casting. Critical hits, damage per cast
-and cast interval are gaps with reasons, not guessed numbers.
+`CombatPreview.PreviewSpell` shows what a cast would deal with a staff you own, without casting: the hit and the critical hit
+on a neutral target, hits per cast, charge and fire times and the effects the hit puts on. What Kiln cannot work out exactly
+is a gap with a reason, not a guessed number. See [Abilities](/kiln/wiki/abilities#spell-combat-preview).
 
 ## Names, rules and reports
 

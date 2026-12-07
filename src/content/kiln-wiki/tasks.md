@@ -3,7 +3,7 @@ title: "Tasks: work off the game thread"
 nav: "Tasks"
 description: "Run a mod's heavy work (a search, path finding, a big calculation, files, the network) on Kiln's worker threads, and hand the result back to the game's tick in small pieces."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.29.18** (mod API 0.2.10). The exit order has not run on native Windows yet. See [Limits](#limits).
@@ -109,6 +109,11 @@ Context.Tasks.Run("prices", async ctx =>
 - **Per mod:** 2 tasks at once on the shared workers (a task waiting at an `await` doesn't count), 1024 tasks that have
   not ended (`KilnTaskQueueFullException` past that) and 2 long-running ones. All mods together run 8 long-running tasks
   by default.
+
+A task's hops to the tick (`ToTick`, `OnTick`, `PostToTick`) share a budget so a task cannot hold the server up: by default 64
+hops and 2 ms a server step (1 ms a client step or menu frame). Since 0.2.0-dev.32.18 a mod can set its own:
+`Context.Tasks.HopBudget = new KilnHopBudget { HopsPerStep = 512, ServerMilliseconds = 8 }`. Kiln sets no upper limit, the
+time is not taken from the other mods' share, and `null` goes back to the default.
 
 ## What a task may touch
 

@@ -2,7 +2,7 @@
 title: "Multiplayer"
 description: "What players need, who can join, a short hold at the door, kicks and bans, per-character progress, synced configs, your own network messages and client code."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 ## Decide what players need
@@ -103,6 +103,19 @@ Not so for a [resource patch](/kiln/wiki/onboot#resource-patches): it changes da
 both sides need the mod. Since 0.2.0-dev.29 a boot mod loads in a player's game too, and the join compares what it
 made on both sides: a player whose settings of the mod differ from the server's is told to take the server's and restart
 ([Settings and joining players](/kiln/wiki/onboot#settings-and-joining-players)).
+
+## A player's character name
+
+`Players.CharacterName(player.Entity)` (0.2.0-dev.32.23, mod API 0.2.47) reads the custom name the player gave their
+character, not `Player.Name`, which is the platform name. Call it on the server tick thread. It returns null until a valid
+name is known. It is display text, never an identity key: save data under the character's identity (below), not the name.
+
+## Is the player's game loaded?
+
+A player is `InGame` as soon as they have an entity, while their own game may still be loading. `Player.IsInGameplay`
+(0.2.0-dev.32.17) is the game's own "ready for gameplay" flag, read each server-world step, and `IsInGameplayKnown` says whether
+it was read for that player. Check `Players.InGameplayAvailable` first. No event fires when it changes: poll it. Use it before
+sending a player something that needs their world, such as a teleport or a window.
 
 ## Per-character progress
 

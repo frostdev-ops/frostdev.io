@@ -3,11 +3,12 @@ title: "Map menus, markers and personal pins"
 nav: "Map and markers"
 description: "Add map actions with permission checks, draw session markers and read or change the local character's saved map pins."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 Kiln provides the **framework for map mods**: players see nothing new until a mod uses it. `Kiln.Map` handles map views,
-clicks and menu actions; `Kiln.Markers` handles map icons, compass markers, world labels and personal pins.
+clicks, menu actions, [layers of your own pictures](#map-layers), the explored map and the game's own markers;
+`Kiln.Markers` handles map icons, compass markers, world labels and personal pins.
 
 ## Map menus and actions
 
@@ -26,6 +27,99 @@ as without Kiln.
 the server tick, then returns the answer. The framework does not choose which players may teleport or remove a base:
 the mod does. Client clicks and providers run on the main thread before the client world's next step.
 
+**Menu entries from a server mod** (`MapActions.Offer`, since 0.2.0-dev.32.17). A mod that runs only on the server can put
+entries in its players' map menus, with no client half: a player whose game has Kiln sees them and a choice runs your map
+action with its permission check. Kiln's menu opens where a mod in the player's game opted in, or on a trigger the server
+sets with `MapActions.SetMenuTrigger` (for example Shift+right-click); a plain right-click stays the game's. A provider
+(`OfferProvider`) builds a submenu for each click, such as one entry per player online. Not yet tried in a running game.
+
+**Control the map** (since 0.2.0-dev.32.11, on the game's main thread). `Map.Close()` closes the map the way Escape does,
+`Map.Open(kind)` opens the map key's map or the in-game menu's map tab, `Map.SwitchTab` changes the menu's tab,
+`Map.CenterOn(position, zoomStep)` glides the map to a world position, and `Map.State` says what shows. Each call returns a
+result with a refusal and its reason, never an exception. Close the map once a teleport from its menu is done.
+
+**Where the pointer is** (since 0.2.0-dev.32.23, mod API 0.2.47). `Map.CursorPosition` is the operating-system pointer on
+the open map in world metres (height zero, no ground lookup), or null. `MapView.GameCursor` is where the game's own cursor
+was at that frame; a controller drives that one, so it can be null.
+
+## Map layers
+
+New in 0.2.0-dev.32.25 (mod API 0.2.49, kiln#184, thanks bisdat). A mod draws its **own pictures inside the game's world
+map**: over the terrain, under every marker icon, and under the explored-map fog (the default) or over it. Roads, regions,
+a route, a heat map: your mod paints tiles, Kiln places them. It works on the M map and on the in-game menu's map tab.
+Players see nothing new until they run a mod that uses it. **Not yet seen in a real game** (drawing below and above the
+fog, panning, zooming, graphics changes, reloads).
+
+```csharp
+MapLayer? roads;
+public override void OnLoad()
+{
+    // At load, also while no world is loaded: the layer starts drawing by itself once map layers work.
+    roads = Map.AddLayer(new MapLayerOptions("Roads") { SortOrder = 10 }, Draw);
+}
+
+// The game's main thread, once per map frame: draw what is ready, ask for what is not.
+void Draw(MapLayerFrame f)
+{
+    foreach (var (key, bounds) in MyTiles.Visible(f.VisibleWorld, f.PixelsPerMetre))
+        if (f.DrawTile(key, bounds) == MapTileResult.Missing)
+            MyTiles.PaintLater(f.Generation, key);   // a worker paints, then roads!.Supply(generation, key, 256, 256, rgba)
+}
+```
+
+- **A layer** has a display name (never empty), a fog placement (`MapFogPlacement.BelowFog`, the default, or `AboveFog`),
+  a sort order (lower draws under higher within one placement; equal orders draw the older layer first), `Visible` and
+  `Opacity` (0 to 1, times each pixel's own alpha). All can change at any time from any thread; the next frame shows it.
+  Kiln lists and switches no layers itself: that is for your mod to offer.
+- **Draw order**, bottom to top: terrain, below-fog layers, the game's under-fog markers, the fog, above-fog layers, every
+  marker icon and hovered markers.
+- **The draw handler** runs on the game's main thread, each time the map draws while it shows your layer (not while the map
+  is closed or the layer is off). `MapLayerFrame` has `View`, `VisibleWorld` (metres), `PixelsPerMetre` (to choose a level of
+  detail), `InMenuTab` and the layer's tile `Generation`. The frame is valid only during the call; keep the handler short. An
+  exception is logged under your mod and skips that call; after three in a row the layer stops drawing until the next world.
+- **`DrawTile(key, bounds)`** places the pixels of `key` over a world rectangle (x east, z north, metres); Kiln projects it
+  with the map's own numbers and crops it at the visible edge. It answers `Drawn`, `Pending` (supplied, still uploading) or
+  `Missing` (Kiln holds nothing for the key: supply it).
+- **`Supply(generation, key, width, height, rgba8, stride)`** works from any thread. It copies 8-bit RGBA with straight
+  alpha, row 0 at the tile's north edge, and queues it for upload; reuse your buffer at once. 256 by 256 is a good tile size.
+  A key is one immutable version of some pixels: supplying a key the layer holds is accepted and copies nothing, so new
+  pixels take a new key (or `ReleaseTile` the old one first). `ClearLayer` forgets every key.
+- **Generations.** Each layer counts tile generations from 1. Leaving or changing world, a graphics change that rebuilds the
+  renderer and anything else that drops Kiln's images start every layer's next one. `Supply` takes the generation of the
+  frame the pixels were painted for; an older one is refused (`Stale`) before any byte is read, so pixels painted for the
+  last world never show in this one.
+- **Answers.** `Accepted`; `Deferred` with `NotReady`, `OutOfMemory` or `Busy` (supply again later); `Refused` with `BadKey`,
+  `BadSize`, `BadStride`, `ShortBuffer`, `TooLarge`, `Stale` or `LayerRemoved` (it can never work as given). An accepted
+  tile whose upload fails later reads `Missing` again.
+- **The GPU images are Kiln's.** Kiln uploads a few tiles a frame, never reuses an image the GPU may still read, and evicts
+  the least recently drawn tile (hidden layers first) only when the game cannot make another image; an evicted tile reads
+  `Missing`. Kiln sets no cap on tiles or bytes: the limits are the game's. `Stats` shows your layer's tiles, pending
+  uploads, GPU bytes, uploads and evictions.
+- **Lifetimes.** `Dispose` never blocks; once it returns no draw call starts. A mod's unload or hot reload removes its layers
+  the same way, and a Greeneye mod's layers go with its owner at a reload.
+- **Availability.** Check `Map.LayersAvailable` (and `Map.LayersUnavailableReason`; capability `map.layers`: a game client
+  and a game build whose map drawing Kiln has checked). A layer added where it is off is still made and never draws; one
+  added before the first map frame of a session starts drawing then. Native and Greeneye mods use the layer functions
+  that `kiln.map` v4 appends.
+
+## The explored map, zoom steps and the game's own markers
+
+Since 0.2.0-dev.32.13, guided by GreeneyeDS' Worst Map mod. **Not yet seen in a real game**: these are proven on the game's
+code and on test fakes. A game build Kiln has not checked keeps each of them off, with a reason.
+
+- **The explored map** (`MapFog`, client only). It is the player's progress: the game paints it around the local player and
+  saves it with the character; a dedicated server has none. `MapFog.Read` copies what is explored (one byte per 8 m
+  texel; `ExploredFraction`, `IsExplored`). `MapFog.Reveal(center, radius)` paints a disc of up to 512 m with the game's own
+  discover, **for good**: the game has no un-explore, so reveal only what the player chose to, and say so. `ScaleDiscoveryRange`
+  widens the range the game reveals around the player until you dispose the handle. Since 0.2.0-dev.32.23 `MapFog.WorldExtent`
+  gives the exact east and north extent in metres (not the grid's padded width), or null.
+- **Zoom steps** (`Map.SetZoomSteps(scales)`): 2 to 32 rising scales instead of the game's four, until you dispose the
+  handle or the mod unloads. The map's view has room for a few, so Kiln slides a window along your list.
+- **The game's own markers** (`MapGameMarkers`): `SetRules` hides a marker type, draws it with another type's icon, or
+  shows the ones the game hides because the player has not found them (`Show`; do that only when the player asks).
+  `MapGameMarkers.Current` lists the game's rows with a `DisplayName`, and since 0.2.0-dev.32.23 `Details` also gives each
+  row's entity. Nothing is saved: when your rules go, the game's markers are back at the next step.
+
 ## Session markers and labels
 
 `Markers` draws session-only markers on the game's map, Kiln's compass strip or in the world. A marker can follow an
@@ -35,6 +129,22 @@ Markers end with their world; they are not saved personal pins.
 `MarkerSpec.TextStyle` selects a game text style for a world label. `ShowIcon = false` hides its diamond.
 `Rgba` colours world and compass markers and selects the nearest of the game's pin colours for custom-pin map icons;
 other map icons keep their own colours. Pick icons from `Markers.Icons`, with names in the picker, not raw ids.
+
+Since 0.2.0-dev.32.23 (mod API 0.2.47) a world label can also show the **distance** on its own line (`ShowDistance`), a thin
+**bar** from 0 to 1 (`Bar`, for health or progress) and a diamond, circle, square or no glyph (`Shape`, a `MarkerShape`).
+The map keeps its catalog icon and the compass its strip. A server sends all three to players whose game is on Kiln 32.23 or
+later; older games show the older look.
+
+**The count limits are gone** (since 0.2.0-dev.32.24, mod API unchanged). A mod may hold as many markers of its own as the
+game's map list has room for, and a server holds as many as it likes. What one player can be sent stays what the marker link
+carries: **128 per mod and 512 in all, per player** (before, 128 per mod across all players together). A server mod can
+give each player their own full set. A send that would take one player over a limit is refused with `Full` for that
+player only; nothing is evicted.
+
+**The player's Remove** (since 0.2.0-dev.32.16). The game's map offers **Remove** on a marker with a custom-pin icon
+(`icon_chest`, `icon_combat` and the other pin icons). On a Kiln marker it removes that marker and raises a `Removed` change
+with `Cause == "PlayerDeleted"`; Kiln never re-adds it, and what to do is your mod's choice. A server mod's marker is hidden
+for that player alone.
 
 ## Personal pins
 

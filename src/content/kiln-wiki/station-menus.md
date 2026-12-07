@@ -3,7 +3,7 @@ title: "Station tabs, inventory owners and menu extras"
 nav: "Station tabs and owners"
 description: "Lay out a station's crafting menu in tabs, ask what kind of inventory an entity is, list a base's chests, draw world markers over the game's menus, and give config sliders a step."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
@@ -71,7 +71,7 @@ are unchanged.
 | `Unknown` | nothing. Ordinary storage chests are here: no component tells a chest from another plain container. Also a base's storage while the game's bases can't be read |
 | `Player` | the game's player flag on its inventory |
 | `Npc` | the game's NPC flag (a villager) |
-| `PlayerStorage` | a holder of a [persistent player storage](/kiln/wiki/inventory); only listed with `InventoryKinds.PlayerStorage` |
+| `PlayerStorage` | a holder of a [persistent player storage](/kiln/wiki/player-storage); only listed with `InventoryKinds.PlayerStorage` |
 | `ProductionStation` | the entity carries the game's factory station component |
 | `BaseStorage` | in a base's crafting stock this frame: a Magic storage chest, or a player-planted refilling fruit tree or palm |
 

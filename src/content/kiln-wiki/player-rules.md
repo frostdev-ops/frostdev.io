@@ -3,7 +3,7 @@ title: "Player rules and creative mode"
 nav: "Player rules, creative"
 description: "Let players fly and build anywhere, fly through walls with NoClip, change building costs and digging, keep health or water full, freeze the Shroud timer. /creative is one preset."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 Some things the game decides for itself: where a player may fly and build, what building costs, how fast tools dig, how
@@ -129,6 +129,11 @@ Creative.Set(player, true);
 | `UnlimitedGliding`, `GlideSink`, `GlideBoost` | gliding with no stamina, a slower sink, plane-like flight |
 | `GlideSteer` | the glider's nose follows the movement keys: S raises it (up to `MaxClimbAngle` degrees, 85), a centred stick holds the pitch, W dives as in the game. Only for a player whose game confirms it steers too; others glide as before |
 | `NoClip` | flies through terrain, building blocks and props ([NoClip](#noclip)); only if the server allows it |
+| `NoGlider` | the glider cannot be opened (0.2.0-dev.32.12): the game's own "may the glider open" check answers no each step. One already open ends as in the game. A joined game predicts it too (0.2.0-dev.32.16) |
+| `FallSpeed` | how fast the character falls outside a glide, as a multiplier (0.2.0-dev.32.12): 0.5 falls at half speed, 0 does not fall, at most 10; a jump still rises as before. Only for a player whose game confirmed the hook |
+| `DigRadius`, `RakeRadius`, `OvergrowthRadius`, `DecayRadius` | factors 0.25 to 4 on the radius of a player's digging, flattening, and adding or removing overgrowth or decay (0.2.0-dev.32.16). A dig's damage grows with the sphere's volume, so a larger dig goes about as deep |
+| `MineAnyMaterial` | the player's tools break any material, taking the damage the tool deals the hardest softer category it damages (0.2.0-dev.32.16) |
+| `ActiveAltarPlacement` | flags (`IgnoreNoBuildZones`, `BuildInShroud` and others) that waive placement checks for an object or hammer shape fully inside one active Flame Altar area (0.2.0-dev.32.14) |
 | `Water` | water containers refilled: `WaterRule.KeepFull(items)` or `WaterRule.Rate(chargesPerSecond, items)` |
 
 **How rule sets combine.** A switch is on if any rule set turns it on, unless one says `false`: a denial wins, so an arena
@@ -144,6 +149,54 @@ the game's rules. `Rules.Of(player)` says what applies now, also right after `Ru
 // rules/easy-farming.json
 { "water": { "chargesPerSecond": 2, "items": ["Tool_T1_WateringCan"] }, "digDamage": 3, "minStamina": 0.5 }
 ```
+
+## Teleport without falling through the ground
+
+Since 0.2.0-dev.32.17 (kiln#183, server only). `ProtectedTeleport.To(player, target)` moves a player and waits for the ground at
+the destination to load before they can fall, for town portals, waypoints and `/home`, where the game's own teleport can drop
+a player through ground that is not there yet.
+
+```csharp
+if (!ProtectedTeleport.Available) return;                       // capability rules.protected_teleport
+ProtectedTrip trip = ProtectedTeleport.To(player, target);      // tick thread
+ProtectedTeleportResult r = await trip.Completion;
+if (!r.Ok) Chat.Tell(player, $"Teleport failed: {r.Reason}");   // Refused, TimedOut, Died, ... and why
+```
+
+The trip protects the player with one rule set of your mod (`FallSpeed = 0`, `NoGlider`, `NoFallDamage`), moves them,
+waits until the ground round them is loaded (read from the game itself, on the server and on the player's own game), lets them
+fall without damage until they are grounded, then ends the protection: `Landed`. If the ground does not load within
+`Timeout` (30 seconds by default, 5 seconds to 2 minutes), it protects them again and brings them back where they started
+(`Recovered`), unless `Recovery = ProtectedTeleportRecovery.None`. The protection is never a general invulnerability: it ends
+with the trip, however it ends, and it expires after 5 minutes whatever happens. One trip per player. The player's game must
+confirm the protection and its ground, so a game without Kiln, or with an older Kiln, is `Refused` at once. Not yet seen in a
+real game.
+
+## Rule zones and altar classes
+
+Since 0.2.0-dev.32.16, server only. `RuleZones` marks areas of the world with rules that are switches: no building (placing,
+dismantling and picking props up), no terraforming, no glider, no respawn here, and visitors only (players may interact but not
+take). Exemptions go by permission group, permission node, admin or SteamID, and the host of a hosted world is always exempt.
+Where zones overlap, **the smallest decides**, and of two of the same size the newest. Zones are kept with the world. Kiln has
+no default zone and no default rule: what a zone says is your mod's choice.
+
+```csharp
+if (!RuleZones.Available) return;      // ask in OnLoad: the first call starts the service
+var r = RuleZones.Set("spawn-hub", new RuleZone
+{
+    Name = "Town square", Shape = ZoneShape.Cylinder, Center = new(3800, 835, 1430), Radius = 40, Min = new(0, 800, 0), Max = new(0, 900, 0),
+    Rules = ZoneRules.NoBuilding | ZoneRules.NoTerraforming | ZoneRules.NoGlider | ZoneRules.VisitorsOnly,
+    Exempt = new RuleExemptions { Groups = ["admin", "builders"] },
+});
+if (!r.Ok) Log.Warn(r.Reason!);        // RuleUnavailable names the row that is off
+```
+
+`RuleZones.At(position)` gives the zone that decides there, `RulesFor(player, position)` the rules that apply to one player,
+and `RuleZoneRefusedEvent` and `PlayerRuleZoneChangedEvent` say when a rule stopped a player and when the zone under them
+changed. A smaller zone with no rule lifts a bigger zone's rules inside it. A mod also marks a Flame Altar with an **altar
+class**: `AltarClasses.Set(altar, class)`, where `NoTeleport` cancels a fast travel to it for living players who are not
+exempt. A game joined to someone's server has no zones of its own: the server's Kiln enforces them, for players with Kiln and
+without. Not yet seen in a real game.
 
 ## Server limits
 

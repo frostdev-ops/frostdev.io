@@ -3,7 +3,7 @@ title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since
@@ -23,7 +23,7 @@ Registries hold data only. [Data packs](/kiln/wiki/data-packs), [game data](/kil
 | `items` | every item | stack size, rarity, levels, power, speed, damage and armour kinds, stamina and mana cost, perks, socket |
 | `recipes` | every crafting recipe | inputs, outputs, duration, unlock |
 | `loot` | random loot, one entry per item | stack sizes, rarities |
-| `drops` | the game's drop tables | each entry's item, count, chance and weight |
+| `drops` | the game's drop tables | each entry's item, count, chance and weight; since 32.25 also a copy of a table under your id ([below](#a-drop-table-of-your-own-for-a-custom-crop)) |
 | `balance` | one entry, `game:balance` | experience and levels, flame altars, water sources, build-zone sizes, fog resistance, durability, sockets, perk costs |
 | `creatures`, `arsenals`, `perks`, `skills`, `stations`, `storage`, `materials`, `terrainMaterials`, `spawns`, `buffs`, `abilities`, `impacts`, `world`, `difficulty`, `limits`, `lootRules`, `randomLoot` | dev.32 | creature values, enemy attacks, perk values, skill costs, stations, buff lengths, ability timing, the world's build rules, difficulty bounds, game limits and how loot rolls: [The dev.32 registries](/kiln/wiki/new-registries), [Loot odds and levels](/kiln/wiki/loot-rules) |
 
@@ -159,19 +159,60 @@ if (context.EntryPoint == RegistryEntryPoint.GameStart)
 ```
 
 - **`AddLike`** clones an entry you name (`like` must exist; chains end at a game entry), then applies your overrides.
-  It works for `items` and `recipes`. A recipe keeps its base's station, inputs, outputs, duration and unlock rule. The new id is
+  It works for `items` and `recipes`, and since 0.2.0-dev.32.25 for `drops` ([below](#a-drop-table-of-your-own-for-a-custom-crop)).
+  A recipe keeps its base's station, inputs, outputs, duration and unlock rule. The new id is
   in your namespace, lower case, and a fresh name; a zero or colliding native id is refused, never minted again.
 - **`Remove(pattern)`** hides, it never deletes. Records, id lookups and saves stay. Copies players already own keep
   working in inventories, equipment and chests, also after a save and load. Recipes hide from station lists and the
   all-recipes view (a running craft finishes). Loot hides from random-loot candidates only: direct drops and recipes
   stay. Item removal also hides the recipes that depend on it and sets the chance and weight of drop slots naming it to
   0, without resizing the table.
-- **Not supported:** adding `loot` entries, and any entry operation on `drops` and `balance` (field edits work).
+- **Not supported:** adding `loot` entries, removing a drop table (set its stacks' chances to 0 instead), and any entry
+  operation on `balance` (field edits work).
 - **Stable ids survive restarts.** Kiln pins each addition's id and base in `kiln/data/registry/entry-compat.json`. Reusing an
   id over another base is refused: pick a new id. If the mod that added an item is missing, saves keep a placeholder with
   the same identity; the mod returns and adopts it.
 - **Restart is the undo.** A retiring mod doesn't take back what GameStart did. Start without it and the game's original
   visibility is back.
+
+## A drop table of your own, for a custom crop
+
+New in 0.2.0-dev.32.25 (mod API 0.2.49, capability `registry.drops.add`, experimental `KILNX031`; asked for in
+[kiln#198](https://github.com/frostdev-ops/kiln/issues/198)). `Drops.AddLike(id, like, configure)` adds a **copy of a game
+drop table under your mod's id**, at GameStart. The game's table never changes: the copy starts with its stacks, and you edit
+them like any table's (counts, chances, weights, appended stacks), in `configure` or in a later stage.
+
+```csharp
+if (Capabilities.Is("registry.drops.add"))
+    registry.Add(stage =>
+    {
+        // a copy of the gentian harvest's table (Food_T5_raw_herb_Gentian, 2 to 3)
+        stage.Drops.AddLike(new("nightcrops:lily_harvest"), new("game:scatter_loot_coldheights_yellow_gentian_c_01_harvest"), table =>
+        {
+            table.Entries[0].Chance = 0;                     // the copied gentian stack: never (a stack's item cannot change)
+            var lily = table.Entries.AppendNew();            // your harvest
+            lily.Item = new RegistryId("nightcrops:midnight_lily");
+            lily.Count.Min = 2; lily.Count.Max = 3; lily.Chance = 1;
+        });
+    });
+```
+
+A data pack does the same with `{ "registry": "drops", "entry": "add", "id": "nightcrops:lily_harvest", "like":
+"game:scatter_loot_coldheights_yellow_gentian_c_01_harvest" }`, then appends to it by its id.
+
+- `like` is a game table's id (the `drops` list in `kiln/state/registry.json`). A table is named after the first template that
+  uses it, by name, so the gentian harvest's table is the long id above. A copy of another added table, or a `like` the game
+  build has no table for, refuses your entry whole, with the reason.
+- The table keeps a stable GUID made from its id, so a world saved with it finds it again. A table is never removed.
+- **Nothing rolls a new table until a template names it.** Today that is a crop's growth stage that your mod clones through
+  [game data](/kiln/wiki/game-data#clones): its `DefaultInventory.defaultInventory` takes your table's id. A game template keeps
+  its own table (setting one there is refused). Clone the harvested stage (`T5_Plant_Growth_Yellow_Gentian_2_harvest`
+  for the gentian) to point at your table, and clone the plant (`T5_Plant_Growth_Yellow_Gentian`) so its `Upgrade.levels[2]`
+  grows into your stage; your seedling item (a clone of `game:t5_seedling_gentian`) places your plant.
+- **Clients.** Drop tables are the server's: a client never rolls one. Joined clients get your cloned template without its
+  drop-table reference. The clones are new templates every player needs, so a crop mod declares `"clients": "kiln"`.
+- **Not covered yet:** mining nodes (rocks, ore, some wild plants) drop through a list of their own, not a table, so
+  `AddLike` cannot change what they give. **Not yet seen in a real game:** your own table rolled at a harvest.
 
 ## Several mods, one field
 

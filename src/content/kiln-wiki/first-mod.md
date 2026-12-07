@@ -2,7 +2,7 @@
 title: "Your first mod"
 description: "Make a mod from a template, build it into a test server, change it while the server runs, and test it."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 ## What you need
@@ -12,7 +12,7 @@ updated: "2026-12-01"
 - Kiln's matching SDK/MDK download and the [`kiln` command](/kiln/wiki/cli), both under
   [Mod authors](/kiln/download#authors) on the download page, or a source-built MDK. Unpack the download:
   the folder holding the `.nupkg` files is the local package "feed". Point `kiln new` at it with `--feed` or `$KILN_FEED`.
-  Use the full package version (for example, `0.2.0-dev.32.9`), not the API base `0.2.0`.
+  Use the full package version (for example, `0.2.0-dev.32.25`), not the API base `0.2.0`.
   For `dotnet` and your IDE, the NuGet source is `https://frostdev.io/kiln/downloads/<version>/sdk/feed/index.json`.
   `kiln new --feed` takes the unpacked local folder, not that URL.
 - The [API reference](https://frostdev.io/kiln/api/) of the newest release: every public type and member, with the
@@ -73,7 +73,14 @@ Tests run at server start and after every reload, or with `kiln test`. See [Test
 kiln pack
 ```
 
-You get `my-mod-0.1.0.zip`. Players add it to their launcher library. Admins unzip it into `kiln/mods`.
+You get two files next to the build output:
+
+- `my-mod-0.1.0.kiln`: your mod as one read-only file. Players double-click it, drop it on the launcher or pick it with
+  **Add mods**. Admins copy it into `kiln/mods` (no unzipping).
+- `my-mod-0.1.0.zip`: a release ZIP that holds only that `.kiln`, for a download page such as Nexus.
+
+If your code reads its own files (JSON, icons, models) by path, switch those reads to `Context.Files` before you ship a
+`.kiln`. See [Shipping a mod as a .kiln file](/kiln/wiki/packages).
 
 ## Without `kiln`
 
@@ -82,5 +89,5 @@ Install the template package once using the command in [What you need](#what-you
 ```sh
 dotnet new kiln-mod -n MyMod --feed "<feed>" --server "<server folder>" --tests
 dotnet build -t:KilnDeploy                                 # add -p:KilnReload=true to reload
-dotnet build -t:KilnPack
+dotnet build -t:KilnPack                                   # my-mod-0.1.0.kiln and my-mod-0.1.0.zip
 ```

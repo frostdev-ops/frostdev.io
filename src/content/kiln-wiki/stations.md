@@ -3,7 +3,7 @@ title: "Production stations and bases"
 nav: "Stations and bases"
 description: "Let a mod run a base's kilns, smelters and looms: fill them from the Magic chests, stop and start them, pick their recipe, collect what they made, lend their finished items to fills and crafts, and watch them."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 New in 0.2.0-dev.29.14 (mod API 0.2.6). A mod can keep a base's production stations going the way a player does with
@@ -112,6 +112,29 @@ Each action runs in the game's own transaction and answers one step later with a
 (`LimitedBy`, `ShortItem`) and whether a retry makes sense (`CanRetry`). A refusal is a result, never an exception.
 Players and the game act while you await: read the station again afterwards.
 
+### Refuse a fill when the station changed under you
+
+New in 0.2.0-dev.32.24 (mod API 0.2.48). A fill is awaited across steps, so the recipe you read may no longer be the
+selected one when the fill runs: a player picked another recipe, or turned "use all ingredient options" off. Two options
+make the fill check again, in its own transaction, and refuse instead of loading the wrong ingredients:
+
+```csharp
+if (Stations.Read(forge) is not { } s) return;
+StationResult r = await Stations.Fill(forge, new FillOptions
+{
+    Recipe = s.SelectedRecipe, Crafts = 1, Mode = FillMode.Add,
+    OnlyIfSelected = true,          // refuse if another recipe is selected by now
+    OnlyIfUseAllOptions = true,     // refuse if "use all ingredient options" is off
+});
+if (r.Status == StationActionStatus.Refused) Log.Info($"skipped: {r.Reason}");   // nothing moved
+```
+
+- `OnlyIfSelected`: `Recipe` must still be the station's selected recipe. Without a `Recipe` it always passes. `Choices`
+  are not compared.
+- `OnlyIfUseAllOptions`: `StationInfo.UseAllOptions` must be on.
+- Both are off by default, which is how a fill always worked. `Stations.Plan` gives the same refusal for the same
+  options. A mod that sets either needs mod API 0.2.48 or later.
+
 The stop flag is the game's own and has no owner: players see the station stopped and can start it again.
 
 ## Station outputs as stock
@@ -179,6 +202,21 @@ at its start and at its end), so quest objectives such as "craft N of..." count 
 The actions check nothing about players: they are the server's. When your mod acts for a player, check on the server
 that the station's base is theirs (`Bases.Of(player)?.Id == Stations.Read(station)?.Base`) and that they may edit it, or
 use a [permission](/kiln/wiki/permissions) node of your own.
+
+**Station buttons can be refused (0.2.0-dev.32.17).** The game's server checks none of a station's buttons (select or resume,
+use all, stop, water). A protection zone or a protected object that denies the new `GameplayActions.Station` refuses them to
+the players it does not allow, vanilla and Kiln clients alike. `StationPlayerActionEvent` arrives canceled for such a button,
+with `DeniedByObject` and `ObjectName`, or `DeniedByZone` and `ZoneName`, and a handler subscribed with `receiveCanceled` may
+let it through. Nothing denies `Station` by default (`GameplayActions.All` does not include it), and a pressed button runs one
+step later (about 17 ms) while something denies it.
+
+**Who belongs to a base (0.2.0-dev.32.16).** The game keeps no owner of a base, so Kiln keeps one for every mod:
+`BaseMembers.Get(altar)`, `Of(base)` and `All` read an owner and members (SteamID64s) per base, kept by one of its Flame
+Altars' own ids. `BaseMembers.Set(altar, owner, members, keep)` and `Remove(altar)` write them on the tick thread; a refusal is
+a `BaseMembershipResult` (`Full`, `NotSaved`, `NotFound`). Which players belong is the mod's choice. `Bases.MayBuild(player,
+position)` combines the membership with the player's user group's base right and answers a `BaseBuildCheck` (`Allowed`, and an
+`Answer` such as `Owner`, `Member`, `NotMember`, `NoGroupRight`). It refuses nothing in the game by itself. Check
+`BaseMembers.Available` and `Bases.MayBuildAvailable`. Not yet seen in a real game.
 
 ## A panel at the station's screen
 

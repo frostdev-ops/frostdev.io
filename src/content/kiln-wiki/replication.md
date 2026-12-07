@@ -3,7 +3,7 @@ title: "Replication: sidecars, watching and vanilla stand-ins"
 nav: "Replication"
 description: "Send your own small values on entities to Kiln clients, watch what the server sends each player, inspect the network from commands, and show players without your content a stand-in item."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).** The inspector is an **advanced** tool: it shows the game's own data under the game's component names,
@@ -116,7 +116,9 @@ Blocks.Define("big-can", new ItemBlock
 In JSON it is `"vanillaLook"` on the item (and `ItemDefinition.VanillaLook` for a definition). It names a game item of the same kind.
 
 - **No declared look-alike means an empty slot.** A player who picks up a remapped item gets the real item on the server;
-  their own inventory shows the stand-in or nothing.
+  their own inventory shows the stand-in or nothing. Since 0.2.0-dev.32.25 such a slot is **really empty**: an id that
+  becomes 0 takes its stack count and item entity with it, so a game client that selects the slot no longer reads a stack
+  without an item (a hotbar item with a level and a perk once crashed a game that way). A look-alike keeps the slot as it is.
 - **It fails closed.** An id that is neither a game item nor a known Kiln-only item becomes 0. While Kiln-only items exist and
   the remap doesn't work (an unsupported game build), clients without Kiln are refused at the door. A server owner may let
   them in with `{"vanillaWithoutRemap": "allow"}` in `kiln/config/replication.json` (default `"refuse"`), at their own risk.

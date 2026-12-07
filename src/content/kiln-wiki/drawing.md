@@ -3,7 +3,7 @@ title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.16.**
@@ -43,6 +43,29 @@ Since 0.2.0-dev.32.2, `RenderDraw.GameText(x, y, text, GameTextStyle, size, alig
 game's styles. `UiDraw.CharacterPreview` and `RenderDraw.CharacterPreview` draw a preview created by
 `Ui.CreateCharacterPreview`. For the game-look widgets and the 32.9 UI kit, see
 [Game UI](/kiln/wiki/game-ui#the-game-look-and-ui-kit).
+
+## Your own pictures and faces
+
+All of these are client only, Kiln's overlay draws them, and none is yet seen in a running game.
+
+- **Render textures** (0.2.0-dev.32.14, `Render.TexturesAvailable`). `Render.CreateTexture(width, height)` gives your mod a
+  GPU picture of its own (1 to 4,096 a side). `texture.Capture(area)` copies the picture the game presents (the 3D view with
+  the game's HUD and menus, never Kiln's own overlay) into it at the next overlay frame, and `CaptureEvery(interval)` repeats
+  it (16 ms to an hour) until `StopCapturing`. Draw `texture.Image` anywhere a `UiImage` draws, over any four screen corners
+  with `RenderDraw.ImageQuad`, or on a plane at a world position with `WorldDraw.Image` (drawn over the game's picture, not
+  hidden by the world; check `Render.WorldImagesAvailable`). A refused capture returns a reason and never throws. The capture
+  is always the player's own view: there is no second camera and no texture on a game model. Limits: 16 textures and 128 MiB
+  a mod, and at most 4 captures a frame. Textures end when you dispose them, your mod unloads or the client world changes.
+- **Translucent faces in the world** (0.2.0-dev.32.16, `Render.FacesAvailable`). `Render.CreateFaces(faces, options)` gives a
+  batch of four-sided `WorldFace`s (a corner, two edges and a colour each), drawn at every frame until you dispose it, in one
+  GPU draw. `WorldFaceOptions.Depth` decides how they meet the scene: `Tested` (hidden where the scene is nearer),
+  `TestedOrPlain` or `Plain`. `SetFaces` replaces them and `SetOptions` moves or hides the batch. Limits: 131,072 faces a
+  batch, 64 batches a mod. Check `Render.FaceDepthAvailable` before relying on `Tested`. A surface preview from the server
+  ([Big edits](/kiln/wiki/build-edits#a-surface-preview-for-a-client)) is made for this.
+- **Know when the game is done with an image** (0.2.0-dev.32.17, `Render.GpuFramesAvailable`). If you fill one of the game's own
+  UI images yourself and reuse it, such as a map tile, save `Render.GpuFrames.Next` each frame you draw it and refill it once
+  `Render.GpuFrames.IsFinished(saved)` is true. Always refill the whole image, and refill only a few images a frame: if the
+  game runs out of upload memory it can queue the copy and crash.
 
 ## Rules of the render thread
 
