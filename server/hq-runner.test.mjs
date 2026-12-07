@@ -180,6 +180,13 @@ test('an uncertain create never seen is released after the hold at no charge, an
   assert.equal(back.servers.length, 1); assert.equal(back.secondsLeftToday, 8 * 3600 - 1800, 'the late server is charged from its start');
   await assert.rejects(f.service.create(MEMBER, {}), /already have/);
 });
+test('reaper leaves a just-created server that is briefly off between create and start, then reaps it once it stays off', async (t) => {
+  const f = fixture(t); const now = f.cloud.time / 1000, at = (sec) => new Date((now - sec) * 1000).toISOString();
+  f.cloud.servers = [{ id: 1, status: 'off', created: at(60), labels: { lease_until: String(now + 3600) } },
+    { id: 2, status: 'off', created: at(300), labels: { lease_until: String(now + 3600) } }];
+  assert.deepEqual((await f.service.reap()).deleted, [2]);
+  f.advance(240); assert.deepEqual((await f.service.reap()).deleted, [1]);
+});
 test('async deletion keeps charging and blocks recreation until disappearance is confirmed', async (t) => {
   const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); f.cloud.delayedDelete = true; await f.service.remove(MEMBER);
   f.advance(30); assert.equal((await f.service.status(MEMBER)).secondsLeftToday, 8 * 3600 - 30);
@@ -190,7 +197,7 @@ test('reaper works from API labels alone: expired, missing/malformed lease, off 
   const f = fixture(t); const now = f.cloud.time / 1000;
   f.cloud.servers = [
     { id: 1, labels: { lease_until: String(now - 1) } }, { id: 2, labels: {} }, { id: 3, labels: { lease_until: 'garbage' } },
-    { id: 4, status: 'off', labels: { lease_until: String(now + 1000) } },
+    { id: 4, status: 'off', created: new Date((now - 600) * 1000).toISOString(), labels: { lease_until: String(now + 1000) } },
     { id: 5, created: new Date((now - 12 * 3600) * 1000).toISOString(), labels: { lease_until: String(now + 1000) } },
     { id: 6, labels: { lease_until: String(now + 1000) } },
   ].map((s) => ({ created: new Date(f.cloud.time).toISOString(), name: `recovered-${s.id}`, status: 'running', ...s, labels: { 'frostdev-runner': '1', member: memberId(MEMBER), ...s.labels } }));

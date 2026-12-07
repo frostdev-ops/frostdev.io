@@ -455,7 +455,8 @@ runner tables were lost**. `server/runner-reap.mjs` lists every page of Hetzner'
 `label_selector=frostdev-runner=1`, reconstructs missing lease entries and deletes any VM with:
 
 - `lease_until` missing, malformed or already reached;
-- provider state `off` (billing continues while off);
+- provider state `off` (billing continues while off), once the server is five minutes old (a new server is briefly
+  `off` between Hetzner's create and start);
 - age at least **12 hours**, or an invalid creation timestamp.
 
 A failed deletion does not stop the other deletions. Each is logged and audited, and the ledger closes when absence is

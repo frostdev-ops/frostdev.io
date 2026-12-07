@@ -7,7 +7,7 @@ import { parseMembers } from './hq-access.mjs';
 
 // PENDING_HOLD: how long a create whose answer was lost blocks and reserves, waiting for its server to show up in the list.
 // Hetzner records a server when it accepts the POST, so one not listed by then was never made.
-const DAY = 86400, HARD_MAX = 12 * 3600, REAP_GRACE = 300, PENDING_HOLD = 1800;
+const DAY = 86400, HARD_MAX = 12 * 3600, REAP_GRACE = 300, PENDING_HOLD = 1800, OFF_GRACE = 300;
 const billed = (seconds, hourly) => Math.ceil(Math.max(0, seconds) / 3600) * hourly;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 export const memberId = (email) => sha(email.trim().toLowerCase()).slice(0, 32);
@@ -188,7 +188,10 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
     const servers = await live(), deleted = [], failed = [];
     for (const s of servers) {
       const lease = leaseOf(s), start = startedOf(s);
-      const reason = !lease ? 'invalid lease' : lease <= seconds() ? 'lease ended' : s.status === 'off' ? 'powered off'
+      // A new server is `off` for a moment between Hetzner's create_server and start_server actions: only one that has
+      // been up for OFF_GRACE is taken as powered off (the idle watcher waits 30 minutes; the lease end has its own rule).
+      const reason = !lease ? 'invalid lease' : lease <= seconds() ? 'lease ended'
+        : s.status === 'off' && (!Number.isFinite(start) || seconds() - start >= OFF_GRACE) ? 'powered off'
         : !Number.isFinite(start) || seconds() - start >= HARD_MAX ? 'hard maximum age' : '';
       if (!reason) continue;
       try { await destroy(s, 'runner-reaper', reason); deleted.push(s.id); }
