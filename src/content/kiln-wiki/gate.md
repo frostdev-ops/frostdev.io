@@ -3,7 +3,7 @@ title: "The Gate: who owns a change"
 nav: "The Gate"
 description: "How Kiln owns, saves and removes mods' live changes, how generations affect stacking, and where the Conflicts page explains them."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-06"
 ---
 
 **Since 0.2.0-dev.32, mod API 0.2.33.** The Gate is Kiln's path to live game values: a creature's health, a character's
@@ -54,6 +54,25 @@ Kiln.Sdk writes `"gate": 1` and `kilnBuild.api`, unless the manifest explicitly 
 `<KilnGate>0</KilnGate>` keeps the old base. Without an explicit choice, API 0.2.33 is the switch; see
 [Built for the Gate](/kiln/wiki/manifest#built-for-the-gate-gate). `KILN141` points out relative operations whose base
 changes on rebuilding. Changing generation during hot reload takes effect for registry edits at the next game start.
+
+## Content writes in a Gate mod
+
+In a mod built for the Gate (generation 1), data pack rules and `Content.*` writes are the mod's registry edits, so the
+Gate owns them: they show in Conflicts, come back after a restart and go when the mod does. How `Content` writes reach the
+registry (since 0.2.0-dev.32.25):
+
+- **Per-entry writes are grouped.** A run of writes through `ContentEntry.Set` (`Content.Items`, `Content.Recipes` and the
+  other sections) waits and lands as **one registry change per step**, not one per write over every edit so far. Mods that
+  change many entries one at a time, such as a stack size on every item, no longer freeze the game while it loads: 3,000
+  writes took over a minute before and take under a tenth of a second now.
+- **Reads see your writes.** A `Content` read between writes (`Count`, `Find`, the entries of `Content.Items`, `Get`,
+  `Stacks`) lands the waiting writes first when it could see them: a value or entry they write, or any read when one write
+  could change another (a level bound, the damage speed, writes from more than one mod). A loop that reads as it goes stays
+  one change; one that reads back what it just wrote lands it at each read.
+- **`Content.Apply(json)` is still the fastest way to write many entries.** It takes the data pack format from code in one call.
+- **A write the registry refuses is no longer dropped silently.** It lands as a Content code write, with the usual line in
+  kiln.log.
+- **Not grouped yet:** `GameDataEntry.Set` from a Gate mod still applies one change per write. Grouping those is planned.
 
 ## From C#
 
