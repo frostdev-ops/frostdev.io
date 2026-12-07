@@ -1,0 +1,170 @@
+// Who may see what in frostdev HQ (docs/hq.md, Members): two roles, read from the environment.
+//
+//   ADMIN_EMAILS  a comma-separated list of Google accounts; an admin sees and does everything.
+//   HQ_MEMBERS    `email=section,section;email=section`: a member sees only the sections listed for their account.
+//
+// An email in both lists is an admin. Emails and section names compare case-insensitively and trimmed. A section name
+// that isn't in SECTIONS is a startup warning and grants nothing (`admin` is not a section a member can be given).
+// The role is looked up on every request, never kept in the session, so taking an email out of the config ends its
+// access at the next request (the sessions in the database stay, but belong to nobody).
+//
+// Every route HQ serves has a place in ROUTES: the first entry whose pattern matches the path (after /hq) names the
+// section it belongs to. A path no entry matches is `admin`: a route nobody mapped is closed to members, and the test
+// (server/hq-members.test.mjs) lists this table, so a new route that isn't in it fails closed and loudly.
+
+/** The sections a member can be given, with what each one opens. */
+export const SECTIONS = Object.freeze({
+  'kiln-stats': 'Kiln · Downloads and Active users (with the Kiln against ShroudForge/EMF charts), and the Kiln numbers on the Overview',
+  requests: 'Kiln · Requests: the list and its decisions',
+  crucible: 'Kiln · Crucible: reports, takedowns, the file blocklist and account bans (not deleting a person\'s data)',
+});
+/** Everything else: Glaze, Looks, Mods, Glaze reports, Security, Activity, the audit log, page views, settings. Admins only. */
+export const ADMIN = 'admin';
+/** Open to any signed-in account (the page itself, sign-out, who am I, the shared scripts). */
+export const ANY = 'any';
+
+// path: matched against the request path with /hq cut off. sample: paths that match it (the test hits each one).
+export const ROUTES = Object.freeze([
+  { section: ANY, path: /^\/?$/, sample: ['', '/'], what: 'the HQ page, cut down to the account\'s sections' },
+  { section: ANY, path: /^\/logout$/, sample: ['/logout'], what: 'sign out' },
+  { section: ANY, path: /^\/api\/me$/, sample: ['/api/me'], what: 'who is signed in, the role and its sections' },
+  { section: ANY, path: /^\/(?:app|charts)\.js$/, sample: ['/app.js', '/charts.js'], what: 'the shell and the chart library (code, no data)' },
+  { section: 'kiln-stats', path: /^\/versus\.js$/, sample: ['/versus.js'], what: 'the Kiln against ShroudForge charts' },
+  { section: 'crucible', path: /^\/crucible\.js$/, sample: ['/crucible.js'], what: 'the Crucible view' },
+  { section: 'requests', path: /^\/requests\.js$/, sample: ['/requests.js'], what: 'the Requests view' },
+  { section: ADMIN, path: /^\/(?:gallery|viewer|security|reports)\.js$/, sample: ['/gallery.js', '/viewer.js', '/security.js', '/reports.js'], what: 'the Glaze review, file viewer, security and Glaze reports views' },
+  { section: 'kiln-stats', path: /^\/api\/stats\/(?:kiln|active|public|status)$/, sample: ['/api/stats/kiln', '/api/stats/active', '/api/stats/public', '/api/stats/status'],
+    what: 'Kiln downloads, Active users, and the public numbers and collection status (a member gets the Kiln parts only)' },
+  { section: ADMIN, path: /^\/api\/stats\//, sample: ['/api/stats/site', '/api/stats/other'], what: 'every other statistics file: the site\'s page views' },
+  { section: ADMIN, path: /^\/api\/crucible\/users(?:\/|$)/, sample: ['/api/crucible/users/123456789012345678'], what: 'Crucible: delete a person\'s data' },
+  { section: 'crucible', path: /^\/api\/crucible(?:\/|$)/, sample: ['/api/crucible', '/api/crucible/stats', '/api/crucible/reports', '/api/crucible/packs', '/api/crucible/blocklist', '/api/crucible/bans'],
+    what: 'Crucible\'s admin routes, through the allowlist' },
+  { section: 'requests', path: /^\/api\/requests(?:\/decision)?$/, sample: ['/api/requests', '/api/requests/decision'], what: 'Kiln\'s request list and a decision on a card' },
+  { section: ADMIN, path: /^\/api\/glaze$/, sample: ['/api/glaze'], what: 'Glaze\'s numbers and the gallery\'s records' },
+  { section: ADMIN, path: /^\/api\/glaze-reports(?:\/|$)/, sample: ['/api/glaze-reports', '/api/glaze-reports/gr_aaaaaaaaaaaa', '/api/glaze-reports/gr_aaaaaaaaaaaa/download', '/api/glaze-reports/gr_aaaaaaaaaaaa/delete'], what: 'Glaze reports' },
+  { section: ADMIN, path: /^\/api\/security(?:\/|$)/, sample: ['/api/security', '/api/security/sr_aaaaaaaaaaaa', '/api/security/sr_aaaaaaaaaaaa/delete'], what: 'security requests' },
+  { section: ADMIN, path: /^\/api\/data$/, sample: ['/api/data'], what: 'the gallery, the limits, the blocklist and the audit log' },
+  { section: ADMIN, path: /^\/api\/live$/, sample: ['/api/live'], what: 'the running review agents' },
+  { section: ADMIN, path: /^\/api\/audit$/, sample: ['/api/audit?before=20'], what: 'older audit log pages' },
+  { section: ADMIN, path: /^\/api\/(?:looks|mods)\//, sample: ['/api/looks/c-0000000001', '/api/looks/c-0000000001/approve', `/api/mods/${'a'.repeat(16)}/${'b'.repeat(43)}`, `/api/mods/${'a'.repeat(16)}/${'b'.repeat(43)}/decline`], what: 'Looks and mods: records and decisions' },
+  { section: ADMIN, path: /^\/(?:files|bundles)\//, sample: ['/files/looks/c-0000000001', `/files/mods/${'a'.repeat(16)}/${'b'.repeat(43)}`, `/bundles/mods/${'a'.repeat(16)}/${'b'.repeat(43)}`], what: 'submitted files and bundles' },
+]);
+
+/** The section a path (after /hq, no query) belongs to. A path nobody mapped is `admin`. */
+export const sectionFor = (p) => ROUTES.find((r) => r.path.test(p))?.section ?? ADMIN;
+
+const normal = (v) => String(v ?? '').trim().toLowerCase();
+const ALL = Object.freeze(new Set([...Object.keys(SECTIONS), ADMIN]));
+const NONE = Object.freeze(new Set());
+
+/** ADMIN_EMAILS → a Set of emails. */
+export const parseAdmins = (text) => new Set(String(text || '').split(',').map(normal).filter(Boolean));
+
+/**
+ * HQ_MEMBERS → Map(email → Set(section)). `email=section,section;email=section`, split at an entry's last `=`. An entry
+ * that isn't that, a section that doesn't exist and a member left with no section are each warned about and grant
+ * nothing; an email listed twice gets both lists.
+ */
+export function parseMembers(text, warn = () => {}) {
+  const members = new Map();
+  for (const raw of String(text || '').split(';')) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    const at = entry.lastIndexOf('=');
+    const email = normal(at < 0 ? '' : entry.slice(0, at));
+    if (!email || /\s/.test(email) || !email.includes('@')) { warn(`HQ_MEMBERS: skipped "${entry}", which isn't email=section,section.`); continue; }
+    const wanted = entry.slice(at + 1).split(',').map(normal).filter(Boolean);
+    const given = new Set();
+    for (const name of wanted) {
+      if (Object.hasOwn(SECTIONS, name)) given.add(name);
+      else warn(`HQ_MEMBERS: ${email}: "${name}" is not a section${name === ADMIN ? ' a member can be given (admin is ADMIN_EMAILS)' : ` (they are ${Object.keys(SECTIONS).join(', ')})`}; nothing was granted for it.`);
+    }
+    if (!given.size) { warn(`HQ_MEMBERS: ${email} has no valid section, so can't sign in.`); continue; }
+    members.set(email, new Set([...(members.get(email) || []), ...given]));
+  }
+  return members;
+}
+
+/**
+ * The roles, read from the current configuration on every call. `admins` and `members` are the two lists' text, or
+ * functions that return it (a test changes the config under a running server this way). Warnings are given to `warn` when
+ * the text first shows up, and again only if it changes.
+ * lookup(email) → { role: 'admin', sections } | { role: 'member', sections } | null.
+ */
+export function hqAccess({ admins = '', members = '', warn = (m) => console.warn(`gallery: ${m}`) } = {}) {
+  const read = (v) => (typeof v === 'function' ? v() : v);
+  let seen = null, adminSet = new Set(), memberMap = new Map();
+  const current = () => {
+    const a = String(read(admins) ?? ''), m = String(read(members) ?? '');
+    if (seen?.a !== a || seen?.m !== m) {
+      seen = { a, m };
+      adminSet = parseAdmins(a);
+      memberMap = parseMembers(m, warn);
+      for (const email of memberMap.keys()) if (adminSet.has(email)) warn(`HQ_MEMBERS: ${email} is also in ADMIN_EMAILS, so counts as an admin; its member entry changes nothing.`);
+    }
+    return { adminSet, memberMap };
+  };
+  current();
+  return {
+    /** Whether any admin is configured (HQ is off without one). */
+    hasAdmins: () => current().adminSet.size > 0,
+    lookup(email) {
+      const { adminSet: a, memberMap: m } = current();
+      const e = normal(email);
+      if (!e) return null;
+      if (a.has(e)) return { role: 'admin', sections: ALL };
+      return m.has(e) ? { role: 'member', sections: m.get(e) } : null;
+    },
+  };
+}
+
+/** Whether `who` (a lookup result) may use something in `section`. Admins may use everything; `admin` is theirs alone. */
+export const allows = (who, section) => !!who && (who.role === 'admin' || section === ANY || (section !== ADMIN && who.sections.has(section)));
+
+/** The sections of a lookup result, as /api/me tells the page. */
+export const sectionsOf = (who) => [...(who?.sections ?? NONE)];
+
+/**
+ * The HQ page for an account. In index.html a line that ends with `<!--hq:NAME-->` belongs to section NAME, and so do the
+ * lines between a line that is only `<!--hq:NAME-->` and one that is only `<!--/hq-->`. What the account may not use is
+ * left out, so a member's page never names Glaze, never loads its scripts and never has its views. The markers go too.
+ */
+export function shellFor(html, who) {
+  const out = [];
+  let block = null;
+  for (const line of String(html).split('\n')) {
+    const open = /^\s*<!--hq:([\w-]+)-->\s*$/.exec(line);
+    if (open) { block = allows(who, open[1]); continue; }
+    if (/^\s*<!--\/hq-->\s*$/.test(line)) { block = null; continue; }
+    const one = /^(.*?)<!--hq:([\w-]+)-->\s*$/.exec(line);
+    if (one) { if (block !== false && allows(who, one[2])) out.push(one[1]); continue; }
+    if (block !== false) out.push(line);
+  }
+  return out.join('\n');
+}
+
+// Kiln's own sources in public.json: `nexus:kiln`, `github:kiln`. Anything else there is Glaze's or unknown.
+const KILN_SOURCE = /^[a-z]+:kiln$/;
+const onlyKiln = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([id]) => KILN_SOURCE.test(id)));
+// status.json's parts that are Kiln's (the others name the site's page views and Glaze's stores in their notes).
+const KILN_PARTS = ['kiln', 'updates'];
+
+/**
+ * A statistics file as a member may read it: kiln.json and active.json are Kiln's whole; public.json keeps only Kiln's
+ * sources (Nexus and GitHub, in the latest answers, the daily history and the errors) and status.json only Kiln's parts.
+ * Returns the JSON text, or null when the file isn't JSON or isn't one a member may read.
+ */
+export function memberStats(name, text) {
+  if (name === 'kiln' || name === 'active') return text;
+  let data;
+  try { data = JSON.parse(text); } catch { return null; }
+  if (!data || typeof data !== 'object') return null;
+  if (name === 'public') {
+    return JSON.stringify({ generated: data.generated, sources: onlyKiln(data.sources),
+      history: (Array.isArray(data.history) ? data.history : []).map((point) => ({ day: point?.day, ...onlyKiln(point) })), errors: onlyKiln(data.errors) });
+  }
+  if (name === 'status') {
+    return JSON.stringify({ at: data.at, parts: Object.fromEntries(KILN_PARTS.filter((part) => data.parts && Object.hasOwn(data.parts, part)).map((part) => [part, data.parts[part]])) });
+  }
+  return null;
+}

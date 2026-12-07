@@ -19,7 +19,9 @@
 //                                               mod blocklist, base64url). OPENROUTER_BASE overrides the API's address, for
 //                                               tests only.
 //                                               GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS enable the private
-//                                               dashboard, frostdev HQ (/hq; /glaze/admin sends there). STATS_DIR: the
+//                                               dashboard, frostdev HQ (/hq; /glaze/admin sends there). HQ_MEMBERS
+//                                               (email=section,section;email=section) lets other accounts see only the
+//                                               sections listed for them (docs/hq.md, Members). STATS_DIR: the
 //                                               folder of stats/collect.mjs's JSON files it draws (docs/hq.md).
 //                                               CRUCIBLE_ADMIN_SECRET (as in /etc/crucible.env) and CRUCIBLE_ADMIN_URL
 //                                               (http://127.0.0.1:8792/admin): HQ's Crucible view.
@@ -544,7 +546,7 @@ export function gallery({
   db: file = 'gallery.db', looksDir = 'src/data/looks', siteOrigin = 'https://frostdev.io', ipHeader = '', trustedProxies = '127.0.0.1,::1',
   apiKey = '', decisionModel = 'liquid/d1-ultra', escalationModel = 'openai/gpt-6-luna-pro:exacto', openrouter = 'https://openrouter.ai/api',
   reviewsPerDay = 300, modReviewsPerDay = 40, limits = true, mailUrl = '', mailFrom = '', mailTo = 'admin@frostdev.io', blocklistKey = '', bundles = '', now = () => Date.now(),
-  googleClientId = '', googleClientSecret = '', adminEmails = '', googleFetch = fetch, statsDir = '',
+  googleClientId = '', googleClientSecret = '', adminEmails = '', hqMembers = '', hqWarn, googleFetch = fetch, statsDir = '',
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch,
 } = {}) {
   const db = new DatabaseSync(file);
@@ -1496,7 +1498,7 @@ export function gallery({
   // Glaze's diagnostic reports: their own table, the same daily network key; a new one is mailed to the owner.
   const reports = glazeReports({ db, now, clientKey, mailOn: !!(mailUrl && mailFrom), onNew: () => mailPending() });
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
-    permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, googleFetch,
+    permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, hqMembers, warn: hqWarn, googleFetch,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
     publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports,
   });
@@ -1657,7 +1659,7 @@ export const fromEnv = (env) => ({
   openrouter: env.OPENROUTER_BASE || undefined, reviewsPerDay: Number(env.REVIEWS_PER_DAY) || undefined,
   mailUrl: env.MAIL_URL || '', mailFrom: env.MAIL_FROM || '', mailTo: env.MAIL_TO || undefined, blocklistKey: env.BLOCKLIST_KEY || '',
   modReviewsPerDay: Number(env.MOD_REVIEWS_PER_DAY) || undefined, limits: env.SUBMIT_LIMITS !== 'off',
-  googleClientId: env.GOOGLE_CLIENT_ID || '', googleClientSecret: env.GOOGLE_CLIENT_SECRET || '', adminEmails: env.ADMIN_EMAILS || '',
+  googleClientId: env.GOOGLE_CLIENT_ID || '', googleClientSecret: env.GOOGLE_CLIENT_SECRET || '', adminEmails: env.ADMIN_EMAILS || '', hqMembers: env.HQ_MEMBERS || '',
   statsDir: env.STATS_DIR || '', crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
 });
 

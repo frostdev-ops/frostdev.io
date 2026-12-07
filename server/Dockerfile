@@ -9,13 +9,15 @@
 # /etc/glaze-gallery.env (mode 600): OPENROUTER_API_KEY=…, and optionally DECISION_MODEL, ESCALATION_MODEL,
 # REVIEWS_PER_DAY, MAIL_URL=smtps://…, MAIL_FROM, MAIL_TO, and BLOCKLIST_KEY (the owner's public key for the mod
 # blocklist; it is public), CRUCIBLE_ADMIN_SECRET (HQ's Crucible view, the value in /etc/crucible.env) and optionally
-# CRUCIBLE_ADMIN_URL. docs/looks-gallery.md and docs/hq.md have the rest.
+# CRUCIBLE_ADMIN_URL, and HQ_MEMBERS (accounts that see only some of HQ: docs/hq.md, Members). docs/looks-gallery.md and
+# docs/hq.md have the rest.
 FROM node:24-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund && npm cache clean --force
 COPY gallery.mjs mod-shell.mjs ./
 COPY gallery-admin.mjs security-requests.mjs ./
+COPY hq-access.mjs ./
 COPY glaze-reports.mjs ./
 COPY requests.mjs request-decisions.mjs ./
 COPY admin admin/

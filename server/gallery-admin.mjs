@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { requestList } from './requests.mjs';
 import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './request-decisions.mjs';
+import { allows, hqAccess, memberStats, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
 
 const ROOT = '/hq';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
@@ -79,7 +80,7 @@ const LOGIN = `<!doctype html>
 // Crucible). Only these routes and methods pass, with their ids checked as Crucible checks them, a query rebuilt from
 // known parameters and a body rebuilt from known fields. Crucible refuses any request carrying X-Real-IP or
 // X-Forwarded-For, and gets neither, nor HQ's cookie: only its admin secret.
-const CRUCIBLE_ROUTES = [
+export const CRUCIBLE_ROUTES = [
   { method: 'GET', path: /^\/reports$/, query: { state: /^(?:open|closed)$/ } },
   { method: 'POST', path: /^\/reports\/(rpt_[a-z2-7]{26})\/close$/, body: 'close', audit: 'closed report' },
   { method: 'GET', path: /^\/packs$/, query: { visibility: /^(?:public|link|removed|deleted)$/, hidden: /^1$/ } },
@@ -145,12 +146,12 @@ export function adminFileType(bytes) {
 }
 
 export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide, decideMod, readMod, readLookMedia, permissionWords, live = () => new Map(),
-  limits, blocklist, googleClientId, googleClientSecret, adminEmails, googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
+  limits, blocklist, googleClientId, googleClientSecret, adminEmails, hqMembers = '', googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
   mailOn = false, curated = () => 0, publicModCount = () => 0,
-  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null }) {
+  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
-  const emails = new Set(String(adminEmails || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
-  const enabled = !!(googleClientId && googleClientSecret && emails.size);
+  // Who may sign in and see what (hq-access.mjs): looked up from the configuration on every request, never kept in a session.
+  const access = hqAccess({ admins: adminEmails, members: hqMembers, ...(warn && { warn }) });
   db.exec(`CREATE TABLE IF NOT EXISTS admin_sessions (token TEXT PRIMARY KEY, email TEXT NOT NULL, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_flows (state TEXT PRIMARY KEY, browser TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL,
       return_hash TEXT NOT NULL DEFAULT '', previous_session TEXT NOT NULL DEFAULT '');
@@ -173,16 +174,18 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   };
   /** The list with each card's decision made in HQ and not yet in the file (or that the PC couldn't write), and the
    * decisions whose card is no longer in the list. */
-  const withDecisions = (list) => {
+  const withDecisions = (list, session) => {
     const shown = decisions.shown(), ids = new Set();
+    // a member sees who decided only when it was them; another account's email is that person's own
+    const byWhom = (d) => (session.who.role === 'admin' || d.by === session.email ? d : { ...d, by: '' });
     const entries = list.entries.map((e) => {
       ids.add(e.id);
       const d = shown.get(e.id);
       if (!d) return e;
-      const { title, ...decision } = d;
+      const { title, ...decision } = byWhom(d);
       return { ...e, decision };
     });
-    const unplaced = [...shown].filter(([card]) => !ids.has(card)).map(([card, d]) => ({ card, ...d }));
+    const unplaced = [...shown].filter(([card]) => !ids.has(card)).map(([card, d]) => ({ card, ...byWhom(d) }));
     return { ...list, entries, unplaced };
   };
   const flowColumns = new Set(sql('PRAGMA table_info(admin_flows)').all().map(({ name }) => name));
@@ -208,7 +211,9 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   const getSession = (req) => {
     const token = cookieOf(req, SESSION);
     const s = token && sql('SELECT * FROM admin_sessions WHERE token = ? AND expires > ?').get(hash(token), now());
-    return s && emails.has(s.email) ? s : null;
+    // the role comes from the configuration as it is now: an email taken out of it has no session any more
+    const who = s && access.lookup(s.email);
+    return who ? { ...s, who } : null;
   };
   const lookView = (r) => ({ id: r.id, name: r.name, credit: r.credit, status: r.status, created: r.created, decided: r.decided,
     reason: r.reason, decision: JSON.parse(r.decision), code: r.code, tags: JSON.parse(r.tags), described: JSON.parse(r.described),
@@ -300,7 +305,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       if (header.alg !== 'RS256' || !['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss) || payload.aud !== googleClientId
         || (payload.azp !== undefined && payload.azp !== googleClientId) || !Number.isFinite(payload.exp) || payload.exp * 1000 <= now()
         || !Number.isFinite(payload.iat) || payload.iat * 1000 > now() + 60e3 || typeof payload.sub !== 'string' || !payload.sub
-        || payload.nonce !== flow.nonce || payload.email_verified !== true || !emails.has(email)) return refuse(res);
+        || payload.nonce !== flow.nonce || payload.email_verified !== true || !access.lookup(email)) return refuse(res);
       const session = random(), csrf = random();
       sql('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(hash(session), email, csrf, now() + HOURS12);
       if (flow.previous_session) sql('DELETE FROM admin_sessions WHERE token = ?').run(flow.previous_session);
@@ -358,7 +363,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     res.setHeader('cache-control', 'no-store');
     res.setHeader('content-security-policy', CSP);
     res.setHeader('x-frame-options', 'DENY');
-    if (!enabled) return reply(res, 404, { error: 'Not found.' });
+    if (!(googleClientId && googleClientSecret && access.hasAdmins())) return reply(res, 404, { error: 'Not found.' });
     if (url.pathname === CALLBACK && req.method === 'GET') return callback(req, res, url);
     if (url.pathname === LEGACY || url.pathname.startsWith(`${LEGACY}/`)) {
       // The old dashboard's addresses go to HQ; the browser keeps a #fragment (an emailed #looks/<id>) across the redirect.
@@ -389,6 +394,9 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     if (PUBLIC_ASSETS.has(p) && req.method === 'GET') return reply(res, 200, readFileSync(new URL(`./admin${p}`, import.meta.url)), p.endsWith('.css') ? 'text/css; charset=utf-8' : 'image/webp');
     const session = getSession(req);
     if (!session) return (p === '' || p === '/') && req.method === 'GET' ? redirect(res, `${ROOT}/login`) : reply(res, 401, { error: 'Sign in to continue.' });
+    // Every route below belongs to one section (hq-access.mjs, ROUTES); a route nobody mapped is the admins'. A member
+    // is refused here, before any route looks at the request: hiding a link in the page is not the lock.
+    if (!allows(session.who, sectionFor(p))) return reply(res, 403, { error: 'Not available for your account.' });
     if (p === '/api/crucible' || p.startsWith('/api/crucible/')) return crucible(req, res, p.slice('/api/crucible'.length), url, session);
     if (req.method === 'POST') {
       if (req.headers.origin !== siteOrigin || req.headers['x-csrf-token'] !== session.csrf) return reply(res, 403, { error: 'Request refused.' });
@@ -468,21 +476,29 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return reply(res, ok ? 200 : 409, ok ? { ok: true } : { error: 'The item changed, is blocked, or cannot take that action. Refresh and check it.' });
     }
     if (req.method !== 'GET') return reply(res, 405, { error: 'GET or POST only.' }, undefined, { allow: 'GET, POST' });
+    // who is signed in, as what, and what the page may show (the page hides what its account can't use; the server refuses it above)
+    if (p === '/api/me') return reply(res, 200, { email: session.email, csrf: session.csrf, role: session.who.role, sections: sectionsOf(session.who) });
     const asset = Object.hasOwn(ASSETS, p) && ASSETS[p];
-    if (asset) return reply(res, 200, readFileSync(new URL(`./admin/${asset[0]}`, import.meta.url)), asset[1]);
+    if (asset) {
+      const file = readFileSync(new URL(`./admin/${asset[0]}`, import.meta.url));
+      // the page itself is cut down to the account's sections (index.html's <!--hq:section--> markers); scripts are served as they are
+      return reply(res, 200, asset[0] === 'index.html' ? shellFor(file.toString('utf8'), session.who) : file, asset[1]);
+    }
     const stats = /^\/api\/stats\/([a-z]+)$/.exec(p);
     if (stats) {
       if (!STATS.has(stats[1])) return reply(res, 404, { error: 'Not found.' });
       if (!statsDir) return reply(res, 404, { error: 'This server has no statistics folder (STATS_DIR).' });
       let text;
       try { text = readFileSync(path.join(statsDir, `${stats[1]}.json`), 'utf8'); } catch { return reply(res, 404, { error: 'Nothing has been collected yet.' }); }
-      return reply(res, 200, text);
+      // a member reads Kiln's numbers only: public.json and status.json lose what isn't Kiln's before they leave the server
+      if (session.who.role !== 'admin') text = memberStats(stats[1], text);
+      return text === null ? reply(res, 404, { error: 'Nothing has been collected yet.' }) : reply(res, 200, text);
     }
     if (p === '/api/glaze') return reply(res, 200, glazeNumbers());
     if (p === '/api/requests') {
       let list;
       try { list = requests(); } catch { return reply(res, 500, { error: 'The request list couldn’t be read.' }); }
-      return list.error ? reply(res, list.status, { error: list.error }) : reply(res, 200, withDecisions(list));
+      return list.error ? reply(res, list.status, { error: list.error }) : reply(res, 200, withDecisions(list, session));
     }
     // Review requests from frostdev.io/security, newest first, one filter a page at a time (`?filter=`, `?before=` the
     // previous page's `next`). Their links are data: HQ shows them as text.

@@ -28,6 +28,7 @@ trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/scripts" "$stage/vendor" "$stage/src/data"
 cp server/gallery.mjs server/mod-shell.mjs server/Dockerfile server/package.json server/package-lock.json "$stage/"
 cp server/gallery-admin.mjs server/security-requests.mjs "$stage/"
+cp server/hq-access.mjs "$stage/"
 cp server/glaze-reports.mjs "$stage/"
 cp server/requests.mjs server/request-decisions.mjs "$stage/"
 cp -R server/admin "$stage/admin"
