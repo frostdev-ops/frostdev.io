@@ -257,8 +257,8 @@ To tell "Live" from "Publishing" the script reads `/kiln/updates/dev/latest.json
 most once every 10 minutes: it keeps the last answer in between, so "Publishing" can last up to 10 minutes after the
 feed already serves the version. Until 2026-12-07 it asked on every 5-second loop (about 12 requests a minute, 17,000 a
 day), which the active-users statistics counted as launcher checks; the statistics now count only the launcher's own
-updater (`stats/kiln-updates.mjs`, [Kiln download statistics](kiln-download-stats.md)), and a restart of the unit
-(`systemctl --user restart kiln-build-status`) is what puts the change into effect.
+updater (`stats/kiln-updates.mjs`, [Kiln download statistics](kiln-download-stats.md)), and the change takes effect when the
+unit is stopped (`systemctl --user stop kiln-build-status`) and started again with the `systemd-run` line above.
 
 ## Kiln downloads: old releases in R2
 
