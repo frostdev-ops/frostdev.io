@@ -3,7 +3,7 @@ title: "Join a modded server"
 nav: "Join a modded server"
 description: "What a modded server needs from your game, and how the launcher installs its modpack with your consent."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 This page is about the modpack a **server** offers when you join it. For packs your friends share with a link or a
@@ -37,7 +37,8 @@ runs, or install its modpack.
   admission timed out"). 0.2.0-dev.29.1 fixes that; the host or server and every player need it.
 - **A mod switched off is not required** (0.2.0-dev.29.11). Kiln used to list a mod switched off in the host's or
   server's profile as one players need, so a game hosting its own world refused its own player and a server refused
-  players without it. A mod a server skips because it is only for clients is still listed.
+  players without it. A mod a server skips because it is only for clients is still listed. Since 0.2.0-dev.32.24 this holds
+  for every mod you switched off in your profile, also a player's own ShroudForge mod folders, which were still listed.
 
 How Kiln's handshake and mod check work: [Kiln.Network](/kiln/wiki/network).
 
@@ -68,6 +69,10 @@ Tick the box and install. The launcher:
 Press **Launch** and join again. Nothing downloads until you agree. Dismiss the banner and that server's pack won't be
 offered again.
 
+**While the game is running** (since 0.2.0-dev.32.25) the install no longer fails at the very end with "Close the game
+first". The mods and the profile are installed, and the banner says the profile is not loaded yet: close the game, then
+press **Launch** to load it and play, and join the server again. Not yet seen in a real game.
+
 This flow has run in a real game, on a server with `modSync` set to `refuse`.
 
 **ShroudForge mods and other engines' mods keep one hash** (0.2.0-dev.29.18). A server used to tell joining players a
@@ -87,7 +92,9 @@ Joining a server never checked these mods, and still doesn't. Not yet seen in a 
 
 Since 32.3, a server admin can drop a `.kilnpack` or server modpack `.zip` onto that server's **Mods** page. Kiln adds
 only the server-side mods and lists why the others stay off. Settings, config overrides and the pack layer are not
-applied by a drop. See [Run a server](/kiln/wiki/servers#add-a-whole-modpack).
+applied by a drop. Pack Studio's **Put on a server** does apply them, makes the launcher's mods on the server exactly
+the pack's, and since 0.2.0-dev.32.25 backs up what it takes off and asks first. See
+[Run a server](/kiln/wiki/servers#add-a-whole-modpack) and [Pack Studio](/kiln/wiki/pack-studio#publish-link-only-or-public).
 
 ## Leaving a server
 

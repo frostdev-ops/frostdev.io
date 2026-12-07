@@ -2,7 +2,7 @@
 title: "Admin pages"
 description: "Live tools for a running server in the launcher: players, map, zones, world, creatures, game data, mods and more."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 Open a running server and choose its admin page from the server's navigation. The launcher connects directly on the same machine (with a token only it can
@@ -16,7 +16,7 @@ read), or through an SSH tunnel. It reconnects after a restart. Kiln checks ever
 | Map | live players, waypoints, graves, enemies and zones; teleport or protect an area |
 | Zones | who may build, break, dig, loot, craft or interact in an area; keeps a sphere or box in its existing shape when saved |
 | Items | search; give to a player or drop in the world |
-| Spawn | choose a named creature from the picker, spawn it by a player or at a position; remove it |
+| Spawn | choose a named creature from the picker, spawn it by a player or at a position; remove it. **Seen near players** lists what is around the selected player and stays put while they move |
 | World | time, weather, broadcasts, live world settings |
 | Combat | health, heal, damage, kill; recent deaths and killers |
 | Creatures | find, inspect; change level, faction, size; orders (stay, attack, guard) |
@@ -24,7 +24,7 @@ read), or through an SSH tunnel. It reconnects after a restart. Kiln checks ever
 | Content | pick items, recipes, loot and drop tables by name; change or reset their fields; data packs and conflicts |
 | Permissions | groups, the server's user groups mapped to Kiln groups, players' groups and rules, every registered node, and why a player may or may not do something ([Permissions](/kiln/wiki/permissions)) |
 | Configs | every mod's settings, checked as you type |
-| Mods | state, cost per tick, faults; test, reload, unload, load |
+| Mods | state, cost per tick, faults; test, reload, unload, load. Adding and removing mods is on the server's own [Mods page](/kiln/wiki/servers#the-mods-page) |
 | Console | Kiln commands with completion and history; the server log |
 | Saves | save now, back up, restore at the next start |
 | Crashes | crash reports, newest first |
@@ -38,6 +38,20 @@ changed with map handles, chips and a height slider. Kilnwarden also has Safe an
 2 seconds), calm zones, presets, bases and altars, teams, raids and spawners. Those tools are not launcher pages.
 
 Configs and Mods are part of the server's own pages; the console is on its Overview.
+
+**Spawn.** The picker finds a creature even when its ID was stored in the wrong field, and says so when a creature has no
+usable template ID (since 0.2.0-dev.32.21). **Seen near players** no longer flashes empty when the selected player jumps,
+falls or moves, in both the launcher and Kilnwarden. It scans around a point on a 16 m grid that covers everything within 80 m of
+the player, and keeps its last rows on screen while a new scan loads. Spawning itself still uses the exact position you pick. The old
+limits on how many creatures one spawn may ask for are gone (the game's own limits and Kiln's pacing still apply).
+
+**Updating a mod from Kilnwarden.** A running server can't replace files it has loaded, so an update is staged and applied
+at the next start, with the old version kept for a rollback (Kilnwarden and other admin tools do this through Kiln.Admin). Since 0.2.0-dev.32.25 that also works for a mod installed as one
+`.kiln` file: an admin tool can stage, roll back and remove it, and a switch between a folder and a `.kiln` of the same
+id keeps exactly one copy. Kilnwarden staging a `.kiln` mod has not been seen in a real game yet.
+
+**Server windows.** The windows a server mod draws in the game, Kilnwarden's setup among them, wrap long lines and long
+button labels instead of running off the edge, and you can resize them (since 0.2.0-dev.32.20 and 32.21).
 
 Content, Game data and Creatures changes are a layer over the game's values: **Reset** puts them back. World settings can
 be made permanent from World.

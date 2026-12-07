@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -71,6 +71,13 @@ Known hosts:
 
 GTXGaming and G-Portal are players' reports (thank you, AlphaNovaLight and Katzen_Opa); we haven't run a rented server
 ourselves. Tried another host? Please tell us how it went.
+
+**Reading a rented server from the launcher.** The launcher can link a server over FTP or FTPS to show and change its
+mods ([Run a server](/kiln/wiki/servers#the-mods-page)). It needs the game folder and, in it, `enshrouded_server.exe`.
+Some hosts, G-Portal among them, hide that file from the FTP login. Since 0.2.0-dev.32.24 the record Kiln writes when it
+starts on the server (`kiln/state/boot.json`) is enough, and a missing optional mod folder no longer stops the read. On a
+host that hides the `.exe`, start the server with Kiln once, then read it again: until then the launcher still refuses
+it.
 
 ## Your own Windows PC
 
@@ -232,7 +239,7 @@ holding until the next restart.
 
 | Mod type | Where it goes |
 |---|---|
-| Kiln mod | `kiln/mods/<mod>/` (the folder with its `kiln.mod.json`) |
+| Kiln mod | `kiln/mods/<mod>/` (the folder with its `kiln.mod.json`), or one `kiln/mods/<id>.kiln` file ([mods as one `.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file), since 0.2.0-dev.32.23) |
 | Native Kiln mod | `kiln/native/<mod>/` |
 | EML or ShroudForge mod | `mods/<mod>/` ([EML and ShroudForge](/kiln/wiki/eml-shroudforge)) |
 | EMF mod | `emf/mods/<mod>/`, then `enabled=1` in `kiln/config/emf/<mod>.ini` ([EMF mods](/kiln/wiki/emf-mods)) |
@@ -243,6 +250,9 @@ holding until the next restart.
 
 The server pack has Kiln's part for every framework above; the README lists them. Restart the server after adding or
 removing mods.
+
+If a folder and a `.kiln` file of the same id are both in `kiln/mods`, Kiln loads the folder. The launcher's **Mods**
+page shows that as "Folder wins" and offers to remove the package.
 
 Players need some of these mods too, EML data mods above all. Kiln's join check doesn't compare other frameworks' mods
 yet, so tell your players or put them in your modpack. See [Servers and players](/kiln/wiki/other-mods#servers-and-players).
@@ -290,6 +300,16 @@ receipt lists (copied from a PC, from a download, or cooked by 0.2.0-dev.26 or o
 kiln.log. After updating to 0.2.0-dev.27 you don't have to do anything, but run the `kiln cook` line once for each mod
 with a recipe: it writes the missing receipts and the warnings go. `"cooked": "local"` in `kiln/kiln.json` refuses
 files without a receipt; `"cooked": "any"` loads them without a word (for a development server).
+
+**A mod packed as one `.kiln` file** is cooked the same way, with the file in place of the folder (since
+0.2.0-dev.32.25):
+
+```
+kiln cook <server folder>/kiln/mods/<id>.kiln --game <server folder>
+```
+
+The package is only read, never changed. Its cooked files go where the server's Kiln reads the package's files from, in
+`kiln/data/<id>/.kiln-content/<sha256>/assets/cooked`. Cook it again after you replace the `.kiln` with an update.
 
 No Python on the server? Cook the mod on a PC with the game, then copy the mod's folder with its `assets/cooked` folder
 and `assets/assets.json` to the server. That works when the PC's game and the server run the same Enshrouded update.
@@ -383,7 +403,7 @@ Every Enshrouded update changes the server program. Kiln checks the build at eve
   build usually follows; then update Kiln (below). Kiln also leaves single features off on a build it has not measured,
   and kiln.log names each with its reason.
 
-Kiln is measured on dedicated server builds 27054986 and 26430253.
+Kiln is measured on dedicated server builds 27094742, 27054986 and 26430253.
 
 ### A start without Kiln's mods backs up the world first (0.2.0-dev.32.9)
 
@@ -427,6 +447,15 @@ good: its packet pool stayed full until a restart. On the two server builds Kiln
 26430253), Kiln now ends that step after 512 packets or 25 ms, so acks and world updates go out. It does not empty a pool
 that is already full: kiln.log then warns "the game's network session looks stuck", and a restart is still the way out.
 `tick-stats.jsonl` has a `net` section with the packet pool use and the game's network error counts.
+
+### Busy servers with big modpacks (0.2.0-dev.32.24)
+
+When players are together and see the same things, the server checks shared mod data once instead of once per player,
+and a character's mod values only re-send what changed. The server also spends less time each tick on the player list,
+crafting-stock clients and skill-tree owners. Nobody sees a difference. If you suspect one of these two changes, you can
+turn it off by setting `KILN_REPL_SETTLED=0` (the shared-data check) or `KILN_MODVALUES_PARTITIONS=0` (the mod values)
+in the server's environment before you start the server. The tests pass with both switches on and off. Busy servers
+should stutter less; that has not been seen on a real busy server yet.
 
 ### Known issue: the 16th player on server build 27054986
 

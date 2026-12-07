@@ -3,7 +3,7 @@ title: "Run a server"
 nav: "Run a server"
 description: "Install, update and run dedicated servers with Kiln, from the launcher or kilnctl on Linux."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 > Rented server with only FTP, or a server without the launcher? See
@@ -34,9 +34,9 @@ from **Overview**. **Import** adds a server folder you already have.
 
 | Page | What you do |
 |---|---|
-| Overview | state, players, uptime; update the game, install or update Kiln |
+| Overview | state, players, uptime; the server's folder; update the game, install or update Kiln |
 | Settings | name, slots, port, difficulty, user groups, passwords, bans (while stopped) |
-| Mods | see state, sync from your library, on or off. Mods for [other frameworks](/kiln/wiki/other-mods) go into the folders they're read from |
+| Mods | the server's mods next to your Library: drag in and out, switch on or off, right-click, match a profile ([below](#the-mods-page)). Mods for [other frameworks](/kiln/wiki/other-mods) go into the folders they're read from |
 | Configs | mod settings, edited offline |
 | Backups | make and restore while stopped; [starts without Kiln's mods back up first](/kiln/wiki/backups#dedicated-servers-backups-before-mods-are-off) |
 | Console | live output, Kiln commands, log files |
@@ -44,6 +44,58 @@ from **Overview**. **Import** adds a server folder you already have.
 | Admin | live tools: [Admin pages](/kiln/wiki/admin-pages) |
 
 Stopping saves first. A Steam server won't stop from the launcher while players are online.
+
+Since 0.2.0-dev.32.25 the server's folder shows under its name and on **Overview**, with **Open folder** and **Copy
+path** (a rented or remote server shows its host and folder, with Copy). The `···` menu and the server list's
+right-click menu have **Open folder** for a server on this PC.
+
+## The Mods page
+
+> **Not yet seen in a real game.** The page passes its tests, with dragging, removing and undoing mods and putting a
+> modpack on a server checked against test servers only. Try it on a copy of your server first.
+
+Since 0.2.0-dev.32.25 the page has two panes: **Server mods** and your **Library**.
+
+- **Server mods** lists every mod in the server folder: Kiln mods (folders and [`.kiln` files](/kiln/wiki/install#mods-as-one-kiln-file)),
+  native mods, other frameworks' mods and switched-off ones. Each row has its icon, name, version and what the running
+  server says about it. Click a row for its facts, and for **Reload**, **Unload** and **Load** while the server runs.
+  The flame switches a mod on or off for the next start. A mod made only for the game client says **Client only**.
+- **Library** lists your Library's mods with a search. Each says what it is to this server: not there yet (**Add**), **On
+  the server**, **On the server: <version>** (**Update**), or **Not needed on a server**. Plugin DLLs, EMF and XHL
+  mods are not listed.
+- **Drag a mod from the Library onto the server** to add it, or to update the one there. **Drag a server mod onto the
+  Library** to take it off. Pick several rows with their checkboxes to move them together. Files dropped from the desktop
+  still go through **Add mods**.
+- **Right-click** a server mod, or press its `...`, for Switch on or off, **Update to…** (pick one of the Library's
+  versions), **Remove**, Show in files, Copy path or id, Open its settings, Open its log, and Reload, Unload or Load
+  while the server runs. On a Library row: Add to the server, Add another version…, Show in Library.
+- **Remove** never deletes. The mod goes into the launcher's backups, its settings and data stay on the server, and the
+  message has **Undo** for a short while (20 seconds). A running server unloads a Kiln mod first. A change that needs
+  the server stopped, such as an engine's or a native mod's, asks first: players are disconnected until it is back.
+  **Kiln.Admin** can't be removed or switched off; it runs the launcher's live pages on the server.
+- **Match a profile…** replaces "Sync from the library". Pick one of your profiles and the page shows every change
+  first: the mods that go on, the ones that come off, and notes on what is there already or can't go on a server. Each
+  change has a switch; **Apply** runs the ticked ones. A server-only mod such as Kilnwarden starts unticked when it would
+  come off, because profiles for players rarely have it.
+- A folder and a `.kiln` file with the same id on the server: Kiln loads the folder. The row says **Folder wins**, and a
+  banner offers **Remove the package**.
+
+**Warnings before a change that affects characters.** Players' talent trees follow their characters, and the game
+resets a tree when a mod that made skills cheaper is gone. So the page asks first in two cases:
+
+- Removing or switching off a mod that changes skill costs (**Skill costs** on its row). The first button is **Keep the
+  mod**. With other mods in the change, it is **Keep <mod>, remove the rest**.
+- Adding or switching on a mod that changes every character that joins (**Changes characters**). Kindred Flame is the
+  one Kiln knows today. The page says what it does and asks first. **Add only the others** skips it.
+
+The check reads the mod's own files, so a list that changed since the page loaded still asks. **Match a profile** shows
+the same warnings under the change, unticked.
+
+A **rented server** works the same way, over FTP. Reading a linked FTP server needs the game folder and, in it,
+`enshrouded_server.exe` or Kiln's own record of a server start there. Hosts like G-Portal hide the `.exe` from the FTP
+login. Since 0.2.0-dev.32.24 the record Kiln leaves when it starts on the server is enough. Kiln has to have started on
+that server once; until then the launcher still refuses a host that hides it. Start the server with Kiln once, then
+read it again.
 
 ## Modpacks for your players
 
@@ -55,8 +107,17 @@ enter the address. Joining players' launchers then offer it. See [Join a modded 
 
 Drop a `.kilnpack` or a server's modpack `.zip` onto the server's **Mods** page, or pick it with **Add mods**.
 Only its server-side mods are installed; existing server mods stay. The dialog names each skipped mod and why.
-The pack's game settings, config overrides and pack layer are not applied. Pack Studio's publish-to-server flow
-still applies those. A Crucible client pack leaves out server-only mods; use a server pack for those.
+The pack's game settings, config overrides and pack layer are not applied. Pack Studio's **Put on a server** still
+applies those. A Crucible client pack leaves out server-only mods; use a server pack for those.
+
+**Put on a server** (from [Pack Studio](/kiln/wiki/pack-studio)) makes the launcher's mods on the server exactly the
+pack's. Since 0.2.0-dev.32.25 it backs up and asks, like the Mods page. Before anything changes the dialog lists what goes
+on and what comes off, with mods that change skill costs marked. The mods the pack leaves out go into the launcher's
+backups, with **Undo** in the result. Copies you put there by hand stay, and Kiln.Admin and Kiln's own files never come
+off. It asks before taking off a mod that changes skill costs, adding one that changes characters, replacing a copy put
+there by hand, and stopping a running server (it stops, puts the pack on and starts again). Not yet seen in a real game.
+
+`kilnctl pack server <file> --dir <server folder>` asks before it removes mods. In scripts, add `--confirm` to say yes.
 
 ## Who may join
 
