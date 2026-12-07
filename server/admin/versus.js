@@ -1,8 +1,11 @@
-/* frostdev HQ, Kiln's "Active users" view: Kiln's launcher checks beside ShroudForge's public update-check counter
-   (active.json, stats/kiln-updates.mjs), with Kiln's game starts as a line of their own once launchers send them
-   (0.2.0-dev.32.3): the two numbers counting up, Kiln's share as a ring, both lines on one chart
-   with their trends drawn on, and when the lines would meet. Everything is drawn with SVG attributes and moved with
-   requestAnimationFrame (the page's CSP allows no inline styles); with "reduce motion" on, nothing moves. */
+/* frostdev HQ, Kiln's "Active users" view against ShroudForge (active.json, stats/kiln-updates.mjs). `lead` is the view:
+   Kiln's game starts (one per game start made through the launcher, 0.2.0-dev.32.3 on) beside ShroudForge's update checks
+   (one per game start, from GitHub's public counter), day for day, with each one's 7-day peak and the Kiln/ShroudForge
+   ratio over time. `draw` is the older secondary view: Kiln's launcher checks plus an estimate for the Nexus Mods build
+   (which makes no check) as two numbers counting up, Kiln's share as a ring, both lines on one chart with their trends
+   drawn on, and when the lines would meet. `pair` and `systemMix` are the numbers behind them. Everything is drawn with
+   SVG attributes and moved with requestAnimationFrame (the page's CSP allows no inline styles); with "reduce motion" on,
+   nothing moves. */
 (() => {
   'use strict';
   const C = globalThis.HQCharts;
@@ -52,9 +55,48 @@
     };
   }
 
+  const AMBER = '#f0b354';
+  /** Kiln's game starts against ShroudForge's update checks, paired by UTC day: the days both have, from the first day
+   *  with a game start. A pair is final when Kiln's day is final and the day is not today (ShroudForge's day is the
+   *  difference of two GitHub totals, the last one of today is still counting). The 7-day peak of each is the most of the
+   *  last 7 final pairs, so a player who skips a day stays a regular one (owner 2026-11-30); today has none. The ratio is
+   *  Kiln's peak over ShroudForge's peak (the daily ratio too). Returns {rows: [{day, final, kiln, sf, kilnPeak, sfPeak,
+   *  ratio, daily}], kilnNow, sfNow, ratioNow} with the last final peaks (null while there is none). */
+  function pair(data, now = Date.now()) {
+    const today = nameOf(now);
+    const first = (data.days || []).find((d) => d.starts > 0)?.day;
+    const sf = new Map(((data.other || {}).days || []).filter((d) => typeof d.checks === 'number').map((d) => [d.day, d.checks]));
+    const rows = (data.days || []).filter((d) => first && d.day >= first && sf.has(d.day)).map((d) => ({ day: d.day, final: !!d.final && d.day < today, kiln: d.starts || 0, sf: sf.get(d.day) }));
+    const finals = rows.map((r) => (r.final ? r : null));
+    rows.forEach((r, i) => {
+      const w = finals.slice(Math.max(0, i - 6), i + 1).filter(Boolean);
+      r.kilnPeak = r.final && w.length ? Math.max(...w.map((x) => x.kiln)) : null;
+      r.sfPeak = r.final && w.length ? Math.max(...w.map((x) => x.sf)) : null;
+      r.ratio = r.kilnPeak !== null && r.sfPeak > 0 ? r.kilnPeak / r.sfPeak : null;
+      r.daily = r.final && r.sf > 0 ? r.kiln / r.sf : null;
+    });
+    const last = [...rows].reverse().find((r) => r.final);
+    return { rows, kilnNow: last?.kilnPeak ?? null, sfNow: last?.sfPeak ?? null, ratioNow: last?.ratio ?? null };
+  }
+
+  /** Launcher downloads per day by system, from kiln.json: [{day, final, missing, values: [Windows, Linux, other]}]. Only
+   *  the launcher's own self-updates count (client "launcher": one per launcher that updates itself, the file's folder says
+   *  its system): neither the update check nor the game start names a system, and a person's installer download is a new
+   *  install, not an active launcher. Linux holds the Steam Deck, which runs the Linux build. */
+  function systemMix(kiln) {
+    if (!kiln?.days?.length) return [];
+    const out = kiln.days.map(() => [0, 0, 0]);
+    for (const [day, file, , client, , , downloads] of kiln.rows || []) {
+      const f = kiln.files?.[file];
+      if (!f || f.kind !== 'launcher' || kiln.clients?.[client] !== 'launcher') continue;
+      out[day][f.file.startsWith('windows/') ? 0 : f.file.startsWith('linux/') ? 1 : 2] += downloads;
+    }
+    return kiln.days.map((d, i) => ({ day: d.day, final: d.final, missing: d.missing, values: out[i] }));
+  }
+
   function model(data, now = Date.now(), nexusTotals = null) {
     const today = nameOf(now);
-    const counted = data.days.filter((d) => d.final && d.launcher > 0);
+    const counted = data.days.filter((d) => d.final && d.launcher > 0 && !d.inflated);
     const est = nexusEstimate(nexusTotals, counted[0]?.day);
     // Someone who did not open the launcher on one day is still a regular player (owner 2026-11-30), so the counted
     // checks are smoothed to the most seen on any of the last 7 days, the same for ShroudForge's daily numbers.
@@ -176,6 +218,35 @@
     });
   }
 
+  /** The lead view: Kiln's game starts and ShroudForge's update checks day by day (bars), each one's 7-day peak (lines)
+   *  and Kiln's peak over ShroudForge's (a line on the right axis), on one chart; three short caveats under it. */
+  function lead(host, data, now = Date.now()) {
+    const p = pair(data, now);
+    const chart = el('div', { class: 'chart' });
+    const days = p.rows.map((r) => ({ day: r.day, final: r.final }));
+    const per = (key) => p.rows.map((r) => r[key]);
+    const times = (v) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}×`;
+    const table = C.seriesChart(chart, {
+      days, measure: 'Kiln game starts and ShroudForge update checks',
+      bars: [{ name: 'Kiln game starts', color: 'var(--people)', values: per('kiln') }, { name: 'ShroudForge update checks', color: 'var(--auto)', values: per('sf') }],
+      lines: [{ name: 'Kiln, 7-day peak', color: 'var(--bright)', values: per('kilnPeak'), points: true }, { name: 'ShroudForge, 7-day peak', color: AMBER, values: per('sfPeak'), points: true },
+        { name: 'Kiln ÷ ShroudForge, 7-day peaks (right axis)', color: 'var(--indigo-2)', values: per('ratio'), axis: 'right', dash: true, points: true, format: times }],
+      left: { title: 'Game starts or update checks per day' }, right: { title: 'Kiln ÷ ShroudForge (times)', integer: false, format: (v) => `${Number(v.toFixed(2))}×` },
+      empty: 'Nothing to compare yet: Kiln counts game starts from launchers of 0.2.0-dev.32.3 on, and ShroudForge’s daily numbers start once two days in a row have been collected.',
+    });
+    const say = el('p', { class: 'vs-verdict', role: 'status' });
+    if (p.kilnNow !== null && p.sfNow !== null) {
+      say.textContent = `Kiln’s game starts: ${fmt(p.kilnNow)} a day at the 7-day peak. ShroudForge’s update checks: ${fmt(p.sfNow)} a day. ${p.ratioNow === null ? '' : p.ratioNow >= 1 ? `Kiln is at ${times(p.ratioNow)} ShroudForge.` : `Kiln is at ${Math.round(p.ratioNow * 100)} % of ShroudForge.`}`;
+    } else if (p.rows.length) say.textContent = 'No finished day is paired yet: the peaks start with the first one. Today is not over.';
+    const caveats = el('ul', { class: 'caveats' },
+      el('li', { text: 'Kiln’s game starts miss launchers older than 0.2.0-dev.32.3 and games started straight from Steam.' }),
+      el('li', { text: 'ShroudForge’s GitHub counter also counts manual or bot downloads of that checksum file.' }),
+      el('li', { text: 'Players who run ShroudForge mods through Kiln skip ShroudForge’s own check, so they are not in its number.' }));
+    host.append(el('h2', { text: 'Kiln game starts against ShroudForge update checks' }),
+      el('p', { class: 'sub', text: 'The same event on both sides: one count per game start. Days are UTC; today is not over.' }), say, chart, ...(table ? [C.folded(table)] : []), caveats);
+    return { destroy() {} };
+  }
+
   function draw(host, data, nexusTotals = null) {
     const m = model(data, Date.now(), nexusTotals);
     const d = duel(m);
@@ -213,5 +284,5 @@
     return { destroy: () => { stop(); stopDuel(); globalThis.removeEventListener('resize', onResize); } };
   }
 
-  globalThis.HQVersus = { draw, model, fit, nexusEstimate };
+  globalThis.HQVersus = { draw, lead, pair, systemMix, model, fit, nexusEstimate };
 })();

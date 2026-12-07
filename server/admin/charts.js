@@ -125,6 +125,161 @@
     return el('table', {}, el('thead', {}, head), body);
   }
 
+  /** An axis for values that may be fractions (ratios): steps of 1, 2 or 5 times a power of ten, at most six of them.
+   *  `decimals` is how many a tick's label needs. */
+  function axisNice(most) {
+    const top = most > 0 ? most : 1; // nothing to draw yet: a plain 0 to 1, not steps of a billionth
+    const rough = top / 5;
+    const power = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 5, 10].map((m) => m * power).find((candidate) => candidate >= rough - 1e-12);
+    return { step, max: Math.ceil(top / step - 1e-9) * step, decimals: Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)) };
+  }
+  let seriesCharts = 0;
+
+  /** Bars and lines over days, on one chart. days: [{day, final, missing, inflated}] (final false: today, drawn pale and
+   *  dashed; inflated: a count that is not real, drawn hatched); bars: [{name, color, values, format?}] (side by side,
+   *  or stacked with `stacked`); lines: [{name, color, values, dash?, points?, axis: 'left' | 'right', format?}], a null
+   *  value leaves a gap. left / right: {title, integer (default true), format}. The right axis exists when `right` is
+   *  given. `empty` is what an empty chart says; `inflatedNote` is added to an inflated day's tooltip. Draws the legend
+   *  under the chart and returns the same numbers as a table (null when there is nothing to draw). */
+  function seriesChart(host, cfg) {
+    const { days, bars = [], lines = [], stacked = false } = cfg;
+    const left = cfg.left || {}, right = cfg.right || null;
+    host.replaceChildren();
+    const all = [...bars, ...lines];
+    if (!days.length || !all.some((s) => s.values.some((v) => typeof v === 'number' && v > 0))) {
+      host.append(el('p', { class: 'empty', text: cfg.empty || 'Nothing to draw yet.' }));
+      return null;
+    }
+    const tip = el('div', { class: 'tip', hidden: '' });
+    const id = `sc${seriesCharts++}`;
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    // an inflated day is not a real count: it does not set the scale, and its bar is cut off at the top of the plot
+    const topOf = (list) => Math.max(0, ...list.flatMap((s) => s.values.filter((_, i) => !days[i]?.inflated).map(num).filter((v) => v !== null)));
+    const stackTop = Math.max(0, ...days.map((day, i) => (day.inflated ? 0 : bars.reduce((sum, s) => sum + (num(s.values[i]) || 0), 0))));
+    const leftLines = lines.filter((l) => l.axis !== 'right'), rightLines = lines.filter((l) => l.axis === 'right');
+    const scale = (most, o = {}) => (o.integer === false ? axisNice(most) : { ...axis(most), decimals: 0 });
+    const L = scale(Math.max(stacked ? stackTop : topOf(bars), topOf(leftLines)), left);
+    const R = right ? scale(topOf(rightLines), right) : null;
+    const width = Math.max(320, host.clientWidth || 800), height = cfg.height || 280;
+    const padLeft = 60, padRight = R ? 60 : 12, top = 14, bottom = 30;
+    const plotW = width - padLeft - padRight, plotH = height - top - bottom;
+    const band = plotW / days.length;
+    const yL = (v) => top + plotH - Math.min(v, L.max) / L.max * plotH, yR = (v) => top + plotH - Math.min(v, R.max) / R.max * plotH;
+    const xMid = (d) => padLeft + band * d + band / 2;
+    const fmtL = left.format || ((v) => (L.decimals ? v.toFixed(L.decimals) : L.max >= 10000 ? `${v / 1000}K` : number.format(v)));
+    const fmtR = right?.format || ((v) => (R.decimals ? v.toFixed(R.decimals) : R.max >= 10000 ? `${v / 1000}K` : number.format(v)));
+    const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', tabindex: '0',
+      'aria-label': `${cfg.measure || 'Values'} per day, ${days.length} days. Use the left and right arrow keys to read a day; the table has every number.` });
+    // hatching for a day that is not a real count, one pattern per bar color
+    const defs = svg('defs');
+    bars.forEach((s, i) => {
+      const pattern = svg('pattern', { id: `${id}-h${i}`, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+      pattern.append(svg('rect', { width: 6, height: 6, fill: 'none' }), svg('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: s.color, 'stroke-width': 3 }));
+      defs.append(pattern);
+    });
+    root.append(defs);
+    for (let i = 0; i * L.step <= L.max + L.step * 1e-6; i++) {
+      const v = i * L.step;
+      root.append(svg('line', { x1: padLeft, x2: width - padRight, y1: yL(v), y2: yL(v), stroke: v ? 'var(--grid)' : 'var(--axis)', 'stroke-width': 1 }));
+      const label = svg('text', { x: padLeft - 8, y: yL(v) + 4, 'text-anchor': 'end' });
+      label.textContent = fmtL(v);
+      root.append(label);
+    }
+    if (R) {
+      const color = rightLines[0]?.color || 'var(--dim)';
+      for (let i = 0; i * R.step <= R.max + R.step * 1e-6; i++) {
+        const v = i * R.step;
+        const label = svg('text', { x: width - padRight + 8, y: yR(v) + 4, 'text-anchor': 'start' });
+        label.style.fill = color; // the stylesheet's rule for chart text would win over an attribute
+        label.textContent = fmtR(v);
+        root.append(label);
+      }
+    }
+    if (left.title) { const t = svg('text', { x: 12, y: top + plotH / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${top + plotH / 2})` }); t.textContent = left.title; root.append(t); }
+    if (right?.title) { const x = width - 10, t = svg('text', { x, y: top + plotH / 2, 'text-anchor': 'middle', transform: `rotate(90 ${x} ${top + plotH / 2})` }); t.style.fill = rightLines[0]?.color || 'var(--dim)'; t.textContent = right.title; root.append(t); }
+    const every = Math.max(1, Math.ceil(64 / band));
+    const marks = [];
+    const bw = stacked ? Math.max(1, Math.min(28, band - 2)) : Math.max(1, Math.min(22, band * 0.8 / Math.max(1, bars.length)));
+    days.forEach((day, d) => {
+      const mark = svg('rect', { x: padLeft + band * d, y: top, width: band, height: plotH + 4, fill: 'transparent' });
+      root.append(mark);
+      let base = 0;
+      bars.forEach((s, i) => {
+        const value = num(s.values[d]);
+        if (!(value > 0)) return;
+        const x = stacked ? xMid(d) - bw / 2 : xMid(d) - bw * bars.length / 2 + bw * i;
+        const y1 = yL(stacked ? base + value : value), y0 = yL(stacked ? base : 0);
+        const h = Math.max(1, y0 - y1 - (stacked && base > 0 && y0 - y1 > 3 ? 2 : 0));
+        const attrs = day.inflated ? { fill: `url(#${id}-h${i})`, stroke: s.color, 'stroke-width': 1 }
+          : day.final === false ? { fill: s.color, 'fill-opacity': '.4', stroke: s.color, 'stroke-width': 1, 'stroke-dasharray': '3 2' } : { fill: s.color };
+        root.append(svg('rect', { x, y: y1, width: Math.max(1, bw - (stacked || bars.length < 2 ? 0 : 1)), height: h, rx: Math.min(2, bw / 2), 'pointer-events': 'none', ...attrs }));
+        base += value;
+      });
+      if ((days.length - 1 - d) % every === 0) {
+        const label = svg('text', { x: xMid(d), y: height - 9, 'text-anchor': 'middle' });
+        label.textContent = dayLabel(day.day);
+        root.append(label);
+      }
+      marks.push(mark);
+      mark.addEventListener('pointerenter', () => point(d));
+      mark.addEventListener('pointermove', () => point(d));
+    });
+    for (const line of lines) {
+      const y = line.axis === 'right' ? yR : yL;
+      let path = '', pen = false;
+      line.values.forEach((raw, d) => {
+        const v = num(raw);
+        if (v === null) { pen = false; return; }
+        path += `${pen ? 'L' : 'M'}${xMid(d).toFixed(1)} ${y(v).toFixed(1)}`;
+        pen = true;
+      });
+      root.append(svg('path', { d: path, fill: 'none', stroke: line.color, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(line.dash && { 'stroke-dasharray': '6 5' }), 'pointer-events': 'none' }));
+      if (line.points) line.values.forEach((raw, d) => { const v = num(raw); if (v !== null) root.append(svg('circle', { cx: xMid(d), cy: y(v), r: 2.6, fill: line.color, 'pointer-events': 'none' })); });
+    }
+    let at = -1;
+    const note = (day) => (day.missing ? ' (not collected)' : day.inflated ? ' (inflated)' : day.final === false ? ' (so far)' : '');
+    function point(d) {
+      if (at >= 0) marks[at].setAttribute('fill', 'transparent');
+      at = d;
+      if (d < 0) { tip.hidden = true; return; }
+      marks[d].setAttribute('fill', 'var(--wash)');
+      const day = days[d];
+      tip.replaceChildren(el('div', { class: 'when', text: dayLabel(day.day, true) + note(day) }));
+      for (const s of all) {
+        const v = num(s.values[d]);
+        tip.append(el('div', { class: 'row' }, el('span', { class: 'key', style: { background: s.color } }), el('span', { text: s.name }), el('b', { text: v === null ? '—' : (s.format || fmt)(v) })));
+      }
+      if (day.inflated && cfg.inflatedNote) tip.append(el('div', { class: 'row note' }, el('span', { text: cfg.inflatedNote })));
+      tip.hidden = false;
+      const center = xMid(d) / width * host.clientWidth;
+      const tipW = tip.offsetWidth;
+      tip.style.left = `${Math.max(0, Math.min(host.clientWidth - tipW, center > host.clientWidth / 2 ? center - tipW - 12 : center + 12))}px`;
+      tip.style.top = '8px';
+    }
+    root.addEventListener('pointerleave', () => point(-1));
+    root.addEventListener('blur', () => point(-1));
+    root.addEventListener('focus', () => point(at >= 0 ? at : days.length - 1));
+    root.addEventListener('keydown', (event) => {
+      const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!move) return;
+      event.preventDefault();
+      point(Math.max(0, Math.min(days.length - 1, (at < 0 ? days.length - 1 : at) + move)));
+    });
+    const key = (s, isLine) => el('span', {}, el('span', { class: isLine ? `line-key${s.dash ? ' dash' : ''}` : 'swatch', style: isLine ? { borderTopColor: s.color } : { background: s.color } }), s.name);
+    host.append(root, tip, el('div', { class: 'legend' }, ...bars.map((s) => key(s, false)), ...lines.map((s) => key(s, true)),
+      days.some((d) => d.inflated) ? el('span', {}, el('span', { class: 'swatch hatch' }), 'inflated day: not a real count, bar cut off') : null,
+      days.some((d) => d.final === false) ? el('span', {}, el('span', { class: 'swatch pale' }), 'today, so far') : null));
+    const fmtOf = (s) => (v) => (num(v) === null ? '—' : (s.format || fmt)(v));
+    const head = el('tr', {}, el('th', { text: 'Day' }), ...all.map((s) => el('th', { class: 'num', text: s.name })));
+    const body = el('tbody');
+    for (let d = days.length - 1; d >= 0; d--) body.append(el('tr', {}, el('td', { text: dayLabel(days[d].day, true) + note(days[d]) }), ...all.map((s) => el('td', { class: 'num', text: fmtOf(s)(s.values[d]) }))));
+    return el('table', {}, el('thead', {}, head), body);
+  }
+
+  /** A table folded under its chart (`details`, which needs no script and works from the keyboard). */
+  const folded = (table, label = 'Show as table') => (table ? el('details', { class: 'tablebox' }, el('summary', { text: label }), el('div', { class: 'scroll' }, table)) : null);
+
   /** Rows {name, detail, values: [per kind]} as a table whose bar column is the chart. */
   function ranked(target, rows, { nameHead, kinds, shown, measure = 'Count', limit = 0, sorted = false }) {
     target.replaceChildren();
@@ -304,5 +459,5 @@
     return { state, destroy: () => observer.disconnect() };
   }
 
-  globalThis.HQCharts = { el, svg, fmt, compact, dayLabel, countryName, SYSTEMS, axis, dailyChart, ranked, spark, tile, change, Explorer };
+  globalThis.HQCharts = { el, svg, fmt, compact, dayLabel, countryName, SYSTEMS, axis, axisNice, dailyChart, seriesChart, folded, ranked, spark, tile, change, Explorer };
 })();

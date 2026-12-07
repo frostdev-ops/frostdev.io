@@ -88,12 +88,24 @@ def reference(all_runs, current):
             return [key(n) for n, _ in s], dur, s[-1][1]
     return [], {}, 0
 
-def live_version():
+# The feed is read at most once every 10 minutes and the last answer is kept in between. The loop below runs every 5
+# seconds; asking the feed each time was about 12 requests a minute, which HQ's active-user count took for launcher
+# update checks (stats/kiln-updates.mjs now counts only the launcher's own updater, but the feed is still a public
+# address and owes nothing to a status page).
+FEED_EVERY = 600
+_live = {'at': None, 'version': None}
+
+def live_version(now=None):
+    now = time.monotonic() if now is None else now
+    if _live['at'] is not None and now - _live['at'] < FEED_EVERY:
+        return _live['version']
+    _live['at'] = now                    # a failed ask also waits: the next one is ten minutes away
     try:
         with urllib.request.urlopen(urllib.request.Request(FEED, headers={'User-Agent': 'kiln-build-status'}), timeout=8) as r:
-            return json.load(r).get('version')
+            _live['version'] = json.load(r).get('version')
     except Exception:
-        return None
+        pass                             # keep the last answer (None before the first one)
+    return _live['version']
 
 def building(version):
     try:
