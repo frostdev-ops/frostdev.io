@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# IMAGE BUILD ONLY. Executed as root on the temporary Ubuntu x86 VM, never on HQ or a member's PC.
+set -euo pipefail
+[[ $(id -u) == 0 && $(uname -m) == x86_64 ]] || { echo 'Needs a fresh root x86_64 Ubuntu VM.' >&2; exit 2; }
+cd "$(dirname "$0")"
+export DEBIAN_FRONTEND=noninteractive
+dpkg --add-architecture i386
+apt-get update
+apt-get install -y software-properties-common ca-certificates curl gnupg
+add-apt-repository -y multiverse
+apt-get update
+printf 'steam steam/question select I AGREE\nsteam steam/license note\n' | debconf-set-selections
+apt-get install -y --no-install-recommends \
+  wine64 wine32:i386 steamcmd xvfb xauth git rsync unzip zip jq python3 python3-pytest \
+  build-essential pkg-config cmake ninja-build clang lld llvm libssl-dev \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
+  file patchelf dbus-x11 nodejs npm
+id runner >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo runner
+install -d -o runner -g runner /home/runner/lab /home/runner/.cache
+# Shared build dependencies live in this non-secret account's home; no release/deployment credentials.
+curl -fsSLo /tmp/runner-rustup.sh https://sh.rustup.rs
+curl -fsSLo /tmp/runner-dotnet.sh https://dot.net/v1/dotnet-install.sh
+chmod 755 /tmp/runner-rustup.sh /tmp/runner-dotnet.sh
+runuser -u runner -- bash /tmp/runner-rustup.sh -y --profile minimal --default-toolchain 1.99.1
+runuser -u runner -- /home/runner/.cargo/bin/rustup target add x86_64-pc-windows-msvc --toolchain 1.99.1
+runuser -u runner -- bash /tmp/runner-dotnet.sh --channel 10.0 --install-dir /home/runner/.dotnet
+# Pinned private runtime, same version/hash as Kiln tools/package/fetch-dotnet.sh; never run dotnet.exe here.
+curl -fsSLo /tmp/runner-dotnet-win.zip https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.14/dotnet-runtime-10.0.14-win-x64.zip
+echo 'a176095f1db69b42c81acc60940744078d6bf2d2ac643e418342aa9c81889f4bd13e42f4621b131f9e77e4bc781ad46e375956219df9a4f979031d2a5a8d93cd  /tmp/runner-dotnet-win.zip' | sha512sum -c -
+install -d -o runner -g runner /home/runner/dotnet-win-x64
+unzip -q /tmp/runner-dotnet-win.zip -d /home/runner/dotnet-win-x64
+runuser -u runner -- /home/runner/.cargo/bin/cargo install --locked cargo-xwin xwin
+# Owner approved Microsoft's CRT/SDK license acceptance at IMAGE-BUILD time, not at member first boot.
+runuser -u runner -- /home/runner/.cargo/bin/xwin --accept-license --arch x86_64 splat --output /home/runner/.cache/cargo-xwin/xwin
+# Bun's pinned release matches Kiln's Linux build image; checksum copied from its Dockerfile.
+curl -fsSLo /tmp/runner-bun.zip https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
+echo '36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  /tmp/runner-bun.zip' | sha256sum -c -
+unzip -p /tmp/runner-bun.zip bun-linux-x64/bun > /usr/local/bin/bun
+chmod 755 /usr/local/bin/bun
+cat > /etc/profile.d/runner.sh <<'EOF'
+export PATH="$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:$PATH"
+export DOTNET_ROOT="$HOME/.dotnet"
+export XWIN_ROOT="$HOME/.cache/cargo-xwin/xwin"
+export XWIN_CACHE_DIR="$HOME/.cache/cargo-xwin"
+export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0
+EOF
+runuser -u runner -- /usr/games/steamcmd +@sSteamCmdForcePlatformType windows +force_install_dir /home/runner/lab +login anonymous +app_update 2278520 validate +quit
+test -s /home/runner/lab/enshrouded_server.exe
+cat > /home/runner/lab/enshrouded_server.json <<'EOF'
+{
+  "name": "Kiln HQ runner lab",
+  "saveDirectory": "./savegame", "logDirectory": "./logs",
+  "ip": "0.0.0.0", "queryPort": 15637, "slotCount": 16,
+  "enableVoiceChat": false, "enableTextChat": true
+}
+EOF
+# One isolated prefix, Wine DLL overrides as in tools/lab/lab.sh. No game executable is run while imaging.
+runuser -u runner -- env WINEPREFIX=/home/runner/lab.pfx WINEDEBUG=-all xvfb-run -a wineboot -u
+install -m 755 runner-watch.py /usr/local/sbin/runner-watch
+install -m 755 runner-checkout.py /usr/local/bin/runner-checkout
+install -m 755 runner-lab.sh /usr/local/bin/runner-lab
+install -m 644 runner-help /home/runner/runner-help
+cat > /etc/systemd/system/runner-checkout.service <<'EOF'
+[Unit]
+Description=Check out the requested public Kiln branch or PR (data, not shell)
+After=network-online.target cloud-final.service
+[Service]
+Type=oneshot
+User=runner
+WorkingDirectory=/home/runner
+ExecStart=/usr/local/bin/runner-checkout
+TimeoutStartSec=600
+EOF
+cat > /etc/systemd/system/runner-lab.service <<'EOF'
+[Unit]
+Description=Enshrouded Kiln lab under Wine
+After=network-online.target
+[Service]
+Type=simple
+User=runner
+WorkingDirectory=/home/runner/lab
+Environment=WINEPREFIX=/home/runner/lab.pfx WINEDEBUG=-all WINEDLLOVERRIDES=mshtml=;dinput8=n,b;winedbg.exe=d
+ExecStart=/usr/bin/xvfb-run -a /usr/bin/wine /home/runner/lab/enshrouded_server.exe
+KillMode=control-group
+TimeoutStopSec=90
+EOF
+cat > /etc/systemd/system/runner-watch.service <<'EOF'
+[Unit]
+Description=Warn about the lease and power off an idle runner
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/runner-watch
+EOF
+cat > /etc/systemd/system/runner-watch.timer <<'EOF'
+[Unit]
+Description=Check runner lease and idleness every minute
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+[Install]
+WantedBy=timers.target
+EOF
+chown -R runner:runner /home/runner
+# Delete all imaging access and instance metadata. cloud-init regenerates host keys and injects only the member key.
+rm -f /root/.ssh/authorized_keys /home/runner/.ssh/authorized_keys /etc/ssh/ssh_host_*
+rm -f /root/.bash_history /home/runner/.bash_history /tmp/runner-rustup.sh /tmp/runner-dotnet.sh /tmp/runner-bun.zip /tmp/runner-dotnet-win.zip
+rm -rf /root/runner-provision /var/log/cloud-init.log /var/log/cloud-init-output.log
+cloud-init clean --logs --machine-id
+# Do not reboot this machine: build-snapshot.sh powers it off, snapshots it, then DELETES it.

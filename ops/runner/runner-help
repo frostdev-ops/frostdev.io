@@ -1,0 +1,47 @@
+Kiln HQ runner — DISPOSABLE. Copy your patches and saves off before the lease ends.
+
+SSH: user runner, your public key, sudo allowed; no root/password login.
+The chosen public Kiln branch/PR is checked out in ~/kiln (detached HEAD).
+Watch checkout: journalctl -u runner-checkout.service. Refs are data, never shell.
+No GitHub/Nexus/Discord/frostdev credentials are installed. Do not put them in an image.
+
+Build/test (no Windows release/signing jobs):
+  cd ~/kiln
+  export KILN_OUT=$HOME/build CARGO_TARGET_DIR=$HOME/build/cargo
+  cargo +1.99.1 build --locked -p kilnctl -p kiln-cli
+  cargo +1.99.1 test --locked -p kiln-manage -p kilnctl -p kiln-cli
+  tools/check.sh                    # managed build + suites and data checks
+  native/build.sh                  # Windows native DLLs for the Wine lab
+  # For the Linux launcher, its GTK/WebKit prerequisites and Bun are installed:
+  cd launcher && bun install && bun run build:web
+  # From the repo root: cargo +1.99.1 test --workspace --locked
+  # A graphical launcher test may need xvfb-run -a; no client Steam login is provided.
+
+Lab (anonymous SteamCMD dedicated server, no account login):
+  runner-lab build                 # stops lab; builds/deploys this checkout into ~/lab
+  runner-lab start
+  runner-lab status
+  runner-lab stop
+  journalctl -u runner-lab.service
+  tail -f ~/lab/logs/*
+Players add VM_IP:15637 in the server browser. Query UDP 15637; game UDP 15636.
+Only TCP 22 and UDP 15636–15637 are open inbound. No public admin/lab-control port.
+Game config: ~/lab/enshrouded_server.json. Set userGroups/password before sharing.
+Do not publish confidential worlds. A fresh lab is for development only.
+
+Bot players: tools/labbot in ~/kiln. Native lab bots are account-free, not real clients.
+runner-lab build installs labbot-test, policy any, local labPort 26700.
+Use Python from the checkout per tools/lab/README.md; no Steam client bot/login.
+
+Other branch/PR later (as data, not shell):
+  git -C ~/kiln fetch https://github.com/frostdev-ops/kiln refs/heads/BRANCH
+  git -C ~/kiln fetch https://github.com/frostdev-ops/kiln refs/pull/123/head
+  git -C ~/kiln checkout --detach FETCH_HEAD
+  git -C ~/kiln submodule update --init --recursive
+  runner-lab build && runner-lab start
+
+The lease is in /etc/runner-lease (Unix seconds). A wall warns ten minutes before.
+Idle watcher: about 30 min with no SSH, zero players and low CPU -> poweroff.
+Failed/unsupported player query means busy, not zero. Lease end always powers off.
+HQ's independent reaper DELETES off/expired VMs within about two minutes.
+Nothing on the VM survives deletion. SSH is not required to delete: use HQ or its API.
