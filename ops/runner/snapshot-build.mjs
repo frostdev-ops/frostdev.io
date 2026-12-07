@@ -83,7 +83,8 @@ try {
   for (let i = 0; i < 60; i++) {
     if (cancelled) throw new Error('Cancelled');
     const p = spawnSync('ssh', [...ssh, `root@${ip}`, 'cloud-init status --wait'], { stdio: 'ignore', timeout: 30000, env: { PATH: process.env.PATH } });
-    if (p.status === 0) { ready = true; break; }
+    // cloud-init status exits 2 when it finished with recoverable errors (deprecation warnings count); ssh itself exits 255
+    if (p.status === 0 || p.status === 2) { ready = true; break; }
     await pause(3000);
   }
   if (!ready) throw new Error('SSH not ready');
