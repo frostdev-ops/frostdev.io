@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import vm from 'node:vm';
 import test from 'node:test';
 import { buildSiteData, collectSite, isGlaze, pageOf, reduceSiteGroups } from './site-pages.mjs';
 import { assetKind, buildPublicData, collectPublic, cwsUsers, github, SOURCES } from './public-numbers.mjs';
@@ -441,6 +442,61 @@ print(json.dumps({'asks': asks, 'failed': len(agents) - asks, 'agents': sorted(s
   const out = JSON.parse(execFileSync('python3', ['-I', '-c', script, new URL('../ops/kiln-build-status.py', import.meta.url).pathname], { encoding: 'utf8' }));
   assert.deepEqual(out, { asks: 3, failed: 1, agents: ['kiln-build-status'], first: '0.2.0-dev.32.26', last: '0.2.0-dev.32.26', kept: Array(5).fill('0.2.0-dev.32.26') });
   assert.equal(classifyFeedAgent(out.agents[0]).client, 'ours', 'what the poller says it is, is not a launcher check');
+});
+
+// ---- HQ's Active users numbers (server/admin/versus.js), loaded the way the page does: a script in a context ----
+function versusInPage() {
+  const context = vm.createContext({ HQCharts: { el() {}, svg() {}, fmt: String, dayLabel: String }, performance: { now: () => 0 } });
+  vm.runInContext(readFileSync(new URL('../server/admin/versus.js', import.meta.url), 'utf8'), context);
+  return context.HQVersus;
+}
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test('Kiln game starts are paired with ShroudForge update checks by day, each with its own 7-day peak and the ratio of the peaks', () => {
+  const { pair } = versusInPage();
+  const kilnDay = (day, starts, final = true) => ({ day, final, starts, launcher: 1000 });
+  const data = {
+    days: [kilnDay('2026-11-30', 0), kilnDay('2026-12-01', 1800), kilnDay('2026-12-02', 3200), kilnDay('2026-12-03', 3300), kilnDay('2026-12-04', 3200),
+      kilnDay('2026-12-05', 4300), kilnDay('2026-12-06', 4500), kilnDay('2026-12-07', 2200, false)],
+    other: { days: [{ day: '2026-11-30', checks: 900 }, { day: '2026-12-01', checks: null }, { day: '2026-12-02', checks: 1400 }, { day: '2026-12-03', checks: 1150 },
+      { day: '2026-12-04', checks: 900 }, { day: '2026-12-05', checks: 950 }, { day: '2026-12-06', checks: 800 }, { day: '2026-12-07', checks: 400 }] },
+  };
+  const p = pair(data, Date.parse('2026-12-07T15:30:00Z'));
+  // before the first game start (11-30) and where ShroudForge has no difference yet (12-01) there is no pair
+  assert.deepEqual(p.rows.map((r) => r.day), ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07']);
+  assert.deepEqual(p.rows.map((r) => r.final), [true, true, true, true, true, false], 'today is not final');
+  assert.deepEqual(p.rows.map((r) => r.kilnPeak), [3200, 3300, 3300, 4300, 4500, null]);
+  assert.deepEqual(p.rows.map((r) => r.sfPeak), [1400, 1400, 1400, 1400, 1400, null]);
+  assert.equal(p.rows[0].ratio, 3200 / 1400);
+  assert.equal(p.rows.at(-1).ratio, null, 'no peak, no ratio, for a day that is not over');
+  assert.equal(p.rows.at(-1).daily, null);
+  assert.equal(p.rows[3].daily, 4300 / 950);
+  assert.deepEqual({ kilnNow: p.kilnNow, sfNow: p.sfNow, ratioNow: p.ratioNow }, { kilnNow: 4500, sfNow: 1400, ratioNow: 4500 / 1400 }, 'the latest finished day');
+  // the peak is of the last 7 days: a high day drops out after a week
+  const long = { days: Array.from({ length: 9 }, (_, i) => kilnDay(`2026-12-0${i + 1}`, 100 * (i + 1))), other: { days: Array.from({ length: 9 }, (_, i) => ({ day: `2026-12-0${i + 1}`, checks: i === 0 ? 900 : 50 })) } };
+  const l = pair(long, Date.parse('2026-12-20T12:00:00Z'));
+  assert.deepEqual(l.rows.map((r) => r.sfPeak), [900, 900, 900, 900, 900, 900, 900, 50, 50], 'the 900 of the first day is in the peaks of 7 days');
+  assert.equal(l.ratioNow, 900 / 50);
+  // nothing paired: no game starts yet, or no daily numbers of ShroudForge's
+  assert.deepEqual(plain(pair({ days: [kilnDay('2026-12-02', 0)], other: { days: [{ day: '2026-12-02', checks: 5 }] } })), { rows: [], kilnNow: null, sfNow: null, ratioNow: null });
+  assert.deepEqual(plain(pair({ days: [kilnDay('2026-12-02', 5)] })).rows, []);
+  // a day that is only partly paired is left out, not zero-filled: ShroudForge has no number for it
+  assert.deepEqual(pair({ days: [kilnDay('2026-12-02', 5), kilnDay('2026-12-03', 6)], other: { days: [{ day: '2026-12-03', checks: 7 }] } }, Date.parse('2026-12-09T00:00:00Z')).rows.map((r) => r.day), ['2026-12-03']);
+});
+
+test('the launcher\'s self-updates are counted by system, and a day that is not a real count does not take part in the older view', () => {
+  const { systemMix, model } = versusInPage();
+  const kiln = { days: [{ day: '2026-12-05', final: true }, { day: '2026-12-06', final: false }], clients: ['browser', 'launcher'],
+    files: [{ kind: 'launcher', file: 'windows/kiln-launcher_1_x64-setup.exe' }, { kind: 'launcher', file: 'linux/kiln-launcher_1_amd64.AppImage' }, { kind: 'server', file: 'runtime/kiln-server-1.zip' }],
+    // [day, file, country, client, system, referrer, downloads, requests]
+    rows: [[0, 0, 0, 1, 0, 0, 300.5, 301], [0, 1, 0, 1, 0, 0, 20, 20], [0, 0, 0, 0, 0, 0, 40, 40], [0, 2, 0, 1, 0, 0, 9, 9], [1, 0, 0, 1, 0, 0, 100, 100]] };
+  assert.deepEqual(plain(systemMix(kiln)), [{ day: '2026-12-05', final: true, values: [300.5, 20, 0] }, { day: '2026-12-06', final: false, values: [100, 0, 0] }],
+    'self-updates only: not a person\'s installer download and not a server pack');
+  assert.deepEqual(plain(systemMix(null)), []);
+  const days = [{ day: '2026-12-01', final: true, launcher: 18000, inflated: true, starts: 0 }, { day: '2026-12-02', final: true, launcher: 1500, starts: 0 }, { day: '2026-12-03', final: true, launcher: 1600, starts: 0 }];
+  const m = model({ days, other: {} }, Date.parse('2026-12-04T12:00:00Z'), null);
+  assert.deepEqual(m.kiln.map((p) => p[2]), ['2026-12-02', '2026-12-03'], 'the inflated day is not on the line');
+  assert.equal(m.kilnCounted, 1600);
 });
 
 test('the other loader: checksum fetches and zips are summed, days are differences of the daily totals', async () => {
