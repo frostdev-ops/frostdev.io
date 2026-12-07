@@ -3,7 +3,7 @@ title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 **A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
@@ -46,6 +46,10 @@ game folder. In **Saves > Backups** it shows as **before a new game version**. T
 a later Steam start of that version has no backup before the question. Kiln keeps the newest 3, and skips a copy
 bigger than 4 GiB or one that would leave less than 2 GiB free (kiln.log says so). For a modded world, keep its mods
 on, or wait for a Kiln update that verifies the game version.
+
+A start with **Without mods** also puts the game's clean data files back first, when Kiln or ShroudForge can prove that
+their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, not your saves, and it is not a backup. See
+[Play without mods](/kiln/wiki/install#play-without-mods).
 
 To recover, close the game. In **Saves > Backups**, restore a copy from before the damaging start. The launcher keeps
 a copy of what it replaces. If Steam Cloud asks at the next start, keep the restored local files. Start with the mods

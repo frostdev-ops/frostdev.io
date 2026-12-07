@@ -1,7 +1,7 @@
 ---
 title: "Coming from Forge"
 description: "Minecraft Forge concepts and their Kiln equivalents."
-updated: "2026-11-17"
+updated: "2026-12-07"
 ---
 
 | Forge | Kiln |
@@ -31,6 +31,7 @@ updated: "2026-11-17"
 | villagers, trades | [`npcs` clones, `roster`, `vendor`](/kiln/wiki/npcs) |
 | GameTest | `Kiln.Testing`, `[KilnTest]` |
 | MDK, ForgeGradle | `Kiln.Sdk`, `kiln new`, `kiln deploy`, `kiln pack` |
+| a mod's `.jar` | a folder in `kiln/mods`, or one [`.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file) (a ZIP with `kiln.mod.json` at its root; `kiln pack` makes it since 0.2.0-dev.32.23) |
 | crash reports | `kiln/crash-reports/` |
 | mixins, access transformers | [hooks and patches](/kiln/wiki/hooks), for the advanced tier |
 | launchers with instances | the Kiln Launcher: one list of every mod, profiles in Settings, server modpacks |
