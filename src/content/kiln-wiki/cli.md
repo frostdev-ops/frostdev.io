@@ -29,7 +29,7 @@ kiln pack                             # my-items-0.1.0.kiln and a release ZIP, n
 | `kiln run [--server S] [--stop\|--restart\|--status] [--wait SECONDS]` | starts a server and follows its log until it's up |
 | `kiln reload [ID]` | [hot reload](/kiln/wiki/hot-reload) |
 | `kiln test [ID] [FILTER] [--exact NAME]` | runs [tests](/kiln/wiki/testing), prints the report |
-| `kiln debug [--dap]` | a [debugger](/kiln/wiki/debugging) on a running local server |
+| `kiln debug [--server S \| --client INSTALL] [--allow-client-pause] [--max-pause-ms MS] [--dap \| --observe]` | a [debugger](/kiln/wiki/debugging) on a running local server, or on a game client with `--allow-client-pause`; `--observe` follows a client without pausing it |
 | `kiln logs [-f] [--mod ID] [--level D\|I\|W\|E] [-n N]` | kiln.log, filtered |
 | `kiln lint [PATH…]` | the [linter](/kiln/wiki/lint) |
 | `kiln mcp [--data ZIP] [--offline]`, `kiln mcp which` | the local modding MCP server and its selected data bundle ([For agents](/kiln/agents)) |
