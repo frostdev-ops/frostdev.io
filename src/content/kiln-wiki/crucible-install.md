@@ -101,7 +101,7 @@ Play never takes a new pack version on its own, because an update can need your 
 haven't pressed **Update** for stays on its version, and the banner stays.
 
 **While the game is running with the pack**, the screen says so ("Update downloads it now and finishes when you next press
-Play"). Update downloads what changed and touches nothing the game is using. The result reads "<pack> <version> is
+Play"). Update downloads what changed and touches nothing the game is using. The result reads "&lt;pack&gt; &lt;version&gt; is
 downloaded", and the update finishes the next time you press **Play**, before the game starts. If that can't finish, you
 keep the version you had, a message says so, and the game starts anyway. Not yet seen in a real game.
 

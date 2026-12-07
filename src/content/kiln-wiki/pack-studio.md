@@ -209,7 +209,7 @@ launcher's mods on that server that the pack leaves out. Those come off into the
 and the result has **Undo**. Mods that change skill costs are marked. Copies you put on the server by hand, Kiln.Admin
 and Kiln's own files stay. It asks before:
 
-- taking off a mod that changes skill costs, because players' talent trees are reset when they next join; **Keep <mod>,
+- taking off a mod that changes skill costs, because players' talent trees are reset when they next join; **Keep &lt;mod&gt;,
   put the pack on** is the main choice and leaves that mod on the server while the rest of the pack goes on;
 - adding a mod that changes every character that joins (Kindred Flame is the one Kiln knows);
 - replacing a copy you put there by hand;

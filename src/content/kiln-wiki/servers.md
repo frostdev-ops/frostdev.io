@@ -61,7 +61,7 @@ Since 0.2.0-dev.32.25 the page has two panes: **Server mods** and your **Library
   server says about it. Click a row for its facts, and for **Reload**, **Unload** and **Load** while the server runs.
   The flame switches a mod on or off for the next start. A mod made only for the game client says **Client only**.
 - **Library** lists your Library's mods with a search. Each says what it is to this server: not there yet (**Add**), **On
-  the server**, **On the server: <version>** (**Update**), or **Not needed on a server**. Plugin DLLs, EMF and XHL
+  the server**, **On the server: &lt;version&gt;** (**Update**), or **Not needed on a server**. Plugin DLLs, EMF and XHL
   mods are not listed.
 - **Drag a mod from the Library onto the server** to add it, or to update the one there. **Drag a server mod onto the
   Library** to take it off. Pick several rows with their checkboxes to move them together. Files dropped from the desktop
@@ -84,7 +84,7 @@ Since 0.2.0-dev.32.25 the page has two panes: **Server mods** and your **Library
 resets a tree when a mod that made skills cheaper is gone. So the page asks first in two cases:
 
 - Removing or switching off a mod that changes skill costs (**Skill costs** on its row). The first button is **Keep the
-  mod**. With other mods in the change, it is **Keep <mod>, remove the rest**.
+  mod**. With other mods in the change, it is **Keep &lt;mod&gt;, remove the rest**.
 - Adding or switching on a mod that changes every character that joins (**Changes characters**). Kindred Flame is the
   one Kiln knows today. The page says what it does and asks first. **Add only the others** skips it.
 
