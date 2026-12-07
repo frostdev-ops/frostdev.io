@@ -24,6 +24,41 @@ dev.31.30+ (mod API 0.2.28): `await Items.MoveChecked(from, expected, to, count,
 listed them and moves only while they still hold that (gear: the same item entity and stamp); with a destination, the whole
 count lands in exactly that slot or nothing moves. `SlotChanged` / `NoRoom` move nothing, a request sent twice moves once.
 Check `Items.CheckedMovesAvailable` first. Guide: `docs/kiln/modding/inventory.md` (Checked moves).
+dev.32.11+: `MoveOptions.AsPickup` makes a committing `Move` / `QuickStack` / `MoveAll` carry the game's pickup notice (its
+PickupEvent with the container as source, the "+N" popup, item-obtained knowledge), as the game's loot-all does; check
+`Items.PickupMovesAvailable`. `ItemsReceivedEvent` (capability `items.received`, `Items.ReceivedEventsAvailable`): items that
+entered a player's inventories, whatever put them there, one per player and item per transaction (gear: one per piece), with
+`Kind` (`Inventory` / `World` / `Created`), `Source`, `Pickup`, `Mod` (null: the game), gear `Level` / `Rarity`; moves inside
+one player's inventories are none. Guide: `docs/kiln/services/items.md` (Items received).
+dev.32.12+: `ItemsReceivedEvent.SourceOrigin` says who made a `World` pickup's loose source entity: `Mod` when a Kiln spawn
+made it (`Spawn.Item` and the other `Spawn` calls, native `kiln.spawn` incl. `NoTrack`, EMF's give/spawns, the Gate's spawn
+action) and it is still that entity, with `SourceMod` the mod id; `Unknown` otherwise (the game's drops, other loaders,
+save-loaded entities, every non-World event). `Game` is reserved and never reported: do not read `Unknown` as the game.
+Check `Items.SourceOriginsAvailable`. Guide: `docs/kiln/services/items.md` (Who made a pickup's source).
+dev.32.11+: `await Items.Replace(owner, oldRef, item, count, gear, options)` gives an item in place of one particular item in
+one transaction (the old one taken out of its slot, the new one created there, or neither); the new item's
+`ItemsReceivedEvent.Replaces` names the old ref (`ReplacesDisplayName` its name), set only when that transaction itself
+removed exactly that item from the same player, after Kiln checked the ref's stamp. A take then a give, gem-socket
+re-creation and `GiveEquip` over worn gear name nothing. Worn, held or gem-slot gear is `Refused`; a moved, gone or stale ref
+`SlotChanged`. Check `Items.ReplacesAvailable`. Guide: `docs/kiln/modding/inventory.md` (Replacing an item so other mods can
+follow it).
+dev.32.11+: `await Items.TakeChecked(target, slot, dryRun)` is `TakeSlot` that never destroys a socketed gem: kiln.items reads
+the item's gem slot again in the take's own transaction, right before the removal. A gem in it is `GemSocketed`, another item
+or stamp `SlotChanged`, an unreadable gem slot `Refused` (gear is never taken blindly); nothing is taken then. An empty gem
+slot is taken. `Take` / `TakeSlot` are unchanged. Check `Items.CheckedTakesAvailable`. Guide: `docs/kiln/services/items.md`
+(Taking gear without its gem).
+dev.32.12+: `InventorySlot.MoveMark` is the item's move mark at the read (gear only; 0 = none): the same while the item stays
+put, a new one whenever it moves (by Kiln, the game or another mod), even back into the same slot. `TakeChecked` sends it, so
+gear moved since the read (A -> B -> A) is `SlotChanged`; read again. Check `Items.MoveMarksAvailable`. Guide:
+`docs/kiln/services/items.md` (Move marks).
+dev.32.11+: `await Items.MoveWithin(owner, expected, destination, count)` rearranges one owner's inventory (a mod's own
+backpack grid, a chest) as the game's own drag does: into an empty slot; onto the same plain item, merged up to its max stack
+(`Partial`, the rest stays; a full stack `NoRoom`); onto another item or gear, the whole stack swaps (`Changes[1]` is the stack
+that went back to the source slot; part of a stack is `NoRoom`). Both slots are checked as `MoveChecked` checks them; the action
+bar needs `MoveOptions.ActionBar`; equipment pages and equipped, selected or held slots are `Refused` (use `Items.Equip` /
+`Items.Unequip`). Only `DryRun`, `ActionBar` and `Silent` apply (`AsPickup` is `Invalid`); a move within one owner raises
+no `ItemsReceivedEvent`. Check `Items.MovesWithinAvailable` first. Guide: `docs/kiln/modding/inventory.md` (Moves within
+one owner).
 
 `MoveOptions.DryRun` rolls back and emits no transfer event; `Equipped` and `ActionBar` opt into those slots; `Silent` skips
 transfer rules/events. `Items.ContainerName(chest)` reads a player's name; check `ContainerNamesAvailable`. `await Items.SetContainerName(chest, "Ores")` (since 0.2.0-dev.30.3, mod API 0.2.13, capability `items.rename`) renames through the game's own rename on the server (replicates, saves; "" clears; at most 48 characters / 64 bytes, no control characters; throws `ArgumentException` for a bad name or a non-container, `InvalidOperationException` on a joined client); check `ContainerRenameAvailable`.
@@ -36,6 +71,17 @@ subscriptions end with the original mod lifetime.
 dev.21+: a native `transfer_listen` handler (kiln.items) also runs on a dry-run move (not a `Silent` one) with
 `KILN_TRANSFER_DRY_RUN` in `ev->flags`. Keep and cancel as usual; count, log and change nothing outside the transfer.
 Wiki: [inventory](https://frostdev.io/kiln/wiki/inventory).
+
+dev.32.13+ **from a joined client** (`ClientItems`, any server, also a vanilla one): reads of the client world's own copy on
+the game's main thread (a client tick): `ClientItems.Read(entity)`, `FindInventories(kinds)`, `ContainerName(entity)`,
+`Position(entity)`; check `ClientItems.ReadsAvailable` (capability `items.client_reads`). Moves of the local player sent the
+way the game's inventory windows send them, so the server checks and runs them as the player's own (any thread):
+`ClientItems.Move(fromSlot, toSlot, count)`, `QuickStack(chest)`, `MoveAll(chest)`, `Transfer(ClientTransfer)` (the
+game's own fields, one flag at most). They return at once with a `ClientMoveResult` (`Ok` = queued, not moved;
+`Refusal` `Busy` / `Stale` / `ModUnloaded` / `Rejected`); `ClientMove.State` ends `Sent` (the game took it; read again to
+see what the server did), `Cancelled`, `TimedOut` or `Dropped`. One move per 100 ms, all mods together. Check
+`ClientItems.MovesAvailable` (capability `items.client_moves`). Not seen in a game yet. Guide:
+`docs/kiln/services/items.md` (From a joined client).
 
 dev.27+ **equip:** `await Items.Equip(player, fromSlot, EquipmentSlot.Ring1)` puts an item from the backpack on (no slot:
 the item's own), `await Items.Unequip(player, slot)` takes one off into a free backpack slot. The game's own equip runs

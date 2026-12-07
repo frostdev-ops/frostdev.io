@@ -38,6 +38,31 @@ enum: Append, Replace
 - `Count { get; init; } -> int` — The number shown next to it, a picture, not inventory; a negative count shows as 0.
 - `Item { get; init; } -> ItemId` — The item the row shows.
 
+## BuildCursor `0.2.44` — A mod's target for the game's own building cursor: while a session has one, the hammer's shapes and a held prop are placed at that world position and surface normal...
+- `static Available { get; } -> bool` — Sessions can begin here (capability `client.build_cursor`).
+- `static Begin(BuildCursorOptions? options = null) -> BuildCursorSession` — Begins a building cursor session for the calling mod, without a target yet (the game's own hit is used until...
+- `const Capability = "client.build_cursor" -> string` — The capability row: available on a game client whose build has the game's cursor query verified (hooked at the first...
+
+## BuildCursorEnd `0.2.44` — Why a building cursor session ended (`BuildCursorSession.Ended`).
+enum: None, Closed, GameMenu, Death, World, Unloaded, Fault
+
+## BuildCursorOptions `0.2.44` — How `BuildCursor.Begin` begins a session.
+- `DisplayName { get; init; } -> string?` — A name for kiln.log and the refusals of other sessions; null or empty: the mod's id.
+- `OnEnd { get; init; } -> Action<BuildCursorEnd>?` — Once, when the session ends, with the reason, on the thread that ended it (as the mod; not for...
+
+## BuildCursorSession `0.2.44` — A building cursor session (`BuildCursor.Begin`): while it has a target, the game's building cursor aims there.
+- `Active { get; } -> bool` — It began and has not ended.
+- `Applied { get; } -> ulong` — The game's cursor steps that took this session's target so far (0 when it never began).
+- `ClearTarget() -> void` — Takes the target away: the game's own hit under the crosshair is used again; the session stays.
+- `DisplayName { get; } -> string` — Its name: `BuildCursorOptions.DisplayName`, else the mod's id.
+- `Dispose() -> void` — Ends the session (`BuildCursorEnd.Closed`); the game's own hit is used again.
+- `Ended { get; } -> BuildCursorEnd` — Why it ended; `BuildCursorEnd.None` while active or when it never began.
+- `Ok { get; } -> bool` — The session began.
+- `Reason { get; } -> string?` — Why it did not begin; null when `BuildCursorSession.Ok`.
+- `SetTarget(WorldPosition position, Vector3 normal) -> bool` — Aims the game's building cursor at `position`, standing on a surface facing `normal` (any length but zero; Kiln...
+- `Target { get; } -> WorldPosition?` — The target's world position while one is set; null otherwise (the game's own hit is used).
+- `TargetNormal { get; } -> Vector3?` — The target's surface normal (unit length) while one is set; null otherwise.
+
 ## Color — An RGBA colour.
 - `Color()`
 - `Color(byte R, byte G, byte B, byte A = 255)`
@@ -92,7 +117,15 @@ enum: Right, Left, Bottom
 enum: Left, Right, Top, Bottom
 
 ## EntityScreenKind `0.2.35` — A game screen about an entity that `Ui.OpenEntityScreen` opens for the local player: the screen the game opens itself when the player talks to that NPC or uses that...
-enum: NpcCrafting, StationCrafting, StorageChest `0.2.36`, Factory `0.2.36`, FlameAltar `0.2.36`
+enum: NpcCrafting, StationCrafting, StorageChest `0.2.36`, Factory `0.2.36`, FlameAltar `0.2.36`, AltarUpgrade `0.2.45`, FlameUpgrade `0.2.45`, AltarDeactivate `0.2.45`, AltarReskill `0.2.45`, AltarItemPickup `0.2.45`
+
+## EntityScreenNavEnd `0.2.44` — Why a navigation session ended (`EntityScreenSession.EndReason`).
+enum: None, Closed, NotShown, WorldChanged, ByMod, Unavailable, Failed
+
+## EntityScreenNavEntry `0.2.44` — One entry of a navigation session's bar (`Ui.OpenEntityScreenSession`): its label, drawn by the game in the crafting screen's top bar with the game's look.
+- `EntityScreenNavEntry(UiText label)` — An entry with this label.
+- `DisplayName { get; } -> string` — The label in the game's language now; never null.
+- `Label { get; } -> UiText` — The label, in the game's text language when shown (it follows a language change).
 
 ## EntityScreenOpenResult `0.2.35` — What `Ui.OpenEntityScreen` did.
 - `EntityScreenOpenResult(EntityId Target, EntityScreenKind Screen, EntityScreenRefusal Refusal, string Message)`
@@ -102,10 +135,74 @@ enum: NpcCrafting, StationCrafting, StorageChest `0.2.36`, Factory `0.2.36`, Fla
 - `Reason { get; } -> string?` — Why it did not open, in words; null when `EntityScreenOpenResult.Ok`.
 - `Refusal { get; init; } -> EntityScreenRefusal` — Why the game did not show it; `EntityScreenRefusal.None` when it did.
 - `Screen { get; init; } -> EntityScreenKind` — The screen asked for.
+- `ServerConfirmed { get; } -> bool` `0.2.45` — True when the server checked this open and said yes before the game showed it: always for an opened chest, factory...
 - `Target { get; init; } -> EntityId` — The entity it was about.
 
 ## EntityScreenRefusal `0.2.35` — Why the game did not show the screen (`EntityScreenOpenResult.Refusal`).
-enum: None, NotInWorld, WorldChanged, HudHidden, NoUpdate, TargetGone, NoWorkshop, Replaced, NotSeen, Busy, NoInventory `0.2.36`, NotInStationBase `0.2.36`, NotAnAltar `0.2.36`, NoPermission `0.2.36`, Locked `0.2.36`, NotOffered `0.2.36`, ServerMissing `0.2.36`, NotConfirmed `0.2.36`
+enum: None, NotInWorld, WorldChanged, HudHidden, NoUpdate, TargetGone, NoWorkshop, Replaced, NotSeen, Busy, NoInventory `0.2.36`, NotInStationBase `0.2.36`, NotAnAltar `0.2.36`, NoPermission `0.2.36`, Locked `0.2.36`, NotOffered `0.2.36`, ServerMissing `0.2.36`, NotConfirmed `0.2.36`, NoCraftingMenu `0.2.39`, Protected `0.2.45`
+
+## EntityScreenSession `0.2.44` — A mod's navigation session over an NPC's or a station's crafting screen (`Ui.OpenEntityScreenSession`): the mod's `EntityScreenSession.Entries` in the screen's top...
+- `DisplayName { get; } -> string` — The session in words, for a log; never null.
+- `Dispose() -> void` — The same as `EntityScreenSession.End`.
+- `End() -> void` — Ends the session: the game's own bar is back at the next UI frame (the screen stays up); `EntityScreenSession.Ended`...
+- `Ended -> Action<EntityScreenSession>?` — The session ended (`EntityScreenSession.EndReason`); the game's own bar is back.
+- `EndMessage { get; } -> string` — kiln-core's words for `EntityScreenSession.EndReason`; empty while open.
+- `EndReason { get; } -> EntityScreenNavEnd` — Why the session ended; `EntityScreenNavEnd.None` while it is open.
+- `Entries { get; } -> IReadOnlyList<EntityScreenNavEntry>` — The entries shown, in order.
+- `IsOpen { get; } -> bool` — True until the session ends or the mod ended it.
+- `IsShown { get; } -> bool` — True once the session's screen showed (the game draws the entries).
+- `Screen { get; } -> EntityScreenKind` — The session's screen now: `EntityScreenKind.NpcCrafting` or `EntityScreenKind.StationCrafting` (it follows...
+- `Selected { get; } -> int` — The index in `EntityScreenSession.Entries` of the entry selected now: the player's last pick, or what the mod set.
+- `SelectionChanged -> Action<EntityScreenSession>?` — The player picked an entry with the game's navigation (Q/E, LB/RB or the mouse): `EntityScreenSession.Selected` is...
+- `SetEntries(IReadOnlyList<EntityScreenNavEntry> entries, int selected = 0) -> void` — Shows `entries` with `selected` selected from the next UI frame (no `EntityScreenSession.SelectionChanged` for it).
+- `Shown -> Action<EntityScreenSession>?` — The session's screen showed: the game draws the entries from now.
+- `SwitchTo(EntityId target, EntityScreenKind screen, CancellationToken cancellationToken = default(CancellationToken)) -> Task<EntityScreenOpenResult>` — Switches the session's screen to `screen` about `target`, as `Ui.OpenEntityScreen` does: the session follows the...
+- `Target { get; } -> EntityId` — The entity the session's screen is about now (it follows `EntityScreenSession.SwitchTo`).
+
+## EntityScreenSessionResult `0.2.44` — What `Ui.OpenEntityScreenSession` did: `EntityScreenSessionResult.Session` when the game shows the screen with the mod's entries; otherwise null and...
+- `DisplayName { get; } -> string` — The session in words, for a log; never null.
+- `Ok { get; } -> bool` — True when the session is open over the shown screen.
+- `Open { get; } -> EntityScreenOpenResult` — The screen's open: `EntityScreenOpenResult.Refusal` says why it did not; `EntityScreenRefusal.Busy` when another...
+- `Reason { get; } -> string?` — Why not, in words; null when `EntityScreenSessionResult.Ok`.
+- `Session { get; } -> EntityScreenSession?` — The open session; null when the screen did not open (or another session is open).
+
+## GameCompassGlyph `0.2.41` — A compass mark's shape (`GameCompassMark.Glyph`).
+enum: Star, Diamond, Dot
+
+## GameCompassMark `0.2.41` — A mark of a mod on the game's own compass (`GameCompass`).
+- `GameCompassMark(WorldPosition position)` — A mark at this world position.
+- `Color { get; init; } -> Color` — The mark's colour (the game's star art is tinted with it).
+- `DisplayName { get; } -> string` — `GameCompassMark.Label`, or "Compass mark"; never null.
+- `Glyph { get; init; } -> GameCompassGlyph` — The mark's shape where `GameCompassMark.Image` is null.
+- `Image { get; init; } -> UiImage?` — A picture of your own instead of `GameCompassMark.Glyph` (tinted with `GameCompassMark.Color`).
+- `Label { get; init; } -> string?` — What the mark is, for Kiln's tools and logs (not drawn).
+- `MaxDistance { get; init; } -> float` — Only within this many metres of the camera's pivot; 0 (the default): at any distance.
+- `Position { get; } -> WorldPosition` — Where the mark points to: its bearing from the camera's pivot (the character in third person).
+- `Size { get; init; } -> float` — The mark's size in the game's UI units (a pixel of a 1920x1080 screen; it scales with the game's UI).
+
+## GameCompassPlace `0.2.41` — Where a world position sits on the game's compass this frame (`GameCompass.TryPlace`).
+- `GameCompassPlace()`
+- `GameCompassPlace(Vector2 Center, float Bearing, float PixelsPerUnit)`
+- `Bearing { get; init; } -> float` — Radians from the view's heading: negative left, positive right.
+- `Center { get; init; } -> Vector2` — The point on the compass in screen pixels.
+- `PixelsPerUnit { get; init; } -> float` — Screen pixels per game UI unit this frame (multiply a size in UI units by it).
+
+## GameHint `0.2.41` — One entry of a mod in the game's key-hint bar (`GameHints`): a key cap or controller glyph and a label, drawn by the game like its own entries.
+- `GameHint(UiText label)` — An entry with this label.
+- `Binding { get; init; } -> KeyBinding?` — A key binding whose key the entry shows, followed as the player rebinds it: its key goes to the keyboard half, or to...
+- `DisplayName { get; } -> string` — The label in the game's language now; never null.
+- `Key { get; init; } -> KeyChord` — The keyboard key or mouse button the game draws while the player uses the keyboard and mouse: a key with Ctrl, Shift...
+- `Label { get; } -> UiText` — The text beside the glyph: literal (not a localization key), one per game language if you like (`UiText.Of`).
+- `Order { get; init; } -> int` — Kiln's entries are ordered by this (lower first, then in the order they were set).
+- `Pad { get; init; } -> KeyChord` — The controller button the game draws while the player uses a controller ("Pad:A", "Pad:LB+X": at most three held...
+- `Screens { get; init; } -> IReadOnlyList<HudScreen>?` — The game's screens the entry shows on (`GameScreen.Hud`); null or empty: every screen with a hint bar.
+- `When { get; init; } -> Func<GameScreen, bool>?` — Shows the entry only while this answers true (called on the game's UI thread once a UI frame while the screen...
+
+## GameHudResult `0.2.41` — The answer of `GameHints.Set` and `GameCompass.Set`.
+- `GameHudResult()`
+- `GameHudResult(bool Ok, string Reason)`
+- `Ok { get; init; } -> bool` — The entry or mark is kept (it shows where its conditions hold).
+- `Reason { get; init; } -> string` — Why not, in plain words; empty when `Ok`.
 
 ## GameLanguage — The game's text language (keen::LanguageId, from the game's reflection; docs/re/content.md 8.1).
 - `static Current { get; } -> string` — "de-de", "en-us", ...; "en-us" when unknown (dedicated server, the game's source strings, an older build).
@@ -129,6 +226,40 @@ enum: None, NotInWorld, WorldChanged, HudHidden, NoUpdate, TargetGone, NoWorksho
 - `State { get; init; } -> GameUiState` — The game's top-level UI state.
 - `StationWorkshop { get; init; } -> uint` — The game's `keen::WorkshopId` of the crafting station the player uses; 0 when none.
 - `Target { get; init; } -> EntityId` `0.2.12` — The entity the open screen is about, on the screens the game draws as a chest-style transfer screen: a storage...
+
+## GameScreenRow `0.2.43` — A mod's row on one of the game's own screens (`GameScreenRows`).
+- `GameScreenRow(HudScreen screen, UiText label)` — A row on `screen` with this label.
+- `DisplayName { get; } -> string` — The label in the game's language now; never null.
+- `Kind { get; } -> GameScreenRowKind` — `GameScreenRowKind.Action` with `GameScreenRow.OnPress`, else `GameScreenRowKind.Value`.
+- `Label { get; } -> UiText` — The label: literal (not a localization key), one per game language if you like (`UiText.Of`).
+- `Next { get; init; } -> Func<GameScreen, string?>?` — A value row's next value (what the value becomes, as the game shows on its upgrade page), drawn with the game's...
+- `OnPress { get; init; } -> Action<GameScreen>?` — Makes the row an action row: called (on the game's UI thread, as your mod) after the UI frame in which the player...
+- `Order { get; init; } -> int` — Your mod's rows on a screen are ordered by this (lower first, then in the order they were set).
+- `Place { get; init; } -> GameScreenRowPlace` — Before or after the game's own rows of its kind.
+- `Screen { get; } -> HudScreen` — The game's screen the row is on.
+- `Tooltip { get; init; } -> UiText?` — A tooltip for the row: only on a screen whose own rows have one (`GameScreenRowSupport.Tooltips`; no screen's do...
+- `Value { get; init; } -> Func<GameScreen, string?>?` — A value row's value, asked once a UI frame while the screen shows (on the game's UI thread, as your mod; keep it short).
+- `When { get; init; } -> Func<GameScreen, bool>?` — Shows the row only while this answers true (asked once a UI frame while the screen shows, as your mod).
+
+## GameScreenRowKind `0.2.43` — What a row on a game screen is (`GameScreenRow.Kind`).
+enum: Value, Action
+
+## GameScreenRowPlace `0.2.43` — Where a row goes on its screen, beside the game's own rows of its kind.
+enum: After, Before
+
+## GameScreenRowSupport `0.2.43` — What one of the game's screens takes on this game build (`GameScreenRows.Screens`).
+- `ActionPlaces { get; } -> IReadOnlyList<GameScreenRowPlace>` — Where an action row may go.
+- `ActionRows { get; } -> bool` — It takes action rows (`GameScreenRowKind.Action`).
+- `Available { get; } -> bool` — Rows can show on it now (its capability row `GameScreenRowSupport.Capability` is on and kiln-core found its sites on...
+- `Capability { get; } -> string` — The screen's capability row: `ui.screen_rows.` and the screen's name.
+- `DisplayName { get; } -> string` — The screen's name; never null.
+- `MaxRows { get; } -> int` — Rows of one kind the screen shows at most, every mod together (the first set first).
+- `NextValues { get; } -> bool` — Its value rows can show a next value (`GameScreenRow.Next`).
+- `Screen { get; } -> HudScreen` — The screen.
+- `Tooltips { get; } -> bool` — Its rows carry a tooltip (`GameScreenRow.Tooltip`).
+- `UnavailableReason { get; } -> string` — Why `GameScreenRowSupport.Available` is false, in plain words; empty when it is true.
+- `ValuePlaces { get; } -> IReadOnlyList<GameScreenRowPlace>` — Where a value row may go.
+- `ValueRows { get; } -> bool` — It takes value rows (`GameScreenRowKind.Value`).
 
 ## GameTextStyle `0.2.35` — Named game text appearances for `RenderDraw.GameText`.
 enum: None, PlayerName, MapPlayerName, MapLabel, PlaceName, BossName, Title, Notice, Hint
@@ -160,6 +291,17 @@ enum: None, Preload, PreGame, Load, LoreIntro, LoreOutro, Credits, Play
 - `SelectedRow { get; init; } -> SlotId?` — The slot of the selected row; null when none is selected.
 - `SelectedWeapon { get; init; } -> UiItemView?` — The selected weapon; null when none is selected.
 - `Session { get; init; } -> ulong` — The client session of the capture.
+
+## GpuFrameClock `0.2.45` — The game's GPU frame clock (`Render.GpuFrames`): the frame counters on the game's own graphics device, read as they are.
+- `GpuFrameClock()`
+- `GpuFrameClock(bool Available, long Next, long Submitted, long Completed, int FramesInFlight, string Detail)`
+- `Available { get; init; } -> bool` — The numbers are the game's own.
+- `Completed { get; init; } -> long` — Every frame up to and including this one has finished on the GPU.
+- `Detail { get; init; } -> string` — Why the clock is not available, in words; empty when it is.
+- `FramesInFlight { get; init; } -> int` — How many frames the GPU may work on at once (2 on the game builds measured).
+- `IsFinished(long frame) -> bool` — The GPU finished every command of `frame` (a `GpuFrameClock.Next` you stamped an image with): true once...
+- `Next { get; init; } -> long` — The frame the game's renderer builds now: stamp each use of an image with it (only while `Available`: it is 0...
+- `Submitted { get; init; } -> long` — The last frame the game handed to the GPU.
 
 ## Hud — Text on the game's screen and short pop-up messages (Forge: GUI overlays, toasts).
 - `static Remove(HudLine line) -> void` — Removes `line` from the screen.
@@ -323,8 +465,10 @@ enum: MainMenu, PauseMenu
 ## OutlineOptions `0.2.13` — How `World.Outline` outlines an entity.
 - `Color { get; init; } -> Color` — The outline's colour.
 - `Duration { get; init; } -> TimeSpan?` — How long the outline lasts; null (the default) = until you dispose it, your mod unloads, the entity despawns or the...
+- `GlowIntensity { get; init; } -> float` `0.2.41` — How strongly the through-walls silhouette glows: its fill, edge and halo are drawn at this share of...
 - `Priority { get; init; } -> int` — Among mods' outlines on the same entity the highest priority shows; on a tie the newest.
 - `Pulse { get; init; } -> bool` — The colour breathes (a 1.2 s period, 40 % to 100 % brightness).
+- `Silhouette { get; init; } -> SilhouetteShape` `0.2.41` — The through-walls silhouette's shape (only with `OutlineOptions.ThroughWalls`; no effect without it).
 - `ThroughWalls { get; init; } -> bool` `0.2.14` — Also seen through walls (default false; client only, like the outline).
 
 ## OutlineReason `0.2.13` — Why an outline waits or ended (`WorldOutline.Reason`).
@@ -364,9 +508,25 @@ enum: None, Up, Down, Left, Right, Start, Back, LeftStick, RightStick, LB, RB, A
 - `static Available { get; } -> bool` — Render events and drawing work in this process (a game client with Kiln's overlay).
 - `static Camera { get; } -> RenderCamera` — The latest camera.
 - `static CameraAvailable { get; } -> bool` — The game's camera is found on this build (world drawing works).
+- `static CreateFaces(ReadOnlySpan<WorldFace> faces, WorldFaceOptions? options = null, string? displayName = null) -> WorldFaceBatch` `0.2.44` — A batch of world faces for the calling mod (since 0.2.0-dev.32.16), drawn at every frame until it is disposed.
+- `static CreateTexture(int width, int height, string? displayName = null) -> RenderTexture` `0.2.42` — A render texture of `width` x `height` pixels (1..4096 each) for the calling mod (since 0.2.0-dev.32.14).
+- `static FaceDepthAvailable { get; } -> bool` `0.2.44` — `Render.FaceDepthCapability` is available now.
+- `const FaceDepthCapability = "ui.world_faces.depth" -> string` `0.2.44` — The game's scene depth for world faces (`WorldFaceDepth.Tested`): the sigdb feature that finds the game's upscaler...
+- `static FacesAvailable { get; } -> bool` `0.2.44` — `Render.FacesCapability` is available now.
+- `const FacesCapability = "ui.world_faces" -> string` `0.2.44` — World faces (`Render.CreateFaces`): available on a game client once Kiln's overlay draws with Vulkan on the game's...
+- `static FaceStats { get; } -> WorldFaceStats?` `0.2.44` — Every mod's world faces together, the scene depth's state, and why they are off; null without kiln.render v7.
 - `static FieldOfViewIsHorizontal { get; set; } -> bool` — Calibration: read the camera's field of view as horizontal instead of vertical.
+- `static GpuFrames { get; } -> GpuFrameClock` `0.2.45` — The game's GPU frame clock now (`GpuFrameClock`): Available with the game's numbers, or not with the reason in...
+- `static GpuFramesAvailable { get; } -> bool` `0.2.45` — `Render.GpuFramesCapability` is available now.
+- `const GpuFramesCapability = "render.gpu_frames" -> string` `0.2.45` — The game's GPU frame clock (`Render.GpuFrames`): the sigdb feature that finds the game's frame counters on this...
 - `static HandlerBudgetMs { get; set; } -> double` — Milliseconds a `RenderFrameEvent` handler may take per frame (0.1 to 100, default 2).
+- `const MaxFacesPerBatch = 131072 -> int` `0.2.44` — Faces a batch holds at most (131,072).
 - `static Stats { get; } -> RenderStats` — Frame diagnostics.
+- `const TextureCapability = "ui.render_texture" -> string` `0.2.42` — Render textures and frame capture (`Render.CreateTexture`): available on a game client once Kiln's overlay draws...
+- `static TexturesAvailable { get; } -> bool` `0.2.42` — `Render.TextureCapability` is available now.
+- `static TextureStats { get; } -> RenderTextureStats?` `0.2.42` — Every mod's render textures together, and why they are off; null without kiln.render v6.
+- `const WorldImageCapability = "ui.world_image" -> string` `0.2.42` — Images on planes in the world (`WorldDraw.Image`) and four-cornered image draws (`RenderDraw.ImageQuad`)...
+- `static WorldImagesAvailable { get; } -> bool` `0.2.42` — `Render.WorldImageCapability` is available now.
 
 ## RenderCamera — The game's camera: where it is, where it looks, its lens.
 - `RenderCamera()` — A camera for tests and tools.
@@ -390,6 +550,16 @@ enum: None, Up, Down, Left, Right, Start, Back, LeftStick, RightStick, LB, RB, A
 - `Up { get; } -> Vector3` — The camera's up direction (unit vector, world space).
 - `Valid { get; } -> bool` — A camera was written in the last half second (in game).
 
+## RenderCaptureArea `0.2.42` — The part of the game's presented picture a capture copies, in 0..1 of its width and height (top left is 0, 0), stretched over the whole texture.
+- `RenderCaptureArea()`
+- `RenderCaptureArea(float X0, float Y0, float X1, float Y1)`
+- `static Centered(float pictureWidth, float pictureHeight, int textureWidth, int textureHeight) -> RenderCaptureArea` — The largest part of a `pictureWidth` x `pictureHeight` picture with the texture's aspect ratio (`textureWidth` x...
+- `static Whole { get; } -> RenderCaptureArea` — The whole picture.
+- `X0 { get; init; } -> float` — Left edge, 0..1.
+- `X1 { get; init; } -> float` — Right edge, 0..1, more than `X0`.
+- `Y0 { get; init; } -> float` — Top edge, 0..1.
+- `Y1 { get; init; } -> float` — Bottom edge, 0..1, more than `Y0`.
+
 ## RenderDraw — Immediate-mode drawing in pixels (origin top left, y down) for a `RenderFrameEvent` handler.
 - `Arrow(Vector2 tip, float angle, float size, Color color) -> void` — A filled arrow head at `tip` pointing along `angle` (radians, 0 = right, pi/2 = down), `size` pixels long.
 - `CharacterPreview(UiCharacterPreview preview, float x0, float y0, float x1, float y1, Color? tint = null) -> void` `0.2.35` — A character preview stretched over the rectangle through its kiln.ui image handle, or nothing before a completed...
@@ -402,6 +572,8 @@ enum: None, Up, Down, Left, Right, Start, Back, LeftStick, RightStick, LB, RB, A
 - `Image(UiImage image, float x0, float y0, float x1, float y1, Color? tint = null) -> void` — An image (`Ui.LoadImage`, a PNG in your mod, or an item's icon from `Ui.ItemImage`) stretched over the rectangle.
 - `ImageCentered(UiImage image, float x, float y, float width = 0, float height = 0, Color? tint = null) -> void` — An image centred on (x, y), `width` x `height` pixels (0 = its own size).
 - `ImagePart(UiImage image, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, Color? tint = null) -> void` `0.2.8` — Part of an image over the rectangle (since 0.2.0-dev.29.16): (`u0`, `v0`) to (`u1`, `v1`) in texture coordinates...
+- `ImageQuad(UiImage image, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color? tint = null) -> void` `0.2.42` — An image over any four-cornered area (since 0.2.0-dev.32.14): its top left, top right, bottom right and bottom left...
+- `ImageQuad(UiImage image, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 uvA, Vector2 uvB, Vector2 uvC, Vector2 uvD, Color? tint = null) -> void` `0.2.42` — `RenderDraw.ImageQuad` with each corner's texture coordinates (0..1 across the image): part of an image on the quad.
 - `ImageTrimmed(UiImage image, float x0, float y0, float x1, float y1, Color? tint = null) -> void` `0.2.8` — An image over the rectangle like `RenderDraw.Image`, but only its art (since 0.2.0-dev.29.16): the transparent...
 - `Line(Vector2 a, Vector2 b, Color color, float thickness = 1) -> void` — A line from `a` to `b` in pixels.
 - `Line(float x0, float y0, float x1, float y1, Color color, float thickness = 1) -> void` — A line from (x0, y0) to (x1, y1) in pixels.
@@ -410,44 +582,3 @@ enum: None, Up, Down, Left, Right, Start, Back, LeftStick, RightStick, LB, RB, A
 - `Rect(float x0, float y0, float x1, float y1, Color color, float thickness = 1, float rounding = 0) -> void` — A rectangle outline from (x0, y0) to (x1, y1).
 - `Text(float x, float y, string text, Color? color = null, float size = 0, TextAlign align = TextAlign.Left, TextStyle style = TextStyle.Shadow, bool middle = false) -> void` — Text at (x, y): the top left corner, the top centre (`TextAlign.Center`) or the top right.
 - `Triangle(Vector2 a, Vector2 b, Vector2 c, Color color, float thickness = 1) -> void` — A triangle outline through three points.
-
-## RenderFrameEvent — Posted on the Kiln event bus once per presented frame of the game client, while anything subscribes to it (Forge: `RenderGuiEvent` / `RenderLevelStageEvent`).
-- `Camera { get; } -> RenderCamera` — The camera the game renders with this frame (`RenderCamera.Valid` expires 500 ms after the last write, or is false...
-- `Capturing { get; } -> bool` — A Kiln screen or window has the mouse and keyboard.
-- `DeltaSeconds { get; } -> float` — Seconds since the previous frame (at most 0.25).
-- `Draw { get; } -> RenderDraw` — Drawing in pixels, under Kiln's windows and over the game's picture, the game's menus included.
-- `Fps { get; } -> float` — Frames per second, smoothed over about half a second.
-- `Frame { get; } -> ulong` — Overlay frames since the game started.
-- `Height { get; } -> float` — Screen height in pixels (`RenderFrameEvent.Width` is the width).
-- `MenuOpen { get; } -> bool` — The Kiln menu is open.
-- `PlayHud { get; } -> RenderDraw` `0.2.35` — Drawing in pixels like `RenderFrameEvent.Draw`, but only on the game's play HUD: it draws nothing while one of the...
-- `PlayHudShown { get; } -> bool` `0.2.35` — True when the game's play HUD shows this frame: no known game menu covers the world, so `RenderFrameEvent.PlayHud`...
-- `Scale { get; } -> float` — UI scale (DPI); multiply your own pixel sizes by it.
-- `Screen { get; } -> GameScreen` — The game's screen (main menu, in game, map, ...): the one read for this frame (since 0.2.0-dev.31; read again at...
-- `Width { get; } -> float` — Screen size in pixels.
-- `World { get; } -> WorldDraw` — Drawing at world positions with `RenderFrameEvent.Camera`.
-- `WorldOverMenus { get; } -> WorldDraw` `0.2.17` — Drawing at world positions like `RenderFrameEvent.World`, but also while a game menu (map, inventory, crafting, ...)...
-
-## RenderStats — `Render.Stats`: handlers, frames posted, the time all handlers took (last frame and the slowest), handlers turned off, and the camera's state.
-- `RenderStats()`
-- `RenderStats(int Handlers, long Frames, double LastFrameMs, double MaxFrameMs, int Disabled, bool Camera, bool CameraValid, long CameraFrames)`
-- `Camera { get; init; } -> bool` — The game's camera is found on this build (`Render.CameraAvailable`).
-- `CameraFrames { get; init; } -> long` — Camera writes seen since the game started.
-- `CameraValid { get; init; } -> bool` — A camera was written lately (`RenderCamera.Valid`).
-- `Disabled { get; init; } -> int` — How many handlers were turned off (over budget, stalls or exceptions).
-- `Frames { get; init; } -> long` — Frames posted to them.
-- `Handlers { get; init; } -> int` — How many `RenderFrameEvent` handlers are subscribed.
-- `LastFrameMs { get; init; } -> double` — The time all handlers took in the last frame, in milliseconds.
-- `MaxFrameMs { get; init; } -> double` — The longest time all handlers took in one frame, in milliseconds.
-
-## ScreenChangedEvent — Posted on Kiln's event bus when the game screen changes (Forge: ScreenEvent.Opening / Closing).
-- `ScreenChangedEvent(GameScreen previous, GameScreen current)`
-- `Current { get; } -> GameScreen` — The screen after the change.
-- `KindChanged { get; } -> bool` — The kind opened (`ScreenChangedEvent.Current`.Kind) when it differs from the previous one.
-- `Previous { get; } -> GameScreen` — The screen before the change.
-
-## ScreenKind — What kind of screen the player looks at (a summary of `GameUiState` and `HudScreen`).
-enum: None, Title, MainMenu, Loading, Cinematic, Credits, InGame, PauseMenu, Settings, Inventory, Map, Journal, Character, Crafting, SkillTree, Storage, Dialog, Chat, Other
-
-## SlotButton `0.2.12` — A mouse button on a slot.
-enum: Left, Right, Pad `0.2.14`

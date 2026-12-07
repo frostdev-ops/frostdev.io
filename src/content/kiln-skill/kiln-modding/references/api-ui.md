@@ -1,7 +1,7 @@
 # The mod API: the game UI, HUD and keys
 
 Part of the mod API guides ([api.md](api.md) is the index). Here: menus, screens, HUD, key bindings, presses as they come,
-looks and themes, item icons, values in the game's own UI, the game's inventory slots, tooltip lines, outlines. Signatures
+looks and themes, item icons, values in the game's own UI, the game's inventory slots, tooltip lines, outlines, render textures, world faces. Signatures
 are the common ones; the XML docs and the generated API reference ([docs-map.md](docs-map.md)) have the rest.
 
 ## Game UI, HUD, keys
@@ -28,6 +28,16 @@ before the game: keep it short, return true to keep the press from the game. Whe
 server) the listener is not `Ok`, with a `Reason`; it never throws for that. `KeyInput.PressCode(vk, scan)` and
 `p.Chord.ToString()` are what the Keys page stores. Don't read Kiln's internals (`KilnText`, `UiNative`, `KeyNames`) by
 reflection: `KilnLanguage` and `KeyInput` are the public members for them (`docs/kiln/ui.md`, the XHL-Core table).
+
+**Tool input sessions (dev.32.16+, Kiln.Ui, client only; not yet tried in a real game).** For a tool that takes keys while
+the player uses it (a wand, a brush): `ToolInput.Begin(new ToolInputOptions { Keys = [...], Chords = [...], Wheel = true,
+Pointer = true, Hotbar = true, HoldActions = [GameAction.PrimaryAttack, GameAction.SecondaryAttack], OnKey = p => ...,
+OnWheel = w => ..., OnEnd = why => ... })` returns a `ToolInputSession` (`Ok`, `Reason`, `Active`, `Ended`, `IsDown(code)`,
+`Dispose()`). Only what you name is kept from the game and given to you; movement, camera, jump and glider pass through.
+`Hotbar` keeps the action bar on its slot (row `client.actionbar_hold`, `ToolInput.HotbarAvailable`); `HoldActions` keeps
+game actions released (`client.game_input`). It ends once with a `ToolInputEnd` (`Closed`, `GameMenu`, `Death`, `World`,
+`Unloaded`); one session at a time. Guard `ToolInput.Available` (row `ui.tool_input`). Page `docs/kiln/ui.md` "Tool input
+sessions".
 
 **The pointer and drag and drop (dev.30.3+, Kiln.Ui; not yet seen in a real game).** In a draw callback: `ui.Pointer`
 (`Vector2?`, overlay pixels, `DrawRect`'s space), `ui.ButtonHeld(UiMouseButton.Left)`, and ImGui's drag and drop:
@@ -161,6 +171,39 @@ load it instead of failing at the first call. Pages: `docs/kiln/modding/game-loo
 - `UiKit`, the widget set and the game look are left out of [api-index/](api-index/INDEX.md) (experimental): read the pages above and
   the XML docs of Kiln.Api. Sample (the repository's UI preview): `tools/ui-preview/Kiln.Ui.Preview/KitSample.cs`.
 
+## The game's key-hint bar and compass (dev.32.13+)
+Kiln.Ui, client only; not yet seen in a running game. Page: `docs/kiln/services/game-hud.md`.
+- **Key hints.** Check `Ui.GameHints.Available` (capability `ui.game_hints`; off on client 26430625), then
+  `Ui.GameHints.Set(id, new GameHint(label) { Key = ..., Pad = ..., Binding = ..., Screens = [HudScreen.StorageChest], When = s => ..., Order = 0 })`.
+  The game draws the entry like its own (its key cap or controller glyph, your label) before its own entries, on the screen's main
+  bar; Kiln shows it only while the device in use has a glyph (`Key` or a keyboard `Binding` for the keyboard, `Pad` or a
+  "Pad:" binding for a controller). At most `Ui.GameHints.MaxShown` (8) from every mod. `When` runs as your mod on the UI thread
+  each UI frame; one that throws takes its entry off. `Set` returns `GameHudResult` (`Ok`, `Reason`) and never throws for a refusal;
+  `Remove(id)`, `Clear()`, unload removes all. The entry only shows a key: handle the key with a `KeyBinding`.
+- **Compass marks.** Check `Ui.GameCompass.Available` (`ui.game_compass`, also needs kiln.render and `render.camera`), then
+  `Ui.GameCompass.Set(id, new GameCompassMark(position) { Color, Glyph = GameCompassGlyph.Star, Image, Size = 24, MaxDistance, Label })`.
+  Kiln draws it over the game's compass at its bearing from the camera's pivot, on the play HUD only. Draw your own with
+  `Ui.GameCompass.TryPlace(frame, position, out place)` inside a `RenderFrameEvent` handler. Kiln's own compass strip is
+  Kiln.Markers, a different thing.
+
+## Rows on the game's own screens (dev.32.15+)
+Kiln.Ui, client only; not yet seen in a running game. Page: `docs/kiln/services/game-screen-rows.md`; sample `AltarRows`.
+- **Ask the screen first.** `Ui.GameScreenRows.Support(HudScreen.FlameAltar)` (never null) says `Available` (with
+  `UnavailableReason`), `ValueRows`, `NextValues`, `ActionRows`, `Tooltips`, `ValuePlaces`, `ActionPlaces`, `MaxRows` and its
+  `Capability` (`ui.screen_rows.<screen>`); `Ui.GameScreenRows.Screens` lists every screen Kiln knows rows for on this build
+  (today `FlameAltar` and `AltarUpgrade`). Screens are sigdb data: there is no per-screen API.
+- **Value row:** `Ui.GameScreenRows.Set(id, new GameScreenRow(HudScreen.FlameAltar, label) { Value = s => "40 m", Next = s => "50 m", Place = GameScreenRowPlace.Before, Order = 0, When = s => ... })`.
+  The game draws it in the screen's stat list like its own block; `Next` (optional) after the game's upgrade arrow. `Value`,
+  `Next` and `When` run as your mod on the UI thread every UI frame while the screen shows; one that throws takes the row off.
+- **Action row:** `new GameScreenRow(HudScreen.FlameAltar, "Do it") { OnPress = s => ... }`: one of the game's menu entries
+  on that screen; `OnPress` runs as your mod on the UI thread after the frame it was pressed. No value on an action row.
+  The game knows entries by place: a press in the frame a row comes or moves is dropped, and a row going from before the
+  game's entries can pass that frame's press to the entry moving up. Prefer `Place = After` and no flickering `When` on actions.
+  `AltarUpgrade` takes action rows after its Upgrade button only (`ActionPlaces` is `After`; `Place = Before` is refused there).
+- `Set` returns `GameHudResult` (`Ok`, `Reason`) and never throws for a refusal (unknown or unavailable screen, a kind, place,
+  next value or tooltip the screen lacks, value plus action, a label empty or over 128 UTF-8 bytes, a ninth row of a kind).
+  `Remove(id)`, `Clear()`, unload removes all. Rows show one frame after their screen opens. Native: `kiln.ui.screenrows` v1.
+
 ## The game's inventory slots, item detail and outlines (dev.30+)
 Kiln.Ui, client only. Everything here happens in one player's game: the server and other players see nothing unless your mod
 sends a message (`Network`). A click is a wish, never authority: send the item's id to your server half and check there. Page
@@ -188,6 +231,8 @@ Ui.Tooltip.AddValues(myItem, (in UiValueContext c, in UiItemView v) => UiTooltip
   chest's entity, which is the server's id for a chest the server sent). `InventoryScreens` is `Backpack`, `Chest` or `All`.
   Marks and clicks work on the backpack, the inventory menu, chests, stations and NPC crafting, never the play view's
   hotbar for clicks. Rows `ui.slots.click`, `ui.slots.inspect`, `ui.inventory.panels`, `ui.screens`.
+  They do not reach a crafting screen's recipe list (the game draws its entries as plain icons, not item slots; checked
+  dev.32.12): use `Ui.Crafting.Current.Recipe` with `Ui.Crafting.AddPanel`, or `AddTab` / `AddSubcategory`.
   dev.31.9+ (#117; read from the game's code, not yet seen in a game): marks under the game's item menu (right-click a
   slot) and other popups are left out (row `ui.popups`), and `GameScreen.PopupOpen` (`Ui.Screens.Current`, `UiTick`) is
   true while one is open, for a mod that draws over the game's screens itself.
@@ -209,5 +254,47 @@ Ui.Tooltip.AddValues(myItem, (in UiValueContext c, in UiItemView v) => UiTooltip
   They never mix with Ctrl, Shift or Alt; an older Kiln's `KeyChord.TryParse` says false. `KeyChord.IsPad`.
 - **Outlines** (30.3+): `Ui.World.Outline(entity, new OutlineOptions { Color, Pulse, Priority, Duration, ThroughWalls = true })`
   lights an entity's model with the game's highlight and returns a `WorldOutline` to dispose. `ThroughWalls` (30.5, row
-  `ui.world_outline.through_walls`, `Ui.World.ThroughWallsAvailable`) adds Kiln's own box silhouette that shows through walls;
-  asking while the row is off throws `KilnUnavailableException`. `docs/kiln/render.md`.
+  `ui.world_outline.through_walls`, `Ui.World.ThroughWallsAvailable`) adds Kiln's own silhouette that shows through walls;
+  asking while the row is off throws `KilnUnavailableException`. Since 0.2.0-dev.32.13 the silhouette has the model's own
+  (convex) shape: `OutlineOptions.Silhouette` = `SilhouetteShape.Auto` (default: the model's hull, the box until it is
+  known), `Box` or `Mesh` (only the model's shape; row `ui.world_outline.mesh`, `Ui.World.MeshSilhouettesAvailable`,
+  else `KilnUnavailableException`); `GlowIntensity` (0..1] scales its halo, fill and edge. `WorldOutline.SilhouetteShown`
+  (Mesh, Box or null) and `SilhouetteReason` say what the last frame drew and why not. Client only; not yet seen in a
+  running game. `docs/kiln/render.md`.
+
+## Render textures and world images (dev.32.14+)
+Kiln.Ui, client only; not yet seen in a running game. Page: `docs/kiln/services/render-textures.md`.
+- **Capture into a texture.** Check `Render.TexturesAvailable` (capability `ui.render_texture`), then
+  `var t = Render.CreateTexture(512, 512, "Portal view")` (1..4096 a side; never null: `Unavailable` or `Failed` with
+  `t.Detail` saying why). `t.Capture(RenderCaptureArea.Centered(e.Width, e.Height, 512, 512))` copies the game's presented
+  picture (its 3D view with the game's HUD and menus, never Kiln's overlay) at Kiln's next overlay frame;
+  `t.CaptureEvery(TimeSpan.FromSeconds(2))` repeats (16 ms .. 1 h) until `StopCapturing`. Both return `RenderTextureReason.None`
+  or the refusal (`OverlayOff`, `Unreadable`, `Format`, a limit). Draw `t.Image` anywhere a `UiImage` draws once
+  `t.State == RenderTextureState.Ready`. `readBack: true` plus `t.ReadPixels()` gives 8-bit sRGB RGBA bytes (HDR mapped to SDR).
+- **It is always the player's own view.** No second camera, no world-only (pre-HUD) picture, no texture on a game model or
+  material: capture when the player is where the picture should come from (a portal mod: on arrival) and keep the texture.
+- **Images on world planes.** In a `RenderFrameEvent` handler, `e.World.Image(t.Image, center, right, up, widthM, heightM, tint)`
+  draws on a plane in the world (split into cells for perspective; drawn over the game's picture, the world does not hide it;
+  left out over the game's menus like the rest of `e.World`). `e.Draw.ImageQuad(image, a, b, c, d)` draws over any four
+  screen corners. Check `Render.WorldImagesAvailable` (`ui.world_image`).
+- **Limits and lifetime.** 16 textures and 128 MiB a mod, 64 and 512 MiB in all; at most 4 captures and one 4K picture
+  of pixels per frame, thirty 1080p pictures a second. Textures are the mod's: `Dispose`, unload, and a change of client
+  world end them (`State == Ended`, `Reason` says which). `Render.TextureStats` counts every mod's.
+
+## World faces (dev.32.16+)
+Kiln.Ui, client only; not yet seen in a running game. Page: `docs/kiln/services/world-faces.md`.
+- **Translucent faces in the world, hidden by the scene.** Check `Render.FacesAvailable` (capability `ui.world_faces`), then
+  `var b = Render.CreateFaces(faces, new WorldFaceOptions { Origin = corner, Depth = WorldFaceDepth.TestedOrPlain })`
+  (never null: `Unavailable` or `Failed` with `b.Detail` saying why). A `WorldFace` is `(corner, edgeU, edgeV, colour)` in
+  metres from the origin; `WorldFace.CellSide(min, cellSize, WorldCellSide.Up, colour)` gives a voxel's side facing out.
+  Drawn at every frame until `Dispose`, under Kiln's windows; one GPU draw a batch.
+- **Depth.** `Tested` hides faces where terrain, walls or characters are nearer (not drawn in a frame without depth),
+  `TestedOrPlain` falls back to plain, `Plain` never tests. `OccludedAlpha` dims instead of hiding; `DepthBias` (0.02 m)
+  and `DepthBiasPerMetre` keep faces on a surface visible. The depth exists only with an upscaling anti-aliasing (FSR 3,
+  DLSS/DLAA): `Render.FaceDepthAvailable` (`ui.world_faces.depth`) and `Render.FaceStats?.DepthDetail` say.
+- **Changes.** `b.SetFaces(span)` replaces the faces (returns `WorldFaceBatchReason.None` or `FaceLimit` / why not live);
+  `b.SetOptions(b.Options with { Hidden = true })` moves or hides without a copy. Faces draw over game menus too: hide the
+  batch while `RenderFrameEvent.PlayHudShown` is false if it should not.
+- **Limits.** 131,072 faces a batch; 64 batches and 262,144 faces a mod, 512 and 524,288 in all; 131,072 faces drawn a
+  frame, by `Priority` (`b.Shown == WorldFaceShown.Budget` when cut). Ends with `Dispose`, the mod's unload or a change of
+  client world. Where faces are off, draw with `RenderDraw.FillPolygon` in a `RenderFrameEvent` instead.

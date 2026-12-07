@@ -8,7 +8,14 @@ client has no direct access, so talk to your mod's server half.
 Page `docs/kiln/services/queries.md`; wiki [world edits](https://frostdev.io/kiln/wiki/world-edits).
 - `Queries.RaycastVoxels(from, to)`, `GroundBelow(from, maxDown)`, `VoxelLineOfSight`, entities whose origin is in a
   sphere or a box. An answer is a hit, a miss or unknown (terrain not loaded). Voxel rays do not see props or creatures.
+  Doors (dev.32.12+): `VoxelLineOfSight(a, b, new VoxelSightOptions { SeeDoors = true })` also counts doors by their
+  state (closed hides, `sight.Door` names it; a door Kiln cannot read is `Ok = false`, never visible); `Doors.State(e)`.
   All mods share 64 rays and 500 µs of ray time a step; past that `BudgetExceeded` (ask next step).
+- Water (dev.32.14+, read only): `Queries.WaterAt(p)` (under water?), `WaterDepth(p, maxRise = 4)` (`Depth` up to the
+  surface, ~2 cm steps, rise at most 16 m), `WaterArea(center, halfExtent, spacing, maxRise)` (≤ 1024 points). Guard
+  `Queries.WaterAvailable` (`queries.water`). `Ok = false`: `WorldNotReady`, `OtherThread` (the game updates its water
+  on another thread: no read), `BudgetExceeded` (4,096 in-water tests a step, every mod), `FrameBudget`. No flow, no
+  water writes. Page `docs/kiln/services/queries.md` (Water).
 - `await Queries.FindPath(request)` (the game's own path search, at most 200 m), `CanReach`. The answer comes some steps
   later. Nothing moves: a brain walks the points with `MoveTo`, which alone walks straight.
 - A creature brain can see through voxels only: `Perception = new NpcPerceptionPolicy { Occlusion = NpcOcclusionMode.Voxels }`.
@@ -56,6 +63,10 @@ entities a watch, 32 watches for all mods. Dispose the watch. Test kit: `KilnHar
 Wiki [stations](https://frostdev.io/kiln/wiki/stations); page `docs/kiln/services/stations.md`.
 - `Bases.All`, `Of(entity)`, `At(position)`, `Storage(id, deposit)` (the Magic chests), `FindRoomFor`;
   `BasesChangedEvent`. A base's id is its smallest altar id: keep per-base data by altar.
+- dev.32.16+: who belongs to a base (the game keeps no owner): `BaseMembers.Get(altar)`, `Of(base)`, `All`; `Set(altar,
+  owner, members, keep)`, `Remove(altar)` (tick thread, `BaseMembershipResult`), kept by an altar id in
+  `kiln/data/kiln-bases/members.json`. `Bases.MayBuild(player, position)` = membership + the user group's `EditBase`
+  (`BaseBuildCheck.Allowed`, `Answer`, `Reason`). Rows `bases.members`, `bases.may_build`; server world only.
 - `Stations.All`, `InBase`, `Nearest(player, workshop, radius)`, `Read`, `RecipesOf`, `Plan`; actions `Fill`, `Stop`
   (`Now` or `AfterCurrentCraft`), `Resume`, `Select`, `Collect`, `CollectToBase` run the game's own transaction and answer a
   `StationResult` one step later. `StationPlayerActionEvent` (a player's button press) can be cancelled.

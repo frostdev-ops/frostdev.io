@@ -57,6 +57,14 @@ Main thread of the game client only; null on a dedicated server (there `Texts.Ge
 `Content.TooltipValues(itemId)` gives an item type's tooltip rows (`TooltipValue`: `Label`, `Value`, `Display`), and
 `GameDataEntry.TooltipValues` does the same for a perk, a buff or a skill node. Not yet checked in a real game. Page
 `docs/kiln/services/content.md` "The game's own texts".
+dev.32.12+ **category and rarity labels:** `Content.CategoryLabel(ItemCategory, language = null)` and
+`Content.RarityLabel(ItemRarity, language = null)` give the game's own word ("Consumables", "Legendär") as a `GameLabel`
+(`DisplayName` never empty, `DisplayNameSource`, `LocaId`, `Language`, `Reason`). Any thread, never waits: until the
+game's UI configuration and texts are read, on a dedicated server, and for a category the game's UI has no word for
+(Instrument, FishingRod, AnimalFood, WeaponGem, ColorPalette) it is Kiln's English word with `Derived` and the reason.
+Row `content.item_labels`. Item fields a search reads (perks, buff amounts, ammunition, placed template) are typed
+`items` registry fields; never read `ItemInfo` by offset. Page `docs/kiln/services/content.md` "Category and rarity
+labels".
 dev.29+ **buff clones:** room for 4,096 for all mods together (1,024 before); `Content.Buffs.GetBudget()` says what is
 left. `Content.Buffs.Define(clone, new DefinitionRegistrationOptions(...))` answers Registered, AcceptedNextStart or
 Refused with a reason instead of throwing; `GetRegistration(id)` reads it later. Define many buffs in a data pack or
@@ -83,6 +91,11 @@ dev.27+: `await Abilities.RemoveBuff(target, buffGuid | GameBuffs.Ids.X)` → `B
 `Ok` false with a reason when the entity did not have it), then `BuffRemovedEvent`. `Abilities.BuffsOf(entity)` →
 `EntityBuff` (`Id`, `Slot`, `Remaining`, `Level`); the game keeps buffs on the server, so a joined client gets an empty
 list. Capabilities `abilities.buffs` (pending while no server world runs), `abilities.buff_list`.
+dev.32.17+: `Harvesting.Hit(entity, player)` → `HarvestResult` (`Status`: Ok, NotHarvestable, NotLoaded, WrongSide,
+Unavailable, NotAPlayer; `Target`, `Planted`, `Resource`): one harvesting hit on a plant, bush, tree, rock or ore vein (or a
+planted crop's current stage, found by Kiln) credited to a player, with the game's own drops; `Harvesting.TargetOf(entity)`
+says what a hit would land on without hitting. Server, tick thread; capability `abilities.harvest`. Hand-gathered crops (E)
+use `Gameplay.Inject.Loot`; `Combat.Damage` does not harvest (a node has no health before its first hit).
 dev.26+ (not seen by a player): a mod's own **player animation states** come from `assets/player-states.json`
 (`{"format": 1, "states": {"my-slash": {"clip": "my_slash", "like": "Attack_Sword_Shield_01"}}}`), merged into the
 player's graph at boot, never hot-reloaded; the mod needs `"side": "both"`, `"clients": "mod"` and its cook on the server.

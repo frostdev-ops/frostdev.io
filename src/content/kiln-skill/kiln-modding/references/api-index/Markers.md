@@ -22,7 +22,7 @@
 ## MarkerChangedEvent `0.2.17` — One accepted change of a marker's logical value (not of its visibility).
 - `Affected { get; } -> int` — Records changed: 1, or the count a `MarkerChangeKind.Cleared` stands for.
 - `Audience { get; } -> MarkerSource` — Whose record: a local one, a server layer's, or a received one.
-- `Cause { get; } -> string` — Why: `Api` (a call), `OwnerRetired` (its mod unloaded), `WorldStopped`, `PeerLeft`, `Snapshot` or `LinkStale`.
+- `Cause { get; } -> string` — Why: `Api` (a call), `OwnerRetired` (its mod unloaded), `WorldStopped`, `PeerLeft`, `Snapshot`, `LinkStale`, or...
 - `Id { get; } -> string` — The marker's key; empty for `MarkerChangeKind.Cleared`.
 - `Kind { get; } -> MarkerChangeKind` — What happened.
 - `Owner { get; } -> string` — The publisher's namespace (a mod's id).
@@ -76,6 +76,8 @@ enum: None, NativeTooltip
 - `static Changed -> Action<MarkerChangedEvent>?` — Every accepted change of every publisher's markers, in accepted order, at the next step of their world (a client's...
 - `static Clear() -> MarkerResult` — Removes every local marker of the calling mod; `Markers.Changed` reports one `MarkerChangeKind.Cleared` with their...
 - `static ClearSent(EntityId player = default(EntityId)) -> MarkerResult` — Removes the calling mod's sent markers: of one player's layer (the broadcast shows again for them), or with...
+- `static MapDeleteAvailable { get; } -> bool` `0.2.44` — The game's own map Remove is seen on Kiln's map markers here (capability `markers.map_delete`).
+- `static MapDeleteUnavailableReason { get; } -> string` `0.2.44` — Why `Markers.MapDeleteAvailable` is false here (the capability row's reason), or "" when it is true.
 - `static Remove(string id) -> MarkerResult` — Removes the calling mod's local marker of `id`; `Markers.Changed` reports it at the next client step.
 - `static Send(EntityId player, MarkerSpec marker) -> MarkerResult` — Sends the calling mod's marker of `MarkerSpec.Id` to every player (`player EntityId.None`: the broadcast, also for...
 - `static Set(MarkerSpec marker) -> MarkerResult` — Sets the calling mod's local marker of `MarkerSpec.Id` (adds it or replaces its value).
@@ -96,11 +98,15 @@ enum: None, NativeTooltip
 - `static Status { get; } -> PinsStatus` — kiln.pins' state now: what works (`PinsStatus.Capabilities`) and why not (`PinsStatus.Detail`).
 - `static Subscribe(Action<PinEvent> handler) -> IDisposable` — Calls `handler` with each change of the player's pins, once per client step after the game's update, on the client's...
 
+## MarkerShape `0.2.47` — The world-label glyph.
+enum: Diamond, Circle, Square, None
+
 ## MarkerSource `0.2.17` — Whose record a marker is.
 enum: Local, ServerBroadcast, ServerTarget, Received
 
 ## MarkerSpec `0.2.17` — One marker, by key.
 - `MarkerSpec(string Id, WorldPosition Position, string Text, MarkerIcon Icon, MarkerSurface Surfaces = MarkerSurface.Map | MarkerSurface.Compass, MarkerAnchor? Follow = null, float Height = 0, float MaxDistance = 0, int Priority = 0, uint Rgba = 4294967295, MarkerMapLabel MapLabel = MarkerMapLabel.None)`
+- `Bar { get; init; } -> float?` `0.2.47` — A graphical world-label bar in [0,1], or null for none.
 - `Follow { get; init; } -> MarkerAnchor?` — An entity to follow instead of a fixed position (a lease from `CaptureAnchorAsync`); null for a fixed marker.
 - `static FromJson(Json.JsonElement json) -> MarkerSpec` — Reads a marker from a JSON element (one object of a larger document); the rules of `MarkerSpec.FromJson`.
 - `static FromJson(string json) -> MarkerSpec` — Reads a marker from JSON, for example...
@@ -112,6 +118,8 @@ enum: Local, ServerBroadcast, ServerTarget, Received
 - `Position { get; init; } -> WorldPosition` — Where it is, in metres: x and z in [-1000, 12000], y in [-1000, 5000].
 - `Priority { get; init; } -> int` — Higher first when a surface has no room, in [-32768, 32767].
 - `Rgba { get; init; } -> uint` — Colour of the compass glyph, the world label and a custom-pin map icon, 0xRRGGBBAA (other map icons keep the game's...
+- `Shape { get; init; } -> MarkerShape?` `0.2.47` — The world glyph, or null for the legacy diamond.
+- `ShowDistance { get; init; } -> bool` `0.2.47` — Show distance below the world label (camera to point, metres).
 - `ShowIcon { get; init; } -> bool` `0.2.35` — Whether the world label draws its diamond (default true).
 - `Surfaces { get; init; } -> MarkerSurface` — Where it is shown (default map and compass).
 - `Text { get; init; } -> string` — The text drawn on the compass and world surfaces, and with `MarkerMapLabel.NativeTooltip` in the map's tooltip: at...

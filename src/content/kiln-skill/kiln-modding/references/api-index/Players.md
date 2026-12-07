@@ -26,12 +26,12 @@ enum: None, Exploration, Lore, Quest, Combat, Mining, ItemSetCompleted
 - `Invoke(ref JumpSelection jump) -> void`
 
 ## JumpSelection `0.2.35` — A copied jump candidate, valid for the synchronous handler: only `JumpSelection.Chosen` is writable.
-- `Chosen { get; set; } -> JumpType` — The previous handler's accepted choice; set to any raw game value 0..19.
+- `Chosen { get; set; } -> JumpType` — The previous handler's accepted choice; set to any defined `JumpType`.
 - `Entity { get; } -> EntityId` — The current player entity; None when the engine reports none.
 - `Original { get; } -> JumpType` — The game's original candidate (the same for every handler).
 - `World { get; } -> JumpWorld` — Authority or client prediction, not the process side.
 
-## JumpType `0.2.35` — Raw game keen::actor::JumpType bytes, NOT `PlayerStateId` values.
+## JumpType `0.2.35` — Jump choices, NOT `PlayerStateId` values.
 enum: Invalid, Default, DoubleDefault, DoubleSprint, DoubleMountain, Sprint, DefaultSubmerged, StruggleSubmerged, Glider, HookSwingEnter, HookSwingDefaultExit, HookSwingSprintExit, LadderClimbing, FreeClimbing, Mountain, Slide, Attack, Airwolf, NpcMovement, JumpPad
 
 ## JumpWorld `0.2.35` — The world making a jump choice; a host runs both.
@@ -77,6 +77,8 @@ enum: Server, Prediction
 - `IsGrounded { get; } -> bool` — The player is on the ground (`PlayerStateId.Grounded`).
 - `IsInBase { get; } -> bool` — The player is inside a flame altar's build zone (`PlayerStateId.InBase`).
 - `IsInCombat { get; } -> bool` — The player is in combat (`PlayerStateId.InCombat`).
+- `IsInGameplay { get; init; } -> bool` `0.2.45` — The player's game finished loading and plays (the game's own ready flag, read at the last server-world step).
+- `IsInGameplayKnown { get; init; } -> bool` `0.2.45` — True when `Player.IsInGameplay` was read for this player at the last scan: an in-game player of the game's records...
 - `IsInShroud { get; } -> bool` — The player stands in the Shroud (`PlayerStateId.InShroud`).
 - `IsJumping { get; } -> bool` — The player is rising from a jump (`PlayerStateId.Jumping`).
 - `IsSitting { get; } -> bool` — The player is sitting on a seat (`PlayerStateId.Sitting`).
@@ -231,6 +233,15 @@ enum: VanityHead, VanityUpperBody, VanityArms, VanityLowerBody, VanityFeet, Armo
 - `Sequence { get; init; } -> ulong` — kiln.players' running event number.
 - `Step { get; init; } -> ulong` — The server-world step the event was seen in.
 
+## PlayerExperienceGainedEvent `0.2.41` — The game announced XP for a player: its own XP-gained event, which every source sends (knowledge such as lore and exploration, quests, combat, mining, item sets, and...
+- `Amount { get; } -> uint` — The XP the game announced.
+- `Entity { get; } -> EntityId` — The player's entity.
+- `Player { get; } -> Player?` — The player (null if they left in the meantime).
+- `QuestEntryId { get; } -> uint` — The journal quest this XP rewards: its entry id (`JournalQuest.EntryId`, the knowledge id the game marks as...
+- `Source { get; } -> ExperienceSource` — What it was for, as the game says (the label the HUD shows).
+- `Step { get; } -> ulong` — The server-world step it was seen in.
+- `Withheld { get; } -> bool` — True: a quest reward `KnowledgeScope.WithholdExperience` kept from being paid (its...
+
 ## PlayerGlideEvent — A player started or stopped gliding.
 - `Duration { get; } -> TimeSpan` — How long the glide lasted (wall time); zero at the start.
 - `Ended { get; } -> bool` — The glide ended (`PlayerGlideEvent.Started` is false).
@@ -337,12 +348,14 @@ enum: None, KickBan, AccessInventories, EditBase, EditWorld, ExtendBase, Receive
 ## Players — Who is on the server (kiln.players).
 - `static All { get; } -> IReadOnlyList<Player>` — Players in game, in slot order.
 - `static Available { get; } -> bool` — True when kiln.players is loaded and works on this game build (capability `kiln.players`).
+- `static CharacterName(EntityId player) -> string?` `0.2.47` — The custom character name sent by this player's game, read now from the server's string table, not their platform name.
 - `static Connected { get; } -> IReadOnlyList<Player>` — Every connection: joining, in game and leaving.
 - `static Count { get; } -> int` — How many players are in game.
 - `static Find(EntityId entity) -> Player?` — The player with this entity id (any state), or null.
 - `static Find(string name) -> Player?` — The player with this name, or null.
 - `static FindBySteamId(ulong steamId) -> Player?` — The player with this SteamID64, or null.
 - `static FindPerson(PlayerRef person) -> Player?` `0.2.2` — The person `person` as a player in game now (their current session, whatever slot it has), or null while they are...
+- `static InGameplayAvailable { get; } -> bool` `0.2.45` — True when kiln.players reads each in-game player's ready flag (`Player.IsInGameplay`): the capability row...
 - `static IsPlayer(EntityId entity) -> bool` — True if the entity is a player in game.
 - `static Joined -> Action<Player>` — A player logged in (their entity exists).
 - `static JoinedOrPresent -> Action<Player>` `0.2.30` — Every player in game, once: first those already in game when you subscribe (a hot reload, a mod that starts late, a...
@@ -511,10 +524,12 @@ enum: None, Actor, Locomotion, Player, Motion, ClientUi, Ability, Input, Action,
 ## Progression — Level, experience, skill tree and skill points of the players in game (kiln.progression).
 - `static AddExperience(EntityId entity, uint amount, ExperienceSource source = ExperienceSource.None, bool sendEvent = true) -> Task<ProgressionResult>` — Grants experience like a quest reward: the game counts it in its next step and levels the player up, one level per step.
 - `static Available { get; } -> bool` — True when any part of kiln.progression works on this build (see `Progression.Status`; capability `kiln.progression`).
+- `static CheckBuild(EntityId player, IReadOnlyList<SkillBuildNode> build) -> SkillBuildCheck` `0.2.39` — Can `player`'s skill tree be raised to `build` with `Progression.Unlock` (without force), and in which order: a...
 - `static FindNode(uint id) -> SkillNode?` — The node with this id, or null.
 - `static Get(EntityId entity) -> ProgressionSnapshot?` — A player's progression, or null when the entity is not a player in game.
 - `static GiveSkillPoints(EntityId entity, int points) -> Task<ProgressionResult>` — Gives unspent skill points by unlocking whole, unowned knowledge rewards, at most...
 - `static Lock(EntityId entity, uint node, bool force = false) -> Task<ProgressionResult>` — Locks a node for a player (one level less for a node with levels).
+- `const MaxBuildNodes = 512 -> int` `0.2.39` — The most nodes `Progression.CheckBuild` takes.
 - `static ParseNode(string text) -> SkillNode?` — Parses a node given as "0x1234abcd", hex digits ("ffd5f940") or a decimal id; null when it is not in the tree.
 - `static Respec(EntityId entity) -> Task<ProgressionResult>` — Locks every node and gives the spent points back, free, like the game's own reset.
 - `static SetExperience(EntityId entity, uint experience) -> Task<ProgressionResult>` — Sets a player's experience into the current level.
@@ -584,6 +599,7 @@ enum: SetLevel, AddExperience, SetExperience, GiveSkillPoints, Unlock, Lock, Res
 - `ProgressionStatus(bool Levels, bool Skills, bool SkillKnowledge, bool ExperienceEvents, bool Program, bool World, int TreeNodes, int KnowledgeEntries, int KnowledgePlusOne, int LevelCap, int SkillPointsPerLevel, int Pending, ulong Submitted, ulong Applied, ulong Failed, ulong ProgramUpdates, string Reason)`
 - `Applied { get; init; } -> ulong` — Requests applied so far.
 - `ExperienceEvents { get; init; } -> bool` — The game's experience-gained event is sent for `Progression.AddExperience`.
+- `ExperienceGains { get; init; } -> bool` `0.2.41` — The game's XP gains are seen: `PlayerExperienceGainedEvent` is posted (capability `players.xp_gained`).
 - `Failed { get; init; } -> ulong` — Requests that failed so far.
 - `KnowledgeEntries { get; init; } -> int` — How many skill-point knowledge reward entries the game has.
 - `KnowledgePlusOne { get; init; } -> int` — Of those, how many give +1 (a diagnostic count; `Progression.GiveSkillPoints` also uses larger rewards).
@@ -599,6 +615,34 @@ enum: SetLevel, AddExperience, SetExperience, GiveSkillPoints, Unlock, Lock, Res
 - `Submitted { get; init; } -> ulong` — Requests submitted so far.
 - `TreeNodes { get; init; } -> int` — How many nodes the skill tree has.
 - `World { get; init; } -> bool` — The server world's singletons were found.
+
+## SkillBuildCheck `0.2.39` — What `Progression.CheckBuild` found: the build can be restored (`SkillBuildCheck.Ok`, with an `SkillBuildCheck.Order`), or the first reason it cannot.
+- `SkillBuildCheck(EntityId Player, SkillBuildProblem Problem, uint Node, int Level, int CurrentLevel, int MaxLevel, int PointsNeeded, int PointsHave, IReadOnlyList<uint> Order, string Reason)`
+- `CurrentLevel { get; init; } -> int` — NeedsReset: the player's level of `Node` now.
+- `DisplayName { get; } -> string` — The problem node's name, as `SkillBuildCheck.NodeDisplayName`, or "Skill build" when no node is named.
+- `DisplayNameSource { get; } -> DisplayNameSource` — Where `SkillBuildCheck.DisplayName` comes from.
+- `Level { get; init; } -> int` — The build's level of `Node` (NeedsReset: 0 when the build lacks it).
+- `MaxLevel { get; init; } -> int` — BadLevel: the node's highest level (0: a plain node, level 1 only).
+- `Node { get; init; } -> uint` — The node the problem is about; 0 when none.
+- `NodeDisplayName { get; } -> string` — The name players see for `SkillBuildCheck.Node`; never null ("" when the problem names no node).
+- `Ok { get; } -> bool` — The build can be restored with `SkillBuildCheck.Order`.
+- `Order { get; init; } -> IReadOnlyList<uint>` — When `SkillBuildCheck.Ok`: one node id per `Progression.Unlock` call (a node with levels once per level), in an...
+- `Player { get; init; } -> EntityId` — The player checked.
+- `PointsHave { get; init; } -> int` — The player's skill points in all; 0 when the check stopped before the points.
+- `PointsNeeded { get; init; } -> int` — The points the player's spent points reach once the order ran (what they spent now plus each step's price under the...
+- `Problem { get; init; } -> SkillBuildProblem` — The first reason the build cannot be restored; `SkillBuildProblem.None` when it can.
+- `Reason { get; init; } -> string` — The problem in words; empty when `SkillBuildCheck.Ok`.
+
+## SkillBuildNode `0.2.39` — One node of a skill build: the node and the level the build has it at.
+- `SkillBuildNode()`
+- `SkillBuildNode(uint Id, int Level)`
+- `DisplayName { get; } -> string` — The name players see for the node, as `SkillNode.DisplayName`; never null or empty.
+- `DisplayNameSource { get; } -> DisplayNameSource` — Where `SkillBuildNode.DisplayName` comes from.
+- `Id { get; init; } -> uint` — The node's id (`SkillNode.Id`).
+- `Level { get; init; } -> int` — 1 for a plain node; 1..`SkillNode.MaxLevel` for a node with levels.
+
+## SkillBuildProblem `0.2.39` — Why a build cannot be restored with `Progression.Unlock` (`SkillBuildCheck.Problem`).
+enum: None, NotAPlayer, Unavailable, UnknownNode, DuplicateNode, BadLevel, ShadowNode, NeedsReset, NotConnected, NotEnoughPoints, ListFull
 
 ## SkillNode — One node of the game's skill tree.
 - `SkillNode()`

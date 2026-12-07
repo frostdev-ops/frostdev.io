@@ -3,6 +3,7 @@
 ## Abilities — The game's Impact VM for mods: observe its programs (instances, native calls), change them per cast (config values before an instance's first run, wrappers around...
 - `static ApplyBuff(EntityId target, Guid buff, TimeSpan? duration = null, EntityId source = default(EntityId)) -> Task<EntityId>` — Applies a buff or debuff to an entity through the game's own applyBuff native (the path the game's programs use: the...
 - `static ApplyBuffById(EntityId target, uint buffId, TimeSpan? duration = null, EntityId source = default(EntityId)) -> Task<EntityId>` `0.2.30` — Applies a buff or debuff by the game's buff id (`GameBuffs.Ids.X`, `EntityBuff.Id`; Rested is 0xcdbe9c80): the...
+- `static ApplyBuffWithItem(EntityId target, Guid buff, uint itemId, TimeSpan? duration = null, EntityId source = default(EntityId)) -> Task<EntityId>` `0.2.47` — Requests a buff with a catalog item's stats and default duration, without using or consuming an inventory item.
 - `static Available { get; } -> bool` — The service runs on this build.
 - `static BuffsOf(EntityId entity) -> IReadOnlyList<EntityBuff>` `0.2.2` — Every buff on an entity (a player, a creature, an NPC), from the game's buff slots.
 - `static Cast(EntityId caster, string abilityId, CastOrigin origin = CastOrigin.Server) -> CastResult` — Casts an ability for `caster` (a player or any actor with the attributes it costs): the same checks as a key press...
@@ -546,6 +547,31 @@ enum: Hit, Crit, Kill, Backstab, HitTaken, Passive
 - `EndAtRejoin { get; init; } -> bool` — The buff also goes at the player's next join (Living Legends, PR #47 review).
 - `Source { get; init; } -> EntityId` — The impact's root (credit, faction checks), as GrantBuff's `source`; none: the target.
 
+## Harvesting `0.2.45` — One harvesting hit on one plant, bush, tree, rock or ore vein, credited to a player, so the game makes its own drops: the node's yield, the player's skill bonuses...
+- `const Capability = "abilities.harvest" -> string` — The capability row of `Harvesting.Hit` and `Harvesting.TargetOf`: `abilities.harvest`.
+- `static Hit(EntityId entity, EntityId player) -> HarvestResult` — Gives `entity` one harvesting hit credited to `player`: the game makes the drops a player's hit makes (its yield...
+- `static TargetOf(EntityId entity) -> HarvestResult` — What `Harvesting.Hit` would hit for `entity` now, without hitting: `HarvestResult.Ok` when it can be harvested, with...
+
+## HarvestResource `0.2.45` — What a resource node gives when it is hit: the game's kind of gathered resource.
+enum: Other, Wood, Stone
+
+## HarvestResult `0.2.45` — The answer of `Harvesting.Hit` or `Harvesting.TargetOf`: whether the entity was (or can be) harvested with a hit, which entity the hit lands on, and why not.
+- `DisplayName { get; init; } -> string` — The name players see for the target (or for `HarvestResult.Entity` when there is no target), never null or empty...
+- `DisplayNameSource { get; init; } -> DisplayNameSource` — Where `HarvestResult.DisplayName` comes from.
+- `Entity { get; } -> EntityId` — The entity you asked about.
+- `Impact { get; init; } -> EntityId` — The short-lived impact entity that delivers the hit (`Harvesting.Hit`; it removes itself about a second later).
+- `Ok { get; } -> bool` — True when the hit was sent to the game (`Harvesting.Hit`) or the entity can be harvested now (`Harvesting.TargetOf`).
+- `Planted { get; init; } -> bool` — The target's growth stage belongs to a growing plant (`HarvestResult.Entity` is the planted crop).
+- `Reason { get; } -> string?` — Why not; null when `HarvestResult.Ok`.
+- `Resource { get; init; } -> HarvestResource` — What the target gives when hit (the game's kind); `HarvestResource.Other` when there is no target.
+- `Status { get; } -> HarvestStatus` — How it went.
+- `Target { get; init; } -> EntityId` — The entity the hit lands on: `HarvestResult.Entity` itself for a plant, bush, tree, rock or ore vein, or a planted...
+- `Template { get; init; } -> Guid?` — The target's template, when there is a target.
+- `TemplateName { get; init; } -> string?` — The target's template name (the game's debug name), when there is a target.
+
+## HarvestStatus `0.2.45` — How a `Harvesting.Hit` or a `Harvesting.TargetOf` went.
+enum: Ok, NotHarvestable, NotLoaded, WrongSide, Unavailable, NotAPlayer
+
 ## ImpactBuffEvent — applyBuff ran (args: 0 buff type, 1 target, 2 damage setup, 4 duration).
 - `Buff { get; } -> Guid` — The buff type's GUID (argument 0); empty when it is not connected.
 - `Duration { get; } -> TimeSpan` — The buff's duration (argument 4); zero when it is not connected.
@@ -927,11 +953,11 @@ enum: None, NotMapped, NotApplicable
 - `BaseHitDamage { get; init; } -> PreviewValue` — Their sum, damage points per hit, before the caster's attributes, critical hits and the target.
 - `CastInterval { get; init; } -> PreviewValue` — The time from one legal cast start to the next.
 - `ContextRevision { get; init; } -> ulong` — The context's current revision (also on a refusal: ask again with it).
-- `CritDamage { get; init; } -> PreviewValue` — The damage of a critical hit.
-- `CritFactor { get; init; } -> PreviewValue` — The damage factor of a critical hit.
-- `CritProbability { get; init; } -> PreviewValue` — The chance of a critical hit (0-1).
+- `CritDamage { get; init; } -> PreviewValue` — The damage of a critical hit on the neutral target (for a hit with a random factor, at its lowest...
+- `CritFactor { get; init; } -> PreviewValue` — The game's raw critical factor (CritDamageMod): a critical hit adds (factor - 1) times the hit's base damage, so it...
+- `CritProbability { get; init; } -> PreviewValue` — The chance of a critical hit (0-1): the sum the game compares its roll against (the caster's critical chance plus...
 - `Effects { get; init; } -> IReadOnlyList<PreviewEffect>` — The inputs (a copy).
-- `ExpectedDamagePerCycle { get; init; } -> PreviewValue` — The expected damage of one cast (all its hits, critical hits weighted).
+- `ExpectedDamagePerCycle { get; init; } -> PreviewValue` — The expected damage of one cast on one target: `SpellCombatPreview.HitsPerCast` hits, critical hits weighted by...
 - `HitDamage { get; init; } -> IReadOnlyList<SpellDamagePart>` — The hit's damage per kind (a copy).
 - `Ok { get; } -> bool` — True for `SpellPreviewStatus.Ok`.
 - `Reason { get; init; } -> string?` — Why, for anything but Ok (it starts with the status: `StaleContext: ...`).

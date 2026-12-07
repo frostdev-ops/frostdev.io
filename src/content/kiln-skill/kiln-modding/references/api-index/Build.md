@@ -83,53 +83,82 @@ enum: Unknown, PlayerPlaced, Natural
 - `Refusal { get; init; } -> BlockRefusal` — `BlockRefusal.None` when the query ran, even with no hit; otherwise why it did not.
 
 ## BlockRefusal `0.2.15` — A block operation's explicit refusal.
-enum: None, SymbolMissing, ServiceMissing, ServiceOlder, WrongSide, Offline, NoSession, InvalidArgument, WrongThread, NotLoaded, Zone, Base, Faulted, Unverified, Canceled, DamageMapFull
+enum: None, SymbolMissing, ServiceMissing, ServiceOlder, WrongSide, Offline, NoSession, InvalidArgument, WrongThread, NotLoaded, Zone, Base, Faulted, Unverified, Canceled, DamageMapFull, DropFailed `0.2.47`
 
 ## Build — Changes the world the way the game saves and replicates it, so vanilla clients see the result: voxel cells (terrain and building blocks), shape edits (dig, add...
 - `static Add(BuildShape shape, byte material, BuildOptions? options = null) -> Task<BuildResult>` — Fills the shape with `material` (a voxel material id, e.g. from `Build.MaterialOf`).
+- `static ApplyPatches(BuildPatchSet set, int maxBlocks, BuildOptions? options = null) -> BuildPatchProgress` `0.2.46` — Applies the next blocks of a `BuildPatchSet`, at most `maxBlocks`, in one native call.
 - `static Available { get; } -> bool` — True when kiln.build runs on this game build (capability `kiln.build`).
 - `static BaseLimits { get; } -> BaseLimits?` `0.2.17` — How many Flame Altars the world may have now and how large their build zones are: the game's own numbers and the...
 - `static Bases { get; } -> IReadOnlyList<PlayerBase>` — Player bases (the game's base build zones, rebuilt every step).
+- `static BeginTransaction(BuildOptions? options = null) -> BuildTransaction` `0.2.44` — Opens an explicit transaction.
 - `static BlockAt(WorldPosition position) -> BlockQueryResult` `0.2.15` — Reads a loaded cell on the server tick.
 - `static BoxAround(WorldPosition center, double halfX, double halfY, double halfZ) -> CellBox` — The cells covering `center` +/- half extents (metres).
 - `static BoxBetween(WorldPosition a, WorldPosition b) -> CellBox` — The cells covering the box between two world positions.
 - `static BreakBox(CellBox box, BlockBreakOptions? options = null) -> BlockBreakResult` `0.2.15` — Breaks selected cells in an exact box of at most 4096 loaded cells.
 - `static CellOf(WorldPosition p) -> CellPos` — The cell that contains a world position.
 - `static CenterOf(CellPos c) -> WorldPosition` — World position of a cell's centre.
+- `static CheckPlacement(string item, WorldPosition position, Quaternion rotation) -> PlacementCheck` `0.2.45` — Places nothing: checks `item` at `position` turned by `rotation` the way the game's build cursor checks it, with the...
+- `static CheckPlacementZones(WorldPosition noBuildMin, WorldPosition noBuildMax, WorldPosition boundsMin, WorldPosition boundsMax) -> PlacementZones` `0.2.45` — The game's own placement-zone checks for a box, the two its build cursor runs before it places an item: the world's...
+- `static ConfigureHistory(BuildHistoryDepth depth, string? owner = null) -> void` `0.2.44` — Sets one owner's combined retention bounds, evicting oldest entries immediately.
+- `static ConfigureJobs(BuildJobSettings settings) -> void` `0.2.44` — Changes the server-wide slice budget and tick-rate pause threshold.
 - `static CornerOf(CellPos c) -> WorldPosition` — World position of a cell's low corner.
 - `static Dig(BuildShape shape, BuildOptions? options = null) -> Task<BuildResult>` — Removes terrain and blocks inside the shape (a smooth one-cell edge).
 - `static FindWall(WorldPosition from, WorldPosition to, FindWallFlags flags = FindWallFlags.None) -> BlockQueryResult` `0.2.15` — Finds the first crossed building cell within 64 metres, optionally terrain.
 - `static Flatten(BuildShape shape, double levelY, byte material = 0, BuildOptions? options = null) -> Task<BuildResult>` — Levels the shape's footprint to `levelY` metres: solid below (each column's own material, or `material`), air above...
 - `static ForgetPlaced(string key) -> bool` — Forgets a PlaceOnce record (the next PlaceOnce with that key places again).
+- `static ForgetStructure(string id) -> bool` `0.2.44` — Forgets the once-per-world record of the data-pack structure `id` in this world (its mod's `Build.ForgetPlaced`): it...
 - `static Grid { get; } -> VoxelGrid?` — The voxel grid's geometry (tick thread; null before the world runs).
-- `static History(string? owner = null) -> IReadOnlyList<JournalInfo>` — The session journal, newest first (all owners, or one: a mod id, or "player:\<entity>").
+- `static History(string? owner = null) -> IReadOnlyList<JournalInfo>` — The session journal, newest first (all owners, or one mod id/player:\<entity>).
+- `static HistoryDepth(string? owner = null) -> BuildHistoryDepth` `0.2.44` — Gets an owner's combined undo/redo retention limits.
 - `static IsLoaded(CellBox box) -> bool` — Whether every voxel tile under the box is loaded.
-- `static JournalOwner(BuildOptions? options = null) -> string` — The journal owner of edits made with these options (the calling mod, or the actor player).
+- `static JobsAvailable { get; } -> bool` `0.2.44` — Whether sliced managed jobs can run.
+- `static JobSettings { get; } -> BuildJobSettings` `0.2.44` — The shared server job budget.
+- `static JournalOwner(BuildOptions? options = null) -> string` — The owner of edits with these options.
 - `static Keep(CellBox box) -> void` — Adds a box to Kiln's save regions: the game then saves every terrain change there, players' digging included (as...
 - `static Load(CellBox box, TimeSpan? timeout = null) -> Task<bool>` — Waits (on the tick thread) until the tiles under the box are loaded.
 - `static MaterialOf(uint itemId) -> byte` — The voxel material a building-material item places ("Stone Block" ...), 0 when none.
 - `static Paint(BuildShape shape, byte material, BuildOptions? options = null) -> Task<BuildResult>` — Gives every non-air cell inside `material`, keeping its fill.
+- `static PatchesAvailable { get; } -> bool` `0.2.46` — Whether `Build.ApplyPatches` and `Build.StartPatchJob` can run: capability `build.patches` (kiln.build's block...
 - `static PlacedOnce { get; } -> IReadOnlyList<PlaceOnceRecord>` — The calling mod's PlaceOnce records in this world.
+- `static PlacementAvailable { get; } -> bool` `0.2.45` — True when `Build.CheckPlacementZones` and `Build.CheckPlacement` work here (`Build.PlacementCapability`).
+- `const PlacementCapability = "build.placement" -> string` `0.2.45` — The capability of `Build.CheckPlacementZones` and `Build.CheckPlacement`: the game's no-build query and...
 - `static PlaceOnce(string key, Schematic schematic, WorldPosition at, PasteOptions? options = null) -> Task<PlaceOnceResult>` — Pastes `schematic` at `at` unless the calling mod already placed `key` in this world.
 - `static PlaceOnce(string key, Func<Task<bool>> edit) -> Task<PlaceOnceResult>` — Runs `edit` (any Kiln.Build edits; return true when it worked) unless the calling mod already placed `key` in this...
 - `static PlaceProp(Guid template, WorldPosition position, Quaternion? rotation = null, uint itemId = 0, BuildOptions? options = null) -> EntityId` — Places a prop by the GUID of its template; see `Build.PlaceProp`.
 - `static PlaceProp(string template, WorldPosition position, Quaternion? rotation = null, uint itemId = 0, BuildOptions? options = null) -> EntityId` — Places a prop the way the game's building helper does (CurrentTransform, DisableRandomLootOnDestroy, UsedItem).
+- `static PlaceStructure(string id, PlaceStructureOptions? options = null) -> Task<StructureResult>` `0.2.44` — Places the data-pack structure `id` (`<mod>:<name>`, any placement kind) as its mod: once per world (its mod's...
 - `static Prop(EntityId entity) -> PlacedProp?` — The prop's template, transform and UsedItem; null when it does not exist.
 - `static Props(CellBox box, PropFilter filter = PropFilter.Placed) -> IReadOnlyList<PlacedProp>` — Props inside a cell box (positions within its world-space bounds).
 - `static Props(WorldPosition min, WorldPosition max, PropFilter filter = PropFilter.Placed) -> IReadOnlyList<PlacedProp>` — Props whose position lies in the box between `min` and `max`, nearest to its centre first.
+- `static PropScaleAvailable { get; } -> bool` `0.2.45` — Whether props can be placed at a scale (`BuildOptions.Scale`; capability `build.prop_scale`): kiln.build checked its...
+- `static RaiseStructureEvent(string name, PlaceStructureOptions? options = null) -> Task<IReadOnlyList<StructureResult>>` `0.2.44` — Raises the structure event `name` (ignoring case): places every data-pack structure whose rule says...
 - `static Read(CellBox box) -> Voxel[]` — Reads the cells of a box (x fastest).
 - `static ReadAsync(CellBox box, TimeSpan? timeout = null) -> Task<Voxel[]>` — Loads the tiles, then reads.
 - `static ReadCell(CellPos c) -> Voxel` — One cell.
+- `static ReadInto(CellBox box, Span<Voxel> cells) -> bool` `0.2.46` — Reads the cells of a box (x fastest) into the caller's buffer, which needs room for `CellBox.Count` cells (more is...
+- `static Redo(string? owner = null, TimeSpan? timeout = null) -> Task<UndoResult?>` `0.2.44` — Reapplies only changes an undo actually restored, and only where those values/prop identities still match.
+- `static RedoHistory(string? owner = null) -> IReadOnlyList<JournalInfo>` `0.2.44` — Redo history in application order, next first.
 - `static Release(CellBox box) -> long` — Forgets the save regions inside a box: their terrain reverts at the next restart unless a base covers it.
 - `static RemoveProp(EntityId entity, BuildOptions? options = null) -> bool` — Removes a prop (any static entity; never creatures, villagers or players).
 - `static Replace(BuildShape shape, byte from, byte to, BuildOptions? options = null) -> Task<BuildResult>` — Cells of material `from` inside become `to`.
 - `static ShapeBox(ShapeOp op, BuildShape shape, double levelY = NaN) -> CellBox` — The cells a shape edit touches.
 - `static Smooth(BuildShape shape, float strength = 0.5, int passes = 2, BuildOptions? options = null) -> Task<BuildResult>` — Blurs the surface inside the shape (`strength` 0..1 per pass, 1..8 passes).
+- `static Snapshot(CellBox box) -> BuildSnapshot` `0.2.46` — Reads a box on the tick into an immutable `BuildSnapshot` that any thread may read.
+- `static StartJob(CellBox box, Func<CellPos, Voxel, Voxel> edit, BuildOptions? options = null) -> BuildJob` `0.2.44` — Queues a cell transform.
+- `static StartPatchJob(BuildPatchSet set, BuildOptions? options = null) -> BuildJob` `0.2.46` — Queues a job that applies a `BuildPatchSet`: like `Build.StartJob`, on the jobs' shared budget (`Build.JobSettings`...
 - `static Status { get; } -> BuildStatus?` — kiln.build's state (any thread).
+- `static Structures { get; } -> IReadOnlyList<PackStructure>` `0.2.44` — Every structure of the loaded mods' data packs (the `"structures"` sections of their content/*.json), in pack order...
+- `static StructuresAvailable { get; } -> bool` `0.2.44` — Data-pack structures can be placed here (capability `build.structures`: kiln.build with its writes and save regions...
+- `static Surface(CellBox box, BuildSurfaceMask mask, int faceBudget = 50000) -> BuildSurface` `0.2.44` — Reads faces of masked cells plus their immediate neighbours, on the server tick.
+- `static SurfaceAsync(CellBox box, BuildSurfaceMask mask, int faceBudget = 50000, TimeSpan? timeout = null) -> Task<BuildSurface>` `0.2.44` — Waits for the box and its immediate neighbour slabs with one shared timeout, then calls Surface.
+- `static SurfaceAvailable { get; } -> bool` `0.2.44` — The read-only surface extractor and build.read are available.
 - `static TemplateOf(uint itemId) -> Guid?` — The template a prop item places, or null.
+- `static TransactionsAvailable { get; } -> bool` `0.2.44` — Whether the managed transaction/redo API is present (kiln.build must also support the underlying edits).
 - `static TryRead(CellBox box, out Voxel[] cells) -> bool` — Reads the cells of a box; false (cells still filled from what is loaded) when a tile is missing.
-- `static Undo(string? owner = null, TimeSpan? timeout = null) -> Task<UndoResult?>` — Reverts the newest journal entry of `owner` (default: the calling mod's own edits; pass `Build.JournalOwner` of a...
-- `static UndoEntry(long id, TimeSpan? timeout = null) -> Task<UndoResult?>` — Reverts one journal entry by id.
+- `static TryRemoveProp(EntityId entity, BuildOptions? options = null) -> PropRemoveResult` `0.2.46` — Removes a prop as `Build.RemoveProp` does, and says why when it does not: no such prop, a `BuildEditingEvent`...
+- `static Undo(string? owner = null, TimeSpan? timeout = null) -> Task<UndoResult?>` — Reverts the newest entry of the calling mod, the supplied owner, or anyone ("*").
+- `static UndoEntry(long id, TimeSpan? timeout = null) -> Task<UndoResult?>` — Reverts a journal entry by id.
 - `static WasPlaced(string key) -> bool` — Whether the calling mod placed `key` in this world.
 - `static Write(CellBox box, ReadOnlySpan<Voxel> cells, BuildOptions? options = null, ReadOnlySpan<bool> mask = default(ReadOnlySpan<bool>)) -> BuildResult` — Writes exact cells (x fastest) through the game's block writer.
 - `static WriteAsync(CellBox box, Voxel[] cells, BuildOptions? options = null, bool[]? mask = null) -> Task<BuildResult>` — Loads the tiles, then `Build.Write`s.
@@ -146,7 +175,7 @@ enum: Air, Terrain, Building
 ## BuildEditEvent — Posted after a Kiln edit changed the world (or was refused by the world: zone, base, not loaded; or `Build.WriteIfUnchanged` found the cells changed).
 - `Actor { get; } -> EntityId` — The player the edit was for, or none (Kiln itself).
 - `Box { get; } -> CellBox` — The cells the edit covered (props: the cell of the prop's position).
-- `Changed { get; } -> bool` — True when cells changed (`BuildResult.Changed`) or the edit placed or removed props.
+- `Changed { get; } -> bool` — True when cells changed (`BuildResult.Changed`), the edit placed or removed props, or (kind `BuildEditKind.State`...
 - `JournalId { get; } -> long` — The journal entry (0 = not journaled).
 - `Kind { get; } -> BuildEditKind` — What kind of edit it was.
 - `Label { get; } -> string?` — The label of the edit (`BuildOptions.Label`); null when it has none.
@@ -163,22 +192,98 @@ enum: Air, Terrain, Building
 - `Origin { get; } -> string` — The mod that asked for it.
 
 ## BuildEditKind — What a Kiln edit is.
-enum: Write, Dig, Add, Flatten, Smooth, Paint, Replace, Paste, PlaceProp, RemoveProp, Undo
+enum: Write, Dig, Add, Flatten, Smooth, Paint, Replace, Paste, PlaceProp, RemoveProp, Undo, Transaction `0.2.44`, Redo `0.2.44`, Water `0.2.45`, State `0.2.45`
 
 ## BuildException — An edit Kiln could not run at all (service unavailable, bad box, engine fault).
 - `BuildException(string message, int code = 0)`
 - `Code { get; } -> int` — The kiln.build result code behind the failure; 0 when the exception did not come from one.
 
+## BuildFaceDirection `0.2.44` — Outward direction from a selected cell.
+enum: NegativeX, PositiveX, NegativeY, PositiveY, NegativeZ, PositiveZ
+
 ## BuildFlags — How a Kiln edit may act.
 enum: None, RespectZones, InBases, AllowAltars, Unloaded, DryRun, Transient, GameSave `0.2.34`
 
+## BuildHistoryDepth `0.2.44` — Per-owner bounds across undo and redo combined.
+- `Cells { get; init; } -> long` — Maximum recorded cells (default 24 Mi cells).
+- `DisplayName { get; } -> string` — Never-null human-readable name.
+- `Entries { get; init; } -> int` — Maximum entries (default 64).
+
+## BuildJob `0.2.44` — A sliced cell edit.
+- `Cancel() -> void` — Requests compare-and-write rollback on subsequent ticks; idempotent.
+- `Completed { get; } -> Task<BuildJobResult>` — Terminal outcome; failures are returned with a Reason, not thrown.
+- `DisplayName { get; } -> string` — Never-null label of the edit.
+- `Hold() -> IDisposable` `0.2.46` — Keeps the job open after its cells are written, so calls the caller makes with `BuildJob.Options` on later ticks...
+- `Options { get; } -> BuildOptions` — Explicit options for additional Build calls (including props and pastes) to join this job.
+- `Progress { get; } -> BuildJobProgress` — Latest immutable progress snapshot.
+
+## BuildJobProgress `0.2.44` — A job progress snapshot.
+- `BuildJobProgress(long TotalCells, long CellsProcessed, long CellsChanged, BuildJobState State, string Reason)`
+- `CellsChanged { get; init; } -> long` — Cells changed by slices that returned a result; a throwing partial native write is not counted.
+- `CellsProcessed { get; init; } -> long` — Cells in completed slices before rollback.
+- `DisplayName { get; } -> string` — Never-null UI name.
+- `NotUndoable { get; init; } -> bool` — Known when the job starts: it can record more cells than its owner's history keeps (or the owner keeps no history)...
+- `NotUndoableReason { get; init; } -> string` — Why `BuildJobProgress.NotUndoable` is set; empty otherwise.
+- `Reason { get; init; } -> string` — Why waiting/paused/rolling back; empty otherwise.
+- `State { get; init; } -> BuildJobState` — Current state.
+- `TotalCells { get; init; } -> long` — Selection size.
+
+## BuildJobResult `0.2.44` — The terminal outcome, also for a failed kernel or tile timeout (Completed never faults).
+- `BuildJobResult(bool Succeeded, bool Canceled, bool RollbackComplete, long JournalId, string Reason)`
+- `Canceled { get; init; } -> bool` — Cancel was requested (also on mod unload).
+- `DisplayName { get; } -> string` — Never-null outcome name.
+- `JournalId { get; init; } -> long` — Successful edit id, or the partial edit retained after an incomplete rollback.
+- `NotUndoable { get; init; } -> bool` — Same as `BuildJobProgress.NotUndoable`, decided when the job started.
+- `NotUndoableReason { get; init; } -> string` — Why `BuildJobResult.NotUndoable` is set; empty otherwise.
+- `Reason { get; init; } -> string` — Empty on success, otherwise a refusal/failure reason.
+- `RollbackComplete { get; init; } -> bool` — No conflict or failure prevented rollback; true for success too.
+- `Succeeded { get; init; } -> bool` — Every slice was verified.
+
+## BuildJobSettings `0.2.44` — One server-wide job budget, shared by every mod and job.
+- `CellsPerTick { get; init; } -> int` — Maximum cells processed (including rollback) each tick.
+- `DisplayName { get; } -> string` — Never-null UI name.
+- `HistoryCells { get; init; } -> long` — Server-wide bound on recorded history cells across every owner (undo and redo), on top of each owner's...
+- `MinimumTicksPerSecond { get; init; } -> double` — Pause writes/rollback when the observed tick rate is below this.
+
+## BuildJobState `0.2.44` — A job's current state.
+enum: Waiting, Running, Paused, RollingBack, Completed
+
 ## BuildOptions — Optional settings of an edit.
 - `Actor { get; init; } -> EntityId` — The player the edit is for (zones with `BuildFlags.RespectZones`, journal owner, events); none = Kiln itself.
+- `CellsPerTick { get; init; } -> int?` `0.2.46` — Jobs only (`Build.StartJob`, `Build.StartPatchJob`): this job's own pace, in cells a tick.
 - `static Default { get; } -> BuildOptions` — The options a call uses when it is given none: no flags, no actor, journaled, the default load timeout and no label.
 - `Flags { get; init; } -> BuildFlags` — How the edit may act (`BuildFlags`).
 - `Journal { get; init; } -> bool` — Record the edit in the session journal so `Build.Undo` can revert it.
+- `KeepFilledContainers { get; init; } -> bool` `0.2.46` — Props only: never destroy items with a prop.
 - `Label { get; init; } -> string?` — Shown in the journal and events ("paste outpost", "/build dig").
 - `LoadTimeout { get; init; } -> TimeSpan` — How long an async edit waits for the voxel tiles to stream in.
+- `MillisecondsPerTick { get; init; } -> double?` `0.2.46` — Jobs only (`Build.StartJob`, `Build.StartPatchJob`): this job's own time a tick, in milliseconds, kernel calls included.
+- `Scale { get; init; } -> float?` `0.2.45` — Props only (`Build.PlaceProp`): the prop's absolute scale, one uniform factor, the value `PlacedProp.Scale` reads...
+- `Transaction { get; init; } -> BuildTransaction?` `0.2.44` — Explicit journal group; null keeps one entry per call.
+
+## BuildPatchProgress `0.2.46` — Where a `BuildPatchSet` stands: what `Build.ApplyPatches` returns after each call, and `BuildPatchSet.Progress`.
+- `BlocksApplied { get; } -> int` — Blocks applied so far (read, set, committed when a cell changed, read back).
+- `BlocksLeft { get; } -> int` — Blocks still to apply.
+- `CellsChanged { get; } -> long` — Cells changed in applied blocks so far, using the intended changes if read-back failed.
+- `CellsKept { get; } -> long` — Cells added with an expected value that the world no longer held when their block committed, so they were left as...
+- `DisplayName { get; } -> string` — Never-null UI name.
+- `Done { get; } -> bool` — The set is applied: no block is left.
+- `Reason { get; } -> string` — Why the last call stopped short, in words: its refusal, or the tiles it waits for; empty otherwise.
+- `Refusal { get; } -> BuildRefusal` — Why the last call wrote nothing: `BuildRefusal.Zone` or `BuildRefusal.Base` (a block's changed cells; nothing of the...
+- `Refused { get; } -> bool` — True when the last call was refused (`BuildPatchProgress.Refusal` is not `BuildRefusal.None`).
+- `Verified { get; } -> bool` — Every block applied so far read back as it was written.
+- `Waiting { get; } -> bool` — The last call stopped at a block whose voxel tiles are not loaded; they are asked for (they arrive within a few...
+
+## BuildPatchSet `0.2.46` — Cell changes prepared ahead (on any thread), binned into the engine's commit blocks, for `Build.ApplyPatches` or `Build.StartPatchJob`.
+- `BuildPatchSet(VoxelGrid grid)` — An empty set for the blocks of `grid` (`Build.Grid`; its `VoxelGrid.BlockEdge` bins the cells).
+- `Add(CellBox box, ReadOnlySpan<Voxel> after, ReadOnlySpan<Voxel> expected = default(ReadOnlySpan<Voxel>), ReadOnlySpan<bool> mask = default(ReadOnlySpan<bool>)) -> void` — The cells of a box, in the box's order (x fastest): `after`, each only while the world still holds its `expected`...
+- `Add(CellPos cell, Voxel after, Voxel? expected = null) -> void` — One cell: `after`, or, with `expected`, `after` only while the world still holds `expected` when its block commits.
+- `BlockEdge { get; } -> int` — The commit block's edge in cells that the set bins into (the grid's `VoxelGrid.BlockEdge`).
+- `Blocks { get; } -> int` — The blocks that hold a cell of the set.
+- `Bounds { get; } -> CellBox` — The smallest box holding every cell of the set; empty (all zero) for an empty set.
+- `Cells { get; } -> long` — The cells the set holds.
+- `DisplayName { get; } -> string` — Never-null UI name.
+- `Progress { get; } -> BuildPatchProgress` — The totals of the applies so far (every `Build.ApplyPatches` call, or the patch job's slices).
 
 ## BuildRefusal — Why an edit changed nothing.
 enum: None, Zone, Base, NotLoaded, DryRun, Canceled, Changed `0.2.3`
@@ -208,6 +313,15 @@ enum: None, Zone, Base, NotLoaded, DryRun, Canceled, Changed `0.2.3`
 - `Kind { get; init; } -> ShapeKind` — The geometry of the shape.
 - `static Sphere(WorldPosition center, double radius) -> BuildShape` — A sphere around `center` with this radius (metres).
 
+## BuildSnapshot `0.2.46` — The cells of a box as they were when `Build.Snapshot` read them on the tick.
+- `At(CellPos cell) -> Voxel` — The cell at `cell` (cell coordinates, inside `BuildSnapshot.Box`).
+- `Box { get; } -> CellBox` — The box read.
+- `Cells { get; } -> ReadOnlySpan<Voxel>` — The cells, in the box's order (x fastest).
+- `CopyTo(Span<Voxel> destination) -> void` — Copies the cells (the box's order) to the start of `destination`, which needs room for all of them.
+- `DisplayName { get; } -> string` — Never-null UI name.
+- `Expected(CellBox box) -> Voxel[]` — A new array of the cells of `box` (inside `BuildSnapshot.Box`), in its order: the expected values of a...
+- `Grid { get; } -> VoxelGrid` — The grid the cells belong to (its `VoxelGrid.BlockEdge` is what a `BuildPatchSet` made from it bins into).
+
 ## BuildStatus — kiln.build's state (any thread).
 - `BuildStatus(bool Read, bool Write, bool Props, bool World, bool Persist, ulong Reads, ulong Writes, ulong CellsRead, ulong CellsWritten, ulong BlocksWritten, ulong PropsPlaced, ulong PropsRemoved, ulong Refused, ulong KeptChunks, ulong SavesSeen, string Detail)`
 - `BlocksWritten { get; init; } -> ulong` — 8x8x8 blocks committed since kiln.build started.
@@ -226,6 +340,51 @@ enum: None, Zone, Base, NotLoaded, DryRun, Canceled, Changed `0.2.3`
 - `World { get; init; } -> bool` — The server world runs and the voxel world was found.
 - `Write { get; init; } -> bool` — Voxel writes work on this build.
 - `Writes { get; init; } -> ulong` — Voxel writes done since kiln.build started.
+
+## BuildSurface `0.2.44` — Bounded surface snapshot with compact, independently decodable pages.
+- `Box { get; } -> CellBox` — The selection, excluding neighbour cells read for occlusion.
+- `DisplayName { get; } -> string` — A non-null label for the snapshot.
+- `Faces { get; } -> IReadOnlyList<BuildSurfaceFace>` — Faces retained in z/y/x order, then negative/positive x, y, z.
+- `static FromCells(CellBox box, ReadOnlySpan<Voxel> cellsWithShell, BuildSurfaceMask mask, int faceBudget = 50000) -> BuildSurface` `0.2.46` — The surface `Build.Surface` returns, made from cells the caller already read: no world access, so it runs on any...
+- `Pages(int maxPageBytes = 60000) -> IEnumerable<byte[]>` — Compact binary pages of at most this many bytes, minimum 54.
+- `Thinned { get; } -> bool` — True when the face budget omitted faces; even, deterministic sampling, not a truncated prefix.
+- `TotalFaces { get; } -> int` — Exact number of faces before applying the caller's budget.
+
+## BuildSurfaceClasses `0.2.44` — Cell classes a surface mask selects.
+enum: None, Air, Terrain, Building, All, Occupied
+
+## BuildSurfaceFace `0.2.44` — A face of a selected cell, not an interpolated terrain polygon.
+- `BuildSurfaceFace()`
+- `BuildSurfaceFace(CellPos Cell, BuildFaceDirection Direction, byte Material, BuildBlockKind Kind)`
+- `Cell { get; init; } -> CellPos` — The selected cell, always inside the requested box.
+- `Direction { get; init; } -> BuildFaceDirection` — Direction toward the opposite occupancy (air for occupied cells, occupied for air).
+- `DisplayName { get; } -> string` — A non-null label for this face.
+- `Kind { get; init; } -> BuildBlockKind` — The selected cell's material class.
+- `Material { get; init; } -> byte` — The selected cell's raw material id.
+
+## BuildSurfaceMask `0.2.44` — Intersection of class, material and surface filters.
+- `Classes { get; init; } -> BuildSurfaceClasses` — Cell classes to select; default occupied terrain and buildings.
+- `DisplayName { get; } -> string` — A non-null label for this filter.
+- `Materials { get; init; } -> IReadOnlyList<byte>` — Raw material ids to select.
+- `SurfaceOnly { get; init; } -> bool` — Select only cells next to air, intersected with the other filters.
+
+## BuildSurfacePage `0.2.44` — One compact surface page, decoded without game access.
+- `Box { get; } -> CellBox` — The original selection.
+- `static Decode(ReadOnlySpan<byte> bytes) -> BuildSurfacePage` — Validates and decodes KFS1 bytes.
+- `DisplayName { get; } -> string` — A non-null label for the page.
+- `Faces { get; } -> IReadOnlyList<BuildSurfaceFace>` — Decoded world-cell faces in this page.
+- `Offset { get; } -> int` — Index of this page's first face in the retained list.
+- `RetainedFaces { get; } -> int` — Number of faces across all pages after thinning.
+- `Thinned { get; } -> bool` — Whether the original query omitted faces for its budget.
+- `TotalFaces { get; } -> int` — Exact number of faces before thinning.
+
+## BuildTransaction `0.2.44` — An explicit group of Build calls (cells, shapes, props and pastes) recorded as one edit.
+- `Commit() -> long` — Closes the group and records one history entry; idempotent.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `Dispose() -> void` — Commits the group.
+- `JournalId { get; } -> long` — The journal id after commit (0 for an empty/uncommitted transaction).
+- `Options { get; } -> BuildOptions` — Options carrying this transaction and the original actor, flags, label, timeout and...
+- `Owner { get; } -> string` — The journal owner.
 
 ## CaptureOptions — Capture settings.
 - `Anchor { get; init; } -> CellPos?` — The paste point, in cells from the low corner.
@@ -267,14 +426,33 @@ enum: None, PlayerTerrain, Terrain
 
 ## JournalInfo — One recorded edit.
 - `JournalInfo(long Id, string Owner, string Label, BuildEditKind Kind, DateTimeOffset At, long Cells, int PropsPlaced, int PropsRemoved)`
-- `At { get; init; } -> DateTimeOffset` — When the entry was started.
-- `Cells { get; init; } -> long` — How many cells it recorded.
-- `Id { get; init; } -> long` — The entry's id (`Build.UndoEntry`).
-- `Kind { get; init; } -> BuildEditKind` — What kind of edit it was.
-- `Label { get; init; } -> string` — The label of the edit.
-- `Owner { get; init; } -> string` — The owner: the mod id, or `player:<entity>` for an edit made for a player.
-- `PropsPlaced { get; init; } -> int` — How many props it placed.
-- `PropsRemoved { get; init; } -> int` — How many props it removed.
+- `At { get; init; } -> DateTimeOffset` — When the edit started.
+- `Cells { get; init; } -> long` — Recorded cells.
+- `Id { get; init; } -> long` — The entry's id.
+- `Kind { get; init; } -> BuildEditKind` — The edit kind.
+- `Label { get; init; } -> string` — The edit's label.
+- `Owner { get; init; } -> string` — The mod id or player:\<entity>.
+- `PropsPlaced { get; init; } -> int` — Placed props.
+- `PropsRemoved { get; init; } -> int` — Removed props.
+
+## PackStructure `0.2.44` — One structure of a loaded mod's data pack: its rule, its record in this world and its last failure (`Build.Structures`).
+- `At { get; } -> WorldPosition?` — Its point in world metres (`"at"`); null when the rule has none (then a request gives one).
+- `ClearProps { get; } -> bool` — Building props in its box are removed first.
+- `DisplayName { get; } -> string` — The name players read: the rule's `"displayName"`, else the schematic's name, else `PackStructure.Name`.
+- `Event { get; } -> string?` — The event it waits for (`StructurePlacement.Event`); null otherwise.
+- `File { get; } -> string` — The schematic, relative to the mod's folder: `structures/<file>.kschem`.
+- `Flags { get; } -> BuildFlags` — The build flags its paste uses (`"flags"`).
+- `Id { get; } -> string` — `<mod>:<name>`: what `Build.PlaceStructure` and `/structure` take.
+- `LastFailure { get; } -> string?` — Why its last placement in this world failed; null when the last one worked or none was tried.
+- `Mod { get; } -> string` — The mod whose data pack declares it.
+- `Mode { get; } -> PasteMode` — `PasteMode.Replace` (every cell, air too) or `PasteMode.Merge` (solid cells only).
+- `Name { get; } -> string` — Its name in the pack's `"structures"` section.
+- `Placed { get; } -> PlaceOnceRecord?` — Its once-per-world record in this world (a copy); null when it is not placed here, it repeats, or no world runs.
+- `Placement { get; } -> StructurePlacement` — When it is placed.
+- `Repeat { get; } -> bool` — Placed again at every request or event (no once-per-world record).
+- `Rotation { get; } -> int` — Quarter turns about +Y (the rule's `"rotation"` in degrees / 90).
+- `Schematic { get; } -> Schematic` — The schematic, as read from `PackStructure.File`.
+- `Source { get; } -> string` — The pack file that declares it (`<mod>/content/<file>.json`), or the source of a `Content.Apply` call.
 
 ## PasteMode — How a paste writes cells.
 enum: Replace, Merge
@@ -284,12 +462,14 @@ enum: Replace, Merge
 - `ClearProps { get; init; } -> bool` — Remove building props (UsedItem) already inside the target box first.
 - `Flags { get; init; } -> BuildFlags` — How the paste may act (`BuildFlags`), as for `BuildOptions.Flags`.
 - `Journal { get; init; } -> bool` — Record the paste as one journal entry so `Build.Undo` can revert it.
+- `KeepFilledContainers { get; init; } -> bool` `0.2.46` — With `PasteOptions.ClearProps`: never destroy items.
 - `Label { get; init; } -> string?` — Shown in the journal and events.
 - `LoadTimeout { get; init; } -> TimeSpan` — How long the paste waits for the voxel tiles to stream in.
 - `Mode { get; init; } -> PasteMode` — Whether the schematic's air overwrites the world: `PasteMode.Replace` (the default) or `PasteMode.Merge`.
 - `Offset { get; init; } -> CellPos` — Extra offset in cells after rotation.
 - `Props { get; init; } -> bool` — Place the schematic's props.
 - `Rotation { get; init; } -> int` — Quarter turns about +Y (yaw +90 degrees each): 0..3.
+- `Transaction { get; init; } -> BuildTransaction?` `0.2.44` — Explicit journal group for this paste.
 
 ## PasteResult — What a paste did.
 - `PasteResult(CellBox Box, BuildResult Cells, int PropsPlaced, int PropsFailed, int PropsCleared, long JournalId, IReadOnlyList<EntityId> Props)`
@@ -300,6 +480,7 @@ enum: Replace, Merge
 - `Props { get; init; } -> IReadOnlyList<EntityId>` — The entities of the props that were placed.
 - `PropsCleared { get; init; } -> int` — How many building props `PasteOptions.ClearProps` removed first.
 - `PropsFailed { get; init; } -> int` — How many props could not be placed.
+- `PropsKept { get; init; } -> int` `0.2.46` — How many building props `PasteOptions.ClearProps` left in the box because `PasteOptions.KeepFilledContainers` was...
 - `PropsPlaced { get; init; } -> int` — How many props were placed.
 - `Reason { get; } -> string?` `0.2.2` — Why the paste is not ok: the cells' refusal (`BuildResult.Reason`), else how many props could not be placed; null...
 
@@ -316,6 +497,26 @@ enum: Replace, Merge
 - `Scale { get; init; } -> Vector3` — The prop's scale along x, y and z.
 - `Template { get; init; } -> Guid` — The GUID of the prop's template.
 - `TemplateName { get; init; } -> string` — The name of the prop's template.
+
+## PlacementCheck `0.2.45` — An item placed at a spot, checked the way the game's build cursor checks it before it places the item: the boxes it tests and what the game's zone checks found...
+- `BoundsMax { get; init; } -> WorldPosition` — The placement box's high corner.
+- `BoundsMin { get; init; } -> WorldPosition` — The placement box's low corner: the item's `equipment.placementAABBmin/max` turned by the rotation, at the position...
+- `BuildZoneRequired { get; init; } -> bool` — The item's `equipment.buildZoneRequired`: the game places it only inside a player base's build zone (not checked...
+- `DisplayName { get; } -> string` — What players call the item, never null or empty: the game's text for it, else a name made from `PlacementCheck.Item`.
+- `DisplayNameSource { get; } -> DisplayNameSource` — Where `PlacementCheck.DisplayName` comes from.
+- `InhibitCheck { get; init; } -> string` — The item's `equipment.checkInhibitBuild` (`None`, `Lenient` or `Strict` on the builds so far).
+- `Item { get; init; } -> string` — The item's name.
+- `ItemId { get; init; } -> uint` — The item's id.
+- `NoBuildMax { get; init; } -> WorldPosition` — The high corner of the box tested against the no-build zones.
+- `NoBuildMin { get; init; } -> WorldPosition` — The low corner of the box tested against the no-build zones: the placement box grown by the item's...
+- `Ok { get; } -> bool` — True when the game refuses none of it (`PlacementCheck.Refused` is `PlacementZones.None`).
+- `Refused { get; init; } -> PlacementZones` — The findings the game refuses this item for: `PlacementZones.OutsidePlayableArea`, and the no-build zones its...
+- `RequiresAltarSlot { get; init; } -> bool` — The item's `equipment.requiresAltarSlot`: it founds a base (a Flame Altar) and counts against the world's altar...
+- `WaterAllowed { get; init; } -> bool` — The item's `equipment.cursorConfig.allowWaterPlacement`: the game places it in water.
+- `Zones { get; init; } -> PlacementZones` — Everything the game's zone checks found.
+
+## PlacementZones `0.2.45` — What the game's placement-zone checks found for a box (`Build.CheckPlacementZones`).
+enum: None, NoBuild, NoBuildStrict, OutsidePlayableArea
 
 ## PlaceOnceRecord — A PlaceOnce record (one per key, per mod, per world).
 - `At { get; set; } -> double[]` — The position it was pasted at: `[x, y, z]` in world metres.
@@ -339,6 +540,11 @@ enum: Replace, Merge
 - `Reason { get; } -> string?` `0.2.2` — Why it is not (`PlaceOnceResult.Error`, else the paste's reason); null when `PlaceOnceResult.Ok`.
 - `Record { get; init; } -> PlaceOnceRecord?` — The record: the new one when `Placed`, the earlier one when `AlreadyPlaced`, otherwise null.
 
+## PlaceStructureOptions `0.2.44` — Where and how to place a data-pack structure (`Build.PlaceStructure`, `Build.RaiseStructureEvent`).
+- `Actor { get; init; } -> EntityId` — The player the placement is for: its journal entry is that player's (`Build.JournalOwner`) and a rule with...
+- `At { get; init; } -> WorldPosition?` — The point to place at, in world metres (the schematic's anchor cell lands on its cell).
+- `Rotation { get; init; } -> int?` — Quarter turns about +Y (as `PasteOptions.Rotation`) instead of the rule's `"rotation"`; null = the rule's.
+
 ## PlayerBase — A player base: the game's own build zone around a flame altar (BuildZoneSystem).
 - `PlayerBase(EntityId Altar, WorldPosition Center, Vector3 Half, bool Abandoned)`
 - `Abandoned { get; init; } -> bool` — True when the game marks the base as abandoned.
@@ -352,6 +558,19 @@ enum: Static, Placed, Saved, All
 
 ## PropFlags — What a prop is (`PlacedProp.Flags`).
 enum: None, Placed, Altar, Saved
+
+## PropRemoveRefusal `0.2.46` — Why `Build.TryRemoveProp` did not remove a prop.
+enum: None, NotFound, Canceled, HoldsItems, ItemsUnreadable
+
+## PropRemoveResult `0.2.46` — What `Build.TryRemoveProp` did.
+- `PropRemoveResult(EntityId Entity, PropRemoveRefusal Refusal, PlacedProp? Prop, int FilledSlots)`
+- `DisplayName { get; } -> string` — What players call the prop, never null or empty: `PlacedProp.DisplayName` of `PropRemoveResult.Prop`, else a name...
+- `Entity { get; init; } -> EntityId` — The entity that was asked for.
+- `FilledSlots { get; init; } -> int` — With `PropRemoveRefusal.HoldsItems`: how many of the prop's inventory slots held items; otherwise 0.
+- `Ok { get; } -> bool` — The prop was removed (`PropRemoveResult.Refusal` is `PropRemoveRefusal.None`).
+- `Prop { get; init; } -> PlacedProp?` — The prop as it was read right before the removal (removed or left); null with `PropRemoveRefusal.NotFound` when no...
+- `Reason { get; } -> string?` — Why the prop was not removed, in words (`PropRemoveResult.Refusal` is the code); null when `PropRemoveResult.Ok`.
+- `Refusal { get; init; } -> PropRemoveRefusal` — Why the prop is still there; `PropRemoveRefusal.None` when it was removed.
 
 ## Schematic — A captured region: cells (x fastest, then y, then z) and props.
 - `Schematic(int sizeX, int sizeY, int sizeZ, Voxel[] cells, IReadOnlyList<SchematicProp>? props = null, CellPos? anchor = null, double cellSize = 0.5)` — Builds a schematic from cells (x fastest, then y, then z).
@@ -401,15 +620,35 @@ enum: Box, Sphere, Cylinder
 ## ShapeOp — The shape operations of `Build`.
 enum: Dig, Add, Flatten, Smooth, Paint, Replace
 
-## UndoResult — What an undo did.
+## StructurePlacement `0.2.44` — When a data-pack structure is placed (its rule's `"place"`).
+enum: Once, Command, Event
+
+## StructureRefusal `0.2.44` — Why a data-pack structure was not placed (`StructureResult.Refusal`).
+enum: None, UnknownStructure, NoPosition, WorldNotRunning, Busy, ModNotLoaded, PasteFailed
+
+## StructureResult `0.2.44` — What placing a data-pack structure did (`Build.PlaceStructure`, `Build.RaiseStructureEvent`).
+- `AlreadyPlaced { get; } -> bool` — Its mod had placed it in this world already (once per world), so nothing was placed now.
+- `DisplayName { get; } -> string` — The structure's name for players (`PackStructure.DisplayName`); the id for an unknown one.
+- `Id { get; } -> string` — The structure's id (`<mod>:<name>`), as asked for.
+- `Ok { get; } -> bool` — The structure is in the world: placed now, or before.
+- `Paste { get; } -> PasteResult?` — The paste's result; null when nothing was pasted.
+- `Placed { get; } -> bool` — Placed now.
+- `Reason { get; } -> string?` — Why it is not, in words; null when `StructureResult.Ok`.
+- `Record { get; } -> PlaceOnceRecord?` — The once-per-world record: the new one when `StructureResult.Placed`, the earlier one when...
+- `Refusal { get; } -> StructureRefusal` — Why it was not placed; `StructureRefusal.None` when `StructureResult.Ok`.
+
+## UndoResult — What an undo (or redo) restored.
 - `UndoResult(long Id, string Label, long CellsRestored, long CellsKept, int PropsRemoved, int PropsRestored, bool Complete)`
-- `CellsKept { get; init; } -> long` — Cells that changed again after the edit (left alone).
-- `CellsRestored { get; init; } -> long` — Cells set back to their old value.
-- `Complete { get; init; } -> bool` — True when every restored write read back as written, every removed prop was put back and no cell was left alone...
-- `Id { get; init; } -> long` — The id of the journal entry that was reverted.
-- `Label { get; init; } -> string` — The label of that entry.
-- `PropsRemoved { get; init; } -> int` — Props the edit had placed that the undo removed.
-- `PropsRestored { get; init; } -> int` — Props the edit had removed that the undo put back.
+- `CellsKept { get; init; } -> long` — Conflicting cells left alone.
+- `CellsRestored { get; init; } -> long` — Cells written back.
+- `Complete { get; init; } -> bool` — All changes succeeded without conflicts.
+- `Id { get; init; } -> long` — The history entry id.
+- `Label { get; init; } -> string` — The original edit label.
+- `PropsRemoved { get; init; } -> int` — Props removed by this reversal.
+- `PropsRestored { get; init; } -> int` — Props restored by this reversal.
+- `Reason { get; init; } -> string` `0.2.44` — Why `UndoResult.Complete` is false, in words (cells left alone, a prop that changed since, a prop put back without...
+- `WaterMissing { get; init; } -> double` `0.2.45` — Recorded full-cell volume that could not be restored after flow, drainage or a refusal.
+- `WaterRestored { get; init; } -> double` `0.2.45` — Full-cell volume restored (added or removed) by this reversal.
 
 ## Voxel — One voxel cell as the game stores it (a 0.5 m cube on svn 1285601): `Voxel.Material` and `Voxel.Fill` 0..255 (255 = solid; values between place the surface inside the...
 - `Voxel()`
@@ -425,6 +664,7 @@ enum: Dig, Add, Flatten, Smooth, Paint, Replace
 
 ## VoxelGrid — The voxel grid's geometry: world metres of cell (0,0,0)'s low corner and the cell size.
 - `VoxelGrid(double CellSize, WorldPosition Origin, int CellsX, int CellsZ, int TileCells, int Level)`
+- `BlockEdge { get; init; } -> int` `0.2.46` — The engine's commit block in cells per edge, as the native grid reports it: the game's voxel writer reads, changes...
 - `CellSize { get; init; } -> double` — The edge length of a cell in metres (0.5 on the current build).
 - `CellsX { get; init; } -> int` — The grid's extent in cells along x: valid cells are below it (20480 on the current builds).
 - `CellsZ { get; init; } -> int` — The grid's extent in cells along z: valid cells are below it (20480 on the current builds).
@@ -433,3 +673,47 @@ enum: Dig, Add, Flatten, Smooth, Paint, Replace
 - `SizeX { get; } -> double` — The grid's extent along x in metres: `VoxelGrid.CellsX` times `VoxelGrid.CellSize`.
 - `SizeZ { get; } -> double` — The grid's extent along z in metres: `VoxelGrid.CellsZ` times `VoxelGrid.CellSize`.
 - `TileCells { get; init; } -> int` — The size of a streaming tile in cells along x (the game streams 128 m tiles around players and bases).
+
+## Water `0.2.45` — Simulated water, not voxel materials.
+- `static Available { get; } -> bool` — Whether the Build water API and its voxel/water readers and native writes are present.
+- `static BehaviourOf(byte material) -> WaterBehaviour` — Reads the current WaterWorldResource and its reflected enum by name; Unknown if unavailable or unfamiliar.
+- `static Clear(CellBox box, WaterOptions? options = null) -> Task<WaterResult>` — Clears water inside the box with the game's altar operation, sliced by column.
+- `static Column(int x, int z, int yMin, int yMax) -> WaterColumn` — Samples one XZ column over [yMin, yMax).
+- `static Draw(WorldPosition at, double cells, double radius = 0.5, WaterOptions? options = null) -> Task<WaterResult>` — Calls the game's Remove with a full-cell volume and radius in metres.
+- `static Fill(CellBox box, WaterOptions? options = null) -> Task<WaterResult>` — Pours the box's empty-cell volume minus existing sampled water, column by column at the lowest empty cell.
+- `static Pour(WorldPosition at, double cells, double radius = 0.5, WaterOptions? options = null) -> Task<WaterResult>` — Calls the game's Add with a full-cell volume and radius in metres.
+- `const UnitsPerCell = 256 -> int` — Internal water units in one full voxel cell.
+
+## WaterBehaviour `0.2.45` — How a voxel material treats simulated water.
+enum: Unknown, Waterproof, SlowDrain, FastDrain, Boil
+
+## WaterColumn `0.2.45` — A sampled water column; array entries cover consecutive cells from Box.Y, quantized to 1/256 cell.
+- `WaterColumn(bool Ok, string Reason, CellBox Box, IReadOnlyList<ushort> Units)`
+- `Box { get; init; } -> CellBox` — One XZ column and its half-open height range.
+- `Cells { get; } -> double` — Sampled full-cell volume.
+- `DisplayName { get; } -> string` — Never-null UI name.
+- `Ok { get; init; } -> bool` — Every cell was sampled.
+- `Reason { get; init; } -> string` — Plain refusal reason; empty on success, never null.
+- `Units { get; init; } -> IReadOnlyList<ushort>` — Read-only sampled units, 0 to UnitsPerCell per cell; empty on refusal.
+
+## WaterOptions `0.2.45` — Settings for a simulated-water edit.
+- `Actor { get; init; } -> EntityId` — Player for protection checks and history ownership; none means the calling mod.
+- `BasePermission { get; init; } -> Func<PlayerBase, bool>?` — Optional additional check on every touched base (including with InBases).
+- `ColumnsPerStep { get; init; } -> int` — Maximum columns processed before yielding to the next update (1 or more, no upper limit).
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `Flags { get; init; } -> BuildFlags` — InBases, RespectZones, DryRun, Transient or GameSave.
+- `Journal { get; init; } -> bool` — Record sampled before/after columns for best-effort undo.
+- `Label { get; init; } -> string` — History label; null is treated as an empty label.
+- `LoadTimeout { get; init; } -> TimeSpan` — Maximum wait for each missing chunk or refused water read.
+- `Transaction { get; init; } -> BuildTransaction?` — Optional explicit journal group, with the same actor/caller.
+
+## WaterResult `0.2.45` — Outcome of a water edit; counts include successful work before a partial refusal.
+- `WaterResult(bool Ok, string Reason, double CellsAdded, double CellsRemoved, int Columns, int ColumnsRefused, long JournalId)`
+- `CellsAdded { get; init; } -> double` — Full-cell volume added.
+- `CellsRemoved { get; init; } -> double` — Full-cell volume removed.
+- `Columns { get; init; } -> int` — Columns processed.
+- `ColumnsRefused { get; init; } -> int` — Columns refused or left incomplete by a refusal; can include an attempted column counted in Columns.
+- `DisplayName { get; } -> string` — Never-null outcome name.
+- `JournalId { get; init; } -> long` — Committed edit id; zero for an uncommitted group or unjournaled edit.
+- `Ok { get; init; } -> bool` — Every requested column or game call succeeded.
+- `Reason { get; init; } -> string` — Plain refusal reason; empty on success, never null.

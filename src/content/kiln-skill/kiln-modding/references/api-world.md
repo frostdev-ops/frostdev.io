@@ -10,16 +10,43 @@ Signatures are the common ones; the XML docs and the generated API reference ([d
   `Spawn.WorldRunning` first. dev.20+: `SpawnOptions.Components` takes up to 64 `SpawnComponent.Of(name, bytes/value)`
   entries applied with the spawn, before its first tick; check `Spawn.SupportsComponents`. Exact reflected sizes are
   required, and `SpawnTime` needs `SpawnFlags.NoTrack`. This is distinct from queued component changes later.
-- World: positions are `WorldPosition` in metres; teleport and entity reads; dev.27+ `World.Query` gives entity sets.
+  dev.32.12+: kiln.spawn remembers every entity it creates (`NoTrack` too), so a pickup of a spawned item reports
+  `ItemsReceivedEvent.SourceOrigin == Mod` with `SourceMod` your id when the identity check succeeds (api-items.md).
+  `NoTrack` keeps its shipped SpawnTime and needs a generation captured at creation; without that proof the origin stays
+  `Unknown`. Guide: `docs/kiln/services/spawn.md` (Who made an entity).
+- World: positions are `WorldPosition` in metres; teleport and entity reads (`Teleport.To` moves without the game's travel spell or cast animation: play a show first if wanted); dev.27+ `World.Query` gives entity sets.
   Writes: [below](#tracked-world-writes-dev27). dev.28+ voxel rays, ground, line of sight, paths (Kiln.Queries), terrain
   overlays (Kiln.Terrain) and `World.SetTransformScale`: [gameplay.md](gameplay.md). Reads from a Kiln task:
   `WorldConcurrent` ([tasks.md](tasks.md)).
+- Keep a far area loaded (dev.32.14+, server, tick thread): `World.KeepAreaLoaded(center, radius, playerSlot, duration)`
+  → `KeepAreaResult` (`Ok`, `Reason`, `Lease`). Cells are not unloaded, spawned creatures not despawned, and with a
+  `playerSlot` (`Player.Slot`) that player is sent the area too (it loads round it). Without a player only what is loaded
+  stays. `AreaLease`: `Dispose()` releases (any thread), `Renew(duration)`, `End`/`IsActive`/`Parts`/`Remaining`. Ends
+  on dispose, expiry (default 5 min, max 30), mod unload, world stop, player left. Limits 32 leases a server, 8 a mod,
+  one per player, radius 1-256 m; past them a refusal (`TooMany`, `OwnerLimit`, `PlayerTaken`, `PlayerSlot`,
+  `NoParts`, `NoWorld`), not an exception. Guard `World.KeepAreaAvailable` (`world.keep_area`); `World.KeepAreaParts`.
+  Page `docs/kiln/services/world.md` (Keeping a far area).
+- Protected teleport (dev.32.17+, Kiln.Rules, server, tick thread): `ProtectedTeleport.To(player, target, options?)` →
+  `ProtectedTrip` (`Phase`, `Recovering`, `Cancel()`, `await Completion` → `ProtectedTeleportResult`: `Ok`, `Outcome`,
+  `Reason`). Protects first (one rule set of your mod for that player: FallSpeed 0, NoGlider, NoFallDamage), moves with
+  `Teleport.To`, holds the player until the game's own collision flag says the ground is loaded on the server and in the
+  player's game, then lands them without fall damage. Not loaded within `Timeout` (30 s; 5 s-2 min) = back to the start
+  (`Recovery`). Ends on landing, death, leaving, another teleport, mod unload, world stop; 5 min cap. Refused with a
+  reason (never a blind wait) for a game without Kiln 0.2.0-dev.32.17, a busy player, or rules that deny a part. Guard
+  `ProtectedTeleport.Available` (`rules.protected_teleport`). Page `docs/kiln/services/rules.md` (Protected teleport).
 - Time: `Time.State`, `Time.Set("19:45")`, `Time.ResetWeather()`. Set the time only after the world runs
   (`ServerStartedEvent`), or the save load overwrites it. dev.27+ weather: `await Time.SetWeather("rain",
   TimeSpan.FromMinutes(10))` → `WeatherResult` (by name, on every layer that has it, or `layer:`; no duration holds it
   until `Time.ReleaseWeather()`; `"none"` is a clear sky). `Time.Weather` (layers: what runs, what Kiln holds),
   `Time.WeatherPhenomena` (the names), `WeatherChangedEvent` (`ByKiln` tells Kiln's from the game's own rolls).
   Capability `time.weather_choose`. A hold does not outlast a restart.
+- A game client's own clock (dev.32.12+; `Time` is the server's and has nothing on a client that joined someone else's
+  server, a vanilla one too): `ClientTime.TryGetState(out ClientDayTime c)` (`c.Hours`, `c.IsDay`, `c.DayStart`,
+  `c.NightStart`, `c.DayLength`, `c.TimeScale`, `c.Clock`), `ClientTime.State` (throws naming `time.client`),
+  `ClientTime.WhyNot()`. Any thread; read-only; the HUD's clock (the client world's Daytime, copied each client step).
+  `ClientTime.Available` guards `time.client`: a clock is readable now, not a gameplay-ready/area-loaded signal.
+  Pending before the first valid client step or after leaving; off on a dedicated server or without `world.lifecycle`.
+  Page: `docs/kiln/services/time.md`.
 - Settings: `Settings.Get(name)`, `Settings.Set(name, value)`, `TrySet`, `Settings.All`.
 - Combat (dev.20+): `Attributes.Get(entity, GameAttribute.Stamina)` and `Set` / `Add` (also Mana, BodyHeat, Oxygen);
   check `Available`/read results. These use the game attribute path, on the tick thread.
@@ -109,6 +136,10 @@ foreach (var e in Ecs.All<Ecs.Health>()) { }                  // also Ecs.Get<T>
   dev.29+: `Ecs.Programs.*` are typed views of the game's programs for `Systems.Wrap<T>` ([world-programs.md](world-programs.md)).
 - Server lab: typed reads equal raw bytes for 118 components; the rest and the client side are unproven.
   Page: `docs/kiln/typegen.md` §4.
+- A character's gender and voice pack: `Ecs.CharacterSetup` (`gender`: `Ecs.Gender.Female`/`Male`; `voicePackId.value`:
+  the voice pack's hash). On a client (joined too): `WorldConcurrent.Read<Ecs.CharacterSetup>(WorldConcurrent.Open(
+  Client.LocalPlayer, WorldKind.Client).Value, "CharacterSetup")`. Mapping a hash to a pack is mod data.
+  Page: `docs/kiln/services/players.md` (Gender and voice pack; On a joined client: what else is there).
 
 ## Tracked world writes (dev.27+)
 Kiln.World with `Game` in `KilnServices`. Server worlds only (a dedicated server or a hosting game). Page:
@@ -141,10 +172,27 @@ else if (r.Kept == false) Log.Warn($"written over by {r.WrittenOverBy ?? "the ga
 `await Build.Dig / Add / Flatten / Smooth / Paint / Replace(BuildShape.Sphere|Box|Cylinder(...))`,
 `Build.Read/Write(box, cells)`, `Build.PlaceProp(template, pos, rotation)`, `Schematic.CaptureAsync`, `.Paste`,
 `await Build.PlaceOnce(key, schematic, at)`, `await Build.Undo()`. Results carry `Refusal` (zone, base, not loaded).
+0.2.0-dev.32.16+: data-pack structures (`structures/*.kschem` + a `"structures"` section): `Build.PlaceStructure(id)`,
+`Build.RaiseStructureEvent(name)`, `Build.Structures`, `Build.ForgetStructure(id)` ([data-packs.md](data-packs.md)).
 Vanilla clients see the edits and the game saves them.
+
+Since 0.2.0-dev.32.16: read-only previews via `Build.Surface(box, new BuildSurfaceMask { Materials = [7] }, faceBudget: 50_000)`
+or `await Build.SurfaceAsync(...)`, guarded by `Build.SurfaceAvailable` (`build.surface`). Masks intersect material ids
+with `BuildSurfaceClasses` (air/terrain/building) and optional `SurfaceOnly`. Zero-paint buildings occlude faces; selection
+neighbours are loaded/read too. Result `Faces` (cell/direction/material/class), exact `TotalFaces`, explicit `Thinned`;
+deterministic sampling at the caller's budget. `result.Pages(maxPageBytes)` emits 48-byte headers + six-byte face records;
+`BuildSurfacePage.Decode(bytes)` works on clients. Leave room for your NetChannel envelope and pace page sends. Guide:
+`docs/kiln/services/build.md` (Surface previews); host-tested only, not seen in a running game.
 
 dev.28+: `Build.WriteIfUnchanged` writes only while the cells still are what you read. Terrain overlays:
 [gameplay.md](gameplay.md).
+
+Since 0.2.0-dev.32.18, big edits computed off the tick: `var snap = Build.Snapshot(box)` (tick; readable on any thread),
+fill `new BuildPatchSet(Build.Grid!)` on a worker (`set.Add(box, after, snap.Expected(box))`: compare-and-write per cell),
+then on the tick `Build.ApplyPatches(set, maxBlocks, tx.Options)` each step until `progress.Done` (one native call per
+apply, only the engine blocks the set touches; `maxBlocks` is your pace, no Kiln limit), or `Build.StartPatchJob(set)`.
+`Build.ReadInto(box, span)` reads into your own buffer, allocation-free. Guard: `Build.PatchesAvailable` (`build.patches`).
+Guide: `docs/kiln/services/build.md` (Prepared block writes); host-tested only.
 
 **dev.20+ flame writes:** `await WorldProgress.SetFlameLevel(level)` (Quests) returns `FlameChange`: inspect `Ok`,
 `Reason`, `Marked` and `Mirrored`, not just queue acceptance. `LimitsAt(level)` reads derived limits. Client UI/fog/placement

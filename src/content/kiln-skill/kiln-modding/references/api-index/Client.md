@@ -38,6 +38,9 @@ enum: Unknown, Queued, Pressed, Dispatched, TimedOut, Cancelled
 - `static Available { get; } -> bool` — True when the kiln.client service is there (any Kiln with hooks enabled).
 - `static ClientWorldSession { get; } -> uint` — Client worlds since the game started (one per hosted or joined game).
 - `static ClientWorldSteps { get; } -> ulong` — Client-world steps since the game started.
+- `static ClipboardAvailable { get; } -> bool` `0.2.40` — `Client.CopyToClipboard` can copy here: a game client on a system with a clipboard Kiln writes (Windows, and Proton...
+- `const ClipboardMaxBytes = 4096 -> int` `0.2.40` — The most UTF-8 bytes `Client.CopyToClipboard` takes (the limit of a chat line's Copy action).
+- `static CopyToClipboard(string text) -> ClipboardResult` `0.2.40` — Puts `text` on the player's system clipboard, as Kiln's own Copy buttons do.
 - `static HasLocalPlayer { get; } -> bool` — Whether `Client.LocalPlayer` can be known on this game build.
 - `static InGame { get; } -> bool` — In game (hosting or joined).
 - `static IsClient { get; } -> bool` — True in the game client (enshrouded.exe), false on a dedicated server.
@@ -64,6 +67,9 @@ enum: Unknown, Queued, Pressed, Dispatched, TimedOut, Cancelled
 
 ## ClientState — What runs in this process.
 enum: Menu, DedicatedServer, Hosting, Remote
+
+## ClipboardResult `0.2.40` — What `Client.CopyToClipboard` did.
+enum: Copied, Refused, Busy, Unavailable
 
 ## Crosshair `0.2.22` — The game client's own crosshair hit, read-only: hit or miss, world position, surface normal, distance, the hit entity and the voxel material, with the client session...
 - `static Available { get; } -> bool` — True when the crosshair can be read here: the capability row is on and kiln.client.crosshair is there.
@@ -99,6 +105,7 @@ enum: PrimaryAttack, SecondaryAttack, Block, Dodge, Jump, Interact
 
 ## GameInput `0.2.28` — Reads and changes the local player's game actions where the game has resolved its own input (rebinding, controllers, menus and focus included).
 - `static Available { get; } -> bool` — A client with a local player, and the game's input sites resolved here (capability `client.game_input`).
+- `static HeldItem { get; } -> ItemId?` `0.2.45` — The item the local player held at the last sample, or null.
 - `static IsHeld(GameAction action) -> bool` — Whether `action` was held at the last sample.
 - `static OnSample(GameInputHandler handler) -> IDisposable` — Calls `handler` for each local input sample until the returned handle is disposed.
 - `static Repeat(GameAction action, TimeSpan interval, Func<bool>? whileHeld = null) -> IDisposable` — Presses and releases `action` every `interval` (at least 50 ms) while `whileHeld` is true (default: while the action...
@@ -109,6 +116,7 @@ enum: PrimaryAttack, SecondaryAttack, Block, Dodge, Jump, Interact
 
 ## GameInputSample `0.2.28` — One input sample of the local player, in the game's input writer, after the game resolved it.
 - `BowFullyDrawn { get; } -> bool` — A bow draw has reached its effective charge duration (ActionSpeed included).
+- `HeldItem { get; } -> ItemId?` `0.2.45` — The item the local player holds, or null when nothing is held.
 - `HeldKind { get; } -> ActionKind?` — The `ActionKind` of the held item (Melee, Bow, Tool), or null.
 - `IsHeld(GameAction action) -> bool` — The action as the game sampled it (before handlers).
 - `Player { get; } -> EntityId` — The local player.

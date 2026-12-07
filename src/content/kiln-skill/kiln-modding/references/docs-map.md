@@ -249,6 +249,8 @@ dev.31.30+ (pages in the repository's `docs/kiln/`):
 | The game's own held and pressed actions (`GameInput`) | `modding/game-input.md`, `services/client-game-input.md` |
 | Direct-hit PvP (`PlayerHostility`); protecting a player from enemy targeting (`Combat.Shelter`, dev.32.1+) | `services/combat.md` |
 | Server windows (`ServerUi`), server-checked choices and secret fields | `services/server-ui.md` |
+| dev.32.13+: entries in the game's own key-hint bar (`Ui.GameHints`), marks on the game's own compass (`Ui.GameCompass`) | `services/game-hud.md`; [api-ui.md](api-ui.md#the-games-key-hint-bar-and-compass-dev3213) |
+| dev.32.15+: rows on the game's own screens (`Ui.GameScreenRows`: value rows with a next value, action rows; the Flame Altar's pages) | `services/game-screen-rows.md`; [api-ui.md](api-ui.md#rows-on-the-games-own-screens-dev3215) |
 | Notices on a player's screen, places and place-change events | `services/notices.md`, `services/places.md` |
 | Villager combat, bodies and moves | `services/villager-combat.md`, `services/villager-bodies.md`, `services/villager-moves.md` |
 | Names for players (`DisplayName`, dev.31.35+) | `modding/display-names.md` |
@@ -269,7 +271,7 @@ dev.32 and its patches (pages in the repository's `docs/kiln/`; mod API 0.2.33 i
 | What survives a game update: the stable, advanced and native tiers; `"native": true` | `modding/tiers.md` |
 | Effect replay of ShroudForge and EML packages; the hosted journal | `modding/registries/README.md` "Effect replay", `shroudforge-compat.md` |
 | Analyzer hints that name a registry field (KILN124, KILN125), KILN122, KILN123 | `modding/analyzers.md` |
-| World-map clicks, a right-click menu on the map, map actions with your permission check, the map view (`Kiln.Map`, kiln#154; dev.32+) | `services/map.md` |
+| World-map clicks, a right-click menu on the map, map actions with your permission check, the map view (`Kiln.Map`, kiln#154; dev.32+); dev.32.12+ the game's own marker under the cursor (`MapView.GameMarker`); the explored map (fog), more zoom steps, hiding/re-typing/showing the game's own map markers (dev.32.13+) | `services/map.md` |
 | Live writes, holds, actions, keys, transactions and client requests through the Gate (`Kiln.Gate`, KILNX032); built for the Gate (`"gate": 1`, generation 1); removal, revert and the journal | `services/gate.md`, `network.md` "The Gate in multiplayer" |
 | A registry of your own that other mods edit (`registries/<name>.json`, `Registries.Declare`, `ChangeDeclared`); Kiln's `kiln:rarityRolls`, `kiln:lootTables`, `kiln:stationMenus`, `kiln:playerRules`, `kiln:gemSockets` | `modding/registries/declared.md` |
 | Running-world state through the Gate | `services/worldstate.md` |
@@ -279,10 +281,14 @@ dev.32 and its patches (pages in the repository's `docs/kiln/`; mod API 0.2.33 i
 | dev.32.9+: change a hit's damage (`Combat.OnDamageCalculated`, `DamageCalculation`, `DamageByType`) | `services/combat.md` "Damage calculation"; sample CritMultiplies |
 | dev.32.9+: attack speed per weapon category and the game's combo hand-overs (`GameComboSpeed`) | `modding/action-speed.md`, `services/combat.md`; sample WeaponSpeeds |
 | dev.32.9+: talent changes through the player's own input (`ClientSkills`, hosted worlds only) | `services/skills.md` "From the local player's client"; sample TalentLoadout |
+| dev.32.14+: capture the game's picture into a texture of your own (`Render.CreateTexture`, `RenderTexture.Capture`, read-back), draw an image on a plane in the world (`WorldDraw.Image`) or over four corners (`RenderDraw.ImageQuad`) | `services/render-textures.md`; [api-ui.md](api-ui.md#render-textures-and-world-images-dev3214) |
+| dev.32.14+: highlight nodes on the game's skill-tree page, read where they show, glide its view (`SkillTreeCanvas`, client only) | `services/skills.md` "The game's skill-tree page" |
+| dev.32.16+: a tool that takes keys, buttons and the wheel while it is used, keeps the hotbar on its slot and the attack buttons from swinging (`ToolInput`, client only); native plugins: kiln.client.game_input v2 `hold` | `ui.md` "Tool input sessions"; `services/client-game-input.md` "Holds" |
 | Capability rows and the reason an API is unavailable | `services/caps.md` |
 
 dev.32+ samples: PetsSample, TamingSample, HungryCrafter, RegistryEdits, SpellRegistry, MapActionsSample.
 dev.32.9+ samples: CritMultiplies, WeaponSpeeds, TalentLoadout.
+dev.32.15+ samples: AltarRows.
 
 Sample mods: Hello, SampleLib, SampleConsumer, SampleTests, BigStacks, NewItems, SpellTweaks, CreatureTweaks, EliteVukah, FireNova,
 ImpactSample, AssetSample, ModelSample, SoundSample, VfxSample, SkillTreeSample, quests-sample, NpcSample, Schematics, MenuButtons, UiSample,

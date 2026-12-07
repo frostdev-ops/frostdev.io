@@ -1,5 +1,34 @@
 # Ui (Kiln.Ui): part 3 of 3
 
+## UiDraw.FontChoice — The scope `UiDraw.Font` returns; dispose it to go back to the earlier font.
+- `FontChoice()`
+- `FontChoice(bool pushed)`
+- `Dispose() -> void` — Ends the font scope, if it was pushed.
+- `Pushed { get; } -> bool` — True when the font was pushed; false when it is not loaded or kiln.ui is older than v4.
+
+## UiDraw.FontScope — The scope `UiDraw.FontSize` returns; dispose it to go back to the earlier size.
+- `FontScope()`
+- `FontScope(bool pushed)`
+- `Dispose() -> void` — Ends the font size scope.
+
+## UiDraw.IdScope — The scope `UiDraw.Id` returns; dispose it to leave the id scope.
+- `Dispose() -> void` — Ends the id scope.
+
+## UiDraw.LookScope — Ends a `UiDraw.Look` or `UiDraw.Theme`.
+- `Dispose() -> void` — Ends the look, if it is still the one on top.
+
+## UiDraw.PopScope — Ends a `UiDraw.PushColor` (kind 1) or `UiDraw.PushVar` (kind 2).
+- `PopScope()`
+- `PopScope(int kind)`
+- `Dispose() -> void` — Takes the colour or spacing off again.
+
+## UiFont — A font for `UiDraw.Font` (kiln.ui v4).
+enum: Default, Game, GameBold
+
+## UiFontFile `0.2.8` — A mod's font (`Ui.LoadFont`) for its own windows: `using (ui.ModFont(font)) ...` or a theme's `UiThemeSpec.Font`.
+- `Bytes { get; } -> int` — The size of its file in bytes.
+- `Dispose() -> void` — Frees the font.
+
 ## UiImage — A PNG image for Kiln windows (`UiDraw.Image`); Dispose frees it (also when the owning mod unloads).
 - `Dispose() -> void` — Frees the image.
 - `Height { get; } -> int` — The image's height in pixels.
@@ -359,7 +388,7 @@ enum: Added, Removed, Faulted
 ## UiValuesResetReason `0.2.3` — Why the published values were forgotten at once.
 enum: World, Capability, Registry
 
-## UiWheel — A radial wheel in the middle of the screen: 1 to 64 entries, 8 per page (the mouse wheel turns the page).
+## UiWheel — A radial wheel in the middle of the screen: one or more entries, 8 per page (the mouse wheel turns the page).
 - `static Available { get; } -> bool` — The wheel exists in this process (a game client whose kiln.ui has it).
 - `const Cancelled = -1 -> int` — The result of a wheel that was cancelled or closed.
 - `Close() -> void` — Ends the wheel without a pick: `UiWheel.Result` completes with `UiWheel.Cancelled` and the result callback does not run.
@@ -372,7 +401,7 @@ enum: World, Capability, Registry
 - `static IsAnyOpen { get; } -> bool` — Some wheel (any mod's) is open now.
 - `IsOpen { get; } -> bool` — The wheel is still showing.
 - `static IsValidHoldKey(uint vk) -> bool` — A hold key is 0 or a keyboard key's generic virtual-key code (no mouse buttons, no VK_LSHIFT-style codes).
-- `const MaxEntries = 64 -> int` — The most entries a wheel takes.
+- `const MaxEntries = 64 -> int` — The former entry-count limit, no longer enforced.
 - `static PageCount(int entries) -> int` — How many pages `entries` entries make (8 per page).
 - `const PageEntries = 8 -> int` — How many entries a page of the wheel shows.
 - `Result { get; } -> Task<int>` — Completes with the index of the chosen entry, or `UiWheel.Cancelled` when the player cancelled or the wheel was...
@@ -467,18 +496,89 @@ enum: None, NoScrollbar, NoScrollWithMouse, NoBackground, AlwaysVerticalScrollba
 - `TransformFlags { get; init; } -> uint` — Bit flags of the unit-to-pixel transform: 8 the viewport numbers are sane, 16 the pixel mapping is verified.
 - `ViewportPixels { get; init; } -> UiRect` — The viewport in pixels.
 
+## WorldCellSide `0.2.44` — A side of an axis-aligned cell, for `WorldFace.CellSide` (x east, y up, z north).
+enum: West, East, Down, Up, South, North
+
 ## WorldDraw — Drawing at world positions (metres) with the frame's camera.
 - `Box(WorldPosition center, Vector3 size, Color color, float thickness = 2) -> void` — A box of `size` metres centred on `center`.
 - `Box(WorldPosition min, WorldPosition max, Color color, float thickness = 2) -> void` — The edges of an axis-aligned box between two corners.
 - `Circle(WorldPosition center, double radius, Color color, float thickness = 2, int segments = 48) -> void` — A level ring of `radius` metres around `center` (on the ground at its height).
 - `DistanceTo(WorldPosition p) -> double` — Metres from the camera.
 - `Icon(WorldPosition p, UiImage image, float size = 32, Color? tint = null) -> bool` — An image centred on `p`, `size` pixels wide (times the UI scale; the height follows the image).
+- `Image(UiImage image, WorldPosition center, Vector3 right, Vector3 up, float width, float height, Color? tint = null) -> bool` `0.2.42` — An image on a flat rectangle in the world (since 0.2.0-dev.32.14): centred on `center`, `width` metres along `right`...
 - `Label(WorldPosition p, string text, Color? color = null, float size = 0, float offsetY = 14, TextStyle style = TextStyle.Outline) -> bool` — Text centred above `p`, raised by `offsetY` pixels (times the UI scale).
 - `Line(WorldPosition a, WorldPosition b, Color color, float thickness = 2) -> void` — A line between two world points, cut where it passes behind the camera.
 - `Marker(WorldPosition p, Color color, float size = 10, MarkerShape shape = MarkerShape.Diamond, bool outline = true) -> bool` — A marker of `size` pixels (times the UI scale) at `p`.
 - `Ready { get; } -> bool` — The camera is known this frame.
 - `ToScreen(WorldPosition p, out Vector2 screen) -> bool` — Pixels of `p`; false when it is behind the camera or there is no camera.
 - `ToScreenClamped(WorldPosition p, float margin, out Vector2 screen, out float angle) -> bool` — Like `WorldDraw.ToScreen`, but a point off screen or behind the camera is placed on the screen's edge (inset by...
+
+## WorldFace `0.2.44` — One flat four-sided face of a `WorldFaceBatch`: the parallelogram `Corner + a * EdgeU + b * EdgeV` for a and b in 0..1, in metres relative to the batch's origin...
+- `WorldFace()` — A face from a corner and two edges (metres, relative to the batch's origin).
+- `WorldFace(Vector3 corner, Vector3 edgeU, Vector3 edgeV, Color color)` — A face from a corner and two edges (metres, relative to the batch's origin).
+- `static CellSide(Vector3 min, float size, WorldCellSide side, Color color) -> WorldFace` — The `side` of the cube from `min` to `min` + `size` on each axis (metres from the batch's origin), its front facing...
+- `Color { get; } -> Color` — The face's colour and alpha.
+- `Corner { get; } -> Vector3` — The corner the edges start from (metres from the batch's origin).
+- `EdgeU { get; } -> Vector3` — The first edge (metres).
+- `EdgeV { get; } -> Vector3` — The second edge (metres).
+- `Equals(WorldFace other) -> bool` — Same corner, edges and colour.
+- `static operator !=(WorldFace a, WorldFace b) -> bool` — Not the same corner, edges or colour.
+- `static operator ==(WorldFace a, WorldFace b) -> bool` — Same corner, edges and colour.
+
+## WorldFaceBatch `0.2.44` — A set of translucent faces in the world for a mod (since 0.2.0-dev.32.16), drawn by Kiln's overlay at every frame while it lives, under Kiln's windows and...
+- `DepthTested { get; } -> bool` — The last frame's faces were tested against the scene depth.
+- `Detail { get; } -> string` — Why, in words; empty when nothing is wrong.
+- `DisplayName { get; } -> string` — The name given at creation, or "World faces".
+- `Dispose() -> void` — Ends the batch now; its GPU buffer goes once no frame in flight uses it.
+- `Drawn { get; } -> int` — Faces drawn in the last overlay frame.
+- `FaceCount { get; } -> int` — Faces in the batch (0 once it ended).
+- `Frame { get; } -> ulong` — The overlay frame (present count) that last drew some of it; 0 before the first.
+- `LastRefusal { get; } -> WorldFaceBatchReason` — The last `WorldFaceBatch.SetFaces`' refusal (None: taken).
+- `Options { get; } -> WorldFaceOptions` — The options last taken (`WorldFaceBatch.SetOptions`).
+- `Reason { get; } -> WorldFaceBatchReason` — Why the batch is in its state (None while live).
+- `SetFaces(ReadOnlySpan<WorldFace> faces) -> WorldFaceBatchReason` — Replaces all of the batch's faces (an empty span empties it); the native side copies them.
+- `SetOptions(WorldFaceOptions options) -> WorldFaceBatchReason` — Replaces where and how the batch draws (moving or hiding it costs no face copy).
+- `Shown { get; } -> WorldFaceShown` — What the last overlay frame did with it.
+- `State { get; } -> WorldFaceBatchState` — The current state, also after disposal.
+
+## WorldFaceBatchReason `0.2.44` — Why a `WorldFaceBatch` is in its state, or why a change was refused.
+enum: None, NoBackend, OverlayOff, Released, OwnerUnloaded, WorldChanged, OwnerLimit, TotalLimit, FaceLimit
+
+## WorldFaceBatchState `0.2.44` — A `WorldFaceBatch`'s state.
+enum: Live, Ended, Failed, Unavailable
+
+## WorldFaceDepth `0.2.44` — How a `WorldFaceBatch` meets the game's scene (`WorldFaceOptions.Depth`).
+enum: Tested, TestedOrPlain, Plain
+
+## WorldFaceOptions `0.2.44` — Where and how a `WorldFaceBatch` draws.
+- `CullBackFaces { get; init; } -> bool` — Draw each face only from its front (`WorldFace`).
+- `Depth { get; init; } -> WorldFaceDepth` — How the faces meet the scene (default `WorldFaceDepth.Tested`).
+- `DepthBias { get; init; } -> float` — Metres a face may lie behind the scene and still count as in front, 0..1000 (default 0.02: a face on a surface stays...
+- `DepthBiasPerMetre { get; init; } -> float` — Plus this share of the face's distance, 0..1 (default 0.001: 1 mm per metre).
+- `Hidden { get; init; } -> bool` — Kept but not drawn.
+- `OccludedAlpha { get; init; } -> float` — The share of a face's alpha kept where the scene covers it, 0..1 (default 0: hidden there).
+- `Origin { get; init; } -> WorldPosition` — The world position the faces are relative to (metres, within 1e9 of 0).
+- `Priority { get; init; } -> int` — The frame budget's order (higher first) and the drawing order (higher on top).
+
+## WorldFaceShown `0.2.44` — What Kiln's last overlay frame did with a live `WorldFaceBatch`.
+enum: All, Waiting, Hidden, Empty, OutOfView, Budget, NoDepth, NoCamera, Ended, Gpu
+
+## WorldFaceStats `0.2.44` — `Render.FaceStats`: the world faces of every mod.
+- `WorldFaceStats()`
+- `WorldFaceStats(bool Available, bool Depth, bool DepthLive, int Batches, int Faces, int Drawn, int Budget, int DepthWidth, int DepthHeight, long DepthFrames, long Frames, string Detail, string DepthDetail)`
+- `Available { get; init; } -> bool` — Batches draw now (`Render.FacesCapability`'s native side).
+- `Batches { get; init; } -> int` — Live batches, all mods.
+- `Budget { get; init; } -> int` — Faces an overlay frame draws at most, all batches.
+- `Depth { get; init; } -> bool` — The scene depth can be read on this game build (`Render.FaceDepthCapability`'s native side).
+- `DepthDetail { get; init; } -> string` — Why the last frame had no scene depth; empty when it had.
+- `DepthFrames { get; init; } -> long` — Copies of the scene depth made since the game started.
+- `DepthHeight { get; init; } -> int` — The last depth copy's height.
+- `DepthLive { get; init; } -> bool` — The last overlay frame had the scene depth.
+- `DepthWidth { get; init; } -> int` — The last depth copy's width (the game's render width).
+- `Detail { get; init; } -> string` — Why batches do not draw, in words; empty when they do.
+- `Drawn { get; init; } -> int` — Faces drawn in the last overlay frame.
+- `Faces { get; init; } -> int` — Faces in them.
+- `Frames { get; init; } -> long` — Overlay frames that drew faces.
 
 ## WorldOutline `0.2.13` — An outline on an entity's model in this player's game (`World.Outline`).
 - `Active { get; } -> bool` — `WorldOutline.State` is not `OutlineState.Ended`: it shows or may show later.
@@ -487,4 +587,6 @@ enum: None, NoScrollbar, NoScrollWithMouse, NoBackground, AlwaysVerticalScrollba
 - `Entity { get; } -> EntityId` — The outlined entity (in the client's world: the server's id of a replicated entity).
 - `Options { get; } -> OutlineOptions` — The options it was asked with.
 - `Reason { get; } -> OutlineReason` — Why it waits or ended (`OutlineReason.None` while shown).
+- `SilhouetteReason { get; } -> SilhouetteReason` `0.2.41` — Why the silhouette was not drawn as `OutlineOptions.Silhouette` asks in the latest overlay frame...
+- `SilhouetteShown { get; } -> SilhouetteShape?` `0.2.41` — The through-walls silhouette drawn in the latest overlay frame: `SilhouetteShape.Mesh` or `SilhouetteShape.Box`...
 - `State { get; } -> OutlineState` — Where it stands now (asked of kiln.render at each read); `OutlineState.Ended` after `WorldOutline.Dispose`.

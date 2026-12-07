@@ -13,6 +13,9 @@ result as "needs a client check".
 ## Progression (`Player.Progression`, service Players; works, seen with vanilla clients)
 `Read()`, `AddExperience(n, source)`, `SetLevel(n)` (cap 50), `GiveSkillPoints(n)` (up to 60), `Unlock(node, force)`,
 `Lock(node, force)`, `Respec()`. They return `Task<ProgressionResult>`: refusals are `Ok = false`, only bad arguments throw.
+`PlayerExperienceGainedEvent` (0.2.0-dev.32.13, server): every XP gain the game announces (`Amount`, `Source`,
+`QuestEntryId` for a quest reward), after it was paid; a quest reward the experience guard kept back has `Withheld`; observe
+only. Check `Progression.Status.ExperienceGains`.
 
 ## Talents (`skills/*.json`, service Skills)
 Both ways need `"side": "both"`, `"clients": "mod"`. Comments allowed, trailing commas not. Template: `kiln new talents`. dev.28+: talents can be staged in `OnBoot`
@@ -48,6 +51,17 @@ Both ways need `"side": "both"`, `"clients": "mod"`. Comments allowed, trailing 
   `Find`). The server unlocks a node only next to one the player has: apply a saved loadout in passes. Sample `TalentLoadout`; page
   `docs/kiln/services/skills.md` ("From the local player's client"). Not yet tried in a real game. `GameTree.GameRequest` stays a
   clientless lab tool and refuses a player who has a client.
+- **The game's own skill-tree page (dev.32.14, client only): search and guide mods.** `SkillTreeCanvas` (Kiln.Skills) reads the
+  open page's nodes and where they show (`Nodes`: `Id`, `Type`, `Position`, `Screen`, `Visible`, `DisplayName`; `View`;
+  `FindNodes(text)`), highlights nodes by id, ids or display name for the calling mod (`Highlight(..., SkillTreeHighlightStyle)`:
+  colour, `Ring`/`Disc`/`Square`, pulse, `Duration`; `Unhighlight`, `ClearHighlights`), and glides the view with the game's
+  own glide (`CenterOn(id | name | canvas point)`, `PanBy(pixels)`). Ask `SkillTreeCanvas.Available` (row `skills.canvas`,
+  `SkillTreeCanvas.Capability`) first: on only for client builds 27054636, 27063612 and 27093864; `View` and `Nodes` throw
+  `KilnUnavailableException` when it is off. Every call that acts returns `SkillTreeCanvasResult` (`Ok`, `Refusal`: `NotOpen`,
+  `UnknownNode`, `Unavailable`, `NotOnClient`, `InvalidArgument`; `Reason`) and never throws for the game's state; a name matches a
+  node's `DisplayName` exactly (case ignored) and can be many nodes. Highlights are drawn by Kiln over the page, end with their
+  mod and when the world is left; nothing is sent. Page `docs/kiln/services/skills.md` ("The game's skill-tree page"). From
+  GreeneyeDS' Find (MIT). Not yet tried in a real game.
 
 ## Quests (`quests/*.json`, service Quests)
 Comments and trailing commas allowed.
@@ -119,6 +133,24 @@ builds them from the mod's files at boot, so changes need a restart).
   `greetings`, `farewell`. Add options at the end of a node: positions feed the ids.
 - `knowledge`: `{"name": {"scope": "world"}}`, resolved as `<mod>:<name>`.
 - Villagers: `Villagers.Find/Of/List`, `.Teleport`, `.GoTo`, `.Stay`, `.Follow`, `VillagerStateEvent`.
+
+Which NPC runs which workshop (tick thread): `Knowledge.Npcs` / `FindNpc(name)` give `KnowledgeNpc.Workshop` (0: none),
+the id `Gameplay.WorkshopRecipes(workshop)` takes and `Gameplay.Recipe(id).Workshop` answers (0 there: hand crafting);
+`Stations.WorkshopName(workshop)` names it; a villager's `NpcId` matches `KnowledgeNpc.NpcId`. Page
+`docs/kiln/services/knowledge.md` "Which NPC runs which workshop".
+
+Shared progression (0.2.0-dev.32.13, server; check `Knowledge.ShareStatus` first): `Knowledge.For(p).GrantWith(id, value,
+new KnowledgeGrantOptions { SuppressExperience = true })` grants through the game's apply without that grant's XP;
+`Knowledge.Objects(KnowledgeObjectKind.World|Player)` lists every static object (type, XP id, `DisplayName`);
+`Knowledge.CatchUp(player, values, options)` raises a player to at least these values a bounded number of grants a step
+(progress, `Cancel()`, `Completion`; ends when the player leaves; safe to run again); `WithholdExperience(ids)` (tick
+thread) keeps those ids' knowledge XP from being paid to that player, and a quest's entry id its reward XP
+(`ShareStatus.QuestRewardGuard`; refused when the build cannot). No in-step XP callback. Page `docs/kiln/services/knowledge.md` "Shared progression".
+What an object is for: `o.Category` (flags `QuestStep`, `QuestReward`, `WorldQuestTwin`, `DialogueLine`, `DialogueOutcome`,
+`ShroudRoot`, `ElixirWell`, `Obelisk`, `Spire`, `FlameShrine`, `Lore`, `JournalCollection`, `Achievement`, `Item`, `Recipe`;
+`Unknown` with `CategoryReason`), from the game's data; `await Knowledge.WhenCategorized()` first, then
+`Knowledge.ObjectsIn(kind, category)` on the tick thread. `CategoryViaQuery`: reached only through a named query (a quest
+step whose requirement is a query). Page `docs/kiln/services/knowledge.md` "What each object is for".
 
 ## NPC speech bubbles (Kiln.Npcs, dev.31.16+, mod API 0.2.23)
 The full guide to bubbles, picks, farewells, menu lines and talk pages is [api-npcs.md](api-npcs.md); this is the short form.

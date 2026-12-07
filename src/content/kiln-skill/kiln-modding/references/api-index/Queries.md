@@ -1,5 +1,21 @@
 # Queries (Kiln.Queries)
 
+## DoorOpenState `0.2.40` — What Kiln knows of a door's state.
+enum: Unknown, Closed, Open
+
+## Doors `0.2.40` — The game's doors (server world, tick thread, read only).
+- `static State(EntityId door) -> DoorStateResult` — Whether `door` is open, closed or unknown, read now.
+
+## DoorStateResult `0.2.40` — A door and its state (`Doors.State`, and `VoxelSightResult.Door`).
+- `DoorStateResult(EntityId Door, DoorOpenState State, string? Reason)`
+- `DisplayName { get; init; } -> string` — The name players see for the door, never null or empty: its template's name (the game's text when Kiln has it), else...
+- `DisplayNameSource { get; init; } -> DisplayNameSource` — Where `DoorStateResult.DisplayName` comes from.
+- `Door { get; init; } -> EntityId` — The entity asked about.
+- `IsOpen { get; } -> bool` — True only when the door was read and is open (or opening).
+- `Ok { get; } -> bool` — True when `DoorStateResult.State` was read: open or closed.
+- `Reason { get; init; } -> string?` — Why the state is unknown; null when `DoorStateResult.Ok`.
+- `State { get; init; } -> DoorOpenState` — Open, closed, or unknown.
+
 ## EntityQueryGeometry `0.2.3` — What of an entity an overlap question looks at.
 enum: Origin
 
@@ -31,9 +47,15 @@ enum: Origin
 - `const MaxEntities = 4096 -> int` — The most entities an overlap returns.
 - `const MaxPathDistance = 200 -> double` — The farthest apart `From` and `To` of a path request may be, in metres.
 - `const MaxRayLength = 256 -> double` — The longest ray, in metres.
+- `const MaxWaterPoints = 1024 -> int` `0.2.42` — The former water grid point limit, no longer enforced.
+- `const MaxWaterRise = 16 -> double` `0.2.42` — The former water rise limit, no longer enforced.
 - `static RaycastVoxels(WorldPosition from, WorldPosition to, byte realm = 0) -> VoxelRayResult` — The first voxel surface on the segment from `from` to `to`.
 - `static RequestPath(QueryPathRequest request) -> QueryPathTicket` — Asks for a walking route.
 - `static VoxelLineOfSight(EntityId from, EntityId to, VoxelSightOptions? options = null) -> VoxelSightResult` — Whether voxels stand between two entities: a voxel ray from one's position to the other's, each with its offset...
+- `static WaterArea(WorldPosition center, double halfExtent, double spacing, double maxRise = 0) -> WaterAreaReading` `0.2.42` — The server's water over the square of half side `halfExtent` round `center`, every `spacing` metres along X and Z at...
+- `static WaterAt(WorldPosition at) -> WaterReading` `0.2.42` — Whether `at` is under the server's water (one in-water test).
+- `static WaterAvailable { get; } -> bool` `0.2.42` — True when the water questions work here: kiln.queries has them and `queries.water` is on.
+- `static WaterDepth(WorldPosition at, double maxRise = 4) -> WaterReading` `0.2.42` — Whether `at` is under the server's water and how far the water reaches above it, looked up to `maxRise` metres (0.25...
 
 ## QueryCancelResult `0.2.3` — The answer of `Queries.CancelPath`.
 - `QueryCancelResult(bool Ok, string? Reason, ulong Request)`
@@ -110,11 +132,29 @@ enum: Pending, Found, Partial, NoPath, NoStartNode, NoTargetNode, IterationLimit
 ## VoxelSightOptions `0.2.3` — From where to where `Queries.VoxelLineOfSight` looks: offsets in metres along the world's axes (Y up) added to each entity's position.
 - `FromOffset { get; init; } -> WorldPosition` — Metres added to the first entity's position for the ray's start.
 - `Realm { get; init; } -> byte` — The realm both entities are in.
+- `SeeDoors { get; init; } -> bool` `0.2.40` — Also see the game's doors, gates and hatches by their state: a closed (or closing) door on the line hides the other...
 - `ToOffset { get; init; } -> WorldPosition` — Metres added to the second entity's position for the ray's end.
 
 ## VoxelSightResult `0.2.3` — Whether voxels stand between two entities.
 - `VoxelSightResult(bool Ok, string? Reason, bool Visible, VoxelRayHit? Obstruction)`
-- `Obstruction { get; init; } -> VoxelRayHit?` — The first voxel surface in the way; null when `Visible`, and when not `VoxelSightResult.Ok`.
+- `Door { get; init; } -> DoorStateResult?` `0.2.40` — With `VoxelSightOptions.SeeDoors`: the door that decided the answer.
+- `Obstruction { get; init; } -> VoxelRayHit?` — The first voxel surface in the way; null when `Visible`, when a closed door decided the answer, and when not...
 - `Ok { get; init; } -> bool` — True when the line was read: `Visible` is the answer.
 - `Reason { get; init; } -> string?` — Why nothing is known; null when `VoxelSightResult.Ok`.
-- `Visible { get; init; } -> bool` — True when no voxel stands between the two entities.
+- `Visible { get; init; } -> bool` — True when no voxel (and, with `VoxelSightOptions.SeeDoors`, no closed door) stands between the two entities.
+
+## WaterAreaReading `0.2.42` — The server's water over a grid of points (`Queries.WaterArea`), row by row along X, then Z.
+- `WaterAreaReading(bool Ok, string? Reason, IReadOnlyList<WaterReading> Samples, int Points)`
+- `Ok { get; init; } -> bool` — True when every point was read.
+- `Points { get; init; } -> int` — How many points the grid has.
+- `Reason { get; init; } -> string?` — Why the rest is not known; null when `WaterAreaReading.Ok`.
+- `Samples { get; init; } -> IReadOnlyList<WaterReading>` — The points read, each `WaterReading.Ok`.
+
+## WaterReading `0.2.42` — The server's water at one point.
+- `WaterReading(bool Ok, string? Reason, WorldPosition At, bool Wet, bool SurfaceFound, double Depth)`
+- `At { get; init; } -> WorldPosition` — The point asked about.
+- `Depth { get; init; } -> double` — Metres from the point up to the surface (about 2 cm steps); 0 when dry or when no rise was asked for.
+- `Ok { get; init; } -> bool` — True when the water was read.
+- `Reason { get; init; } -> string?` — Why nothing is known; null when `WaterReading.Ok`.
+- `SurfaceFound { get; init; } -> bool` — True when the surface is within the rise asked for: `Depth` is its height above the point.
+- `Wet { get; init; } -> bool` — True when the point is under the water's surface.

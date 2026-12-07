@@ -60,8 +60,17 @@ if (Permissions.Has(player, "mymod.fly")) { }
 ```
 Arg types: `Int`, `Double`, `Bool`, `Word`, `String`, `Greedy`, `Enum<T>`, `Choice`, `Player(s)`, `Entity(ies)`
 (`@s @a @p @r @e[...]`), `Position` (`~` relative), `Item`, `Duration`, `TimeOfDay`. `/help` and completion are
-built in. Console: `kiln/control/console/*.cmd`. Commands run on the tick thread: dev.29.18+ KILN105 warns about any
+built in. Since 0.2.0-dev.32.17: `Arg.Suggest((prefix, source) => names)` is one word with live suggestions from your
+mod at each completion (per player via `source.Player`; tick thread, 200 names, 5 ms, exceptions logged once); any word
+parses, unlike `Choice`. Console: `kiln/control/console/*.cmd`. Commands run on the tick thread: dev.29.18+ KILN105 warns about any
 blocking wait in a `[Command]` method, a `Commands.Register`/`Executes` handler or a `Chat.Received` handler.
+
+Since 0.2.0-dev.32.16: names and aliases may have one leading `/` (plain, typed and attributed commands).
+`Commands.Register("/set", handler)` runs as `//set` with the default prefix; alias `/s` runs as `//s`. Guard
+`Commands.DoubledPrefixAvailable` (`chat.double_prefix`, managed, no native dependency). Unknown `//...` stays ordinary
+chat, including under Reply policy; a normal `set` does not claim `//set` without an explicit slash name/alias.
+Leading-slash primaries use distinct permission nodes (`mymod.command./set`), aliases keep the primary's permissions.
+Control-folder files run registered `//` commands, leaving other `//` comments alone. Guide `docs/kiln/commands.md`.
 
 ## Chat
 `Chat.Received += m => { m.Cancel = true; }`, `Chat.Broadcast(text)`, `Chat.Tell(player, text)`,
@@ -104,3 +113,14 @@ Kiln dev.27. A death or a teleport ends it, and it must be asked for again; `Pla
 `RuleEnded`, `Death`, `Teleport`, dev.28+ `Left`: the player left in NoClip and is put at the last free position next
 time; `RestoredTo` when Kiln moved the character back to open space first). Does nothing while the Creative Mode mod
 flies the character. dev.29+ fixed `/noclip` and `rules.json` handling from player reports.
+dev.32.12+ `PlayerRules.NoGlider = true` keeps the glider from opening (one already open ends as usual), and
+`PlayerRules.FallSpeed` (0..10, multiplied across sets; 0.5 = half) scales the fall outside a glide, jump height unchanged.
+Both cover a joined player's own game. FallSpeed waits per player until their Kiln confirms the hook. Without a hook the
+rule is denied (`noGliderUnavailable`, `fallSpeedUnavailable`); check `RulesStatus.NoGlider` / `FallSpeed`. Not yet
+seen in a running game.
+dev.32.16+ tool tuning (server side): `PlayerRules.DigRadius`, `RakeRadius`, `OvergrowthRadius`, `DecayRadius`
+(factors 0.25..4, multiplied across sets, held by `rules.json` `maxToolRadius`; a dig's damage grows with the factor
+cubed) and `MineAnyMaterial` (tools break any material, unbreakable included; `allowMineAnyMaterial`). Guards
+`Rules.ToolRadiusAvailable` / `Rules.MineAnyMaterialAvailable` (capabilities `rules.tool_radius`, `rules.mine_any`);
+without them the rules are denied (`toolRadiusUnavailable`, `mineAnyMaterialUnavailable`). Per-group values are the
+mod's: apply a rule set to each player of the group. Not yet seen in a running game.

@@ -51,9 +51,10 @@
 - `static Exists(EntityId entity) -> bool` — Whether the entity exists right now.
 - `static Find(Guid template, WorldPosition? near = null, double radius = 0, int max = 256) -> IReadOnlyList<EntityId>` — Entities of a template within `radius` metres of `near` (null: the whole world), nearest first.
 - `static FindByName(string nameContains, WorldPosition? near = null, double radius = 0, int max = 256) -> IReadOnlyList<EntityId>` — Entities whose template name contains `nameContains` (case-insensitive).
-- `static Group(string template, WorldPosition center, int count, double spread = 4, SpawnOptions? options = null) -> Task<IReadOnlyList<EntityId>>` — Spawns `count` (1..50) copies on a circle of radius `spread` around `center` (the admin "spawn N enemies near a...
+- `static Group(string template, WorldPosition center, int count, double spread = 4, SpawnOptions? options = null) -> Task<IReadOnlyList<EntityId>>` — Spawns `count` (at least 1) copies on a circle of radius `spread` around `center` (the admin "spawn N enemies near a...
 - `static Inspect(EntityId entity) -> EntityInfo?` — The entity's template and transform, or null when it does not exist.
 - `static Item(uint itemId, int amount, WorldPosition position, int level = 0, SpawnOptions? options = null) -> Task<EntityId>` — Drops `amount` (1..65535) of an item (the game's ItemId, e.g. from kiln.items) as a loose pickup at `position`: the...
+- `static ItemWithRarity(uint itemId, int amount, WorldPosition position, byte rarity, int level = 0, SpawnOptions? options = null) -> Task<EntityId>` `0.2.47` — Drops an item with an explicit rarity byte and level through the game's reflected pickup component.
 - `static Lookup(string name) -> TemplateInfo?` — A template by name, display name or GUID text; null if unknown.
 - `static Refresh() -> int` — Re-checks the tracked list against the world now; returns how many are live.
 - `static SupportsComponents { get; } -> bool` — True when this kiln.spawn honours `SpawnOptions.Components` (capability `spawn.components`).
@@ -102,6 +103,7 @@ enum: None, NoTrack, Transient, AllowUnknown
 - `DisplayName { get; init; } -> string` — The name players see, never null or empty (since 0.2.0-dev.31.35; before, Kiln's catalog name or ""): Kiln's catalog...
 - `DisplayNameSource { get; } -> DisplayNameSource` `0.2.32` — Where `TemplateInfo.DisplayName` comes from: `DisplayNameSource.Catalog` or `DisplayNameSource.Derived`.
 - `Expires { get; init; } -> bool` — The template has a LifeTime: the game removes its entities after a while.
+- `Family { get; init; } -> string` `0.2.46` — The family the game itself files the template under, by the name the running build gives it (`"Container"`...
 - `Id { get; init; } -> Guid` — The template GUID.
 - `Kind { get; init; } -> TemplateKind` — What it is, judged from the name.
 - `LoadedByGame { get; init; } -> bool` — Loaded by the running server (spawnable).
