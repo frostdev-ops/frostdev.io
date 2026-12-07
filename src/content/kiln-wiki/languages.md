@@ -3,20 +3,20 @@ title: "Kiln in your language"
 nav: "Languages"
 description: "Pick the launcher's and Kiln's in-game language (English, Simplified Chinese and nine more), help translate Kiln, give your own mod texts in several languages, follow Kiln's language in a mod, and read the game's own texts."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-06"
 ---
 
 New in 0.2.0-dev.29.16. The Kiln Launcher and Kiln's own texts in the game (its menus, windows and messages) can be
 translated. A text a translation doesn't have yet shows in English, so a translation can be partial and grow.
 
 **Simplified Chinese** (简体中文) is Kiln's first language besides English, since 0.2.0-dev.29.18: the whole launcher
-and all of Kiln's own texts in the game, translated by XiaoHuLi666 (XHL). Thank you, XiaoHuLi666! Messages that come
+and all of Kiln's own texts in the game as they were then, translated by XiaoHuLi666 (XHL). Thank you, XiaoHuLi666! Messages that come
 from Kiln itself in the launcher (errors, task names) are still English.
 
 **Nine more languages** since 0.2.0-dev.29.19: **Deutsch, Español, Français, Italiano, 日本語, 한국어, Polski, Português
-(Brasil) and Русский**, again the whole launcher and all of Kiln's own texts in the game. They are machine translations:
-complete, but not yet read by native speakers. If one of them is your language, its review issue on GitHub says what to
-look at first, and a comment there or a pull request is all it takes:
+(Brasil) and Русский**, again the whole launcher and all of Kiln's own texts in the game as they were then. They are
+machine translations, not yet read by native speakers. If one of them is your language, its review issue on GitHub says
+what to look at first, and a comment there or a pull request is all it takes:
 
 | Language | Tag | Review issue |
 |---|---|---|
@@ -31,6 +31,16 @@ look at first, and a comment there or a pull request is all it takes:
 | 한국어 (Korean) | `ko` | [#98](https://github.com/frostdev-ops/kiln/issues/98) |
 
 You choose them as Simplified Chinese, below. Russian and Polish plurals read right in the game since 0.2.0-dev.29.19.
+
+**Italian and Polish are complete** (since 0.2.0-dev.32.25). The launcher and the in-game Kiln menu are now fully
+translated into both, with every text that was added since the first translation. The existing translations were also
+checked against the game's own Italian and Polish texts, so Kiln now uses the game's words for the Shroud, gliders,
+chests, workstations, skills, character classes, attributes and the world settings, and texts whose English had changed
+since they were translated were fixed. They are still machine translations: a native speaker's review is welcome.
+
+The other languages have not been brought up to date yet: a text that was added after their translation shows in English
+until someone translates it, so most of the launcher and the in-game menu is in your language, with some English in newer
+parts.
 
 ## Choose a language
 
