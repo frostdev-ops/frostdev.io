@@ -113,7 +113,7 @@
         numberTile('Glaze', 'Needs you', g ? needs : null, { note: needs ? 'Gallery submissions a reviewer handed to a person.' : 'Nothing in the gallery is waiting for you.', href: needs ? (g.mods.some((r) => r.status === 'pending') ? '#glaze/mods/pending' : '#glaze/looks/pending') : '', attention: needs > 0 }),
         numberTile('Kiln', 'Downloads, 30 days', ok(kiln) ? sum(kilnDays) : null, { values: kilnDays, note: 'People, launcher updates and tools on frostdev.io.', href: '#kiln' }),
         numberTile('Kiln', 'Crucible reports', ok(crucible) ? crucible.openReports : null, { href: '#crucible', attention: ok(crucible) && crucible.openReports > 0,
-          note: ok(crucible) ? `${fmt(crucible.packs.public)} public packs · ${fmt(crucible.installsToday)} installs today` : crucible?.setup === false ? 'Not set up: CRUCIBLE_ADMIN_SECRET is missing.' : 'Crucible isn’t answering.' }),
+          note: ok(crucible) ? `${fmt(crucible.packs.public)} public · ${fmt(crucible.packs.link)} private packs · ${fmt(crucible.installsToday)} installs today` : crucible?.setup === false ? 'Not set up: CRUCIBLE_ADMIN_SECRET is missing.' : 'Crucible isn’t answering.' }),
         numberTile('Kiln', 'Requests waiting', ok(requests) ? requests.waiting : null, { href: '#requests', attention: ok(requests) && requests.waiting > 0,
           note: ok(requests) && requests.waiting !== null ? 'Requests in REQUESTS.md with no decision yet.' : 'The request list hasn’t been synced.' }),
         numberTile('Kiln', 'Nexus downloads', nexus?.downloads ?? null, { values: nexusDays, note: nexus ? `${fmt(nexus.endorsements || 0)} endorsements · ${nexus.version || ''}` : '', href: '#kiln' }),

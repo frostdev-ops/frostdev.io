@@ -178,9 +178,9 @@ the buttons come back once the PC has written the note (the request keeps its st
 
 Crucible is Kiln's modpack service (frostdev.io/kiln/crucible, its own repository and `crucible.service` on
 loothing-vps, 127.0.0.1:8792). Its moderation lives in HQ at `/hq#crucible`, with a tile on the overview (open
-reports, public packs, installs today) and the open-report count beside "Crucible" in the rail:
+reports, public and private packs, installs today) and the open-report count beside "Crucible" in the rail:
 
-- **Numbers**: public and link-only packs, open reports, hidden packs, installs today with the last 30 days, storage
+- **Numbers**: public packs, private (link-only) packs, open reports, hidden packs, installs today with the last 30 days, storage
   (files, versions), uploads not finished.
 - **Reports**: open reports grouped by what they are about (pack, version or comment), with what that is (the
   pack's title and state, the version, or the comment's text and writer; "gone" when it no longer exists) and each
@@ -191,6 +191,13 @@ reports, public packs, installs today) and the open-report count beside "Crucibl
   down buttons act on it. A comment on a Blueprint links it through `subject.on`.
 - **Recent public packs** (the 200 changed most recently; 50 shown) with Hide, Restore and Take down, linked to their
   public page `/kiln/crucible/<slug>`.
+- **Private packs**: the link-only packs (not in the gallery or search; anyone with the link or code opens them), the
+  200 changed most recently, with a filter by title, owner, id or code. Each shows its owner's Discord name and id, or
+  "no account (owner key)" for a pack shared signed out (Crucible's admin answer carries no owner-key hash), its mods,
+  installs, created and updated times, and the same Hide, Restore and Take down as public packs (Hide stops its link
+  from opening it). The version count and the latest version's size show when Crucible's `GET /admin/packs` sends
+  `versions` and `size` (bytes). Only HQ lists private packs: no public page or API does. Reports about a private pack
+  find it here, so they show its title and owner.
 - **Hidden and taken down**: packs hidden by reports or by Hide, and taken-down packs with their reason.
 - **File blocklist**: add a sha256 with a reason, filter, unblock.
 - **Account bans**: ban a Discord id with a reason; the banned accounts listed with Unban (an older Crucible without
