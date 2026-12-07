@@ -240,6 +240,16 @@ client, the game's own placement checks, water, and props at a scale of their ow
 [Big edits: groups, jobs, previews and water](/kiln/wiki/build-edits). Mods without code can place saved schematics with a
 [data pack's `structures`](/kiln/wiki/data-packs#structures-a-schematic-placed-for-you).
 
+## Keep a far area loaded
+
+`World.KeepAreaLoaded(center, radius, playerSlot, duration)` (0.2.0-dev.32.14) keeps the area within up to 256 m of a point
+loaded for a while: a town portal's far end, an arena, a farm nobody stands next to. Its scene cells are not unloaded and its
+spawned creatures are not despawned; with a player slot, that player is also sent the entities there. A far area that is
+not loaded yet loads only for a player. The answer is an `AreaLease`: dispose it to release the area, `Renew` it to keep it
+longer. It also ends when its time runs out (5 minutes by default, 30 at most), when the mod unloads, when the world stops or
+when that player leaves. There are 32 leases on a server and 8 per mod; past that the answer is a refusal (`TooMany`,
+`OwnerLimit`, `PlayerTaken`), never an exception. Check `World.KeepAreaAvailable`.
+
 ## Limits
 
 4 million cells per call, 4096 per side. Very large edits push other parts of the world out of the server's memory until players

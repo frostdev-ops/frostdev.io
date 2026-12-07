@@ -3,7 +3,7 @@ title: "World and furniture blocks"
 nav: "World blocks"
 description: "Crafting props, nearby-prop recipes, container loot, lids, doors and collision boxes."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.20.** Crafting props, default loot, lid and door controls, and several collider boxes require
@@ -54,6 +54,26 @@ creature drops.
 
 `Lid.Moves = false` keeps a lid from moving. To supply a different animation, its `Graph`, `OpenState` and `ShutState`
 must exist. Doors distinguish `Opens` (the swing) from `Sides` (which side may use it): `front`, `back`, `both`.
+
+## One chest with its own loot
+
+`LootChests.Set(chest, policy)` (0.2.0-dev.32.16) makes one chest instance, one already there or a new one from
+`Build.PlaceProp`, a loot chest: `Entries` or a loot table block (`Table`), `Rolls`, `Slots`, `GearLevel`, `MaxRarity`,
+`RefillSeconds` and an optional `Lock` (an item and an amount, one-shot or repeating, with a hint). The server holds a locked
+chest shut and takes the amount once per unlock in one all-or-nothing take. The policy is kept with the chest and goes with it.
+`Get`, `All`, `Clear`, `RefillNow`, `SetLocked`, `LootChestUnlockedEvent`, `LootChestRefusedEvent` and `LootChestFilledEvent`
+go with it. Since 0.2.0-dev.32.17 `SetPolicy` and `ClearPolicy` record in [Build's undo](/kiln/wiki/build-edits), so an undone
+removal brings the chest back with its policy. Capabilities `world.loot_chests` and `world.loot_chests.locks`. Not yet seen in a
+real game.
+
+## Bigger game shapes
+
+A game shape at two, three or four times its size can be a hammer entry of its own (0.2.0-dev.32.16):
+`new ScaledShapeBlock { Of = "game:blueprint_voxel_block_wall_straight_4m", Scale = 2 }`, or the data section `scaledShapes`.
+`Of` is the game shape's Kiln id; `WorldTables.GameShapes` lists the shapes this build has (id, size, cells, `DisplayName` and
+`WhyNotScale(k)`). The item's boxes, snap offsets and colliders are the game's own values times the factor. A shape past 32
+cells a side or 4,096 cells is refused with its size. Check `WorldTables.ScaledShapesAvailable`, and on a client
+`WorldTables.LargeShapePreviewAvailable` for ghosts past the game's 1,024 cells. Not yet tried in a real game.
 
 ## Several collision boxes
 

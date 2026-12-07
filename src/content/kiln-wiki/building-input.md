@@ -3,7 +3,7 @@ title: "Building input: build as the local player"
 nav: "Building input"
 description: "BuildingInput in Kiln.Client: select, place, remove, undo and dismantle through the local player's own building input. The server still checks permissions, resources and range. New in 0.2.0-dev.30.3."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A supported Kiln API on the game client builds Kiln has mapped
@@ -25,6 +25,20 @@ So the game treats it like the player's own input:
 - **One at a time.** The whole client has one request slot, shared by every mod and by Kiln's ShroudForge interpreter.
 
 To change the world from the server, without a player, use [World edits](/kiln/wiki/world-edits).
+
+## Aim the building cursor, and choose a hammer's material
+
+Two newer calls change where and out of what the game builds. Neither has been tried in a real game.
+
+- **`BuildCursor.Begin(options)`** (0.2.0-dev.32.16, client): `session.SetTarget(position, normal)` makes the game's building
+  input (the hammer's shapes, a held prop, any placeable) use that position and surface normal instead of what is under the
+  crosshair, so pieces can go in the air at a distance you choose. The game builds its ghost and its own checks from the
+  target, and the server judges the placement as for the player's own cursor (reach, zones, permissions; a `PlayerRules`
+  waiver such as `IgnoreTooFarAway` applies as usual). One session at a time. It ends when you dispose it, on a game menu, at
+  death, when the world changes or when your mod unloads.
+- **`HammerMaterials.Set(player, cellId)`** (0.2.0-dev.32.16, server): every shape that player's hammer places is made of the
+  voxel material you choose (terrain 1 to 127, building 128 to 255; an unknown id is refused with the reason). The game takes the
+  selected item's cost and runs its checks as always. `Clear` and `MaterialOf` go with it.
 
 ## Ask first
 

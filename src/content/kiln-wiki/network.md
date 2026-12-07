@@ -3,7 +3,7 @@ title: "Network: channels and the join"
 nav: "Network"
 description: "Your mod's own messages between server and players, who is connected, how a joining player's mods are checked, and network.json."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 Kiln.Network is Forge's SimpleChannel and join handshake for Enshrouded. It rides on the game's own connection: no
@@ -133,6 +133,14 @@ Since 32.9, server builds 27054986 and 26430253 end one receive step after 512 p
 turn. This does not empty an already-full pool. If kiln.log says **the game's network session looks stuck**, restart
 the server. `tick-stats.jsonl` has a `net` section for pool use and network errors. The budget has not been observed
 during a real stall with players connected.
+
+## Keep an entity out of some players' games
+
+`NetEntityHolds.Hold(entity, seenBy)` (0.2.0-dev.32.16, `Kiln.Network`) keeps an entity and its child entities out of every
+player's game except the host's and the ones you list, with Kiln or without, players who join later included. `Release` and
+`IsHeld` go with it, and `NetHoldResult` says why a hold was refused. Several mods may hold one entity: a player sees it only
+when every holding mod names them. A mod's holds end when it unloads, and a game that already has the entity keeps it until it
+leaves that player's range. Capability `net.entity_hold`. Not yet run in a game.
 
 ## Limits
 

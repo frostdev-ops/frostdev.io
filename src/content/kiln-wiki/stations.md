@@ -203,6 +203,21 @@ The actions check nothing about players: they are the server's. When your mod ac
 that the station's base is theirs (`Bases.Of(player)?.Id == Stations.Read(station)?.Base`) and that they may edit it, or
 use a [permission](/kiln/wiki/permissions) node of your own.
 
+**Station buttons can be refused (0.2.0-dev.32.17).** The game's server checks none of a station's buttons (select or resume,
+use all, stop, water). A protection zone or a protected object that denies the new `GameplayActions.Station` refuses them to
+the players it does not allow, vanilla and Kiln clients alike. `StationPlayerActionEvent` arrives canceled for such a button,
+with `DeniedByObject` and `ObjectName`, or `DeniedByZone` and `ZoneName`, and a handler subscribed with `receiveCanceled` may
+let it through. Nothing denies `Station` by default (`GameplayActions.All` does not include it), and a pressed button runs one
+step later (about 17 ms) while something denies it.
+
+**Who belongs to a base (0.2.0-dev.32.16).** The game keeps no owner of a base, so Kiln keeps one for every mod:
+`BaseMembers.Get(altar)`, `Of(base)` and `All` read an owner and members (SteamID64s) per base, kept by one of its Flame
+Altars' own ids. `BaseMembers.Set(altar, owner, members, keep)` and `Remove(altar)` write them on the tick thread; a refusal is
+a `BaseMembershipResult` (`Full`, `NotSaved`, `NotFound`). Which players belong is the mod's choice. `Bases.MayBuild(player,
+position)` combines the membership with the player's user group's base right and answers a `BaseBuildCheck` (`Allowed`, and an
+`Answer` such as `Owner`, `Member`, `NotMember`, `NoGroupRight`). It refuses nothing in the game by itself. Check
+`BaseMembers.Available` and `Bases.MayBuildAvailable`. Not yet seen in a real game.
+
 ## A panel at the station's screen
 
 Since 0.2.0-dev.29.15 a crafting panel can show next to a production station's own screen:

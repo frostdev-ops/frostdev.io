@@ -117,6 +117,12 @@ Every command has a permission node (`<mod>.command.<name>`) at its level.
 `Permissions.Register("mymod.fly", PermissionLevel.Everyone)` and `Permissions.Has(player, "mymod.fly")` add your own
 nodes, which admins grant to groups in `kiln/config/permissions.json`: [Permissions](/kiln/wiki/permissions).
 
+Two more things for command authors. `Arg.Suggest((prefix, source) => names)` (0.2.0-dev.32.17) gives an argument live
+suggestions: Kiln asks your mod each time a player completes the word (chat Tab completion, the Commands page), so changing
+names complete without registering again, and any word is still accepted, unlike `Arg.Choice`. Kiln reads the whole list you
+return, so slow code there holds up the tick. Since 0.2.0-dev.32.16 a command name or alias may start with one `/`, for
+`//set`-style commands, with the same typed parsing, help, completion and permissions: check `Commands.DoubledPrefixAvailable`.
+
 A command that takes a password, a PIN or another secret should say so, so that players' Kiln clients keep no line of it
 in their chat history or chat log (0.2.0-dev.32.24, mod API 0.2.48):
 

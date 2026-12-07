@@ -110,6 +110,13 @@ made on both sides: a player whose settings of the mod differ from the server's 
 character, not `Player.Name`, which is the platform name. Call it on the server tick thread. It returns null until a valid
 name is known. It is display text, never an identity key: save data under the character's identity (below), not the name.
 
+## Is the player's game loaded?
+
+A player is `InGame` as soon as they have an entity, while their own game may still be loading. `Player.IsInGameplay`
+(0.2.0-dev.32.17) is the game's own "ready for gameplay" flag, read each server-world step, and `IsInGameplayKnown` says whether
+it was read for that player. Check `Players.InGameplayAvailable` first. No event fires when it changes: poll it. Use it before
+sending a player something that needs their world, such as a teleport or a window.
+
 ## Per-character progress
 
 | Data | Follows the character? |

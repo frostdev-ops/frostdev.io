@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -195,6 +195,13 @@ Ui.Crafting.AddPanel("Recipe info", (ui, c) => ui.Text($"recipe {c.Recipe:x8}"))
 Workshop 0 is the hand menu. Panels sit next to any open crafting menu. The game has a fixed number of tabs; past that, an addition
 is refused. A station of your own can lay out its whole menu in tabs for every Kiln player (dev.31+):
 [Station tabs](/kiln/wiki/station-menus#station-tabs).
+
+**Your own entries in a crafting screen's top bar** (0.2.0-dev.32.16, client). `Ui.OpenEntityScreenSession(target, screen,
+entries, selected)` opens an NPC's or a station's crafting screen with 1 to 10 `EntityScreenNavEntry` labels of your own in its
+navigation bar, in place of the game's. The game draws them in its look and its navigation (Q/E, LB/RB, the mouse) moves
+between them. The session raises `Shown`, `SelectionChanged` and `Ended` on the main thread. `SwitchTo(target, screen)`
+changes the screen without losing the session, `SetEntries` changes the entries, and `End` or `Dispose` gives the game's bar back. One
+session at a time for the whole client (`Busy`). Check `Ui.EntityScreenNavAvailable`. Not yet seen in a real game.
 
 **At production stations** (0.2.0-dev.29.15): a kiln's, smelter's or loom's screen is not a crafting menu, so tabs never
 show there. A panel shows there only when it asks:

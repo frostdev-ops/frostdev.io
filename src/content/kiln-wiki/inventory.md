@@ -137,6 +137,29 @@ if (Items.ReplacesAvailable)
 
 Not yet seen in a real game.
 
+### From a joined client
+
+Since 0.2.0-dev.32.13. `Items` reads and moves the **server's** inventories. `ClientItems` is for a mod that runs on a
+**player's game**: a player who joined someone else's world, on any server with Kiln or without, or a hosting player's own
+game. It reads the inventories the server sent that game, and sends the local player's moves the way the game's own windows do.
+The server checks and runs each move as the player's own and changes nothing it refuses.
+
+```csharp
+if (ClientItems.ReadsAvailable && ClientItems.MovesAvailable && Client.HasLocalPlayer)
+    foreach (var chest in ClientItems.FindInventories(InventoryKinds.Containers))
+        if (ClientItems.Position(chest) is { } p && Near(p) && ClientItems.Read(chest) is { UsedSlots: > 0 })
+        {
+            var r = ClientItems.QuickStack(chest);               // the game's quick stack into it
+            if (!r.Ok) Log.Info($"not sent: {r.Reason}");
+        }
+```
+
+`Read`, `FindInventories`, `ContainerName` and `Position` read the client world on the game's main thread. `Move` (slot to
+slot, or a split), `QuickStack(chest)`, `MoveAll(chest)` and `Transfer(ClientTransfer)` queue a request, one every 100 ms. A
+move returns at once: `Ok` means queued, `ClientMove.State` turns `Sent` when the game took it, and you read again to see what
+the server did. Item instances and move marks belong to the server, so a client read has none. Capabilities `items.client_reads`
+and `items.client_moves`. Credit to GreeneyeDS's Quick Deposit and Find for the reference. Not yet tried in a real game.
+
 ## Equip and unequip
 
 ```csharp
