@@ -23,14 +23,14 @@ is the local package "feed"; pass it to `kiln new` with `--feed <folder>` or set
 
 ## Kiln.Sdk
 
-Use the full version from your MDK pack (`0.2.0-dev.32.25` for this release, mod API 0.2.49); local packs have their own
-version. A mod built with this SDK declares `"apiVersion": "0.2.49"` by default, so it needs Kiln 0.2.0-dev.32.25 or later.
+Use the full version from your MDK pack (`0.2.0-dev.32.28` for this release, mod API 0.2.50); local packs have their own
+version. A mod built with this SDK declares `"apiVersion": "0.2.50"` by default, so it needs Kiln 0.2.0-dev.32.28 or later.
 To work on an older Kiln, set `KilnApiVersion` to the lowest API your code needs: `UiKit` needs `0.2.37` (0.2.0-dev.32.9),
 its stepper, item picker and window keys `0.2.48` (0.2.0-dev.32.24), and map layers, the drop-table copies and the spell
 combat preview `0.2.49`. Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.32.27">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.32.28">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
