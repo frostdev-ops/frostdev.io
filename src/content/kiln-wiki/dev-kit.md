@@ -30,7 +30,7 @@ its stepper, item picker and window keys `0.2.48` (0.2.0-dev.32.24), and map lay
 combat preview `0.2.49`. Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.32.25">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.32.26">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
