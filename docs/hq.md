@@ -5,6 +5,9 @@ moderation (Kiln's modpacks), Glaze's numbers and its gallery's review queue, an
 gallery dashboard at `/glaze/admin` and the Kiln statistics page at `/kiln/stats`; both addresses send the browser to
 HQ (a review email's `#looks/<id>` still opens that Look).
 
+Other Google accounts can be given a Kiln-only HQ (Members, below): the owner sees everything, a member sees only the
+sections listed for them.
+
 `/admin` on frostdev.io is Rimeward's own admin (users, settings, monitors; the app behind nginx's `location /`), so HQ
 has its own path and links there instead. Rimeward has its own accounts and sign-in.
 
@@ -66,7 +69,8 @@ nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
 - The public numbers keep the latest answer of each source per day in `public/<day>.json`, so the tiles grow trend
   lines. GitHub's open issue count includes pull requests. The Chrome Web Store has no API: the count comes from its
   listing page and is reported as an error when the page stops saying it.
-- `server/gallery-admin.mjs` serves HQ: the sign-in, the session, the review (unchanged), Crucible's admin routes
+- `server/gallery-admin.mjs` serves HQ: the sign-in, the session, the review (unchanged), who may use what
+  (`server/hq-access.mjs`, Members below), Crucible's admin routes
   (`/hq/api/crucible/...`, above), Kiln's request list (`GET /hq/api/requests` and `POST /hq/api/requests/decision`,
   Requests below), `GET /hq/api/stats/<name>`
   (only `kiln`, `site`, `public` and `status`, read from `STATS_DIR`) and `GET /hq/api/glaze` (counts by status, the
@@ -233,8 +237,8 @@ Then `ops/deploy-gallery.sh` (recreating the container loads the env file). With
 
 ### Sign-in
 
-Unchanged from the gallery dashboard (Google, `openid email`, PKCE, `ADMIN_EMAILS` in `/etc/glaze-gallery.env`), with
-two differences:
+Unchanged from the gallery dashboard (Google, `openid email`, PKCE, `ADMIN_EMAILS` in `/etc/glaze-gallery.env`; a member's
+account is in `HQ_MEMBERS` beside it, Members below), with two differences:
 
 - the session cookie is `__Secure-fd_hq`, `Path=/hq`; everyone signs in once more after the move;
 - the OAuth redirect URI stays `https://frostdev.io/glaze/admin/callback`, the one registered with Google, so the
@@ -242,6 +246,110 @@ two differences:
   add the new URI to the OAuth client in Google Cloud first, then change `CALLBACK` in `server/gallery-admin.mjs`.
 - Links to individual views or review items are restored after sign-in. A successful sign-in replaces the prior HQ
   session when one was present on the login request.
+
+## Members
+
+An **admin** (an email in `ADMIN_EMAILS`) sees and does everything in HQ. A **member** is a Google account that gets only
+the sections listed for it: the same sign-in, then a Kiln-only HQ. The server decides: every HQ route belongs to one
+section, a member is refused (`403`, "Not available for your account.") on any route outside theirs, and hiding a link
+in the page is only a courtesy.
+
+### The setting
+
+`HQ_MEMBERS`, in `/etc/glaze-gallery.env` beside `ADMIN_EMAILS`:
+
+```ini
+ADMIN_EMAILS=owner@example.org
+HQ_MEMBERS=collaborator@example.org=kiln-stats,requests,crucible;reviewer@example.org=requests
+```
+
+- The format is `email=section,section;email=section`: entries separated by `;`, each an email, `=` and its sections
+  separated by `,`. The email is everything before the entry's last `=`.
+- Emails and section names are trimmed and compared without regard to case. Blank entries are ignored.
+- An email in both lists is an **admin**; its `HQ_MEMBERS` entry changes nothing (the server log says so at startup).
+- An email listed twice gets both lists' sections.
+- A section name that doesn't exist (`kiln-stat`), and `admin`, which no member can be given, is a **startup warning in
+  `docker logs glaze-gallery`** (`gallery: HQ_MEMBERS: …`) and grants nothing. A member left with no valid section can't
+  sign in. A malformed entry is skipped with a warning. Nothing in the setting can widen what a member sees.
+- The role is looked up from the setting on every request, never stored in the session. An email taken out of the setting
+  (after the container is recreated, below) is refused at its next request with `401`; a section taken out is `403`
+  at once. Nobody has to sign in again, and a session in the database that belongs to no one does nothing.
+
+### Sections
+
+| Section | A member with it can | Behind it |
+|---|---|---|
+| `kiln-stats` | Open Kiln · Downloads and Active users (with the Kiln against ShroudForge/EMF charts), and see the Kiln tiles and Health on the Overview | `GET /api/stats/kiln`, `active`, `public`, `status`; `versus.js` |
+| `requests` | Read Kiln's request list and Approve, Decline, Later, Custom or Undo | `GET /api/requests`, `POST /api/requests/decision`; `requests.js` |
+| `crucible` | Moderate Crucible: reports, takedowns, hiding, comments, the file blocklist, account bans | `/api/crucible/...`; `crucible.js` |
+
+Everything else is the admins': Glaze (numbers, Mods, Looks, Reports), Security requests, Activity and the audit log,
+frostdev.io page views, Rimeward, and the data behind them. One thing inside Crucible stays with the admins too:
+**deleting a person's data** (`DELETE /api/crucible/users/:id`, the account-erasure form), which is irreversible and about
+someone else's data; it is refused for a member and the form isn't shown. To let a member do it, move that one entry
+(`ROUTES`, `server/hq-access.mjs`) to `crucible`.
+
+### The route table
+
+`server/hq-access.mjs` has `ROUTES`, one table the whole server consults before any route sees a request: the first entry
+whose pattern matches the path (after `/hq`) names the section. **A path no entry matches is admin-only**, so a route
+added without a line here is closed to members until someone decides which section it belongs to.
+`server/hq-members.test.mjs` walks the table (every sample path, as every kind of member and as an admin, with GET and
+with POST), checks that every `/api/...` route and script `server/gallery-admin.mjs` serves is in it, and fails when one
+is not.
+
+| Path (after `/hq`) | Section |
+|---|---|
+| `/`, `/logout`, `/api/me`, `/app.js`, `/charts.js` | any signed-in account (the page cut to the account's sections; code with no data) |
+| `/api/stats/kiln`, `/api/stats/active`, `/api/stats/public`, `/api/stats/status`, `/versus.js` | `kiln-stats` |
+| `/api/requests`, `/api/requests/decision`, `/requests.js` | `requests` |
+| `/api/crucible`, `/api/crucible/...`, `/crucible.js` | `crucible` |
+| `/api/crucible/users/...` | admin |
+| `/api/stats/site` (and any other statistics name), `/api/glaze` | admin |
+| `/api/glaze-reports...`, `/api/security...` | admin |
+| `/api/data`, `/api/live`, `/api/audit` | admin |
+| `/api/looks/...`, `/api/mods/...`, `/files/...`, `/bundles/...` | admin |
+| `/gallery.js`, `/viewer.js`, `/security.js`, `/reports.js` | admin |
+| anything else | admin |
+
+Outside the table, before sign-in: `/login`, `/login.js`, `/style.css`, `/frostdev-icon.webp`, the OAuth callback and the
+old `/glaze/admin` redirects. They carry no data.
+
+### What a member sees
+
+- **The page** (`/hq`) is the same file for everyone, cut on the server: lines of `server/admin/index.html` that end in
+  `<!--hq:section-->` (or sit between a lone `<!--hq:section-->` and `<!--/hq-->`) go only to accounts with that section. A
+  member's HTML has no Glaze, Looks, Mods, Reports, Security, Activity or Page views in it, loads none of their scripts
+  and has none of their views. The Overview is built by the page from `/api/stats/...`, Crucible and the request list,
+  and asks only for what the account has.
+- **The Overview** for a member: Downloads (30 days), Crucible reports and Requests waiting (each with its section),
+  Nexus downloads, the Health card with Kiln's collection parts, and the Kiln row of Projects. No Glaze, no page views,
+  no gallery or security counts.
+- **Files that mix Kiln and the rest are cut on the server.** For a member, `public.json` keeps only the `nexus:kiln` and
+  `github:kiln` sources (latest, history and errors) and `status.json` only the `kiln` and `updates` parts; Glaze's stores,
+  the site's page-view part and their error text never leave the server. `kiln.json` and `active.json` are Kiln's whole.
+  An admin gets the files as they are on disk. In the request list a decision made by another account shows no email.
+- **A direct address or `#hash`** to a section the account doesn't have shows "This page is not available for your
+  account." and asks the server for nothing.
+
+### Audit
+
+What a member does is written to Activity the way an admin's is, with the member's own email as the actor: request
+decisions and undos (`requests: approved request …`) and Crucible actions (`crucible: took down pack …`). Members can't read the
+audit log: `/api/data` and `/api/audit` are admin-only, and so is the Activity view.
+
+### Adding, changing and removing a member
+
+1. On loothing-vps, edit `/etc/glaze-gallery.env` (root, mode 600): add, change or delete the entry in `HQ_MEMBERS`
+   (the line is `HQ_MEMBERS=` followed by the entries above; no quotes). Take care to keep `ADMIN_EMAILS` as it is.
+2. Recreate the container so it reads the file: `ops/deploy-gallery.sh` from a clean checkout (it runs the tests, builds
+   the image and runs `docker rm -f glaze-gallery` and `docker run … --env-file /etc/glaze-gallery.env`; `docker restart`
+   does not read the file again).
+3. `docker logs glaze-gallery` shows a `gallery: HQ_MEMBERS: …` line for anything it did not understand. Nothing means
+   it was read as written.
+4. The member signs in at `https://frostdev.io/hq` with that Google account (the sign-in is the admins' own: the
+   Google OAuth client must let the account sign in; if it is in testing mode, add the account as a test user in Google
+   Cloud first). Removal needs no sign-out: from step 2 on, every request from the account is `401`.
 
 ## Security requests
 
@@ -332,7 +440,8 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
    installs `frostdev-stats.service` and `.timer` and runs one collection. It switches off the old `kiln-stats` timer
    after the first successful run and keeps the legacy page available until nginx is updated.
 3. `ops/deploy-gallery.sh`: the gallery server, now with `-v /var/lib/frostdev-stats/out:/stats:ro -e STATS_DIR=/stats`.
-   For the Crucible view, `CRUCIBLE_ADMIN_SECRET` in `/etc/glaze-gallery.env` first (Crucible, above).
+   For the Crucible view, `CRUCIBLE_ADMIN_SECRET` in `/etc/glaze-gallery.env` first (Crucible, above); for members,
+   `HQ_MEMBERS` there too (Members, above). The image and the script stage `hq-access.mjs`.
 4. nginx: the `/hq` locations and the new `/kiln/stats` redirect from `ops/public-site.nginx.conf` into
    `/etc/nginx/snippets/frostdev-public.conf` (the installed file stays byte-identical to the repository's): back up,
    `nginx -t`, `systemctl reload nginx`. The old Kiln statistics locations and their `auth_request` are gone.
@@ -347,4 +456,5 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
   `/opt/frostdev-stats` when it is gone (that emptied the Kiln page twice, on 2026-11-15 and 2026-11-18).
 - Cloudflare keeps 31 days: a gap shorter than that fills itself on the next run.
 - A new token: edit `/etc/frostdev-stats.env`, then `systemctl start frostdev-stats.service`.
-- Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`, `server/requests.test.mjs`).
+- Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`, `server/requests.test.mjs`,
+  and `server/hq-members.test.mjs` for the member role).

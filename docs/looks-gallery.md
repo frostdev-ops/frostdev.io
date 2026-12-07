@@ -999,7 +999,9 @@ accounts or sign-ups.
    ```
 
    Emails match exactly, case-insensitively; no domain-wide grants or aliases are inferred. Removing an email and
-   restarting the server also refuses that email's existing sessions. Never put the secret in a repository or a page.
+   restarting the server also refuses that email's existing sessions. Accounts that should see only part of HQ (Kiln's
+   numbers, requests or Crucible) go in `HQ_MEMBERS` instead (`docs/hq.md`, Members); an External app in Testing needs
+   them as test users too. Never put the secret in a repository or a page.
 3. Deploy the committed gallery server using `ops/deploy-gallery.sh` after the existing release prerequisites above
    are met. It stages `gallery-admin.mjs` and `admin/` as well as `gallery.mjs`; the Docker image copies all of them.
    Recreating the container loads the environment changes. Install the admin locations from
