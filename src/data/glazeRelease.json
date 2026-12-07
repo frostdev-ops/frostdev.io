@@ -1,21 +1,21 @@
 {
-  "version": "4.0.13",
-  "sourceCommit": "adc9860392be22e28826d7d4f47f45e5f613d943",
-  "updated": "2026-12-03",
-  "summary": "Report a problem (Settings → About): say what went wrong, review the whole diagnostic report, then send it to Frostdev or save it as a file. A sent report gets a reference, and Settings can delete it. The report holds Glaze's version, browser and system, settings without personal text, what Glaze's features were doing, its own errors and warnings, and the page's address without ids; the page's layout (no text) only if you tick it. Nothing is sent until you press Send. Glaze keeps its own errors and warnings on your device for 7 days (at most 512 KB) so a report can include them. They never go into backups or Google Drive sync. Firefox: Send asks for permission to share technical data first. Course tabs no longer refuse to open a course (\"Close a course tab before opening another to keep your unsaved work\") after you only picked a filter, ticked a box, searched or sent a form. Only text you typed and haven't sent, or a tool you worked in, keeps a tab open; scrolling a document viewer doesn't.",
+  "version": "4.0.14",
+  "sourceCommit": "1afb1a1783c9ef7819f0ee8d087481f3f558947c",
+  "updated": "2026-12-06",
+  "summary": "Problem reports include performance data: the graphics chip where the browser names it, how long the page took to load and how large it is, slow frames and slow responses to clicks where the browser records them, a one-second smoothness sample of the school page when it's on screen, what the animated background is doing, and how long Glaze's background takes to start and how often it restarts. Nothing is measured until you build a report. Safari: Glaze's background read its own files in the wrong text encoding, so the navigation bar's defaults, citations and every AI feature failed there, and accented text came out garbled. Safari: Report a problem couldn't send a report (\"An extension Origin is required.\"). An animated background that loads slowly no longer loads its 3D engine again on every retry, and a course tab that shows the page's background no longer loads its own.",
   "changes": [
     {
       "type": "Added",
       "items": [
-        "Report a problem (Settings → About): say what went wrong, review the whole diagnostic report, then send it to Frostdev or save it as a file. A sent report gets a reference, and Settings can delete it. The report holds Glaze's version, browser and system, settings without personal text, what Glaze's features were doing, its own errors and warnings, and the page's address without ids; the page's layout (no text) only if you tick it. Nothing is sent until you press Send.",
-        "Glaze keeps its own errors and warnings on your device for 7 days (at most 512 KB) so a report can include them. They never go into backups or Google Drive sync.",
-        "Firefox: Send asks for permission to share technical data first."
+        "Problem reports include performance data: the graphics chip where the browser names it, how long the page took to load and how large it is, slow frames and slow responses to clicks where the browser records them, a one-second smoothness sample of the school page when it's on screen, what the animated background is doing, and how long Glaze's background takes to start and how often it restarts. Nothing is measured until you build a report."
       ]
     },
     {
       "type": "Fixed",
       "items": [
-        "Course tabs no longer refuse to open a course (\"Close a course tab before opening another to keep your unsaved work\") after you only picked a filter, ticked a box, searched or sent a form. Only text you typed and haven't sent, or a tool you worked in, keeps a tab open; scrolling a document viewer doesn't."
+        "Safari: Glaze's background read its own files in the wrong text encoding, so the navigation bar's defaults, citations and every AI feature failed there, and accented text came out garbled.",
+        "Safari: Report a problem couldn't send a report (\"An extension Origin is required.\").",
+        "An animated background that loads slowly no longer loads its 3D engine again on every retry, and a course tab that shows the page's background no longer loads its own."
       ]
     }
   ]

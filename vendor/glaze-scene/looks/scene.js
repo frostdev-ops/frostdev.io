@@ -7,6 +7,7 @@
 // What is drawn: a built-in scene, a student's own shader (looks/glsl.js checks and wraps it),
 // or up to four layers blended bottom first. All of them run under the budget guard below.
 // A retry must reload a failed dependency too: the browser remembers failed module URLs.
+const threeAt = performance.now();
 const {
   WebGLRenderer, Scene, OrthographicCamera, PerspectiveCamera, Mesh, Points, PlaneGeometry,
   BufferGeometry, Float32BufferAttribute, ShaderMaterial, RawShaderMaterial, Color, ColorManagement,
@@ -14,6 +15,8 @@ const {
   // Through the extension's address (Firefox's linter takes a dynamic import only so, or of a literal); served on its own
   // (checks/looks/scene-check.mjs, over HTTP) there is no chrome.runtime, and three.js is the file beside it.
 } = await (globalThis.chrome?.runtime?.getURL ? import(chrome.runtime.getURL(`vendor/three.js${new URL(import.meta.url).search}`)) : import('../vendor/three.js'));
+// ms this module's own three.js took to load (each import of this module under a new query loads three.js anew).
+const threeMs = Math.round(performance.now() - threeAt);
 
 // Colors pass through as written, the way CSS mixes them, so a scene matches the gradient under it.
 ColorManagement.enabled = false;
@@ -1355,6 +1358,7 @@ const budgetGuard = (gl, levels, { probe = false, apply, fail, step = () => {}, 
   let waiting = false;
   let dead = false;
   let fence = null;
+  let last = null; // ms: the last frame measured
   const clearFence = () => { if (fence) { try { gl.deleteSync(fence); } catch {} fence = null; } waiting = false; };
   const kill = () => { if (dead) return; dead = true; clearFence(); mc.port1.onmessage = null; mc.port1.close(); mc.port2.close(); };
   const to = (l, why, ms) => {
@@ -1368,6 +1372,7 @@ const budgetGuard = (gl, levels, { probe = false, apply, fail, step = () => {}, 
   // Unmeasured student code must never graduate to a full frame.
   const quit = () => { if (probe) return to(levels.length, 'probe-unmeasured', 0); kill(); };
   const judge = (ms, tainted) => {
+    last = ms;
     if (level < 0 && ms >= T.probeFail) return to(levels.length, 'probe', ms);
     // A reading that is only an upper bound (the loop was blocked) and is over budget says nothing about the GPU, unless it
     // keeps coming: a page that is late on every sampled frame for seconds is too slow as it is. A CPU renderer does that to
@@ -1433,6 +1438,7 @@ const budgetGuard = (gl, levels, { probe = false, apply, fail, step = () => {}, 
     // While a sampled frame is still on the GPU the loop doesn't queue another: a slow shader can't build a backlog.
     get busy() { return waiting; },
     get scale() { return level < 0 ? T.probeScale : levels[level].scale; },
+    get ms() { return last === null ? null : Math.round(last * 10) / 10; },
   };
 };
 // -- end budget guard
@@ -1495,6 +1501,7 @@ export const start = (canvas, live = () => true, onFail = () => {}, onStep = () 
   let scale = 0.5; // drawing-buffer pixels per CSS pixel: the scene's own, less once the guard steps down
   let still = false; // the guard has stepped down to one still frame
   let g = null; // the budget guard
+  let stepped = null; // the guard's last step, for a problem report
   let stopped = false;
   let failed = false;
   let needsSize = true;
@@ -1648,7 +1655,7 @@ export const start = (canvas, live = () => true, onFail = () => {}, onStep = () 
     if (g) return;
     if (typeof gl?.fenceSync !== 'function') { if (def.custom) fail('budget', [{ line: 0, message: 'This device cannot measure shader drawing time safely.' }]); return; }
     const over = (why, ms) => fail(why, [{ line: 0, message: `Drawing this took ${Math.round(ms)} ms a frame even at its lowest setting; a background gets ${TUNE.budget}.` }], { level: levels.length, ms: Math.round(ms * 10) / 10 });
-    g = budgetGuard(gl, levels, { probe: !!def.custom, apply, fail: over, step: (s) => { onStep(s); tell({ gzSceneStep: s }); } });
+    g = budgetGuard(gl, levels, { probe: !!def.custom, apply, fail: over, step: (s) => { stepped = s; onStep(s); tell({ gzSceneStep: s }); } });
     if (def.custom) canvas.style.visibility = 'hidden'; // the probe frame is a 72x45 stretch: not for show
     scale = g.scale;
   };
@@ -1670,6 +1677,7 @@ export const start = (canvas, live = () => true, onFail = () => {}, onStep = () 
         name = key;
         g?.kill();
         g = null;
+        stepped = null;
         still = false;
         if (shader !== null) {
           // A shader reaches GL only through here, and only after the checker has passed it (again: the sanitizer did once).
@@ -1723,5 +1731,9 @@ export const start = (canvas, live = () => true, onFail = () => {}, onStep = () 
     point: (x, y) => { if (following) point(x, y); },
     get follows() { return following; },
     get clock() { return { ...clock }; },
+    // What a problem report says of it (content.js's 'scene' state, docs/diagnostics.md).
+    get info() {
+      return { running: !!raf, three: threeMs, still, scale, level: g ? g.level : null, ms: g ? g.ms : null, step: stepped, lost: !!lostAt, parts: parts.length, ...(stopped && { stopped }), ...(failed && { failed }) };
+    },
   };
 };
