@@ -439,7 +439,7 @@ state['fail'] = True
 after = [m.live_version(float(at)) for at in range(1800, 1805)]   # one failed ask at 1,800 s: the last answer is kept
 print(json.dumps({'asks': asks, 'failed': len(agents) - asks, 'agents': sorted(set(agents)), 'first': seen[0], 'last': seen[-1], 'kept': after}))
 `;
-  const out = JSON.parse(execFileSync('python3', ['-I', '-c', script, new URL('../ops/kiln-build-status.py', import.meta.url).pathname], { encoding: 'utf8' }));
+  const out = JSON.parse(execFileSync('python3', ['-I', '-B', '-c', script, new URL('../ops/kiln-build-status.py', import.meta.url).pathname], { encoding: 'utf8' }));
   assert.deepEqual(out, { asks: 3, failed: 1, agents: ['kiln-build-status'], first: '0.2.0-dev.32.26', last: '0.2.0-dev.32.26', kept: Array(5).fill('0.2.0-dev.32.26') });
   assert.equal(classifyFeedAgent(out.agents[0]).client, 'ours', 'what the poller says it is, is not a launcher check');
 });

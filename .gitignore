@@ -12,3 +12,4 @@ dist/
 !src/content/glaze-docs/agents.md
 
 /src/lib/datapack/*.generated.js
+__pycache__/
