@@ -151,7 +151,7 @@
         section('reports', 'Reports', 'Open reports, grouped by what they are about. Three accounts reporting the same thing hide it until you decide.', parts.reports),
         section('packs', 'Recent public packs', 'The 200 public packs changed most recently.', parts.packs),
         section('private', 'Private packs', 'Link-only packs: never in the gallery or search; anyone with the link or code can open them. Only HQ lists them, the 200 changed most recently.',
-          privateFilter(), parts.privateList),
+          el('div', { class: 'stack-v' }, privateFilter(), parts.privateList)),
         section('hidden', 'Hidden and taken down', 'Hidden packs wait for you (reports or your Hide); taken-down packs are gone for good.', parts.hiddenList),
         el('div', { class: 'grid' },
           section('blocklist', 'File blocklist', 'Files Crucible refuses to store or serve, by sha256. Takedowns add their files here.', blockForm(), parts.blocklist),

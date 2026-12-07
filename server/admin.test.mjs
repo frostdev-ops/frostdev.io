@@ -859,11 +859,12 @@ test('crucible UI: private (link-only) packs get a tile and a list with Hide, Re
   // an owner key's hash is never in Crucible's admin answer; were it there, the page must still not show it
   const KEY_HASH = 'f'.repeat(64);
   const ada = { id: '123456789012345678', name: 'Ada', avatarUrl: null };
-  const owned = { id: 'pk_owned1', slug: 'owned', code: 'KP-AAAA-BBBB', title: HOSTILE, owner: ada, visibility: 'link', upvotes: 0, comments: 0, installs: 7, mods: 12,
+  // Crucible's shapes: pack ids pck_ + 26 base32 (a signed-out share too: its anon_ owner is never sent), codes XXXX-XXXX
+  const owned = { id: `pck_${'a'.repeat(26)}`, slug: 'owned', code: 'H7QK-3MZP', title: HOSTILE, owner: ada, visibility: 'link', upvotes: 0, comments: 0, installs: 7, mods: 12,
     versions: 3, size: 1234567, created: '2026-11-20T10:00:00.000Z', updated: '2026-12-01T10:00:00.000Z', autoHidden: false, removedReason: null };
-  const signedOut = { id: `anon_${'a'.repeat(32)}`, slug: 'quick', code: 'KP-CCCC-DDDD', title: 'Quick share', owner: { id: '', name: 'Anonymous', avatarUrl: null }, visibility: 'link',
+  const signedOut = { id: `pck_${'b'.repeat(26)}`, slug: 'quick', code: 'C4DD-8KXW', title: 'Quick share', owner: { id: '', name: 'Anonymous', avatarUrl: null }, visibility: 'link',
     upvotes: 0, comments: 0, installs: 1, mods: 4, created: '2026-11-21T10:00:00.000Z', updated: '2026-11-22T10:00:00.000Z', autoHidden: true, removedReason: null, ownerCapHash: KEY_HASH };
-  const pub = { ...owned, id: 'pk_public1', slug: 'public-pack', code: 'KP-EEEE-FFFF', title: 'Public pack', visibility: 'public', versions: undefined, size: undefined };
+  const pub = { ...owned, id: `pck_${'p'.repeat(26)}`, slug: 'public-pack', code: 'EEEE-FFFF', title: 'Public pack', visibility: 'public', versions: undefined, size: undefined };
   const by = { id: '223456789012345678', name: 'R', avatarUrl: null };
   // no subject (a Crucible older than 43bdc4a): the queue names the pack from the lists it loaded
   const REPORTS = { reports: [
@@ -872,12 +873,15 @@ test('crucible UI: private (link-only) packs get a tile and a list with Hide, Re
   ] };
   const answers = { '/stats': { ...STATS, packs: { public: 1, link: 54, hidden: 1 } }, '/reports': REPORTS, '/packs?visibility=public': { packs: [pub] },
     '/packs?visibility=link': { packs: [owned, signedOut] }, '/packs?visibility=removed': { packs: [] }, '/packs?hidden=1': { packs: [signedOut] }, '/blocklist': { blocked: [] }, '/bans': { bans: [] } };
-  const gets = [], posts = [];
+  const gets = [], posts = [], failing = new Set();
   const context = vm.createContext({
     document: { body, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) }, location: { hash: '#crucible', assign() {} }, URL, console,
     fetch: async (url, init = {}) => {
       const p = url.replace(/^\/hq\/api\/crucible/, '');
-      if (!init.method || init.method === 'GET') { assert.ok(answers[p], `Unexpected UI fetch ${url}`); gets.push(p); return Response.json(answers[p]); }
+      if (!init.method || init.method === 'GET') {
+        assert.ok(answers[p], `Unexpected UI fetch ${url}`); gets.push(p);
+        return failing.has(p) ? Response.json({ error: 'Crucible failed (500).' }, { status: 502 }) : Response.json(answers[p]);
+      }
       posts.push({ p, init });
       return Response.json({ ok: true });
     },
@@ -907,7 +911,7 @@ test('crucible UI: private (link-only) packs get a tile and a list with Hide, Re
   assert.ok(anon.textContent.includes('no account (owner key) · link-only'));
   assert.match(anon.textContent, /4 mods · 1 installs · created /);
   assert.doesNotMatch(anon.textContent, /version|Anonymous/, 'no version count or size unless Crucible sends them; no stand-in owner name');
-  assert.deepEqual(all(priv).filter((n) => n.tagName === 'a').map((a) => a.attrs.href), ['/kiln/crucible/p/KP-AAAA-BBBB', '/kiln/crucible/p/KP-CCCC-DDDD']);
+  assert.deepEqual(all(priv).filter((n) => n.tagName === 'a').map((a) => a.attrs.href), ['/kiln/crucible/p/H7QK-3MZP', '/kiln/crucible/p/C4DD-8KXW']);
   assert.ok(find(mine, 'button', 'Hide') && find(mine, 'button', 'Take down…'));
   assert.equal(find(anon, 'span', 'Hidden')?.className, 'badge pending');
   assert.ok(find(anon, 'button', 'Restore') && find(anon, 'button', 'Take down…'));
@@ -922,14 +926,24 @@ test('crucible UI: private (link-only) packs get a tile and a list with Hide, Re
 
   // the filter narrows by title, owner, id or code
   const filter = all(priv).find((n) => n.tagName === 'input' && n.attrs['aria-label'] === 'Filter the private packs');
+  // the filter and the list sit in one spaced stack (paragraphs have no margin in HQ's style)
+  assert.ok(all(priv).some((n) => n.className === 'stack-v' && n.children[0] === filter && n.children[1]?.textContent.includes('listed of 54')));
   filter.value = 'owner key'; await filter.fire('input');
   assert.ok(priv.textContent.includes('1 match') && !priv.textContent.includes(HOSTILE) && priv.textContent.includes('Quick share'));
-  filter.value = 'kp-aaaa'; await filter.fire('input');
+  filter.value = 'h7qk'; await filter.fire('input');
   assert.ok(priv.textContent.includes(HOSTILE) && !priv.textContent.includes('Quick share'));
   filter.value = ''; await filter.fire('input');
 
   // Hide asks first, says what it does to a link, and posts with the session's CSRF token; Restore posts at once
   const tick = () => new Promise((r) => setTimeout(r, 5));
+  const linkLoads = () => gets.filter((g) => g === '/packs?visibility=link').length;
+  // Cancel posts nothing
+  find(rowOf(priv, HOSTILE), 'button', 'Hide').fire('click');
+  await tick();
+  await find(body.children.at(-1), 'button', 'Cancel').fire('click');
+  await tick();
+  assert.equal(posts.length, 0, 'a cancelled Hide sends nothing');
+  let loads = linkLoads();
   find(rowOf(priv, HOSTILE), 'button', 'Hide').fire('click');
   await tick();
   const dialog = body.children.at(-1);
@@ -937,11 +951,39 @@ test('crucible UI: private (link-only) packs get a tile and a list with Hide, Re
   assert.ok(dialog.textContent.includes('stops opening from its link or code until you restore it'));
   await find(dialog, 'form').fire('submit');
   await tick();
+  assert.equal(linkLoads(), loads + 1, 'the private list is loaded again after an action');
   await find(rowOf(sectionOf('private'), 'Quick share'), 'button', 'Restore').fire('click');
   await tick();
+  // Take down asks for a reason first, then posts it to the pack's own takedown route
+  loads = linkLoads();
+  find(rowOf(sectionOf('private'), 'Quick share'), 'button', 'Take down…').fire('click');
+  await tick();
+  const down = body.children.at(-1);
+  assert.ok(down.textContent.includes('Take down this pack?') && down.textContent.includes('“Quick share” is removed for good'));
+  await find(down, 'form').fire('submit');
+  assert.equal(find(down, 'p', 'Give a reason first.')?.className, 'problem', 'no takedown without a reason');
+  find(down, 'textarea').value = 'Malware in an archive';
+  all(down).find((n) => n.tagName === 'input' && n.attrs.type === 'checkbox').checked = false;
+  await find(down, 'form').fire('submit');
+  await tick();
+  assert.equal(linkLoads(), loads + 1);
   assert.deepEqual(posts.map(({ p, init }) => [init.method, p, init.headers['x-csrf-token'], init.body]),
-    [['POST', `/packs/${owned.id}/hide`, 'session-csrf', '{}'], ['POST', `/packs/${signedOut.id}/restore`, 'session-csrf', '{}']]);
-  assert.deepEqual(toasts, ['Pack hidden from Crucible.', 'Pack restored.']);
+    [['POST', `/packs/${owned.id}/hide`, 'session-csrf', '{}'], ['POST', `/packs/${signedOut.id}/restore`, 'session-csrf', '{}'],
+      ['POST', `/packs/${signedOut.id}/takedown`, 'session-csrf', JSON.stringify({ reason: 'Malware in an archive', blockAll: false })]]);
+  assert.deepEqual(toasts, ['Pack hidden from Crucible.', 'Pack restored.', 'Pack taken down.']);
+
+  // Crucible failing to list them: a warning in the section, the rest of the view still drawn; then an empty list
+  const refresh = find(host, 'button', 'Refresh');
+  failing.add('/packs?visibility=link');
+  await refresh.fire('click');
+  assert.ok(sectionOf('private').textContent.includes('Private packs: Crucible failed (500).'));
+  assert.ok(!sectionOf('private').textContent.includes('Quick share') && sectionOf('packs').textContent.includes('Public pack'));
+  failing.delete('/packs?visibility=link');
+  answers['/packs?visibility=link'] = { packs: [] };
+  answers['/stats'] = { ...STATS, packs: { public: 1, link: 0, hidden: 0 } };
+  await refresh.fire('click');
+  assert.equal(find(sectionOf('private'), 'p', 'No private packs.')?.className, 'empty');
+  assert.equal(all(host).filter((n) => n.className === 'card tile')[1].children[1].textContent, '0');
 });
 
 // ---- frostdev.io/security's review requests in HQ (server/security-requests.mjs, server/admin/security.js) -------------
