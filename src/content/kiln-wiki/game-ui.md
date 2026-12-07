@@ -116,7 +116,10 @@ false; cancellation cancels the task. Check `Ui.CanConfirm` or catch `KilnUnavai
 local client's world. `EntityScreenKind` has `NpcCrafting`, `StationCrafting`, `StorageChest`, `Factory` and
 `FlameAltar`. The last three require Kiln 0.2.0-dev.32.3 or later on the server and its permission and interaction
 checks; the client's view must agree within two seconds. A factory also needs the player in its base. Kiln adds no
-distance limit, but an entity the client does not have is refused. Check `Ui.CanOpenEntityScreen(kind)` first; read
+distance limit, but an entity the client does not have is refused. Since 0.2.0-dev.32.11 a crafting screen counts as
+`Opened` only when its recipes are drawn, and `NoCraftingMenu` says when they are not. Since 0.2.0-dev.32.21 opening or
+switching to a loaded survivor's or station's crafting screen no longer needs the normal interaction prompt to be
+active, so a mod can open one from farther away. Check `Ui.CanOpenEntityScreen(kind)` first; read
 `Opened`, `Refusal` and `Reason` on the result. A missing capability throws `KilnUnavailableException`; a locked,
 unavailable or unconfirmed target returns a refusal instead. These APIs are not available on a dedicated server.
 The confirm dialog and chest, factory and altar screens are ported to client 27063612 in 32.8, not yet seen in a game there.

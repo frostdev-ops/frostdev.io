@@ -171,6 +171,8 @@ own icon and texts, from a data pack alone, and an opt-in tweak of the game's Ge
 
 The dev.32 samples also include `RegistryEdits` (registry changes), `TamingSample` (the framework for a mod's taming
 steps), `MapActionsSample` (a mod's actions on the world map) and `TalentLoadout` (the player's own talent changes
-through `ClientSkills`, hosted worlds only).
+through `ClientSkills`, hosted worlds only), `AltarRows` (three rows of a mod's own on the game's Flame Altar screen, with
+`Ui.GameScreenRows`: [Game UI](/kiln/wiki/game-ui)) and `QuiverSample` (an 18-slot quiver and a satchel as
+[player storage](/kiln/wiki/player-storage)).
 
 If you rebuild Kiln's packages without changing their version, clear `~/.nuget/packages/kiln.*` first.
