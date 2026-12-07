@@ -15,6 +15,7 @@
 /** The sections a member can be given, with what each one opens. */
 export const SECTIONS = Object.freeze({
   'kiln-stats': 'Kiln · Downloads and Active users (with the Kiln against ShroudForge/EMF charts), and the Kiln numbers on the Overview',
+  runner: 'Kiln · Runner: your disposable lab/build VM, SSH key and runner-only API tokens',
   requests: 'Kiln · Requests: the list and its decisions',
   crucible: 'Kiln · Crucible: reports, takedowns, the file blocklist and account bans (not deleting a person\'s data)',
 });
@@ -31,6 +32,8 @@ export const ROUTES = Object.freeze([
   { section: ANY, path: /^\/(?:app|charts)\.js$/, sample: ['/app.js', '/charts.js'], what: 'the shell and the chart library (code, no data)' },
   { section: 'kiln-stats', path: /^\/versus\.js$/, sample: ['/versus.js'], what: 'the Kiln against ShroudForge charts' },
   { section: 'crucible', path: /^\/crucible\.js$/, sample: ['/crucible.js'], what: 'the Crucible view' },
+  { section: 'runner', path: /^\/runner\.js$/, sample: ['/runner.js'], what: 'the runner view' },
+  { section: 'runner', path: /^\/api\/runner\/(?:status|server|key|tokens(?:\/[a-f0-9]{24})?)$/, sample: ['/api/runner/status', '/api/runner/server', '/api/runner/key', '/api/runner/tokens', '/api/runner/tokens/' + 'a'.repeat(24)], what: 'member-scoped runner operations' },
   { section: 'requests', path: /^\/requests\.js$/, sample: ['/requests.js'], what: 'the Requests view' },
   { section: ADMIN, path: /^\/(?:gallery|viewer|security|reports)\.js$/, sample: ['/gallery.js', '/viewer.js', '/security.js', '/reports.js'], what: 'the Glaze review, file viewer, security and Glaze reports views' },
   { section: 'kiln-stats', path: /^\/api\/stats\/(?:kiln|active|public|status)$/, sample: ['/api/stats/kiln', '/api/stats/active', '/api/stats/public', '/api/stats/status'],

@@ -1,0 +1,10 @@
+[Unit]
+Description=Delete expired or powered-off frostdev runner VMs
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Separate process: still reaps when HQ is down; shares its env file and SQLite volume.
+ExecStart=/usr/bin/docker run --rm --name frostdev-runner-reap --env-file /etc/glaze-gallery.env -v glaze-gallery:/data --entrypoint node glaze-gallery runner-reap.mjs
+TimeoutStartSec=600

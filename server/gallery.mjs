@@ -61,6 +61,7 @@ import { pathToFileURL } from 'node:url';
 import { modShell } from './mod-shell.mjs';
 export { modShell, fitOutput, MOD_SHELL_TIMEOUT } from './mod-shell.mjs';
 import { galleryAdmin, adminFileType } from './gallery-admin.mjs';
+import { runnerEnv } from './hq-runner.mjs';
 import { securityRequests, SECURITY_PATH } from './security-requests.mjs';
 import { glazeReports, reportMail, REPORT_FILTERS, REPORT_ID, REPORTS_DELETE, REPORTS_SUBMIT } from './glaze-reports.mjs';
 
@@ -547,7 +548,7 @@ export function gallery({
   apiKey = '', decisionModel = 'liquid/d1-ultra', escalationModel = 'openai/gpt-6-luna-pro:exacto', openrouter = 'https://openrouter.ai/api',
   reviewsPerDay = 300, modReviewsPerDay = 40, limits = true, mailUrl = '', mailFrom = '', mailTo = 'admin@frostdev.io', blocklistKey = '', bundles = '', now = () => Date.now(),
   googleClientId = '', googleClientSecret = '', adminEmails = '', hqMembers = '', hqWarn, googleFetch = fetch, statsDir = '',
-  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch,
+  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, runnerConfig, runnerFetch,
 } = {}) {
   const db = new DatabaseSync(file);
   // Mod bundles are files next to the database (/data/mods in the image), named by their bundle hash; SQLite holds the rest.
@@ -1500,10 +1501,11 @@ export function gallery({
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
     permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, hqMembers, warn: hqWarn, googleFetch,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
-    publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports,
+    publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports, runnerConfig, runnerFetch,
   });
 
   const handle = async (req, res, url) => {
+    if (/^Bearer fd_runner_/i.test(req.headers.authorization || '') && !url.pathname.startsWith('/hq/api/runner/')) return admin.handle(req, res, url);
     if (['/hq', '/glaze/admin'].some((root) => url.pathname === root || url.pathname.startsWith(`${root}/`))) return admin.handle(req, res, url);
     if (url.pathname === SECURITY_PATH) return security.handle(req, res, { readJson, send, siteOrigin });
     if (url.pathname === REPORTS_SUBMIT || url.pathname === REPORTS_DELETE) return reports.handle(req, res, url, { readJson, send });
@@ -1660,6 +1662,7 @@ export const fromEnv = (env) => ({
   mailUrl: env.MAIL_URL || '', mailFrom: env.MAIL_FROM || '', mailTo: env.MAIL_TO || undefined, blocklistKey: env.BLOCKLIST_KEY || '',
   modReviewsPerDay: Number(env.MOD_REVIEWS_PER_DAY) || undefined, limits: env.SUBMIT_LIMITS !== 'off',
   googleClientId: env.GOOGLE_CLIENT_ID || '', googleClientSecret: env.GOOGLE_CLIENT_SECRET || '', adminEmails: env.ADMIN_EMAILS || '', hqMembers: env.HQ_MEMBERS || '',
+  runnerConfig: runnerEnv(env),
   statsDir: env.STATS_DIR || '', crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
 });
 

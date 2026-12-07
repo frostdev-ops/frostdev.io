@@ -1,0 +1,326 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import vm from 'node:vm';
+import { runnerService, runnerEnv, memberId, branchRef, validateKey } from './hq-runner.mjs';
+import { hetzner, FIREWALL_RULES, ensureFirewall } from './hetzner.mjs';
+import { gallery } from './gallery.mjs';
+import { ROUTES, sectionFor } from './hq-access.mjs';
+
+const MEMBER = 'collaborator@example.org', OTHER = 'other@example.org', ORIGIN = 'https://frostdev.io';
+const HCLOUD = 'fake-provider-credential-not-for-output';
+const part = (b) => { const p = Buffer.alloc(4); p.writeUInt32BE(b.length); return Buffer.concat([p, b]); };
+const KEY = 'ssh-ed25519 ' + Buffer.concat([part(Buffer.from('ssh-ed25519')), part(Buffer.alloc(32, 1))]).toString('base64');
+class Cloud {
+  calls = []; servers = []; seq = 10; firewall = null; error = false; timeoutCreate = false; delayedDelete = false;
+  fetch = async (url, init) => {
+    const u = new URL(url), p = u.pathname.replace('/v1', ''), b = init.body ? JSON.parse(init.body) : undefined;
+    assert.equal(u.origin, 'https://api.hetzner.cloud');
+    assert.equal(init.headers.authorization, `Bearer ${HCLOUD}`);
+    this.calls.push({ method: init.method, path: p, query: u.searchParams, body: b });
+    if (this.error) throw new Error(`${HCLOUD}: provider error containing credentials`);
+    let data;
+    if (p === '/servers' && init.method === 'GET') data = { servers: this.servers, meta: { pagination: { next_page: null } } };
+    else if (p === '/images') data = { images: [{ id: 5, created: '2026-12-01T00:00:00Z', type: 'snapshot', architecture: 'x86' }] };
+    else if (p === '/server_types') data = { server_types: [{ id: 7, name: 'cpx41', architecture: 'x86' }, { id: 8, name: 'cax41', architecture: 'arm' }] };
+    else if (p === '/firewalls' && init.method === 'GET') data = { firewalls: this.firewall ? [this.firewall] : [] };
+    else if (p === '/firewalls' && init.method === 'POST') { this.firewall = { id: 9, ...b }; data = { firewall: this.firewall }; }
+    else if (p === '/firewalls/9/actions/set_rules') { this.firewall.rules = b.rules; data = { actions: [] }; }
+    else if (p === '/servers' && init.method === 'POST') {
+      const s = { id: ++this.seq, ...b, created: new Date(this.time).toISOString(), status: 'running', public_net: { ipv4: { ip: '192.0.2.1' } } };
+      this.servers.push(s); if (this.timeoutCreate) throw new Error(HCLOUD); data = { server: s };
+    } else if (/^\/servers\/\d+$/.test(p) && init.method === 'DELETE') {
+      if (!this.delayedDelete) this.servers = this.servers.filter((s) => String(s.id) !== p.split('/')[2]);
+      data = { action: { id: 100, status: 'running' } };
+    } else throw new Error(`Unexpected fake API call ${init.method} ${p}`);
+    return Response.json(data);
+  };
+}
+function fixture(t, over = {}) {
+  const db = new DatabaseSync(':memory:'); t.after(() => db.close());
+  const cloud = new Cloud(), logs = [];
+  let time = Date.parse('2026-12-07T12:00:00Z'), members = `${MEMBER}=runner;${OTHER}=runner`;
+  cloud.time = time;
+  const config = { ...runnerEnv({}), token: HCLOUD, hourly: '1', ...over };
+  const service = runnerService({ db, now: () => time, config, fetcher: cloud.fetch, members: () => members, log: (s) => logs.push(s) });
+  const call = (sub, method = 'GET', body, email = MEMBER, extra = {}) => service.handle({ method, headers: { origin: ORIGIN, 'x-csrf-token': 'csrf' } }, {}, sub,
+    { email, csrf: 'csrf', who: { role: 'member' }, ...extra }, { siteOrigin: ORIGIN, readJson: async () => body,
+      reply: (_r, code, body) => ({ code, body }) });
+  const key = async (email = MEMBER) => { assert.equal((await call('/key', 'PUT', { publicKey: KEY }, email)).code, 200); };
+  return { db, cloud, service, config, logs, call, key, advance: (sec) => { time += sec * 1000; cloud.time = time; },
+    at: (iso) => { time = Date.parse(iso); cloud.time = time; }, members: (value) => { members = value; },
+    audits: () => db.prepare("SELECT * FROM admin_audit WHERE kind='runner'").all() };
+}
+
+test('SSH public key validation checks wire type, sizes, trailing bytes, multiline and private keys', () => {
+  assert.equal(validateKey(KEY + ' placeholder@example.org'), KEY);
+  for (const text of ['not a key', 'ssh-ed25519 YQ==', KEY + '\n' + KEY, '-----BEGIN PRIVATE KEY-----', KEY.replace('ssh-ed25519', 'ssh-rsa')]) assert.throws(() => validateKey(text));
+});
+test('branch/PR values become refs, never shell or a user-supplied repo', () => {
+  assert.equal(branchRef({}), 'refs/heads/main'); assert.equal(branchRef({ branch: 'dev/feature-1' }), 'refs/heads/dev/feature-1'); assert.equal(branchRef({ pr: 123 }), 'refs/pull/123/head');
+  for (const b of [{ branch: '$(touch /tmp/x)' }, { branch: '-x' }, { branch: 'a..b' }, { branch: 'a/.hidden' }, { branch: 'a.lock' }, { pr: '4' }, { pr: 0 }, { branch: 'a', pr: 3 }, { repo: 'https://example.org' }]) assert.throws(() => branchRef(b));
+});
+test('create from snapshot sets non-email member/lease labels, exact firewall, user key, and ref data', async (t) => {
+  const f = fixture(t); await f.key();
+  const r = await f.call('/server', 'POST', { pr: 123 }); assert.equal(r.code, 201);
+  const sent = f.cloud.calls.find((c) => c.method === 'POST' && c.path === '/servers').body;
+  assert.equal(sent.labels['frostdev-runner'], '1'); assert.equal(sent.labels.member, memberId(MEMBER)); assert.ok(!JSON.stringify(sent).includes(MEMBER));
+  assert.equal(Number(sent.labels.lease_until), f.cloud.time / 1000 + 8 * 3600);
+  assert.deepEqual(f.cloud.firewall.rules, FIREWALL_RULES); assert.deepEqual(sent.firewalls, [{ firewall: 9 }]); assert.equal(sent.image, 5);
+  const ci = JSON.parse(sent.user_data.slice('#cloud-config\n'.length));
+  assert.equal(ci.ssh_pwauth, false); assert.equal(ci.disable_root, true); assert.deepEqual(ci.users[0].ssh_authorized_keys, [KEY]);
+  assert.equal(JSON.parse(ci.write_files.find((f) => f.path.endsWith('runner-request.json')).content).ref, 'refs/pull/123/head');
+  assert.ok(ci.runcmd.every(Array.isArray)); assert.ok(!sent.user_data.includes(HCLOUD));
+});
+test('status and delete are scoped to the actor; running seconds count and deletion persists daily ledger', async (t) => {
+  const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); await f.key(OTHER); await f.service.create(OTHER, {});
+  f.advance(3600);
+  const s = await f.service.status(MEMBER); assert.equal(s.servers.length, 1); assert.equal(s.secondsLeftToday, 7 * 3600); assert.equal(s.monthSpendEur, 2);
+  await f.service.remove(MEMBER); assert.equal(f.cloud.servers.length, 1); assert.equal(f.cloud.servers[0].labels.member, memberId(OTHER));
+  assert.equal(f.db.prepare('SELECT seconds FROM runner_days WHERE member=?').get(memberId(MEMBER)).seconds, 3600);
+  assert.equal((await f.service.status(MEMBER)).secondsLeftToday, 7 * 3600);
+});
+test('daily UTC rollover splits closed intervals and counts live seconds only in the new day', async (t) => {
+  const f = fixture(t); f.at('2026-12-07T23:00:00Z'); await f.key(); await f.service.create(MEMBER, {}); f.advance(2 * 3600);
+  assert.equal((await f.service.status(MEMBER)).secondsLeftToday, 7 * 3600);
+  await f.service.remove(MEMBER);
+  assert.deepEqual(f.db.prepare('SELECT day,seconds FROM runner_days ORDER BY day').all().map((r) => ({ ...r })), [{ day: '2026-12-07', seconds: 3600 }, { day: '2026-12-08', seconds: 3600 }]);
+});
+test('daily budget refuses exhaustion and new leases use the remaining seconds', async (t) => {
+  const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); f.advance(7 * 3600); await f.service.remove(MEMBER);
+  let r = await f.service.create(MEMBER, {}); assert.equal(r.server.leaseUntil, f.cloud.time / 1000 + 3600);
+  f.advance(3600); await f.service.remove(MEMBER); await assert.rejects(f.service.create(MEMBER, {}), /No runner time/);
+});
+test('per-member daily budgets are configured by stable id, not email labels', async (t) => {
+  const f = fixture(t, { memberHours: JSON.stringify({ [memberId(MEMBER)]: 2 }) }); await f.key(); const r = await f.service.create(MEMBER, {});
+  assert.equal(r.server.leaseUntil, f.cloud.time / 1000 + 7200);
+});
+test('one machine is checked against live Hetzner after local lease state is lost', async (t) => {
+  const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); f.db.exec('DELETE FROM runner_leases');
+  await assert.rejects(f.service.create(MEMBER, {}), /already have/); assert.equal(f.cloud.servers.length, 1);
+});
+test('parallel creates serialize across two SQLite connections and reserve all members against one cap', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'runner-lock-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const db1 = new DatabaseSync(path.join(dir, 'g.db')), db2 = new DatabaseSync(path.join(dir, 'g.db')); t.after(() => { db1.close(); db2.close(); });
+  const cloud = new Cloud(); cloud.time = Date.parse('2026-12-07T12:00:00Z');
+  const options = { now: () => cloud.time, config: { ...runnerEnv({}), token: HCLOUD, hourly: '1' }, fetcher: cloud.fetch };
+  const a = runnerService({ db: db1, ...options }), b = runnerService({ db: db2, ...options });
+  db1.prepare('INSERT INTO runner_keys VALUES (?,?)').run(memberId(MEMBER), KEY);
+  const results = await Promise.allSettled([a.create(MEMBER, {}), b.create(MEMBER, {})]);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1); assert.equal(cloud.servers.length, 1);
+});
+test('monthly ceiling rounds billable hours, includes live reservations and trims a lease with reaper grace', async (t) => {
+  const f = fixture(t, { cap: '3' }); await f.key(); const r = await f.service.create(MEMBER, {});
+  assert.equal(r.server.leaseUntil, f.cloud.time / 1000 + 3 * 3600 - 300);
+  assert.equal((await f.service.status(MEMBER)).monthReservedEur, 3);
+  await f.key(OTHER); await assert.rejects(f.service.create(OTHER, {}), /monthly runner budget/);
+  f.advance(60); await f.service.remove(MEMBER); assert.equal((await f.service.status(MEMBER)).monthSpendEur, 1);
+});
+test('month boundary stops new lease before rollover including deletion grace; next month has a new cap', async (t) => {
+  const f = fixture(t); f.at('2026-12-31T23:00:00Z'); await f.key(); const r = await f.service.create(MEMBER, {});
+  assert.equal(r.server.leaseUntil, Date.parse('2027-01-01T00:00:00Z') / 1000 - 300);
+  f.advance(3600); await f.service.remove(MEMBER); assert.equal((await f.service.status(MEMBER)).monthSpendEur, 0);
+});
+test('budget is recomputed immediately before create if provider setup crosses a UTC month boundary', async (t) => {
+  const f = fixture(t); f.at('2026-12-31T23:59:00Z'); await f.key();
+  const original = f.cloud.fetch;
+  // Still enough old-month room with deletion grace: start six minutes before midnight, spend seven in setup.
+  f.at('2026-12-31T23:54:00Z');
+  const service = runnerService({ db: f.db, config: f.config, now: () => f.cloud.time, fetcher: async (url, init) => {
+    if (new URL(url).pathname === '/v1/firewalls' && init.method === 'POST') f.advance(7 * 60);
+    return original(url, init);
+  } });
+  const r = await service.create(MEMBER, {});
+  assert.equal(r.server.leaseUntil, f.cloud.time / 1000 + 8 * 3600, 'new month/day gets its current budget, not the old minute');
+});
+
+test('missing key, invalid budgets, missing snapshot and ARM configuration fail closed without creating', async (t) => {
+  const f = fixture(t); await assert.rejects(f.service.create(MEMBER, {}), /SSH public key/);
+  await f.key(); f.config.hourly = ''; await assert.rejects(f.service.create(MEMBER, {}), /hourly price/);
+  f.config.hourly = '1'; f.config.serverType = 'cax41'; await assert.rejects(f.service.create(MEMBER, {}), /not x86/);
+  f.config.serverType = 'cpx41'; f.config.snapshot = '99'; await assert.rejects(f.service.create(MEMBER, {}), /snapshot/);
+  assert.equal(f.cloud.servers.length, 0);
+});
+test('provider failures are sanitised, with no credentials in errors, logs or audit entries', async (t) => {
+  const f = fixture(t); f.cloud.error = true; const r = await f.call('/status'); assert.equal(r.code, 503);
+  assert.ok(!JSON.stringify([r, f.logs, f.audits()]).includes(HCLOUD));
+});
+test('timed-out create reconciles by name and never duplicates a billable VM', async (t) => {
+  const f = fixture(t); await f.key(); f.cloud.timeoutCreate = true;
+  await assert.rejects(f.service.create(MEMBER, {}), /provider/);
+  assert.equal((await f.service.status(MEMBER)).servers.length, 1);
+  await assert.rejects(f.service.create(MEMBER, {}), /already have/); assert.equal(f.cloud.servers.length, 1);
+});
+test('uncertain create with no observed server remains blocked and reserved', async (t) => {
+  const f = fixture(t); await f.key(); f.cloud.timeoutCreate = true; await assert.rejects(f.service.create(MEMBER, {})); f.cloud.servers = [];
+  const s = await f.service.status(MEMBER); assert.equal(s.pending, true); assert.equal(s.monthReservedEur, 9);
+  await assert.rejects(f.service.create(MEMBER, {}), /already have/);
+});
+test('async deletion keeps charging and blocks recreation until disappearance is confirmed', async (t) => {
+  const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); f.cloud.delayedDelete = true; await f.service.remove(MEMBER);
+  f.advance(30); assert.equal((await f.service.status(MEMBER)).secondsLeftToday, 8 * 3600 - 30);
+  await assert.rejects(f.service.create(MEMBER, {}), /already have/); f.cloud.servers = [];
+  assert.equal((await f.service.status(MEMBER)).servers.length, 0); assert.equal(f.db.prepare('SELECT seconds FROM runner_days').get().seconds, 30);
+});
+test('reaper works from API labels alone: expired, missing/malformed lease, off and over-age; preserves healthy', async (t) => {
+  const f = fixture(t); const now = f.cloud.time / 1000;
+  f.cloud.servers = [
+    { id: 1, labels: { lease_until: String(now - 1) } }, { id: 2, labels: {} }, { id: 3, labels: { lease_until: 'garbage' } },
+    { id: 4, status: 'off', labels: { lease_until: String(now + 1000) } },
+    { id: 5, created: new Date((now - 12 * 3600) * 1000).toISOString(), labels: { lease_until: String(now + 1000) } },
+    { id: 6, labels: { lease_until: String(now + 1000) } },
+  ].map((s) => ({ created: new Date(f.cloud.time).toISOString(), name: `recovered-${s.id}`, status: 'running', ...s, labels: { 'frostdev-runner': '1', member: memberId(MEMBER), ...s.labels } }));
+  const r = await f.service.reap(); assert.deepEqual(r.deleted, [1, 2, 3, 4, 5]); assert.deepEqual(r.failed, []); assert.deepEqual(f.cloud.servers.map((s) => s.id), [6]);
+  assert.equal(f.audits().filter((r) => r.action === 'runner: deleted server').length, 5);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM runner_leases WHERE ended IS NOT NULL').get().n, 5);
+  assert.ok(f.cloud.calls.filter((c) => c.path === '/servers' && c.method === 'GET').every((c) => c.query.get('label_selector') === 'frostdev-runner=1'));
+});
+test('status warns ten minutes before lease and reaper closes usage only once', async (t) => {
+  const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); f.advance(8 * 3600 - 600);
+  assert.match((await f.service.status(MEMBER)).warning, /ten minutes/); f.advance(600); await f.service.reap(); await f.service.reap();
+  assert.equal(f.db.prepare('SELECT seconds FROM runner_days').get().seconds, 8 * 3600);
+});
+test('token creation is one-time; hash only is stored; revoke and current member grants checked every request', async (t) => {
+  const f = fixture(t); const created = await f.call('/tokens', 'POST'); assert.equal(created.code, 201);
+  const { token, id } = created.body; assert.equal(f.service.authenticate(`Bearer ${token}`), MEMBER);
+  const rows = f.db.prepare('SELECT * FROM runner_tokens').all(); assert.ok(!JSON.stringify(rows).includes(token)); assert.equal(rows[0].hash, crypto.createHash('sha256').update(token).digest('hex'));
+  assert.ok(!JSON.stringify((await f.call('/tokens')).body).includes(token)); assert.ok(!JSON.stringify(f.audits()).includes(token));
+  f.members(`${MEMBER}=requests`); assert.equal(f.service.authenticate(`Bearer ${token}`), null);
+  f.members(`${MEMBER}=runner`); assert.equal(f.service.authenticate(`Bearer ${token}`), MEMBER);
+  await f.call(`/tokens/${id}`, 'DELETE'); assert.equal(f.service.authenticate(`Bearer ${token}`), null);
+});
+test('session mutations require Origin + CSRF, bearer tokens cannot mint/list other tokens or override member scope', async (t) => {
+  const f = fixture(t); assert.equal((await f.call('/tokens', 'POST', {}, MEMBER, { csrf: 'wrong' })).code, 403);
+  assert.equal((await f.call('/tokens', 'POST', {}, MEMBER, { bearer: true })).code, 403);
+  assert.equal((await f.call('/tokens', 'GET', undefined, MEMBER, { bearer: true })).code, 403);
+  await f.key(OTHER); assert.equal((await f.call('/key')).body.publicKey, '');
+});
+test('every runner API attempt is audited without submitted key or token; server events include id', async (t) => {
+  const f = fixture(t); await f.key(); await f.call('/key'); await f.call('/server', 'POST', {}); await f.call('/status'); await f.call('/server', 'DELETE'); await f.call('/unknown');
+  const rows = f.audits(); assert.ok(rows.some((r) => r.action === 'runner: created server' && r.id === '11'));
+  assert.ok(rows.some((r) => r.action === 'runner: GET /status' && r.email === MEMBER)); assert.ok(rows.some((r) => r.action === 'runner: unknown route'));
+  assert.ok(!JSON.stringify(rows).includes(KEY)); assert.ok(!JSON.stringify(f.logs).includes(KEY));
+});
+test('Hetzner client follows all pages and sanitises non-JSON provider errors and reflected credentials', async () => {
+  let calls = 0;
+  const api = hetzner({ token: HCLOUD, fetcher: async (url) => { calls++; const page = Number(new URL(url).searchParams.get('page')); return Response.json({ servers: [{ id: page }], meta: { pagination: { next_page: page < 3 ? page + 1 : null } } }); } });
+  assert.deepEqual((await api.list('servers')).map((s) => s.id), [1, 2, 3]); assert.equal(calls, 3);
+  const bad = hetzner({ token: HCLOUD, fetcher: async () => new Response(HCLOUD, { status: 401 }) });
+  await assert.rejects(bad.call('GET', '/servers'), (e) => e.status === 503 && !e.message.includes(HCLOUD));
+});
+
+test('real HQ server: Bearer is refused on EVERY non-runner table route, unmapped/public routes and cannot fall back to admin cookie', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'runner-hq-')); const file = path.join(dir, 'g.db'), cloud = new Cloud(); cloud.time = Date.parse('2026-12-07T12:00:00Z');
+  let members = `${MEMBER}=runner`;
+  const g = gallery({ db: file, now: () => cloud.time, googleClientId: 'fake', googleClientSecret: 'fake', adminEmails: 'owner@example.org', hqMembers: () => members,
+    runnerConfig: { ...runnerEnv({}), token: HCLOUD, hourly: '1' }, runnerFetch: cloud.fetch });
+  const a = await g.listen(0, '127.0.0.1'); const base = `http://127.0.0.1:${a.port}`;
+  t.after(async () => { await g.close(); rmSync(dir, { recursive: true, force: true }); });
+  const db = new DatabaseSync(file); t.after(() => db.close());
+  const session = crypto.randomBytes(32).toString('base64url'), cookie = `__Secure-fd_hq=${session}`;
+  db.prepare('INSERT INTO admin_sessions VALUES (?,?,?,?)').run(crypto.createHash('sha256').update(session).digest('base64url'), MEMBER, 'csrf', cloud.time + 3600000);
+  const make = await fetch(base + '/hq/api/runner/tokens', { method: 'POST', headers: { cookie, origin: ORIGIN, 'x-csrf-token': 'csrf' } });
+  assert.equal(make.status, 201); const created = await make.json(); const headers = { authorization: `Bearer ${created.token}`, cookie };
+  assert.equal((await fetch(base + '/hq/api/runner/status', { headers })).status, 200);
+  const lowerScheme = { authorization: `bearer ${created.token}` };
+  assert.equal((await fetch(base + '/hq/api/runner/status', { headers: lowerScheme })).status, 200, 'HTTP auth schemes are case-insensitive');
+  assert.equal((await fetch(base + '/glaze/looks/api/looks', { headers: lowerScheme })).status, 403);
+  const nonRunner = [...ROUTES.filter((r) => r.section !== 'runner').flatMap((r) => r.sample), '/api/new-unmapped', '/login', '/style.css', '/login.js', '/frostdev-icon.webp'];
+  for (const route of nonRunner) for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
+    const r = await fetch(base + '/hq' + route, { method, redirect: 'manual', headers }); assert.equal(r.status, 403, `${method} ${route}`);
+  }
+  for (const route of ['/glaze/looks/api/looks', '/glaze/admin/callback', '/kiln/anything']) assert.equal((await fetch(base + route, { headers, redirect: 'manual' })).status, 403, route);
+  members = `${MEMBER}=requests`; assert.equal((await fetch(base + '/hq/api/runner/status', { headers })).status, 401);
+  members = `${MEMBER}=runner`; db.prepare('DELETE FROM runner_tokens WHERE id=?').run(created.id);
+  assert.equal((await fetch(base + '/hq/api/runner/status', { headers })).status, 401);
+  const audit = JSON.stringify(db.prepare("SELECT * FROM admin_audit WHERE kind='runner'").all()); assert.ok(!audit.includes(created.token)); assert.ok(!audit.includes(HCLOUD));
+});
+test('runner section is explicit and unknown child paths remain default-deny', () => {
+  for (const p of ['/runner.js', '/api/runner/status', '/api/runner/server', '/api/runner/key', '/api/runner/tokens']) assert.equal(sectionFor(p), 'runner');
+  for (const p of ['/api/runner', '/api/runner/anything', '/api/runner/tokens/../../audit']) assert.equal(sectionFor(p), 'admin');
+});
+test('snapshot builder dry-run is offline, token-free and enumerates cleanup and snapshot API calls', () => {
+  const r = spawnSync('bash', [new URL('../ops/runner/build-snapshot.sh', import.meta.url).pathname, '--dry-run'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /create_image/); assert.match(r.stdout, /DELETE \/v1\/servers/); assert.ok(!r.stdout.includes(HCLOUD));
+});
+test('shell scripts parse, snapshot is scrubbed and reaper is independent of the running HQ process', () => {
+  for (const file of ['build-snapshot.sh', 'provision.sh', 'runner-lab.sh']) {
+    const r = spawnSync('bash', ['-n', new URL(`../ops/runner/${file}`, import.meta.url).pathname], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+  }
+  const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+  for (const value of ['--accept-license', '1.99.1', 'ssh_host_*', 'cloud-init clean', '2278520', 'dotnet-runtime-10.0.14-win-x64.zip', 'sha512sum -c -']) assert.ok(provision.includes(value), value);
+  const unit = readFileSync(new URL('../ops/frostdev-runner-reap.service', import.meta.url), 'utf8');
+  assert.match(unit, /docker run --rm/); assert.match(unit, /--env-file \/etc\/glaze-gallery.env/); assert.match(unit, /glaze-gallery:\/data/);
+});
+test('VM idle watcher: SSH, players, unknown query and high CPU all keep it awake; quiet 30 min shuts down', () => {
+  const script = new URL('../ops/runner/runner-watch.py', import.meta.url).pathname;
+  const code = `import runpy,sys\nm=runpy.run_path(sys.argv[1]); f=m['next_state']\nold={'at':1790,'cpu':[1000,900],'since':0}\nassert f(old,1800,[1100,1000],False,0)[1]\nfor ssh,players,cpu in [(True,0,[1100,1000]),(False,1,[1100,1000]),(False,None,[1100,1000]),(False,0,[1100,901])]:\n assert not f(old,1800,cpu,ssh,players)[1]\nassert not f({},1800,[1100,1000],False,0)[1]\np=m['players_from_info']; assert p(b'\\xff'*4+b'I'+b'\\x11name\\0map\\0folder\\0game\\0'+b'\\0\\0'+b'\\x03')==3\nprint('6 idle cases and A2S parser passed')\n`;
+  const r = spawnSync('python3', ['-I', '-B', '-c', code, script], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+});
+
+test('reaper continues after one provider deletion fails and audits the failed server id', async (t) => {
+  const f = fixture(t); await f.key(); await f.key(OTHER); await f.service.create(MEMBER, {}); await f.service.create(OTHER, {}); f.advance(8 * 3600);
+  const original = f.cloud.fetch;
+  const svc = runnerService({ db: f.db, config: f.config, now: () => f.cloud.time, log: (s) => f.logs.push(s), fetcher: async (url, init) => {
+    if (new URL(url).pathname === '/v1/servers/11' && init.method === 'DELETE') return new Response(HCLOUD, { status: 500 });
+    return original(url, init);
+  } });
+  const r = await svc.reap(); assert.deepEqual(r, { deleted: [12], failed: [11] });
+  assert.ok(f.audits().some((a) => a.action === 'runner: delete failed' && a.id === '11'));
+  assert.ok(!JSON.stringify(f.logs).includes(HCLOUD));
+});
+
+test('runner page renders status and controls, mutates with CSRF, and removes one-time token on navigation', async () => {
+  class Element {
+    constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.events = {}; this.text = ''; this.parent = null; }
+    setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'value') this.value = v; }
+    set textContent(v) { this.text = String(v); this.children = []; }
+    get textContent() { return this.text + this.children.map((c) => typeof c === 'string' ? c : c.textContent).join(''); }
+    append(...children) { for (const c of children) { if (!(c instanceof Element)) { this.children.push(String(c)); continue; } this.children.push(c); c.parent = this; } }
+    replaceChildren(...children) { this.children = []; this.text = ''; this.append(...children); }
+    addEventListener(name, fn) { this.events[name] = fn; }
+    remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }
+  }
+  const all = (n) => [n, ...n.children.filter((c) => typeof c !== 'string').flatMap(all)];
+  const host = new Element('main'), calls = [], notices = []; let running = false;
+  const status = () => ({ member: 'stable-id', servers: running ? [{ id: 11, state: 'running', ip: '192.0.2.1', leaseUntil: 1796673600 }] : [], secondsLeftToday: 28800, monthSpendEur: 0, monthReservedEur: 0, monthlyCapEur: 30 });
+  const ctx = vm.createContext({ document: { createElement: (tag) => new Element(tag), getElementById: (id) => all(host).find((n) => n.attrs.id === id) },
+    setTimeout: () => 1, clearTimeout: () => {}, confirm: () => true, location: { assign: () => assert.fail('unexpected signout') },
+    fetch: async (url, init) => {
+      calls.push({ url, ...init }); let body;
+      if (url.endsWith('/status')) body = status();
+      else if (url.endsWith('/key')) body = { publicKey: KEY };
+      else if (url.endsWith('/tokens')) body = init.method === 'POST' ? { id: 'a'.repeat(24), token: 'one-time-test-credential' } : { tokens: [] };
+      else if (url.endsWith('/server')) { running = init.method === 'POST'; body = { ok: true }; }
+      else body = { ok: true };
+      return Response.json(body);
+    } });
+  vm.runInContext(readFileSync(new URL('./admin/charts.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(readFileSync(new URL('./admin/runner.js', import.meta.url), 'utf8'), ctx);
+  const context = { csrf: () => 'page-csrf', toast: (s) => notices.push(s), head: (_e, title) => ctx.HQCharts.el('h1', { text: title }) };
+  await ctx.HQRunner.view(host, context);
+  assert.match(host.textContent, /8.00 hours/); assert.match(host.textContent, /No runner/);
+  assert.ok(!host.textContent.includes('null'), 'optional content must not render a literal null');
+  const click = async (label) => { const b = all(host).find((n) => n.tag === 'button' && n.textContent === label); assert.ok(b, label); await b.events.click(); };
+  await click('Save key'); assert.equal(calls.at(-1).method, 'PUT'); assert.equal(calls.at(-1).headers['x-csrf-token'], 'page-csrf'); assert.equal(notices.length, 1);
+  await click('Create runner'); assert.match(host.textContent, /ssh runner@192.0.2.1/);
+  const sent = calls.find((c) => c.url.endsWith('/server') && c.method === 'POST'); assert.deepEqual(JSON.parse(sent.body), { branch: 'main' });
+  await click('Create API token'); assert.match(host.textContent, /one-time-test-credential/);
+  ctx.HQRunner.hide(); assert.ok(!host.textContent.includes('one-time-test-credential'));
+  await ctx.HQRunner.view(host, context); await click('Delete runner'); assert.match(host.textContent, /No runner/);
+});
+
+test('existing firewall rule updates finish before a VM may attach it', async () => {
+  const calls = [];
+  const api = { list: async () => [{ id: 9 }], call: async (method, route) => {
+    calls.push([method, route]);
+    return method === 'POST' ? { actions: [{ id: 123, status: 'running' }] } : { action: { id: 123, status: 'success' } };
+  } };
+  assert.equal(await ensureFirewall(api), 9);
+  assert.deepEqual(calls, [['POST', '/firewalls/9/actions/set_rules'], ['GET', '/actions/123']]);
+});

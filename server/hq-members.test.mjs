@@ -153,8 +153,8 @@ test('HQ_MEMBERS: email=section,section;email=section, trimmed and case-insensit
   assert.ok(bad.some((m) => m.includes('"c@example.org"') && /isn't email=section/.test(m)));
   assert.ok(bad.some((m) => m.includes('"=requests"')));
   assert.ok(bad.some((m) => m.includes('d@example.org')));
-  // the sections are exactly the three Kiln ones
-  assert.deepEqual(Object.keys(SECTIONS), ['kiln-stats', 'requests', 'crucible']);
+  // the sections are exactly the four Kiln ones
+  assert.deepEqual(Object.keys(SECTIONS), ['kiln-stats', 'runner', 'requests', 'crucible']);
 });
 
 test('roles: an email in both lists is an admin; lookups trim and ignore case; the config is read on every call', () => {
@@ -206,7 +206,7 @@ test('sign-in: members and admins get a session, anyone else (or a member with n
     assert.ok(!who.me.sections.includes('admin'), name);
   }
   const owner = await login(OWNER);
-  assert.equal(owner.me.role, 'admin'); assert.deepEqual([...owner.me.sections].sort(), ['admin', 'crucible', 'kiln-stats', 'requests']);
+  assert.equal(owner.me.role, 'admin'); assert.deepEqual([...owner.me.sections].sort(), ['admin', 'crucible', 'kiln-stats', 'requests', 'runner']);
   assert.equal(owner.me.email, OWNER, 'stored lowercased');
   assert.equal((await login('both@example.org')).me.role, 'admin', 'in both lists: an admin');
   assert.ok((await login('nothing@example.org')).refused, 'only unknown sections');

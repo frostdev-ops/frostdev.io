@@ -9,11 +9,11 @@
   const C = globalThis.HQCharts;
   const { el, fmt, compact, spark, tile, dayLabel } = C;
   const $ = (id) => document.getElementById(id);
-  const VIEWS = ['overview', 'kiln', 'active', 'crucible', 'requests', 'glaze', 'site', 'security', 'reports', 'gallery', 'activity'];
+  const VIEWS = ['overview', 'kiln', 'active', 'crucible', 'requests', 'runner', 'glaze', 'site', 'security', 'reports', 'gallery', 'activity'];
   // The section each view belongs to (server/hq-access.mjs has the same table for the routes). The page hides what the
   // account can't use; the server is what refuses it. A view nobody listed is the admins'.
-  const VIEW_SECTION = { overview: 'any', kiln: 'kiln-stats', active: 'kiln-stats', crucible: 'crucible', requests: 'requests' };
-  const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', active: 'nav-active', crucible: 'nav-crucible', requests: 'nav-requests', glaze: 'nav-glaze', site: 'nav-site', security: 'nav-security', reports: 'nav-reports', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
+  const VIEW_SECTION = { overview: 'any', kiln: 'kiln-stats', active: 'kiln-stats', crucible: 'crucible', requests: 'requests', runner: 'runner' };
+  const NAV = { overview: 'nav-overview', kiln: 'nav-kiln', active: 'nav-active', crucible: 'nav-crucible', requests: 'nav-requests', runner: 'nav-runner', glaze: 'nav-glaze', site: 'nav-site', security: 'nav-security', reports: 'nav-reports', mods: 'nav-mods', looks: 'nav-looks', activity: 'nav-activity' };
   let csrf = '', gallery = null, route = { view: 'overview' }, needsShown = -1, ready = false;
   // the sections of the signed-in account (GET /hq/api/me); an admin has them all and `admin`
   let sections = new Set();
@@ -511,7 +511,7 @@
     return { view: VIEWS.includes(parts[0]) && !['gallery', 'reports'].includes(parts[0]) ? parts[0] : 'overview' };
   }
   const drawn = {};
-  const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, requests: requestsView, glaze: glazeView, site: siteView, security: securityView, reports: reportsView };
+  const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, requests: requestsView, runner: (host) => globalThis.HQRunner.view(host, { csrf: () => csrf, toast, head }), glaze: glazeView, site: siteView, security: securityView, reports: reportsView };
   async function refreshView(view) {
     if (!Object.hasOwn(views, view) || !viewAllowed(view)) return;
     const host = $(`view-${view}`);
@@ -527,13 +527,14 @@
   async function show() {
     route = readRoute();
     const allowed = viewAllowed(route.view);
+    if (route.view !== 'runner') globalThis.HQRunner?.hide();
     if (route.view !== 'reports') globalThis.HQReports?.hide();
     document.body.classList.remove('menu-open'); $('menu').setAttribute('aria-expanded', 'false');
     // a member's page has no node for a view they can't use
     for (const v of [...VIEWS, 'denied']) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); if (node) node.hidden = (allowed ? route.view : 'denied') !== v; }
     const current = route.view === 'gallery' ? route.section : route.view;
     for (const [key, id] of Object.entries(NAV)) { const a = $(id); if (!a) continue; if (allowed && key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', reports: 'Glaze reports', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[allowed ? current : 'denied'] || 'Not available'} · frostdev HQ`;
+    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', runner: 'Runner', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', reports: 'Glaze reports', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[allowed ? current : 'denied'] || 'Not available'} · frostdev HQ`;
     gallery?.show(allowed && (route.view === 'gallery' || route.view === 'activity') ? route : null);
     if (!allowed) return denied();
     await refreshView(route.view);

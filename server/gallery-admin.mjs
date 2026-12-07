@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { runnerService } from './hq-runner.mjs';
 import { requestList } from './requests.mjs';
 import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './request-decisions.mjs';
 import { allows, hqAccess, memberStats, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
@@ -41,13 +42,14 @@ const ASSETS = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
   '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/requests.js': ['requests.js', 'text/javascript; charset=utf-8'], '/reports.js': ['reports.js', 'text/javascript; charset=utf-8'],
+  '/runner.js': ['runner.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
 const PUBLIC_ASSETS = new Set(['/style.css', '/frostdev-icon.webp']);
 const FILTER_HASH = '(?:/(?:pending|review|published|declined|removed|all))?';
 const RETURN_HASHES = [
-  /^#(?:overview|kiln|active|kiln\/crucible|crucible|requests|glaze|site|security|activity)$/,
+  /^#(?:overview|kiln|active|kiln\/crucible|crucible|requests|runner|glaze|site|security|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
   /^#glaze\/reports(?:\/(?:open|new|investigating|fixed|closed|all)(?:\/gr_[a-z2-7]{12})?)?$/,
@@ -148,7 +150,7 @@ export function adminFileType(bytes) {
 export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide, decideMod, readMod, readLookMedia, permissionWords, live = () => new Map(),
   limits, blocklist, googleClientId, googleClientSecret, adminEmails, hqMembers = '', googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
   mailOn = false, curated = () => 0, publicModCount = () => 0,
-  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn }) {
+  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn, runnerConfig, runnerFetch }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   // Who may sign in and see what (hq-access.mjs): looked up from the configuration on every request, never kept in a session.
   const access = hqAccess({ admins: adminEmails, members: hqMembers, ...(warn && { warn }) });
@@ -198,6 +200,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     sql('DELETE FROM admin_login_limits WHERE started <= ?').run(now() - 3600e3);
   };
   const audit = (email, action, kind, id, bundleHash, reason) => sql('INSERT INTO admin_audit (email, action, kind, id, hash, at, reason) VALUES (?, ?, ?, ?, ?, ?, ?)').run(email, action, kind, id, bundleHash, now(), reason);
+  const runner = runnerService({ db, now, config: runnerConfig, fetcher: runnerFetch, members: hqMembers });
   const reply = (res, status, body, type = 'application/json; charset=utf-8', headers = {}) => {
     res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
       // same-origin, not no-referrer: under no-referrer browsers send `Origin: null` on every POST (forms and same-origin
@@ -364,6 +367,16 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     res.setHeader('content-security-policy', CSP);
     res.setHeader('x-frame-options', 'DENY');
     if (!(googleClientId && googleClientSecret && access.hasAdmins())) return reply(res, 404, { error: 'Not found.' });
+    let bearerSession = null;
+    if (req.headers.authorization !== undefined) {
+      const email = runner.authenticate(req.headers.authorization);
+      const runnerPath = url.pathname.startsWith(`${ROOT}/api/runner/`) && sectionFor(url.pathname.slice(ROOT.length)) === 'runner';
+      if (!email || !runnerPath) {
+        runner.audit(email || 'runner-token', 'authorization refused', '', email ? 'non-runner route' : 'invalid credential');
+        return reply(res, email ? 403 : 401, { error: 'Runner credential refused.' });
+      }
+      bearerSession = { email, bearer: true, who: { role: 'member', sections: new Set(['runner']) } };
+    }
     if (url.pathname === CALLBACK && req.method === 'GET') return callback(req, res, url);
     if (url.pathname === LEGACY || url.pathname.startsWith(`${LEGACY}/`)) {
       // The old dashboard's addresses go to HQ; the browser keeps a #fragment (an emailed #looks/<id>) across the redirect.
@@ -392,11 +405,18 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return redirect(res, auth.href, { 'set-cookie': cookie(FLOW, browser, 600, CALLBACK) });
     }
     if (PUBLIC_ASSETS.has(p) && req.method === 'GET') return reply(res, 200, readFileSync(new URL(`./admin${p}`, import.meta.url)), p.endsWith('.css') ? 'text/css; charset=utf-8' : 'image/webp');
-    const session = getSession(req);
-    if (!session) return (p === '' || p === '/') && req.method === 'GET' ? redirect(res, `${ROOT}/login`) : reply(res, 401, { error: 'Sign in to continue.' });
+    const session = bearerSession || getSession(req);
+    if (!session) {
+      if (p.startsWith('/api/runner/')) runner.audit('anonymous', 'authorization refused');
+      return (p === '' || p === '/') && req.method === 'GET' ? redirect(res, `${ROOT}/login`) : reply(res, 401, { error: 'Sign in to continue.' });
+    }
     // Every route below belongs to one section (hq-access.mjs, ROUTES); a route nobody mapped is the admins'. A member
     // is refused here, before any route looks at the request: hiding a link in the page is not the lock.
-    if (!allows(session.who, sectionFor(p))) return reply(res, 403, { error: 'Not available for your account.' });
+    if (!allows(session.who, sectionFor(p))) {
+      if (p.startsWith('/api/runner/')) runner.audit(session.email, 'authorization refused');
+      return reply(res, 403, { error: 'Not available for your account.' });
+    }
+    if (p.startsWith('/api/runner/')) return runner.handle(req, res, p.slice('/api/runner'.length), session, { readJson, reply, siteOrigin });
     if (p === '/api/crucible' || p.startsWith('/api/crucible/')) return crucible(req, res, p.slice('/api/crucible'.length), url, session);
     if (req.method === 'POST') {
       if (req.headers.origin !== siteOrigin || req.headers['x-csrf-token'] !== session.csrf) return reply(res, 403, { error: 'Request refused.' });

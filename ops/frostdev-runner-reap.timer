@@ -1,0 +1,11 @@
+[Unit]
+Description=Reap frostdev runner VMs every two minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+AccuracySec=10s
+Unit=frostdev-runner-reap.service
+
+[Install]
+WantedBy=timers.target

@@ -18,6 +18,7 @@ RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund && n
 COPY gallery.mjs mod-shell.mjs ./
 COPY gallery-admin.mjs security-requests.mjs ./
 COPY hq-access.mjs ./
+COPY hq-runner.mjs hetzner.mjs runner-cloud-init.mjs runner-reap.mjs ./
 COPY glaze-reports.mjs ./
 COPY requests.mjs request-decisions.mjs ./
 COPY admin admin/
