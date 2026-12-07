@@ -124,6 +124,10 @@ carries no marker and that Cloudflare no longer has stays as stored and is `infl
 hatched and cut off, leaves it out of every headline, peak and estimate, and says so. Days before 2026-11-21 are not
 flagged: nothing of ours read the feed then.
 
+When Cloudflare gives no user agents (the zone's plan, or a field it refuses during a run), no stored final day is
+asked again or replaced: an answer without agents cannot be classified, and writing it would lose that day's checks and
+game starts.
+
 ### Game starts estimated from checks
 
 `active.json` also holds `estStarts` per day and, once there are enough days, `normal`:
