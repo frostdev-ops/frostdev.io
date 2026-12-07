@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -75,6 +75,23 @@ It includes controller focus, the game's hover and click sounds, and fallbacks w
 `ModIcons.Image` and `UiGameArt.Image` return Kiln-owned images; do not dispose them. `UiDraw.MeasureHintBar` measures
 the hint bar. A screen's width and height are capped at the display, so lay out within the room you receive.
 
+Since 0.2.0-dev.32.24 (mod API 0.2.48) the kit also has a stepper for amounts, sliders on a log or piecewise scale with
+`LastWidget.Committed`, an item picker that works on joined clients, section captions in lists, a scrolling inspector body,
+button helpers, window keys the player can rebind, letter keys `UiKey.A` to `UiKey.Z`, and B/Escape that close an open
+controller letter board first. They are described on [UI kit for mods](/kiln/wiki/ui-kit#new-in-020-dev3224).
+
+**One scale inside a game-look window** (since 0.2.0-dev.32.17). The widgets and styled text in such a window draw at that
+window's `ui.Scale`, with **Match game UI scale** on or off (before, with it off they kept the game's scale). Lay a page out
+in pixels with `ui.Scale` and give a panel `rect.Width / ui.Scale` by `rect.Height / ui.Scale` units (`kit.Scale` with
+`UiKit`): it fills its rectangle at any Windows display scale. A change of Windows display scale reaches Kiln's looks at the
+next frame, with no restart.
+
+**Mistakes in your drawing are logged, not shown** (since 0.2.0-dev.32.17). A `Begin` without an `End`, a colour pushed and
+never popped, a cursor position set with no item after it: Dear ImGui's red "MESSAGE FROM DEAR IMGUI" box no longer shows to
+players. Kiln ends what your drawing left open, draws the rest of the frame as usual and logs one warning, naming your mod and
+window, per place in your code. To see the box while you develop, set `"ui": {"imguiErrors": "show"}` in `kiln.json` (or
+`KILN_IMGUI_ERRORS=show`); `"break"` also breaks into an attached debugger.
+
 The game-look APIs and kit are experimental (`KILNX033`). Opt in once in the project:
 
 ```xml
@@ -107,6 +124,25 @@ The confirm dialog and chest, factory and altar screens are ported to client 270
 `Ui.CreateCharacterPreview(width, height)` creates a view of the player's character. Draw it with
 `UiDraw.CharacterPreview` or `RenderDraw.CharacterPreview`. Check `Capabilities.Is(Ui.CharacterPreviewCapability)`;
 `State` is `Waiting` until a picture is ready and `Detail` explains a wait or failure. Dispose the preview when done.
+
+**Rows on the game's own screens** (`Ui.GameScreenRows`, since 0.2.0-dev.32.15, mod API 0.2.43, client only). A mod can add
+a value row (a label and a value, with an optional next value after the game's upgrade arrow) or a clickable action row to
+the game's Flame Altar screen and its upgrade page, drawn by the game's own widgets beside its rows. Check
+`Ui.GameScreenRows.Support(HudScreen.FlameAltar)` first; which screens take rows is data per game build, with a capability
+for each (`ui.screen_rows.FlameAltar`, `ui.screen_rows.AltarUpgrade`). The sample `AltarRows` shows three rows. Not yet seen in a
+real game.
+
+**Entries in the game's key-hint bar and marks on its compass** (`Ui.GameHints`, `Ui.GameCompass`, since 0.2.0-dev.32.13, client
+only). `Ui.GameHints.Set(id, new GameHint(label) { Key / Pad / Binding, Screens, When })` adds an entry, with the key cap or
+controller glyph of the player's device, to the bar at the foot of the game's menu screens; the entry only shows a key, so
+act on it with a `KeyBinding`. `Ui.GameCompass.Set(id, new GameCompassMark(position) { ... })` draws a star, diamond, dot or
+your own image on the play HUD's compass. Not yet seen in a real game.
+
+**Tools that take over input** (`ToolInput`, since 0.2.0-dev.32.16). A building wand, terrain brush or measuring tape opens a
+session with `ToolInput.Begin(new ToolInputOptions { Keys, Chords, Wheel, Hotbar, Pointer, HoldActions, OnKey, OnWheel, OnEnd })`.
+While it is active Kiln holds back from the game exactly what you name and hands it to your mod; everything else goes on to
+the game. Kiln adds no key of its own. It ends once (`Closed`, `GameMenu`, `Death`, `World` or `Unloaded`), one session at a
+time. Check `ToolInput.Available` first. Not yet seen in a real game.
 
 ### The pointer, held buttons and drag and drop
 
@@ -169,6 +205,16 @@ There `CraftingScreen.IsFactory` is true and `Station` is the station's entity; 
 so key on `Station`. Existing panels stay off those screens. Send `Station` to your server half, which checks the player
 is near it before acting ([Production stations](/kiln/wiki/stations)). Not yet seen in a real game.
 
+**Keyboard and controller in a panel** (since 0.2.0-dev.32.24, experimental `KILNX033`). The game keeps the keyboard and the
+controller on these screens. `Ui.Crafting.FocusPanel(panel)` (the handle `AddPanel` returned) gives them to your panel while
+the game's screen stays open behind it: the panel's window takes focus with the gold outline, the d-pad and arrows move through
+its widgets, A and Enter use them, and the game's screen gets no key or button. **Esc or B hands them back**, as does a click
+outside the panel, the panel not being drawn, the screen closing and the panel being disposed; `Ui.Crafting.ReturnFocus()` does
+it from code and `PanelFocused(panel)` tells. It is false when the panel isn't shown or isn't `Interactive`. Call it from a key
+of yours registered with `OnGameScreens = true` (a key works on the game's screens only with it) or from a controller button.
+Panels beside the **inventory** screens are not covered yet, and neither this nor the joined-client item picker has been
+seen in a real game.
+
 ## HUD, toasts and keys
 
 ```csharp
@@ -187,6 +233,12 @@ and `WheelRight`, with Ctrl, Shift and Alt (`"Ctrl+WheelUp"`, `"Shift+Mouse4"`; 
 press, and it fires nothing while a Kiln screen has the mouse. The left and right buttons can't be bound. On an older
 Kiln these names don't parse: check with `KeyChord.TryParse` if your mod should still load there. Mouse bindings were
 tested in unit tests and a test window under Wine, not yet in a real game.
+
+**Window keys** (since 0.2.0-dev.32.24). A shortcut inside your own windows ("R: refresh") is
+`KeyBindings.RegisterWindowKey(id, "R", "Refresh the ledger")`. It is on the Keys page, so the player can move, reset or unbind
+it, and it fires only while one of your screens is on top or one of your interactive windows is open: never in play, on the
+game's screens, in Kiln's menu or while a text field has the keyboard. Read it with `ui.KeyPressed(binding)` and show it with
+`KeyBindings.HintKey(binding)`. Window shortcuts take keyboard keys only. Details: [UI kit](/kiln/wiki/ui-kit#window-keys-and-letter-keys).
 
 Since 0.2.0-dev.28 every key has a name that reads back at the next start (GitHub issue 33). A key with no name of its
 own is saved as `Key` and its code (`Key223`), and the OEM keys have names (`Oem8`, `IntlBackslash` and the others).
