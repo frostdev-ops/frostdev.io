@@ -3,7 +3,7 @@ title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 > **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since

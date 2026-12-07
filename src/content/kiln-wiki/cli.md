@@ -3,7 +3,7 @@ title: "The kiln command"
 nav: "The kiln command"
 description: "One command for a mod's whole life: create, build, cook, deploy, run, reload, test, debug, lint, pack, publish and read logs."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 `kiln` is for mod authors, on Linux and Windows. (`kilnctl` [runs servers](/kiln/wiki/servers).) It drives Kiln.Sdk, so

@@ -3,7 +3,7 @@ title: "Shipping a mod as a .kiln file"
 nav: ".kiln packages"
 description: "One read-only file per mod: kiln pack, the release ZIP, deploying one, reading your own files through Context.Files, and keeping saved state outside the package."
 status: "pending"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests. Not yet

@@ -3,7 +3,7 @@ title: "UI kit for mods"
 nav: "UI kit"
 description: "Build a mod window from the same book-and-inspector layout, tiles, rows, item slots, badges and controller controls as Kiln's own pages."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** `UiKit` in Kiln.Ui gives your mod the pieces Kiln's own menu pages use.

@@ -3,7 +3,7 @@ title: "Map menus, markers and personal pins"
 nav: "Map and markers"
 description: "Add map actions with permission checks, draw session markers and read or change the local character's saved map pins."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 Kiln provides the **framework for map mods**: players see nothing new until a mod uses it. `Kiln.Map` handles map views,

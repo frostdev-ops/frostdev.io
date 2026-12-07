@@ -2,7 +2,7 @@
 title: "The manifest"
 description: "kiln.mod.json: id and version, where the mod runs, what players need, boot content, update checks, dependencies and load order."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 Every mod has a `kiln.mod.json`, at the root of its folder or of its [`.kiln` package](/kiln/wiki/packages): packaging

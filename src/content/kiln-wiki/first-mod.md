@@ -2,7 +2,7 @@
 title: "Your first mod"
 description: "Make a mod from a template, build it into a test server, change it while the server runs, and test it."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 ## What you need

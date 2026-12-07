@@ -3,7 +3,7 @@ title: "Station tabs, inventory owners and menu extras"
 nav: "Station tabs and owners"
 description: "Lay out a station's crafting menu in tabs, ask what kind of inventory an entity is, list a base's chests, draw world markers over the game's menus, and give config sliders a step."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**

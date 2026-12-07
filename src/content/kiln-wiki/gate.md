@@ -3,7 +3,7 @@ title: "The Gate: who owns a change"
 nav: "The Gate"
 description: "How Kiln owns, saves and removes mods' live changes, how generations affect stacking, and where the Conflicts page explains them."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-07"
 ---
 
 **Since 0.2.0-dev.32, mod API 0.2.33.** The Gate is Kiln's path to live game values: a creature's health, a character's
