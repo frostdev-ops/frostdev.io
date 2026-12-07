@@ -2,7 +2,7 @@
 title: "Creatures"
 description: "Change one creature, make variants like an Elite Vukah, swap them into natural spawns, and give orders."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 This runs on the server, so players without Kiln see the results. For a creature of your own with its AI and rules,
@@ -25,6 +25,27 @@ c.Reset();                                 // undo your mod's changes
 ```
 
 `Reset()` or unloading takes your changes off. Look creatures up with `Creatures.Template("Vukah")`.
+
+## Raise one creature's maximum health
+
+Since 0.2.0-dev.32.11 (mod API 0.2.39). `Combat.RaiseMaxHealth(creature, atLeast)` raises a creature's maximum health on the
+server through the game's own max-health modifier (the `Health_Max_Adder` that food, rings and armour add to), so every
+player's game, Kiln or vanilla, shows it.
+
+```csharp
+MaxHealthResult r = Combat.RaiseMaxHealth(wolf, 400);   // at least 400; never lowers a stronger creature
+if (!r.Ok) Log.Warn($"{r.Refusal}: {r.Reason}");        // NoHealth, Player, InvalidValue, Unavailable, TooMany, NoWorld, NoIdentity
+MaxHealthResult now = Combat.GetMaxHealth(wolf);        // Max, Natural, Bonus
+Combat.ReleaseMaxHealth(wolf);                          // your raise ends
+```
+
+- **At least, never lower.** A creature whose own maximum is already `atLeast` or more is unchanged. If its own maximum falls
+  later (a level change, fewer players in the game), Kiln's share follows, so the maximum stays the larger of the two.
+- **Per mod, highest wins.** A second call of the same mod replaces its value; with several mods the highest counts.
+  Releasing, or unloading your mod, gives back only what no other raise needs.
+- **Current health keeps its share**: a full creature stays full, one at half stays at half.
+- A companion that should match its owner calls `RaiseMaxHealth(companion, owner.Max)` again whenever the owner's maximum
+  changes. Players are refused (`Player`). Not yet seen in a real game.
 
 ## Variants
 

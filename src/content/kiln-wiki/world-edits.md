@@ -151,14 +151,35 @@ New in 0.2.0-dev.28 (service Queries). Read-only questions, on the server's tick
 - **Three answers, never two.** A ray answers a hit, a miss (the whole segment was read and is clear) or "unknown"
   (`Ok` false: the terrain there is not loaded, for example). It never reports open space it could not read; "not
   known" is not "hidden".
-- **Voxels only.** Rays see terrain and buildings, not props, chests, doors, creatures or players: a clear ray is not a
-  clear path. The overlaps look at one point per entity, its origin.
+- **Voxels only.** Rays see terrain and buildings, not props, chests, creatures or players: a clear ray is not a
+  clear path. Doors are the one thing you can ask them to count, below. The overlaps look at one point per entity, its origin.
 - **A shared budget.** All mods together have 64 rays and 500 microseconds of ray time in a server step. A ray beyond
   that answers `BudgetExceeded`, which means "next step": spread work over steps. Server operators can change the
   limits in `kiln/config/kiln.queries.json` ([Dedicated servers](/kiln/wiki/dedicated-servers#world-queries)).
 - Not from inside a [world program](/kiln/wiki/world-programs) or a hook: cast the ray in a tick handler and hand the
   result in.
 - Kiln.TestKit fakes the queries (`kiln.Queries`), so this code runs under `dotnet test`.
+
+### Doors, and water that is already there
+
+Since 0.2.0-dev.32.12. `Doors.State(door)` says whether one of the game's doors, gates or hatches is `Open`, `Closed` or
+`Unknown`, with the door's `DisplayName`. When it cannot tell, `Reason` is `EntityGone`, `NotADoor`, `NoToggleState` or
+`StateUnreadable`. A line of sight can count doors too:
+
+```csharp
+var sight = Queries.VoxelLineOfSight(player, chest, new VoxelSightOptions { SeeDoors = true });
+if (!sight.Ok) return;                                   // not known: a door Kiln cannot judge is never "visible"
+if (!sight.Visible && sight.Door is { } d) Log.Info($"hidden behind {d.DisplayName}");
+```
+
+A closed or closing door hides; an open or opening one does not. `SeeDoors` is off by default, so a mod written before it
+sees only voxels. Capability `queries.doors`.
+
+Since 0.2.0-dev.32.14, `Queries.WaterAt(point)` says whether a point is under the server's water, `WaterDepth(point, maxRise)`
+how far the water reaches above it (about 2 cm steps), and `WaterArea(center, halfExtent, spacing)` the same over a grid. The
+answer is a `WaterReading` (`Wet`, `SurfaceFound`, `Depth`); there is no flow. `Ok = false` says why nothing is known
+(`WorldNotReady`, `OtherThread`, `FrameBudget`). Guard with `Queries.WaterAvailable`. Pouring water is on
+[Big edits](/kiln/wiki/build-edits#water).
 
 ### Paths
 
