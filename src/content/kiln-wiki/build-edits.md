@@ -119,6 +119,36 @@ if (Build.PlacementAvailable)
 `CheckPlacementZones(noBuildMin, noBuildMax, boundsMin, boundsMax)` runs them for boxes of your own. It does not check a
 player's reach, permission or materials, what stands on the spot, or the altar limit (`Build.BaseLimits`).
 
+## Block facts, the first wall, and controlled breaking
+
+Since 0.2.0-dev.30.6. Call these on the server tick, in a pre or post handler, not from a world program or a task.
+
+```csharp
+var q = Build.BlockAt(new WorldPosition(3024, 903, 1552));
+if (q.Info is { } block) Log.Info($"{block.Kind}, material {block.Material}, {block.Provenance}, health {block.Health}");
+
+BlockQueryResult wall = Build.FindWall(from, to, FindWallFlags.PlayerTerrain);   // wall.Ok && !wall.Found: a clear line
+
+BlockBreakResult r = Build.BreakBox(box, new BlockBreakOptions
+{
+    Flags = BlockBreakFlags.Instant | BlockBreakFlags.PlayerTerrain | BlockBreakFlags.Drops,
+    Build = new BuildOptions { Flags = BuildFlags.RespectZones | BuildFlags.InBases, Actor = player },
+});
+if (!r.Ok) Log.Info(r.Reason);
+```
+
+- `BlockInfo` has `Kind` (`Air`, `Terrain`, `Building`), the raw `Material` (building ids are 128 to 255, terrain 1 to 127),
+  `Fill`, `Provenance`, and `Hardness`, `Health` and `Damage` where Kiln knows them (otherwise null). **Provenance** compares
+  the cell with the shipped world: `Natural`, `PlayerPlaced` or `Unknown`. It is not an owner.
+- `FindWall` stops at the first building cell on a segment of at most 64 metres. `PlayerTerrain` also stops at player-placed
+  terrain. A refusal is not proof of a clear line.
+- `BreakBox` works on at most 4,096 loaded cells. By default it spares natural and unknown buildings (`WorldBuildings`
+  includes them) and never removes natural or unknown terrain. Unbreakable materials are always spared. Without `Instant`
+  it only damages. It counts what it spared. A refused preflight changes nothing.
+- **There is no rollback.** `MayHaveChanged` says partial changes may remain, so never repeat the whole call. Items are
+  delivered only after a verified removal (not yet seen in a real game); if the pickups fail the result says `DropFailed` (0.2.0-dev.32.23) with the
+  removals and the delivered counts. **Do not retry that edit.**
+
 ## Props: scale, and chests that hold items
 
 - **Scale:** `new BuildOptions { Scale = 2f }` places a prop at an absolute scale (`Build.PropScaleAvailable`). One factor for
