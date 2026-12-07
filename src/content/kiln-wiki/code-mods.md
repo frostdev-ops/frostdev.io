@@ -165,14 +165,14 @@ Each part of the game is a service. List the ones you use in `KilnServices`:
 
 | Service | For |
 |---|---|
-| Players, Chat | who's online, chat, commands, [progression](/kiln/wiki/progression) |
-| Items, Spawn, World | inventories, spawning, positions, teleport |
+| Players, Chat | who's online, [chat](/kiln/wiki/chat), commands, [progression](/kiln/wiki/progression), [a player's own rules](/kiln/wiki/player-rules) |
+| Items, Spawn, World | [inventories](/kiln/wiki/inventory), [player storage](/kiln/wiki/player-storage), [spawning](/kiln/wiki/spawning), positions, teleport |
 | Combat, Gameplay | health, damage, deaths; interactions, crafting, loot, zones |
 | Time, Settings, Saves | time, weather, world settings, saved data, backups |
 | Content | [data packs](/kiln/wiki/data-packs), [game data](/kiln/wiki/game-data), [the game's own texts](/kiln/wiki/languages#the-games-own-texts) (29.18) |
 | Creatures, Abilities | [creatures](/kiln/wiki/creatures), [abilities](/kiln/wiki/abilities), [gems](/kiln/wiki/gems) |
 | Skills, Quests | [talents](/kiln/wiki/talents), [quests](/kiln/wiki/quests), [NPCs](/kiln/wiki/npcs) |
-| Build, Terrain, Queries | [world edits, terrain overlays and questions about the world](/kiln/wiki/world-edits) |
+| Build, Terrain, Queries | [world edits, terrain overlays and questions about the world](/kiln/wiki/world-edits), [big edits, previews and water](/kiln/wiki/build-edits) |
 | Stations | [production stations and bases](/kiln/wiki/stations) (29.15; `Blocks` gives them too) |
 | Permissions | [permission nodes and groups](/kiln/wiki/permissions) |
 | CreatureControl | [who drives a creature's body](/kiln/wiki/creature-ai#creature-control) |
