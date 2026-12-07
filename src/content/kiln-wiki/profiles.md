@@ -1,9 +1,9 @@
 ---
 title: "Profiles and mods"
 nav: "Profiles and mods"
-description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, update notices, rolling back an update, and mod settings in the launcher or in game."
+description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, single-file .kiln mods, update notices, rolling back an update, and mod settings in the launcher or in game."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 ## Profiles
@@ -34,7 +34,9 @@ names it in one small link at the top ("Profile: Ember run"), which opens Settin
 **A mod dropped while no profile is loaded** asks which profile to add it to; **New profile…** there makes an empty
 one under the name you give, and the message after it has **Load it**.
 
-A broken profile file means **no mods at all**, with the reason in the log. Kiln never silently loads another set.
+A broken profile file means **no mods at all**, with the reason in the log. Kiln never silently loads another set. Since
+0.2.0-dev.32.21 **Play** also checks the profile before it starts the game: if it can't load the one you picked, the game
+does not start, and Play tells you why, instead of quietly starting without your mods.
 
 The launcher no longer has a **Profiles** page, a profile picker on Play, a profile's Mods, Native, EMF, Engines, Configs
 and Saves tabs, or a **Library** page. Where those went:
@@ -63,6 +65,14 @@ its version, and a short note only when there is something to say ("Starts with 
   ([EML mods with a modified loader](/kiln/wiki/eml-shroudforge#eml-mods-with-a-modified-loader)).
 - **The icon is the switch.** On glows softly; off is greyed with a struck-through mark. Off keeps the mod in your list
   with its version and settings.
+- **Single-file mods** (since 0.2.0-dev.32.23): a mod that came as a `.kiln` file sits in the list like any other, with a
+  name, version and icon read from the file. If a folder of the same mod is in the game, the folder wins and the row
+  says "The folder wins over this .kiln package" ([Install Kiln](/kiln/wiki/install#mods-as-one-kiln-file)).
+- **A mod that needs a newer Kiln** says "Update Kiln: ... needs a newer Kiln". Since 0.2.0-dev.32.24 builds of the same
+  Kiln release count as the same Kiln: mods built with the 32.23 SDK wrongly showed that banner on Kiln 32.23 itself.
+  Only working builds (`0.2.0-dev`) are still ordered by when they were made.
+- **EMF mods that call something Kiln doesn't have yet** (since 0.2.0-dev.32.23) show "Some features are not available
+  yet" with the function names; the rest of the mod can still run ([EMF mods](/kiln/wiki/emf-mods)).
 - **The menu** (the three dots, or a right click on the row): Switch on/off, **Settings** (for mods that have them, such as
   ShroudForge's and Shroudtopia's), **Configs** (when the mod wrote a config file), **Cook again** (a Kiln mod with a
   cook recipe: [Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)), **Use &lt;version&gt;** (another
@@ -70,7 +80,7 @@ its version, and a short note only when there is something to say ("Starts with 
   native DLL mod: [below](#replace-dll)), **Open folder**, **Remove &lt;version&gt;** (one of several versions) and
   **Remove**.
 - **Above the list:** **Filter** and **Kind** (with more than six rows), the **…** menu, **Notes**, **Load
-  order**, **Engines** and **Add mods** (zip, 7z, rar and DLL files). Dropping a file anywhere on the window adds a mod
+  order**, **Engines** and **Add mods** (`.kiln`, zip, 7z, rar and DLL files, and folders). Dropping a file anywhere on the window adds a mod
   too, switched on. Settings' **Switch new mods on** (on by default) decides that; switched off, new mods are added off.
   Since 0.2.0-dev.29.18 a newer file of a mod you have says "Updated Night Owl: 1.2.0 → 1.3.0" instead of "Added", on the
   desktop and on the Deck.
@@ -129,6 +139,12 @@ A mod you edit in its own folder (its menu, **Open folder**, then its `mod.json`
 with **Use the changed files**. One click makes your edit the mod's files, and the list shows its new name. **Play** and
 **Load** name the changed mod and offer the same; before 0.2.0-dev.27 they said "library hash mismatch" and the mod had
 to be zipped and added again.
+
+**A mod that rewrites its own log** (since 0.2.0-dev.32.24, thanks HTR). Item Skill Descriptions writes its log file into
+its own folder every time the game starts, so Share refused it as "changed in its folder". When you add a mod made for
+another mod loader, Kiln now leaves its `*.log` files out, so the mod's own log never counts as a change. If you added
+such a mod with an earlier Kiln and Share still stops on it, the message now says only its log changed ("Only its log
+file changed: the mod rewrites it itself, which is safe"): click **Use the changed files** to share it.
 
 - Extra files you put in the folder (a settings file beside a plugin) come along.
 - When the library already holds a file of the same name with other contents, it stops and deletes nothing.
@@ -276,6 +292,13 @@ on. What it accepts, and how mods with capitals in their id or a loader DLL in t
 [Adding mods in the launcher](/kiln/wiki/other-mods#adding-mods-in-the-launcher). Mods are listed by their player-facing names, with ids in details or on hover.
 
 **Settings**, **Library** shows how many mods and versions it holds, its size on disk and its folder (**Open**).
+
+- **A `.kiln` mod** is kept in the Library exactly as it came, with a copy of its manifest and icon beside it so the list,
+  its versions, **Use &lt;version&gt;** and **Roll back** work as for any mod. Updating a package keeps the mod's settings
+  and saved data.
+- **Linked folders and network drives** (since 0.2.0-dev.32.24). A folder mod on a network drive could have its assets and
+  blocks left unread when Windows hid a folder above it from Kiln; Kiln now reads them. It also tells mod folders apart
+  correctly on Dev Drives (ReFS), and no longer blocks renaming a mod's data folder while it checks it.
 
 - **Remove** is in a mod's menu on Play. The mod leaves your list, then its versions leave the library. It is one click
   with a plain confirmation; to type the mod's name first, switch on **Type a mod's name to remove it** in Settings.
