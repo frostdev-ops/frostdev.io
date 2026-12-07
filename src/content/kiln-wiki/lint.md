@@ -3,7 +3,7 @@ title: "Lint and analyzers"
 nav: "Lint and analyzers"
 description: "kiln lint checks your mod's JSON before the game has to. The analyzers catch thread and hot-reload mistakes in your C#."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 ## kiln lint
@@ -35,7 +35,7 @@ A Kiln.Sdk project's manifest is read from its build output, so build once first
 | KL2xx | the manifest against the mod's content, such as `clients` |
 | KL3xx | ids, GUIDs and names |
 | KL4xx | game references (needs a [catalog](/kiln/wiki/catalogs)) |
-| KL5xx | files, assets and cook recipes |
+| KL5xx | files, assets and cook recipes, and `KL507` (below) |
 | KL6xx | licences and what may be shipped |
 
 New in 0.2.0-dev.29: KL334 checks [building-material pools](/kiln/wiki/blocks#building-material-pools) (a material of a
@@ -52,6 +52,24 @@ they get no warning.
 ```text
 content/recipes.json:5:9: warning KL408: recipe "MyMod_Tea" takes "Food_T1_raw_hydration_Water_Pouch_Filled_DEPRECATED", the game's old Water canteen item, as an ingredient: a craft takes 2 of that item, never water from the station's tank. For the station's tank water, remove this input and give the recipe "water": 2 (water charges a craft)
 ```
+
+New in 0.2.0-dev.32.23: **KL507** reads your `*.cs` files (not executing anything) and warns when `File` or `Directory` is
+used on a path rooted in `Context.Info.Directory`, directly or through a simple local alias such as `using F =
+System.IO.File`. That works in a mod folder and cannot read a [`.kiln` package](/kiln/wiki/packages): read your own files
+through `Context.Files`, and keep writable state under `Context.DataDirectory`. It is an advisory check, not C# analysis:
+paths built in a helper, passed between methods or found by reflection can be missed. It never blocks a build or a pack;
+switch it off with `--off package-file-path`. A single source file can be linted with its mod's context, also from an editor
+buffer (`--stdin --stdin-path Mod.cs`).
+
+```text
+Mod.cs:12:9: warning KL507: File/Directory access to the mod's own folder will not read a .kiln package: use Context.Files for package-relative reads, and Context.DataDirectory for writable state
+```
+
+The known-items check also counts the items your `blocks/*.json` make. In a data pack such an item is named
+`<mod-id>.<block-key>` (also in `item:` look references), not its display name or the bare block key. An ability with an
+`item` defines `<mod-id>.<ability-key>.item`. Blueprints, building and terrain materials, building tools with their brushes
+and placed things with `provides` get their item only once the game's world tables hold their entry, from the first start;
+the lint can't know the game build, so it counts them as made.
 
 ## C# analyzers
 
@@ -125,13 +143,15 @@ Adjust rules in `.editorconfig` (`dotnet_diagnostic.KILN105.severity = error`, o
 
 ## Experimental APIs
 
-`KILNX031` covers registries. `KILNX033` covers the rebuilt game-look UI, its widgets, menu sections, mod icons and
-`UiKit`. They require an explicit opt-in while the APIs settle; this does not claim real-game verification.
+`KILNX031` covers registries (since 0.2.0-dev.32.25 also `Drops.AddLike`). `KILNX033` covers the rebuilt game-look UI, its
+widgets, menu sections, mod icons and `UiKit` with its stepper, item picker and window keys. `KILNX034` (0.2.0-dev.32.25)
+covers the numbers of the [spell combat preview](/kiln/wiki/abilities#spell-combat-preview). They require an explicit
+opt-in while the APIs settle; this does not claim real-game verification.
 To use the UI surface, add `<NoWarn>$(NoWarn);KILNX033</NoWarn>` to the project. For registries use the same form
-with `KILNX031`.
+with `KILNX031`, and for the spell preview `KILNX034`.
 
 ## Manifest checks
 
 The SDK's MSBuild checks use `KILN001` to `KILN032` (with further build checks such as `KILN036` and `KILN037`).
 The manifest checks include: `KILN001` invalid (names the field), `KILN002` wrong `entryAssembly`,
-`KILN003` a warning (unknown key, short version), `KILN004` unknown service.
+`KILN003` a warning (unknown key, short version, a hand-written `built` that is not this build's), `KILN004` unknown service.

@@ -2,10 +2,11 @@
 title: "The manifest"
 description: "kiln.mod.json: id and version, where the mod runs, what players need, boot content, update checks, dependencies and load order."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
-Every mod folder has a `kiln.mod.json`. Kiln.Sdk writes it from your project file, or add your own. The build checks it
+Every mod has a `kiln.mod.json`, at the root of its folder or of its [`.kiln` package](/kiln/wiki/packages): packaging
+changes no manifest field. Kiln.Sdk writes it from your project file, or add your own. The build checks it
 with the code that loads it, so a manifest that builds is one Kiln accepts.
 
 ```jsonc
@@ -50,6 +51,14 @@ Comments and trailing commas are allowed.
 
 Without the key, server mods mean `none`; client and both mods mean `mod`.
 
+**A mod with its own window that talks to the server over its own channel** declares `"clients": "mod"` (with `side:
+both`). A player without the mod, or with another version of it, is then refused at join with the mod named, and the
+launcher offers the server's modpack. With `none` that player joins, the window opens, and every action says it is not
+connected. Use `none` only when the mod is still useful without its window (chat commands, server logic); then the window
+should handle a mismatch itself: when `channel.ReachesServer` is false, compare `Network.Server?.Mods` (each a `NetRemoteMod`
+with `Id` and `Version`) with your own and say "the server runs this mod, version X: update it", not a bare "not
+connected".
+
 If you **state** `kiln` or `mod`, the server refuses players without Kiln, unless its `modSync` is `off`. The default
 doesn't, since many `both` mods work for everyone. A Kiln player missing a stated `mod` mod is refused by default and told
 which mods; `modSync` set to `warn` or `off` lets them in. Needs `side: both`. These rules pass on test servers, not yet in
@@ -81,7 +90,25 @@ A manifest icon falls back to mod-icon.png first. A bad icon warns but never ref
 
 Paths are relative, use `/`, stay inside the folder and end in `.png`: no `..`, hidden segments, drive or root.
 Kiln.Sdk copies mod-icon.png beside the project automatically; `<KilnIcon>icons/my-mod.png</KilnIcon>` chooses another file.
-`kiln lint` checks the picture. From C#, `ModIcons.Image` gives its picture to the [UI kit](/kiln/wiki/ui-kit).
+`kiln lint` checks the picture. From C#, `ModIcons.Image` gives its picture to the [UI kit](/kiln/wiki/ui-kit). Inside a
+`.kiln` the icon has the same relative name; code that reads the PNG itself uses `Context.Files.ReadAllBytes("icons/mod.png")`
+([.kiln packages](/kiln/wiki/packages)).
+
+## When the mod was built: `built`
+
+Since 0.2.0-dev.32.17 Kiln.Sdk writes `"built"` into the **copy** of `kiln.mod.json` that ships with the mod (never into
+your source manifest): the newest UTC file time of your built assembly and your project's own `sigdb/client.json` and
+`sigdb/server.json`, like `2026-12-01T08:25:00Z`. A build that changes none of them writes the same manifest. With none of
+those files the field is left out.
+
+It is an **artifact date, not a compatibility promise**: a rebuilt mod can keep an old date, and old signatures or native
+code can work across game updates. Nothing in Kiln refuses or warns about a mod for its date. Don't write it by hand: a
+different value in your project's manifest keeps yours with warning `KILN003`, and an invalid value is ignored with `KL103`
+in `kiln lint`. An older Kiln logs `unknown key 'built' (ignored)` and loads the mod.
+
+The launcher marks a mod "Built before the game update" only on explicit build lists: a native mod whose `native.json`
+`builds` list leaves out the current game exe, or a Flame mod whose signature files are all for older builds. Kiln mods,
+managed assemblies and data-only mods are never judged by date. The note never blocks loading.
 
 ## Tracked writes: `writes`
 
@@ -145,8 +172,8 @@ Steam's own messages; most mods talk over a [channel](/kiln/wiki/network).
 
 ## Versions
 
-`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.32.9 ships mod API **0.2.37** and MDK packs
-**0.2.0-dev.32.9**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
+`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.32.25 ships mod API **0.2.49** and MDK packs
+**0.2.0-dev.32.25**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
 Older APIs of the same major version load. The running Kiln's
 API is `Kiln.Mods.RuntimeApiVersion`.
 
@@ -183,10 +210,22 @@ dev.30.9". A range that **names a pre-release** compares the real version instea
 - Numbers in a pre-release compare by value (dev.30.10 is newer than dev.30.9). Build metadata after a `+` never matters.
 - Only the `kiln` dependency works this way. Other dependencies, `incompatible` and `apiVersion` keep their rules.
 
-A mod using the 32.9 APIs declares `"apiVersion": "0.2.37"` (Kiln 0.2.0-dev.32.9 or later).
-A mod using only older APIs keeps its existing requirement.
+The SDK writes its own mod API as `"apiVersion"` unless you set `KilnApiVersion`, so a mod built with the 32.25 SDK
+declares `"apiVersion": "0.2.49"` and needs Kiln 0.2.0-dev.32.25 or later; a Kiln that is too old refuses it at load
+instead of failing at the first call. To keep an older Kiln working, set `KilnApiVersion` to the lowest API your code
+needs (map layers, `Drops.AddLike` and the spell combat preview need 0.2.49). Also put the Kiln floor in plain words under
+`dependencies`, for example `"kiln": ">=0.2.0-dev.32.25"`, so players see it.
+
+**Two builds of one numbered release are the same Kiln** (since 0.2.0-dev.32.24). A release's runtime and SDK can be built
+from different commits; the launcher's "needs a newer Kiln" check and `KilnBuild.IsNewerThan` treat `0.2.0-dev.32.23` and
+another build of `0.2.0-dev.32.23` as equal whatever their commit times, betas of one version too. Only builds of a working
+version (`0.2.0-dev`) still order by their `created` time (the `kilnBuild` stamp the SDK writes; don't write it yourself).
 
 ## Load order
+
+Mods load from folders with a `kiln.mod.json` and from `.kiln` packages in `kiln/mods/` (and the profile's own paths). The
+manifest's `id`, not the file name, identifies a mod. When a folder and a package declare the same id, **the folder wins**
+and the log and Mods page name the skipped package.
 
 Dependencies first, then `loadAfter` and `loadBefore`, then by id. A mod that can't load never stops the others, and
 `kiln.log` says why:

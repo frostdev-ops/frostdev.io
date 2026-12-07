@@ -2,7 +2,7 @@
 title: "The dev kit"
 description: "Kiln.Sdk, project templates, the kiln command, a linter, analyzers, a VS Code extension, a debugger and game-id constants."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-06"
 ---
 
 | Part | For |
@@ -10,6 +10,7 @@ updated: "2026-12-01"
 | **Kiln.Sdk** | the MSBuild SDK for mod projects |
 | **Templates** | a working project for each kind of mod |
 | [**The `kiln` command**](/kiln/wiki/cli) | new, build, cook, deploy, run, reload, test, debug, lint, pack, logs, catalog |
+| [**.kiln packages**](/kiln/wiki/packages) | one read-only file per mod, `Context.Files`, saved state outside the package |
 | [**Lint and analyzers**](/kiln/wiki/lint) | checks on your JSON and your C# |
 | [**VS Code extension**](/kiln/wiki/vscode) | schemas, lint, game ids, tests, logs, a debugger, Impact assembly |
 | [**Catalogs**](/kiln/wiki/catalogs) | the game's ids from your own install |
@@ -22,12 +23,14 @@ is the local package "feed"; pass it to `kiln new` with `--feed <folder>` or set
 
 ## Kiln.Sdk
 
-Use the full version from your MDK pack (`0.2.0-dev.32.9` for this release, mod API 0.2.37); local packs have their own
-version. A mod using APIs newer than 0.2.36 declares `"apiVersion": "0.2.37"` and needs Kiln
-0.2.0-dev.32.9 or later. Mods that use older APIs keep loading.
+Use the full version from your MDK pack (`0.2.0-dev.32.25` for this release, mod API 0.2.49); local packs have their own
+version. A mod built with this SDK declares `"apiVersion": "0.2.49"` by default, so it needs Kiln 0.2.0-dev.32.25 or later.
+To work on an older Kiln, set `KilnApiVersion` to the lowest API your code needs: `UiKit` needs `0.2.37` (0.2.0-dev.32.9),
+its stepper, item picker and window keys `0.2.48` (0.2.0-dev.32.24), and map layers, the drop-table copies and the spell
+combat preview `0.2.49`. Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.32.9">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.32.25">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
@@ -54,6 +57,8 @@ mod. Without a `kiln.mod.json`, the build writes one from the properties; with o
 | `KilnBake` | bake what the code defines into the mod at build ([below](#definitions-baked-at-build)); on by default with `Quests`, `Skills`, `Blocks` or `Vfx` |
 | `KilnBoot` | `true` or `required`: the mod has [boot content](/kiln/wiki/onboot), and `"boot"` goes into its `kiln.mod.json` |
 | `KilnUpdatesRepository` | the GitHub repository players' [update checks](/kiln/wiki/manifest#update-checks-updates) look at |
+| `KilnPackageOutputPath`, `KilnPackExclude` | where `kiln pack` writes the `.kiln` and its release ZIP (a relative path is relative to the project), and the globs it leaves out (default `assets/cooked/**`). See [.kiln packages](/kiln/wiki/packages) |
+| `KilnDeployPackage` | `true`: `KilnDeploy` copies one `<id>.kiln` instead of a folder (`kiln deploy --package`) |
 
 Items: `KilnDependency`, `KilnLoadBefore`, `KilnLoadAfter`, `KilnIncompatible`.
 
@@ -75,7 +80,12 @@ turns it off.
 - A build bakes again when a file the mod copies to its output changed. A baked file over 4 MiB isn't written: the build
   warns, and those definitions come from the next start, as without baking.
 
-The `kiln` command drives the targets, which also work alone: `dotnet build -t:KilnDeploy`, `-p:KilnReload=true`, `-t:KilnPack`.
+The `kiln` command drives the targets, which also work alone: `dotnet build -t:KilnDeploy`, `-p:KilnReload=true`,
+`-t:KilnPack` (a `<id>-<version>.kiln` and a release ZIP: [.kiln packages](/kiln/wiki/packages)).
+
+Since 0.2.0-dev.32.17 the build also writes `built`, the newest artifact time of your assembly and your own
+`sigdb/client.json` and `sigdb/server.json`, into the copy of `kiln.mod.json` it ships (see [The manifest](/kiln/wiki/manifest#when-the-mod-was-built-built)).
+Do not write it yourself.
 
 ## Templates
 
@@ -126,7 +136,10 @@ placeholders. Use a fresh world or another name.
 
 The game-look widgets and `UiKit` let a mod build windows from the same pieces as Kiln's own pages. They are
 experimental (`KILNX033`); opt in with `<NoWarn>$(NoWarn);KILNX033</NoWarn>`. `UiKit` needs the 32.9 MDK and
-mod API 0.2.37. See [Game UI](/kiln/wiki/game-ui#the-game-look-and-ui-kit).
+mod API 0.2.37; its stepper, item picker, scaled sliders, list captions and window keys need the 32.24 MDK and mod API 0.2.48.
+See [Game UI](/kiln/wiki/game-ui#the-game-look-and-ui-kit) and [UI kit](/kiln/wiki/ui-kit).
+
+The spell combat preview's numbers have their own opt-in, `KILNX034` ([Abilities](/kiln/wiki/abilities#spell-combat-preview)).
 
 ## Samples
 
