@@ -14,9 +14,12 @@ export function hetzner({ token, fetcher = fetch } = {}) {
         ...(body !== undefined && { body: JSON.stringify(body) }),
       });
       if (method === 'DELETE' && response.status === 404) return {};
-      if (!response.ok) throw new Error('provider refusal');
+      // A 4xx is the provider refusing the request: nothing was done (unlike a timeout or a 5xx, which may have been).
+      if (!response.ok) throw Object.assign(new Error('provider refusal'), { refused: response.status >= 400 && response.status < 500 });
       return response.status === 204 ? {} : await response.json();
-    } catch { throw new RunnerError(503, 'The runner provider did not complete the request. Try status before retrying.'); }
+    } catch (e) {
+      throw Object.assign(new RunnerError(503, 'The runner provider did not complete the request. Try status before retrying.'), { refused: e?.refused === true });
+    }
   };
   const list = async (kind, query = {}) => {
     const out = [];

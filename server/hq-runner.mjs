@@ -5,7 +5,9 @@ import { hetzner, ensureFirewall, RUNNER_LABEL, RunnerError } from './hetzner.mj
 import { runnerCloudInit } from './runner-cloud-init.mjs';
 import { parseMembers } from './hq-access.mjs';
 
-const DAY = 86400, HARD_MAX = 12 * 3600, REAP_GRACE = 300;
+// PENDING_HOLD: how long a create whose answer was lost blocks and reserves, waiting for its server to show up in the list.
+// Hetzner records a server when it accepts the POST, so one not listed by then was never made.
+const DAY = 86400, HARD_MAX = 12 * 3600, REAP_GRACE = 300, PENDING_HOLD = 1800;
 const billed = (seconds, hourly) => Math.ceil(Math.max(0, seconds) / 3600) * hourly;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 export const memberId = (email) => sha(email.trim().toLowerCase()).slice(0, 32);
@@ -77,7 +79,8 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
     for (const s of servers) {
       const pending = sql('SELECT * FROM runner_leases WHERE name=?').get(s.name);
       if (pending && pending.id !== String(s.id) && pending.id.startsWith('pending:')) {
-        sql('UPDATE runner_leases SET id=? WHERE id=?').run(String(s.id), pending.id);
+        // a create that was given up on (closed at no charge) whose server turns up after all is open and charged again
+        sql('UPDATE runner_leases SET id=?, ended=NULL WHERE id=?').run(String(s.id), pending.id);
       } else if (!pending) {
         const start = startedOf(s);
         sql('INSERT OR IGNORE INTO runner_leases VALUES (?, ?, ?, ?, ?, NULL, ?)')
@@ -88,8 +91,9 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
     const ids = new Set(servers.map((s) => String(s.id)));
     for (const row of open()) {
       if (ids.has(row.id)) continue;
-      // A timed-out create may still reach Hetzner. Hold its reservation and block another for the entire hard max.
-      if (row.id.startsWith('pending:') && seconds() < row.started + HARD_MAX) continue;
+      // A timed-out create may still reach Hetzner: hold its reservation and block another for PENDING_HOLD. A server
+      // that never showed up never ran, so the reservation is then released without charging its time.
+      if (row.id.startsWith('pending:')) { if (seconds() >= row.started + PENDING_HOLD) close(row, row.started); continue; }
       close(row, seconds());
     }
   };
@@ -149,11 +153,18 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
     const start = seconds(), lease = start + allowance(), name = `runner-${id.slice(0, 12)}-${crypto.randomBytes(6).toString('hex')}`;
     const pending = `pending:${name}`;
     sql('INSERT INTO runner_leases VALUES (?, ?, ?, ?, ?, NULL, ?)').run(pending, name, id, start, lease, Number(config.hourly));
-    // No automatic POST retry. Preserve the reservation on ALL uncertain failures; status reconciles by name.
-    const result = await api.call('POST', '/servers', { name, server_type: type.name, location: config.location, image: image.id,
-      labels: { 'frostdev-runner': '1', member: id, lease_until: String(lease) }, firewalls: [{ firewall }],
-      public_net: { enable_ipv4: true, enable_ipv6: true }, start_after_create: true,
-      user_data: runnerCloudInit({ key, lease, ref }) });
+    // No automatic POST retry. Preserve the reservation on ALL uncertain failures; status reconciles by name. A refusal
+    // (4xx) made nothing, so its reservation goes at once instead of blocking and charging the member.
+    let result;
+    try {
+      result = await api.call('POST', '/servers', { name, server_type: type.name, location: config.location, image: image.id,
+        labels: { 'frostdev-runner': '1', member: id, lease_until: String(lease) }, firewalls: [{ firewall }],
+        public_net: { enable_ipv4: true, enable_ipv6: true }, start_after_create: true,
+        user_data: runnerCloudInit({ key, lease, ref }) });
+    } catch (e) {
+      if (e?.refused) sql('DELETE FROM runner_leases WHERE id=? AND ended IS NULL').run(pending);
+      throw e;
+    }
     if (!Number.isSafeInteger(result.server?.id)) throw new RunnerError(503, 'Create is awaiting reconciliation. Check status.');
     sql('UPDATE runner_leases SET id=? WHERE id=?').run(String(result.server.id), pending);
     audit(email, 'created server', result.server.id);

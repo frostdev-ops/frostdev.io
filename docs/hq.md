@@ -397,8 +397,10 @@ HQ data; the API cannot reconstruct the cost of previously deleted servers.
 
 A SQLite lock with a renewable two-minute expiry serializes creates, status reconciliation and the independent reaper
 across processes, including the shared cap. A timed-out create is **not retried**: its reservation is saved first and
-recovered from the unique server name. If no server is observed, create stays blocked conservatively for 12 hours.
-This trades temporary lost allowance for not accidentally buying a duplicate machine. Async deletes continue to count
+recovered from the unique server name. If no server is observed, create stays blocked (and its time reserved) for 30
+minutes; after that the reservation is released without charging it, since a server Hetzner accepted is listed at once
+(if it does turn up later, it is adopted and charged from its start). A create Hetzner refuses (a 4xx) made nothing and
+releases its reservation at once. This trades a short wait for not accidentally buying a duplicate machine. Async deletes continue to count
 and block until the provider confirms disappearance; repeated deletes are safe.
 
 ### API and personal tokens

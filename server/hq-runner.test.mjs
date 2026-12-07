@@ -17,7 +17,7 @@ const HCLOUD = 'fake-provider-credential-not-for-output';
 const part = (b) => { const p = Buffer.alloc(4); p.writeUInt32BE(b.length); return Buffer.concat([p, b]); };
 const KEY = 'ssh-ed25519 ' + Buffer.concat([part(Buffer.from('ssh-ed25519')), part(Buffer.alloc(32, 1))]).toString('base64');
 class Cloud {
-  calls = []; servers = []; seq = 10; firewall = null; error = false; timeoutCreate = false; delayedDelete = false;
+  calls = []; servers = []; seq = 10; firewall = null; error = false; timeoutCreate = false; refuseCreate = false; delayedDelete = false;
   fetch = async (url, init) => {
     const u = new URL(url), p = u.pathname.replace('/v1', ''), b = init.body ? JSON.parse(init.body) : undefined;
     assert.equal(u.origin, 'https://api.hetzner.cloud');
@@ -31,6 +31,7 @@ class Cloud {
     else if (p === '/firewalls' && init.method === 'GET') data = { firewalls: this.firewall ? [this.firewall] : [] };
     else if (p === '/firewalls' && init.method === 'POST') { this.firewall = { id: 9, ...b }; data = { firewall: this.firewall }; }
     else if (p === '/firewalls/9/actions/set_rules') { this.firewall.rules = b.rules; data = { actions: [] }; }
+    else if (p === '/servers' && init.method === 'POST' && this.refuseCreate) return Response.json({ error: { code: 'resource_limit_exceeded', message: HCLOUD } }, { status: 403 });
     else if (p === '/servers' && init.method === 'POST') {
       const s = { id: ++this.seq, ...b, created: new Date(this.time).toISOString(), status: 'running', public_net: { ipv4: { ip: '192.0.2.1' } } };
       this.servers.push(s); if (this.timeoutCreate) throw new Error(HCLOUD); data = { server: s };
@@ -159,6 +160,24 @@ test('timed-out create reconciles by name and never duplicates a billable VM', a
 test('uncertain create with no observed server remains blocked and reserved', async (t) => {
   const f = fixture(t); await f.key(); f.cloud.timeoutCreate = true; await assert.rejects(f.service.create(MEMBER, {})); f.cloud.servers = [];
   const s = await f.service.status(MEMBER); assert.equal(s.pending, true); assert.equal(s.monthReservedEur, 9);
+  await assert.rejects(f.service.create(MEMBER, {}), /already have/);
+});
+test('a create the provider refuses (4xx) made nothing: no reservation, no charge, no block', async (t) => {
+  const f = fixture(t); await f.key(); f.cloud.refuseCreate = true;
+  const r = await f.call('/server', 'POST', {}); assert.equal(r.code, 503); assert.ok(!JSON.stringify(r).includes(HCLOUD));
+  const s = await f.service.status(MEMBER); assert.equal(s.pending, false); assert.equal(s.monthReservedEur, 0); assert.equal(s.secondsLeftToday, 8 * 3600);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM runner_leases').get().n, 0);
+  f.cloud.refuseCreate = false; assert.equal((await f.service.create(MEMBER, {})).server.leaseUntil, f.cloud.time / 1000 + 8 * 3600);
+});
+test('an uncertain create never seen is released after the hold at no charge, and reopened if its server turns up late', async (t) => {
+  const f = fixture(t); await f.key(); f.cloud.timeoutCreate = true; await assert.rejects(f.service.create(MEMBER, {}));
+  const late = f.cloud.servers; f.cloud.servers = []; f.cloud.timeoutCreate = false;
+  f.advance(1799); assert.equal((await f.service.status(MEMBER)).pending, true);
+  f.advance(1); const s = await f.service.status(MEMBER);
+  assert.equal(s.pending, false); assert.equal(s.secondsLeftToday, 8 * 3600); assert.equal(s.monthSpendEur, 0); assert.equal(s.monthReservedEur, 0);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM runner_days').get().n, 0);
+  f.cloud.servers = late; const back = await f.service.status(MEMBER);
+  assert.equal(back.servers.length, 1); assert.equal(back.secondsLeftToday, 8 * 3600 - 1800, 'the late server is charged from its start');
   await assert.rejects(f.service.create(MEMBER, {}), /already have/);
 });
 test('async deletion keeps charging and blocks recreation until disappearance is confirmed', async (t) => {
