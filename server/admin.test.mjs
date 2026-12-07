@@ -1928,3 +1928,67 @@ test('requests UI: Approve, Decline and Later act in one click, offer Undo until
   assert.equal(counts.at(-1), sentBefore, 'a note decides nothing: the rail count stays');
   assert.ok(!all(host).some((n) => n.tagName === 'a' && /javascript:/.test(n.attrs.href || '')));
 });
+
+test('Active users view: bars, lines, the estimate, an inflated day, the pairing with ShroudForge and the folded tables draw from active.json and kiln.json', async () => {
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag; this.children = []; this.events = {}; this.attrs = {}; this.style = {}; this._text = ''; this.className = ''; this.hidden = false; }
+    set textContent(text) { this._text = String(text); this.children = []; }
+    get textContent() { return this._text + this.children.map((n) => (typeof n === 'string' ? n : n.textContent)).join(''); }
+    set innerHTML(_) { throw new Error('untrusted markup sink'); }
+    append(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this.children.push(...nodes); }
+    replaceChildren(...nodes) { assert.ok(!nodes.some((n) => n == null), 'no null child'); this._text = ''; this.children = nodes; }
+    prepend(...nodes) { this.children.unshift(...nodes); }
+    setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+    addEventListener(type, fn) { (this.events[type] ||= []).push(fn); }
+    get classList() { return { remove() {}, toggle: () => false }; }
+  }
+  const all = (node, out = []) => { if (typeof node !== 'string') { out.push(node); for (const c of node.children) all(c, out); } return out; };
+  const nodes = new Map();
+  const byId = (id) => { if (!nodes.has(id)) nodes.set(id, new Node('div')); return nodes.get(id); };
+  const day = (name, o) => ({ day: name, final: true, launcher: 0, channels: {}, systems: {}, countries: {}, starts: 0, startChannels: {}, startCountries: {}, ours: 0, other: 0, ...o });
+  const real = (name, checks, starts) => day(name, { launcher: checks, channels: { dev: checks - 20, beta: 20 }, starts, startChannels: { dev: starts - 10, beta: 10 }, startCountries: { US: starts - 100, DE: 100 }, estStarts: Math.round(checks * 2.2) });
+  const active = {
+    generated: '2026-12-07T15:30:00Z',
+    days: [day('2026-11-30', { launcher: 17000, channels: { dev: 17000 }, inflated: true }), real('2026-12-01', 1500, 1800), real('2026-12-02', 1000, 2200), real('2026-12-03', 1100, 2500), { ...real('2026-12-04', 600, 1100), final: false }],
+    normal: { startsPerCheck: 2.2, checksPerStart: 0.455, basis: ['2026-12-02', '2026-12-03'] },
+    inflated: { days: ['2026-11-30'], note: 'Stored before our own programs were told apart.' },
+    other: { days: [{ day: '2026-12-02', checks: 900 }, { day: '2026-12-03', checks: 800 }, { day: '2026-12-04', checks: 300 }], eras: [], average: null },
+  };
+  const kiln = { days: [{ day: '2026-12-02', final: true }, { day: '2026-12-03', final: true }], clients: ['launcher'], files: [{ kind: 'launcher', file: 'windows/a-setup.exe' }, { kind: 'launcher', file: 'linux/a.AppImage' }],
+    rows: [[0, 0, 0, 0, 0, 0, 300, 300], [1, 0, 0, 0, 0, 0, 280, 280], [1, 1, 0, 0, 0, 0, 20, 20]] };
+  const files = { active, kiln, public: { history: [] } };
+  const location = { hash: '#active', assign() {} };
+  const context = vm.createContext({
+    document: { getElementById: byId, querySelector: byId, body: new Node('body'), hidden: false, createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag) },
+    location, history: { replaceState() {} }, window: { addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    fetch: async (url) => { const m = /^\/hq\/api\/stats\/(\w+)$/.exec(url); return m && files[m[1]] ? Response.json(files[m[1]]) : Response.json({ error: 'not here' }, { status: 404 }); },
+    setInterval() {}, setTimeout() {}, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} }, console,
+    addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: true }), // as the page's window, with reduced motion
+  });
+  for (const file of ['charts.js', 'versus.js', 'app.js']) vm.runInContext(readFileSync(`server/admin/${file}`, 'utf8'), context);
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+  const view = byId('view-active');
+  const text = view.textContent;
+  for (const needle of ['Active users', 'Game starts a day', 'Update checks a day', 'Launcher checks a day', 'Estimated launcher starts a day', 'Kiln game starts against ShroudForge update checks',
+    'Launcher checks per day', 'Game starts per day', 'Game starts by channel', 'Systems', 'Countries', 'Game starts per launcher check', 'Secondary view', 'Kiln’s game starts miss launchers older than 0.2.0-dev.32.3',
+    'ShroudForge’s GitHub counter also counts manual or bot downloads', 'skip ShroudForge’s own check', '1 day is inflated (Nov 30)', 'Estimate, not a count']) assert.ok(text.includes(needle), needle);
+  assert.ok(!/\bnull\b|undefined|NaN/.test(text.replace(/Show as table/g, '')), 'no stray null, undefined or NaN in the text');
+  const svgs = all(view).filter((n) => n.tagName === 'svg');
+  assert.ok(svgs.length >= 6, `the charts are drawn (${svgs.length} svgs)`);
+  assert.ok(all(view).filter((n) => n.tagName === 'details').length >= 6, 'every chart has its table folded under it');
+  // the inflated day's bar is hatched and does not set the scale: the axis stops at the real counts (1,500), not 17,000
+  const checks = all(view).find((n) => n.tagName === 'svg' && /Kiln launcher checks per day/.test(n.attrs['aria-label'] || ''));
+  const ticks = all(checks).filter((n) => n.tagName === 'text').map((n) => n.textContent);
+  assert.ok(!ticks.includes('17K') && !ticks.includes('17,000'), ticks.join(' '));
+  assert.ok(all(checks).some((n) => n.tagName === 'rect' && /^url\(#sc\d+-h0\)$/.test(n.attrs.fill || '')), 'the inflated day is hatched');
+  // today is drawn pale and dashed
+  assert.ok(all(checks).some((n) => n.tagName === 'rect' && n.attrs['fill-opacity'] === '.4' && n.attrs['stroke-dasharray'] === '3 2'));
+  // the lead chart: both series and the ratio on a right axis, in the legend and the table
+  const lead = all(view).find((n) => n.tagName === 'svg' && /Kiln game starts and ShroudForge update checks/.test(n.attrs['aria-label'] || ''));
+  assert.ok(lead, 'the lead chart');
+  for (const name of ['Kiln game starts', 'ShroudForge update checks', 'Kiln, 7-day peak', 'ShroudForge, 7-day peak', 'Kiln ÷ ShroudForge, 7-day peaks (right axis)']) assert.ok(text.includes(name), name);
+  assert.ok(all(lead).some((n) => n.tagName === 'text' && /×$/.test(n.textContent)), 'the right axis is in times');
+  // the systems card: windows 300 + 280, linux 20
+  assert.match(text, /97 % Windows, 3 % Linux/);
+  assert.match(text, /Steam Deck/);
+});
