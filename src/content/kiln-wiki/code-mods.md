@@ -2,7 +2,7 @@
 title: "Code mods"
 description: "The Mod class, the tick thread, events, configs, commands, permissions, saved data, other mods, what a call does when it cannot work, game-build capabilities and ownership of live changes."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-07"
 ---
 
 ## The mod
@@ -27,7 +27,10 @@ what you made: threads, timers, files, sockets. Do not reuse callbacks or handle
 dev.20+ [world programs](/kiln/wiki/world-programs) keep inert scheduler declarations until restart while their callbacks
 are drained on unload.
 
-`Context` has `Info`, `Log`, `Tick`, `GameLog`, `Scheduler`, `Messages` and `DataDirectory`.
+`Context` has `Info`, `Log`, `Tick`, `GameLog`, `Scheduler`, `Messages`, `Files` and `DataDirectory`. `Files` (0.2.0-dev.32.23)
+reads the mod's own files from a folder or from a `.kiln` package; `DataDirectory` is where a mod writes. Read your own
+files through `Context.Files`, not by a path built from `Context.Info.Directory`:
+[Shipping a mod as a .kiln file](/kiln/wiki/packages).
 
 Since 0.2.0-dev.28 a mod can also override `OnBoot`, which runs once before the game starts, for content the game must
 have on its first start: [OnBoot](/kiln/wiki/onboot).
@@ -113,6 +116,20 @@ Typed arguments (players, `~` positions, items, durations, `@p`/`@a`/`@e`), `/he
 Every command has a permission node (`<mod>.command.<name>`) at its level.
 `Permissions.Register("mymod.fly", PermissionLevel.Everyone)` and `Permissions.Has(player, "mymod.fly")` add your own
 nodes, which admins grant to groups in `kiln/config/permissions.json`: [Permissions](/kiln/wiki/permissions).
+
+A command that takes a password, a PIN or another secret should say so, so that players' Kiln clients keep no line of it
+in their chat history or chat log (0.2.0-dev.32.24, mod API 0.2.48):
+
+```csharp
+Commands.Register("login", ctx => Accounts.Login(ctx.Source.Player, ctx.Arg(0)), usage: "<password>").Sensitive();
+
+[Command("vault open", Sensitive = true)]       // on a RegisterAll command: the whole command
+public string Open(int pin) => Vaults.Open(pin);
+```
+
+`CommandInfo.Sensitive` reads the mark. It changes nothing on the server: the command runs, replies and logs as before.
+The server tells each player's client the sensitive commands that player may use. A client on an older Kiln, or a server
+without Kiln, knows only its built-in list (`/login`, `/password`, `/register`, `/auth`).
 
 ## Saved data
 

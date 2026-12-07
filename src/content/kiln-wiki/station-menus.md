@@ -71,7 +71,7 @@ are unchanged.
 | `Unknown` | nothing. Ordinary storage chests are here: no component tells a chest from another plain container. Also a base's storage while the game's bases can't be read |
 | `Player` | the game's player flag on its inventory |
 | `Npc` | the game's NPC flag (a villager) |
-| `PlayerStorage` | a holder of a [persistent player storage](/kiln/wiki/inventory); only listed with `InventoryKinds.PlayerStorage` |
+| `PlayerStorage` | a holder of a [persistent player storage](/kiln/wiki/player-storage); only listed with `InventoryKinds.PlayerStorage` |
 | `ProductionStation` | the entity carries the game's factory station component |
 | `BaseStorage` | in a base's crafting stock this frame: a Magic storage chest, or a player-planted refilling fruit tree or palm |
 

@@ -3,7 +3,7 @@ title: "Production stations and bases"
 nav: "Stations and bases"
 description: "Let a mod run a base's kilns, smelters and looms: fill them from the Magic chests, stop and start them, pick their recipe, collect what they made, lend their finished items to fills and crafts, and watch them."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 New in 0.2.0-dev.29.14 (mod API 0.2.6). A mod can keep a base's production stations going the way a player does with
@@ -111,6 +111,29 @@ Each action runs in the game's own transaction and answers one step later with a
 `Partial`, `NotEnough`, `NoRoom`, `NoBase`, `Locked`, `Unchanged` and more), what moved (`Changes`), what limited it
 (`LimitedBy`, `ShortItem`) and whether a retry makes sense (`CanRetry`). A refusal is a result, never an exception.
 Players and the game act while you await: read the station again afterwards.
+
+### Refuse a fill when the station changed under you
+
+New in 0.2.0-dev.32.24 (mod API 0.2.48). A fill is awaited across steps, so the recipe you read may no longer be the
+selected one when the fill runs: a player picked another recipe, or turned "use all ingredient options" off. Two options
+make the fill check again, in its own transaction, and refuse instead of loading the wrong ingredients:
+
+```csharp
+if (Stations.Read(forge) is not { } s) return;
+StationResult r = await Stations.Fill(forge, new FillOptions
+{
+    Recipe = s.SelectedRecipe, Crafts = 1, Mode = FillMode.Add,
+    OnlyIfSelected = true,          // refuse if another recipe is selected by now
+    OnlyIfUseAllOptions = true,     // refuse if "use all ingredient options" is off
+});
+if (r.Status == StationActionStatus.Refused) Log.Info($"skipped: {r.Reason}");   // nothing moved
+```
+
+- `OnlyIfSelected`: `Recipe` must still be the station's selected recipe. Without a `Recipe` it always passes. `Choices`
+  are not compared.
+- `OnlyIfUseAllOptions`: `StationInfo.UseAllOptions` must be on.
+- Both are off by default, which is how a fill always worked. `Stations.Plan` gives the same refusal for the same
+  options. A mod that sets either needs mod API 0.2.48 or later.
 
 The stop flag is the game's own and has no owner: players see the station stopped and can start it again.
 

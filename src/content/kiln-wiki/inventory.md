@@ -3,7 +3,7 @@ title: "Inventory transfers"
 nav: "Inventory transfers"
 description: "Move gear with its state, put items on and take them off, swap whole sets of gear, read and set container names, keep items out of quick stack or move all, and keep data on one item."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer.
@@ -91,6 +91,10 @@ New in 0.2.0-dev.27. Both run the game's own equip on the server, with all its c
 their own. `EquipResult` says what moved where, or why not; `EquipOptions.DryRun` asks without changing anything, and
 `EquipChangedEvent` follows each change Kiln made. Check the capability `items.equip` first. The sample `Loadouts` uses
 both.
+
+`Items.Equip` with a slot of a [player storage](/kiln/wiki/player-storage) does not equip in place: the game selects
+ammunition and gear only where it lies in the player's own inventories, so Kiln moves the stack into the backpack first
+and equips it there. Nothing moves it back (kiln#186).
 
 Since 0.2.0-dev.29 a player's equipment input can be refused before it happens with `PlayerEquippingEvent`
 ([Refusing a death, a pickup or an equip](/kiln/wiki/events#refusing-a-death-a-pickup-or-an-equip)).

@@ -3,7 +3,7 @@ title: "ECS world programs"
 nav: "World programs"
 description: "Declare scheduler access before boot and bind a C# worker callback, run a program in a player's client world, or wrap the game's own programs."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-07"
 ---
 
 > **New in 0.2.0-dev.20.** `EcsPrograms` and `kiln.world` v2 require the dev.20 runtime and MDK or newer. Since
@@ -41,7 +41,8 @@ per step, no entity query. A tick handler can report `Volatile.Read(ref _updates
 The file is strict JSON: no comments, trailing commas or duplicate keys, at most 64 KiB and 1..32 programs per mod (8
 before 0.2.0-dev.29). Kiln and all mods together may register 64 world programs (32 before); the last 8 are kept for
 Kiln's own services and loaders. `World.GetProgramBudget()` reads what is left of Kiln's slots and of the world's own
-table of 896, and kiln.log names who holds each slot. Changing
+table of 896, and kiln.log names who holds each slot. Kiln's creatures service holds 13 of the 64 for the programs that mark
+creature changes for sending (0.2.0-dev.32.24), so count on what `GetProgramBudget()` says, not on 64. Changing
 declarations needs a server restart. Dispose on the tick thread. Unload/disposal drains the callback and leaves an inert scheduler entry; a hot reload
 may bind the same declaration again.
 
