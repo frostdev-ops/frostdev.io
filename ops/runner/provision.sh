@@ -10,14 +10,16 @@ apt-get install -y software-properties-common ca-certificates curl gnupg
 add-apt-repository -y multiverse
 apt-get update
 printf 'steam steam/question select I AGREE\nsteam steam/license note\n' | debconf-set-selections
+# Noble's wine64 only recommends wine, which supplies the wine/wineboot command wrappers.
 apt-get install -y --no-install-recommends \
-  wine64 wine32:i386 steamcmd xvfb xauth git rsync unzip zip jq python3 python3-pytest \
+  wine wine64 wine32:i386 steamcmd xvfb xauth git rsync unzip zip jq python3 python3-pytest \
   build-essential pkg-config cmake ninja-build clang lld llvm clang-18 clang-tools-18 lld-18 llvm-18 libssl-dev \
   libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
   file patchelf dbus-x11 nodejs npm
 # native/cmake/clang-cl-xwin.cmake and cargo-xwin call clang-cl, lld-link, llvm-rc, llvm-lib and llvm-mt by those names;
 # Ubuntu ships the unversioned names only in /usr/lib/llvm-18/bin (clang-cl is in clang-tools-18), so that goes on PATH.
 for tool in clang-cl lld-link llvm-rc llvm-lib llvm-mt; do test -x "/usr/lib/llvm-18/bin/$tool"; done
+for tool in wine wineboot wineserver xvfb-run xauth; do test -x "/usr/bin/$tool"; done
 id runner >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo runner
 install -d -o runner -g runner /home/runner/lab /home/runner/.cache
 # runuser -u preserves cwd: installers must not inherit root-only /root/runner-provision.
@@ -58,7 +60,24 @@ export XWIN_ROOT="$HOME/.cache/cargo-xwin/xwin"
 export XWIN_CACHE_DIR="$HOME/.cache/cargo-xwin"
 export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0
 EOF
-as_runner /usr/games/steamcmd +@sSteamCmdForcePlatformType windows +force_install_dir /home/runner/lab +login anonymous +app_update 2278520 validate +quit
+# Match steam-watch: refresh anonymous app info, then allow one retry after self-update/missing configuration.
+steam_log=$(mktemp)
+trap 'rm -f "$steam_log"' EXIT
+steam_ok=false
+for attempt in 1 2; do
+  echo "SteamCMD install attempt $attempt/2"
+  steam_status=0
+  as_runner /usr/games/steamcmd +@NoPromptForPassword 1 +@sSteamCmdForcePlatformType windows +force_install_dir /home/runner/lab +login anonymous +app_info_update 1 +app_update 2278520 validate +quit </dev/null >"$steam_log" 2>&1 || steam_status=$?
+  cat "$steam_log"
+  # SteamCMD can exit zero after an error; never accept an earlier run's success or an old executable.
+  if [[ $steam_status == 0 ]] && grep -Fq "Success! App '2278520'" "$steam_log"; then
+    steam_ok=true
+    break
+  fi
+done
+rm -f "$steam_log"
+trap - EXIT
+[[ $steam_ok == true ]] || { echo 'SteamCMD did not confirm app 2278520 installed after two runs.' >&2; exit 1; }
 test -s /home/runner/lab/enshrouded_server.exe
 cat > /home/runner/lab/enshrouded_server.json <<'EOF'
 {

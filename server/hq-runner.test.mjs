@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -403,6 +403,60 @@ test('snapshot cleanup continues to the SSH key even when server and firewall de
   assert.equal(r.deletes.servers, 3); assert.equal(r.deletes.firewalls, 60); assert.equal(r.resources.ssh_keys.length, 1);
   assert.match(r.stderr, /cleanup incomplete.*servers.*runner-snapshot-/);
 });
+for (const [mode, status, attempts] of [['missing-config-once', 0, 2], ['persistent-failure', 1, 2],
+  ['success-bad-exit', 1, 2], ['stale-success', 1, 2], ['first-success', 0, 1]]) {
+  test('runner SteamCMD install validates each attempt and cleans its log: ' + mode, (t) => {
+    const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.steam-test-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const home = path.join(dir, 'runner home'), calls = path.join(dir, 'calls'), tmp = path.join(dir, 'tmp');
+    for (const p of [path.join(home, 'lab'), calls, tmp]) mkdirSync(p, { recursive: true });
+    // A leftover executable is NOT evidence that this installation succeeded.
+    writeFileSync(path.join(home, 'lab/enshrouded_server.exe'), 'stale');
+    writeFileSync(path.join(calls, 'count'), '0');
+    const fake = path.join(dir, 'steamcmd');
+    writeFileSync(fake, `#!/usr/bin/env bash
+set -euo pipefail
+n=$(cat "$TEST_CALLS/count"); n=$((n + 1)); printf '%s' "$n" > "$TEST_CALLS/count"
+printf '%s\\0' "$@" > "$TEST_CALLS/$n.args"
+printf '%s\\n%s\\n' "$PWD" "$HOME" > "$TEST_CALLS/$n.cwd"
+if [[ $TEST_MODE == persistent-failure || ( $TEST_MODE == missing-config-once && $n == 1 ) || ( $TEST_MODE == stale-success && $n == 2 ) ]]; then
+  echo "ERROR! Failed to install app '2278520' (Missing configuration)"
+  [[ $TEST_MODE != missing-config-once ]] || exit 8
+  exit 0
+fi
+printf MZ > "$HOME/lab/enshrouded_server.exe"
+printf "\\033[0mSuccess! App '2278520' fully installed.\\n"
+[[ $TEST_MODE != success-bad-exit && $TEST_MODE != stale-success ]] || exit 1
+`, { mode: 0o755 });
+    const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+    const helper = provision.match(/^as_runner\(\) \{\n[\s\S]*?^\}/m)[0];
+    const start = provision.indexOf('\nEOF\n', provision.indexOf('cat > /etc/profile.d/runner.sh')) + 5;
+    const end = provision.indexOf('\ncat > /home/runner/lab/enshrouded_server.json');
+    assert.ok(start >= 5 && end > start);
+    const script = `set -euo pipefail\nrunuser() { [[ "$1 $2 $3" == '-u runner --' ]]; shift 3; HOME="$TEST_HOME" "$@"; }\n${helper}\n${provision.slice(start, end)}`
+      .replaceAll('/home/runner', JSON.stringify(home)).replaceAll('/usr/games/steamcmd', JSON.stringify(fake));
+    const r = spawnSync('bash', ['-c', script], { encoding: 'utf8', timeout: 10000, cwd: dir,
+      env: { PATH: '/usr/bin:/bin', HOME: dir, TMPDIR: tmp, TEST_MODE: mode, TEST_CALLS: calls, TEST_HOME: home } });
+    assert.equal(r.error, undefined, r.error?.message); assert.equal(r.status, status, r.stderr);
+    assert.equal(Number(readFileSync(path.join(calls, 'count'), 'utf8')), attempts, 'at most two SteamCMD runs');
+    for (let n = 1; n <= attempts; n++) {
+      assert.deepEqual(readFileSync(path.join(calls, `${n}.args`), 'utf8').split('\0').slice(0, -1),
+        ['+@NoPromptForPassword', '1', '+@sSteamCmdForcePlatformType', 'windows', '+force_install_dir', path.join(home, 'lab'),
+          '+login', 'anonymous', '+app_info_update', '1', '+app_update', '2278520', 'validate', '+quit']);
+      assert.deepEqual(readFileSync(path.join(calls, `${n}.cwd`), 'utf8').trim().split('\n'), [home, home]);
+    }
+    assert.deepEqual(readdirSync(tmp), [], 'remove temporary logs on success and persistent failure');
+    if (mode === 'missing-config-once') assert.match(r.stdout, /Missing configuration/);
+  });
+}
+test('Noble no-recommends install explicitly includes Wine wrappers and checks their command paths', () => {
+  const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+  const packages = provision.match(/apt-get install -y --no-install-recommends \\\n((?:[^\n]*\\\n)*[^\n]*)/)[1].replaceAll('\\\n', ' ').trim().split(/\s+/);
+  // Noble wine64 only RECOMMENDS wine; /usr/bin/wine{,boot} are alternatives from the wine package.
+  for (const pkg of ['wine', 'wine64', 'wine32:i386', 'xvfb', 'xauth']) assert.ok(packages.includes(pkg), pkg);
+  assert.match(provision, /for tool in wine wineboot wineserver xvfb-run xauth; do test -x "\/usr\/bin\/\$tool"; done/);
+  assert.ok(provision.indexOf('for tool in wine ') < provision.indexOf('as_runner bash /tmp/runner-rustup.sh'), 'fail before costly SDK/depot installs');
+});
 test('runner install commands leave the provisioning cwd and use an explicit writable xwin cache', (t) => {
   const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.provision-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -429,7 +483,7 @@ fi
   const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
   const helper = provision.match(/^as_runner\(\) \{\n[\s\S]*?^\}/m)?.[0] || '';
   const commands = provision.split('\n').filter((line) => /^(?:runuser -u runner -- |as_runner )/.test(line));
-  assert.equal(commands.length, 7, 'cover every runner-user install step, including SteamCMD and Wine');
+  assert.equal(commands.length, 6, 'cover direct runner-user install steps; SteamCMD cwd is covered by its retry tests');
   const script = `set -euo pipefail\nrunuser() { [[ "$1 $2 $3" == '-u runner --' ]]; shift 3; HOME="$TEST_HOME" "$@"; }\n${helper}\n${commands.join('\n')}`
     .replaceAll('/home/runner', JSON.stringify(home)).replaceAll('/tmp/runner-', JSON.stringify(inputs) + '/runner-')
     .replaceAll('/usr/games/steamcmd', JSON.stringify(path.join(home, 'bin/steamcmd')));
@@ -438,7 +492,7 @@ fi
     env: { PATH: `${path.join(home, 'bin')}:/usr/bin:/bin`, HOME: root, TEST_HOME: home, TEST_LOG: log } });
   assert.equal(r.status, 0, r.stderr);
   const rows = readFileSync(log, 'utf8').trim().split('\n').map((line) => line.split('\t'));
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, 6);
   for (const [tool, cwd, userHome] of rows) { assert.equal(cwd, home, tool); assert.equal(userHome, home, tool); }
 });
 test('prepared xwin layout matches the native toolchain and rejects a missing x64 library', (t) => {
