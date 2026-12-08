@@ -11,7 +11,7 @@ import { Worker } from 'node:worker_threads';
 import { runnerSchema, runnerService, runnerEnv, memberId, branchRef, validateKey } from './hq-runner.mjs';
 import { hetzner, FIREWALL_RULES, ensureFirewall } from './hetzner.mjs';
 import { gallery } from './gallery.mjs';
-import { ROUTES, sectionFor } from './hq-access.mjs';
+import { ROUTES, sectionFor, shellFor } from './hq-access.mjs';
 
 const MEMBER = 'collaborator@example.org', OTHER = 'other@example.org', ORIGIN = 'https://frostdev.io';
 const HCLOUD = 'fake-provider-credential-not-for-output';
@@ -769,44 +769,254 @@ test('reaper continues after one provider deletion fails and audits the failed s
   assert.ok(!JSON.stringify(f.logs).includes(HCLOUD));
 });
 
-test('runner page renders status and controls, mutates with CSRF, and removes one-time token on navigation', async () => {
+test('runner UI honors strict CSP, avoids unsafe sinks, and keeps #nav-runner icon inside the section marker', () => {
+  const html = readFileSync(new URL('./admin/index.html', import.meta.url), 'utf8');
+  const navLine = html.split('\n').find((line) => line.includes('id="nav-runner"'));
+  assert.ok(navLine, '#nav-runner present');
+  assert.match(navLine, /<svg viewBox="0 0 24 24" aria-hidden="true">.*<\/svg>Runner<\/a><!--hq:runner-->$/);
+  const withoutRunner = shellFor(html, { role: 'member', sections: new Set(['requests']) });
+  assert.ok(!withoutRunner.includes('nav-runner'));
+  const withRunner = shellFor(html, { role: 'member', sections: new Set(['runner']) });
+  assert.ok(withRunner.includes('id="nav-runner"') && withRunner.includes('<svg viewBox="0 0 24 24"') && !withRunner.includes('<!--hq:runner-->'));
+
+  const js = readFileSync(new URL('./admin/runner.js', import.meta.url), 'utf8');
+  assert.ok(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML|localStorage|sessionStorage)\b/.test(js), 'no HTML or web-storage sinks');
+  assert.ok(!/\b(?:window\.)?confirm\s*\(/.test(js), 'use HQ modal dialog instead of window.confirm');
+  assert.ok(!/\.style\b|style\s*:/.test(js), 'no inline styles under style-src self');
+});
+
+test('runner page renders overview, reactive VM lifecycle, modal confirms, copy helpers, key validation, in-place tokens, and hide() cleanup', async () => {
+  class ClassList {
+    constructor(el) { this.el = el; }
+    _set() { return new Set(String(this.el.className || '').split(/\s+/).filter(Boolean)); }
+    _save(set) { this.el.className = [...set].join(' '); }
+    add(...names) { const s = this._set(); for (const n of names) s.add(n); this._save(s); }
+    remove(...names) { const s = this._set(); for (const n of names) s.delete(n); this._save(s); }
+    toggle(name, force) {
+      const s = this._set();
+      const on = force === undefined ? !s.has(name) : Boolean(force);
+      if (on) s.add(name); else s.delete(name);
+      this._save(s);
+      return on;
+    }
+    contains(name) { return this._set().has(name); }
+  }
   class Element {
-    constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.events = {}; this.text = ''; this.parent = null; }
-    setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'value') this.value = v; }
+    constructor(tag) {
+      this.tag = tag; this.children = []; this.attrs = {}; this.events = {}; this.text = '';
+      this.parent = null; this.className = ''; this.disabled = false; this.hidden = false; this.open = false;
+      this.classList = new ClassList(this);
+    }
+    get isConnected() { let cur = this; while (cur.parent) cur = cur.parent; return cur === host || cur === body; }
+    set innerHTML(_) { throw new Error('innerHTML is forbidden'); }
+    setAttribute(k, v) {
+      if (k === 'style') throw new Error('inline style attribute violates CSP');
+      this.attrs[k] = String(v);
+      if (k === 'value') this.value = String(v);
+      if (k === 'open') this.open = true;
+    }
+    removeAttribute(k) { delete this.attrs[k]; }
+    getAttribute(k) { return Object.hasOwn(this.attrs, k) ? this.attrs[k] : null; }
     set textContent(v) { this.text = String(v); this.children = []; }
-    get textContent() { return this.text + this.children.map((c) => typeof c === 'string' ? c : c.textContent).join(''); }
+    get textContent() { return this.text + this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
     append(...children) { for (const c of children) { if (!(c instanceof Element)) { this.children.push(String(c)); continue; } this.children.push(c); c.parent = this; } }
     replaceChildren(...children) { this.children = []; this.text = ''; this.append(...children); }
-    addEventListener(name, fn) { this.events[name] = fn; }
-    remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }
+    addEventListener(name, fn) { (this.events[name] ||= []).push(fn); }
+    async dispatch(name, event = { preventDefault() {} }) { for (const fn of [...(this.events[name] || [])]) await fn(event); }
+    showModal() { this.open = true; }
+    close() { if (!this.open) return; this.open = false; for (const fn of [...(this.events.close || [])]) fn(); }
+    focus() { focused = this; }
+    remove() { if (this.parent) { this.parent.children = this.parent.children.filter((c) => c !== this); this.parent = null; } }
   }
   const all = (n) => [n, ...n.children.filter((c) => typeof c !== 'string').flatMap(all)];
-  const host = new Element('main'), calls = [], notices = []; let running = false;
-  const status = () => ({ member: 'stable-id', servers: running ? [{ id: 11, state: 'running', ip: '192.0.2.1', leaseUntil: 1796673600 }] : [], secondsLeftToday: 28800, monthSpendEur: 0, monthReservedEur: 0, monthlyCapEur: 30 });
-  const ctx = vm.createContext({ document: { createElement: (tag) => new Element(tag), getElementById: (id) => all(host).find((n) => n.attrs.id === id) },
-    setTimeout: () => 1, clearTimeout: () => {}, confirm: () => true, location: { assign: () => assert.fail('unexpected signout') },
-    fetch: async (url, init) => {
-      calls.push({ url, ...init }); let body;
-      if (url.endsWith('/status')) body = status();
-      else if (url.endsWith('/key')) body = { publicKey: KEY };
-      else if (url.endsWith('/tokens')) body = init.method === 'POST' ? { id: 'a'.repeat(24), token: 'one-time-test-credential' } : { tokens: [] };
-      else if (url.endsWith('/server')) { running = init.method === 'POST'; body = { ok: true }; }
-      else body = { ok: true };
-      return Response.json(body);
-    } });
+  const host = new Element('main'), body = new Element('body');
+  let focused = null;
+  const calls = [], notices = [], copied = [];
+  const docListeners = new Map();
+  let nextTimerId = 1;
+  const timeouts = new Map(), intervals = new Map();
+  let fakeNow = Date.parse('2026-12-08T17:00:00Z');
+  let savedKey = '', vmState = null, tokenList = [];
+  const status = () => ({
+    member: 'ea545113b7eac2dc33d510a72c7141c6',
+    servers: vmState ? [vmState] : [],
+    pending: false,
+    secondsLeftToday: 28656, // 7h 57m 36s
+    monthSpendEur: 0.58,
+    monthReservedEur: vmState ? 1.58 : 0.58,
+    monthlyCapEur: 50,
+    warning: null,
+  });
+
+  const ctx = vm.createContext({
+    Date: class extends Date {
+      static now() { return fakeNow; }
+      constructor(...args) { super(...(args.length ? args : [fakeNow])); }
+    },
+    document: {
+      body, hidden: false,
+      createElement: (tag) => new Element(tag),
+      createElementNS: (_, tag) => new Element(tag),
+      getElementById: (id) => [...all(host), ...all(body)].find((n) => n.attrs.id === id) || null,
+      addEventListener: (name, fn) => { docListeners.set(name, (docListeners.get(name) || new Set()).add(fn)); },
+      removeEventListener: (name, fn) => { docListeners.get(name)?.delete(fn); },
+    },
+    navigator: { clipboard: { writeText: async (text) => { copied.push(text); } } },
+    setTimeout: (fn, ms) => { const id = nextTimerId++; timeouts.set(id, { fn, ms }); return id; },
+    clearTimeout: (id) => { timeouts.delete(id); },
+    setInterval: (fn, ms) => { const id = nextTimerId++; intervals.set(id, { fn, ms }); return id; },
+    clearInterval: (id) => { intervals.delete(id); },
+    confirm: () => assert.fail('window.confirm must not be used'),
+    location: { assign: () => assert.fail('unexpected signout') },
+    fetch: async (url, init = {}) => {
+      calls.push({ url, method: init.method || 'GET', headers: init.headers, body: init.body });
+      let bodyOut;
+      if (url.endsWith('/status')) bodyOut = status();
+      else if (url.endsWith('/key')) {
+        if (init.method === 'PUT') { savedKey = validateKey(JSON.parse(init.body).publicKey); bodyOut = { ok: true }; }
+        else bodyOut = { publicKey: savedKey };
+      } else if (url.endsWith('/tokens') && init.method === 'POST') {
+        const id = 'a'.repeat(24);
+        tokenList.push({ id, created: fakeNow });
+        bodyOut = { id, token: 'one-time-test-credential' };
+      } else if (url.endsWith('/tokens')) {
+        bodyOut = { tokens: [...tokenList] };
+      } else if (/\/tokens\/[a-f0-9]{24}$/.test(url) && init.method === 'DELETE') {
+        const id = url.split('/').pop();
+        tokenList = tokenList.filter((t) => t.id !== id);
+        bodyOut = { ok: true };
+      } else if (url.endsWith('/server')) {
+        if (init.method === 'POST') {
+          vmState = { id: 11, state: 'initializing', ip: null, leaseUntil: Math.floor(fakeNow / 1000) + 605 };
+          bodyOut = { server: vmState, secondsLeftToday: 28656 };
+        } else {
+          vmState = null;
+          bodyOut = { ok: true };
+        }
+      } else bodyOut = { ok: true };
+      return Response.json(bodyOut);
+    },
+  });
+
   vm.runInContext(readFileSync(new URL('./admin/charts.js', import.meta.url), 'utf8'), ctx);
   vm.runInContext(readFileSync(new URL('./admin/runner.js', import.meta.url), 'utf8'), ctx);
-  const context = { csrf: () => 'page-csrf', toast: (s) => notices.push(s), head: (_e, title) => ctx.HQCharts.el('h1', { text: title }) };
+  const context = { csrf: () => 'page-csrf', toast: (s, err) => notices.push({ s, err: !!err }), head: (_e, title) => ctx.HQCharts.el('h1', { text: title }) };
+  const findButton = (label, root = host) => all(root).find((n) => n.tag === 'button' && n.textContent === label);
+
   await ctx.HQRunner.view(host, context);
-  assert.match(host.textContent, /8.00 hours/); assert.match(host.textContent, /No runner/);
+  assert.match(host.textContent, /7h 57m/);
+  assert.match(host.textContent, /€0\.58 \/ €50\.00/);
+  assert.match(host.textContent, /No runner/);
   assert.ok(!host.textContent.includes('null'), 'optional content must not render a literal null');
-  const click = async (label) => { const b = all(host).find((n) => n.tag === 'button' && n.textContent === label); assert.ok(b, label); await b.events.click(); };
-  await click('Save key'); assert.equal(calls.at(-1).method, 'PUT'); assert.equal(calls.at(-1).headers['x-csrf-token'], 'page-csrf'); assert.equal(notices.length, 1);
-  await click('Create runner'); assert.match(host.textContent, /ssh runner@192.0.2.1/);
-  const sent = calls.find((c) => c.url.endsWith('/server') && c.method === 'POST'); assert.deepEqual(JSON.parse(sent.body), { branch: 'main' });
-  await click('Create API token'); assert.match(host.textContent, /one-time-test-credential/);
-  ctx.HQRunner.hide(); assert.ok(!host.textContent.includes('one-time-test-credential'));
-  await ctx.HQRunner.view(host, context); await click('Delete runner'); assert.match(host.textContent, /No runner/);
+  assert.equal(all(host).filter((n) => n.tag === 'progress').length, 2, 'semantic CSP-safe meters rendered');
+  assert.equal([...timeouts.values()].some((t) => t.ms === 30000), true, 'steady 30s poll when idle');
+  assert.equal([...intervals.values()].some((t) => t.ms === 1000), true, '1s local ticker running');
+
+  // Missing SSH key disables Create runner with an inline hint until saved.
+  const createBtn = findButton('Create runner');
+  assert.equal(createBtn.disabled, true);
+  assert.match(host.textContent, /Save an SSH public key before creating a runner/);
+
+  // Live SSH key validation catches private keys and enables Create runner immediately upon save.
+  const keyBox = all(host).find((n) => n.tag === 'textarea');
+  keyBox.value = '-----BEGIN OPENSSH PRIVATE KEY-----';
+  await keyBox.dispatch('input');
+  assert.match(host.textContent, /Private key/);
+  keyBox.value = `${KEY} user@laptop`;
+  await keyBox.dispatch('input');
+  assert.match(host.textContent, /Ed25519/);
+  assert.match(host.textContent, /Unsaved/);
+  await findButton('Save key').dispatch('click');
+  assert.equal(calls.at(-1).method, 'PUT');
+  assert.equal(calls.at(-1).headers['x-csrf-token'], 'page-csrf');
+  assert.equal(keyBox.value, KEY, 'comment stripped to match saved server key');
+  assert.equal(createBtn.disabled, false, 'Create runner unlocks reactively after saving SSH key');
+
+  // Copy budget ID button works.
+  const idCopy = all(host).find((n) => n.tag === 'button' && n.textContent === 'Copy');
+  await idCopy.dispatch('click');
+  assert.equal(copied.at(-1), 'ea545113b7eac2dc33d510a72c7141c6');
+
+  // Launch form supports PR mode and transitions to fast 3s polling while initializing without an IP.
+  await findButton('Pull request').dispatch('click');
+  const refInput = all(host).find((n) => n.tag === 'input');
+  refInput.value = '42';
+  await refInput.dispatch('input');
+  assert.match(host.textContent, /refs\/pull\/42\/head/);
+  const launchForm = all(host).find((n) => n.tag === 'form');
+  await launchForm.dispatch('submit', { preventDefault() {} });
+  const createCall = calls.find((c) => c.url.endsWith('/server') && c.method === 'POST');
+  assert.deepEqual(JSON.parse(createCall.body), { pr: 42 });
+  assert.match(host.textContent, /Initializing/);
+  assert.match(host.textContent, /IP is being assigned/);
+  assert.equal([...timeouts.values()].some((t) => t.ms === 3000), true, 'fast 3s poll while initializing');
+
+  // Once Hetzner assigns IP and reaches running, poll drops to 30s and lease countdown ticks live into amber warning <= 10 min.
+  vmState = { id: 11, state: 'running', ip: '192.0.2.1', leaseUntil: Math.floor(fakeNow / 1000) + 605 };
+  const pollEntry = [...timeouts.entries()].find(([, t]) => t.ms === 3000);
+  timeouts.delete(pollEntry[0]);
+  await pollEntry[1].fn();
+  assert.match(host.textContent, /ssh runner@192\.0\.2\.1/);
+  assert.match(host.textContent, /192\.0\.2\.1:15637/);
+  assert.match(host.textContent, /10m 05s/);
+  assert.equal([...timeouts.values()].some((t) => t.ms === 30000), true, 'steady 30s poll once running with IP');
+  fakeNow += 10000; // cross into <= 10 min lease warning locally on 1s tick
+  await [...intervals.values()][0].fn();
+  assert.match(host.textContent, /09m 55s/);
+  assert.ok(all(host).some((n) => n.className.includes('rn-lease-box') && n.className.includes('warn')), 'lease box turns amber at <= 10 min');
+  assert.match(host.textContent, /less than ten minutes/);
+
+  // Create API token updates in place (no full remount) and mounts #runner-secret; revoking uses modal confirm and clears secret.
+  const callsBeforeToken = calls.length;
+  await findButton('Create API token').dispatch('click');
+  assert.equal(calls.length, callsBeforeToken + 1, 'token creation updates in place without refetching status/key');
+  assert.match(host.textContent, /one-time-test-credential/);
+  assert.match(host.textContent, /1 \/ 20/);
+  assert.match(host.textContent, /hz1 auth/);
+  await findButton('Copy token').dispatch('click');
+  assert.equal(copied.at(-1), 'one-time-test-credential');
+
+  // Cancel Delete runner modal does NOT call DELETE /server.
+  const deleteCallsBefore = calls.filter((c) => c.url.endsWith('/server') && c.method === 'DELETE').length;
+  const pendingDeleteCancel = findButton('Delete runner').dispatch('click');
+  const cancelDialog = all(body).find((n) => n.tag === 'dialog');
+  assert.ok(cancelDialog && cancelDialog.open, 'styled modal dialog opens for Delete runner');
+  await findButton('Cancel', cancelDialog).dispatch('click');
+  await pendingDeleteCancel;
+  assert.equal(calls.filter((c) => c.url.endsWith('/server') && c.method === 'DELETE').length, deleteCallsBefore);
+  assert.equal(all(body).filter((n) => n.tag === 'dialog').length, 0, 'cancelled dialog removed');
+
+  // Confirm Delete runner modal calls DELETE /server with CSRF and returns to idle state.
+  const pendingDeleteOk = findButton('Delete runner').dispatch('click');
+  const confirmDel = all(body).find((n) => n.tag === 'dialog');
+  await all(confirmDel).find((n) => n.tag === 'form').dispatch('submit', { preventDefault() {} });
+  await pendingDeleteOk;
+  assert.equal(calls.filter((c) => c.url.endsWith('/server') && c.method === 'DELETE').length, deleteCallsBefore + 1);
+  assert.match(host.textContent, /No runner/);
+
+  // Revoke token via modal confirm removes token and clears its #runner-secret callout in place.
+  const callsBeforeRevoke = calls.length;
+  const pendingRevoke = findButton('Revoke').dispatch('click');
+  const revokeDialog = all(body).find((n) => n.tag === 'dialog');
+  assert.ok(revokeDialog && revokeDialog.open);
+  await all(revokeDialog).find((n) => n.tag === 'form').dispatch('submit', { preventDefault() {} });
+  await pendingRevoke;
+  assert.equal(calls.length, callsBeforeRevoke + 1, 'revoke updates tokens in place without full page reload');
+  assert.match(host.textContent, /0 \/ 20/);
+  assert.ok(!host.textContent.includes('one-time-test-credential'), 'revoking the newly minted token removes #runner-secret');
+
+  // Mint another token, open a modal, then call hide(): secret, dialog, ALL timers and listeners are cleaned up.
+  await findButton('Create API token').dispatch('click');
+  assert.match(host.textContent, /one-time-test-credential/);
+  const openBeforeHide = findButton('Revoke').dispatch('click');
+  assert.equal(all(body).filter((n) => n.tag === 'dialog').length, 1);
+  ctx.HQRunner.hide();
+  await openBeforeHide;
+  assert.ok(!host.textContent.includes('one-time-test-credential'), '#runner-secret removed on hide()');
+  assert.equal(all(body).filter((n) => n.tag === 'dialog').length, 0, 'open modal dialog closed on hide()');
+  assert.equal(timeouts.size, 0, 'all timeouts cleared on hide()');
+  assert.equal(intervals.size, 0, 'all intervals cleared on hide()');
+  assert.equal(docListeners.get('visibilitychange')?.size || 0, 0, 'visibility listener removed on hide()');
 });
 
 test('existing firewall rule updates finish before a VM may attach it', async () => {
