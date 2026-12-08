@@ -463,8 +463,9 @@ A failed deletion does not stop the other deletions. Each is logged and audited,
 confirmed. An unknown member label does not protect a server from deletion. It never needs a session, token hash, SSH
 key or historical ledger to decide what to reap. The project token stays in HQ/the reaper container, never on the VM.
 
-Cloud-init writes the Unix lease file, creates key-only user **`runner` with passwordless sudo**, disables password and
-root SSH login, regenerates SSH host keys, and enables a minute timer. The VM's watcher `wall`s ten minutes before
+Cloud-init writes the Unix lease file, creates key-only user **`runner` with passwordless sudo**, clears inherited
+password-expiry state while keeping the password locked, disables password and root SSH login, regenerates SSH host
+keys, and enables a minute timer. The VM's watcher `wall`s ten minutes before
 expiry and powers off at expiry. It also powers off after about **30 continuous idle minutes**: no established SSH
 connection, zero players and aggregate CPU below 5%. A2S_INFO on loopback query UDP 15637 checks players (including the
 challenge response); an unsupported/failed query is **busy**, not zero. CPU gaps/reboots reset the idle period. The
@@ -480,10 +481,13 @@ game depot still needs a real VM/player check; no such check was performed while
 `ops/runner/build-snapshot.sh --dry-run` prints the API plan without credentials or network calls. The actual command,
 **for the owner to run, not yet run**, is `sudo ops/runner/build-snapshot.sh --env-file /etc/glaze-gallery.env` from a
 checkout on a build host with Node 22.18+, SSH and scp. Alternatively export `HCLOUD_TOKEN` privately on that build host.
-It validates x86, creates a temporary Ubuntu 24.04 server with a throwaway SSH key and SSH-only firewall, copies the
-provisioner, provisions over SSH, powers off, snapshots with label `frostdev-runner-snapshot=1`, deletes the VM/firewall,
-removes the local throwaway key and prints the image id. Failure cleanup recovers a lost create response by unique name;
-if the provider is unavailable it prints that name for immediate manual deletion. SIGKILL/power loss cannot guarantee
+It validates x86, registers only a throwaway public SSH key in the Hetzner project, and supplies its ID in `ssh_keys`
+when creating the temporary Ubuntu 24.04 server (avoiding provider-enforced root password expiry). With an SSH-only
+firewall, it copies the provisioner, provisions over SSH, powers off, snapshots with label `frostdev-runner-snapshot=1`,
+deletes the VM/firewall/project key, removes the local throwaway private key and prints the image id. Failure cleanup
+recovers lost create responses by a unique per-build name and attempts each resource independently. Firewall deletion
+retries up to 60 times with two-second waits because attachments can outlive the VM; other cleanup retries three times.
+If cleanup remains incomplete it prints the resource kind and name for immediate manual deletion. SIGKILL/power loss cannot guarantee
 cleanup: inspect the project for `frostdev-runner-snapshot-build=1` after an interrupted image build.
 
 The image contains:

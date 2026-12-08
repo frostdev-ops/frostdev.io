@@ -75,6 +75,11 @@ test('create from snapshot sets non-email member/lease labels, exact firewall, u
   assert.deepEqual(f.cloud.firewall.rules, FIREWALL_RULES); assert.deepEqual(sent.firewalls, [{ firewall: 9 }]); assert.equal(sent.image, 5);
   const ci = JSON.parse(sent.user_data.slice('#cloud-config\n'.length));
   assert.equal(ci.ssh_pwauth, false); assert.equal(ci.disable_root, true); assert.deepEqual(ci.users[0].ssh_authorized_keys, [KEY]);
+  assert.equal(ci.users[0].lock_passwd, true);
+  const expiry = ci.runcmd.findIndex((cmd) => cmd[0] === 'chage');
+  assert.ok(expiry >= 0, 'clear inherited password expiry without setting a password');
+  assert.deepEqual(ci.runcmd[expiry], ['chage', '-d', '-1', '-M', '-1', '-I', '-1', '-E', '-1', 'runner']);
+  assert.ok(expiry < ci.runcmd.findIndex((cmd) => cmd[0] === 'systemctl' && cmd[1] === 'restart' && cmd[2] === 'ssh'));
   assert.equal(JSON.parse(ci.write_files.find((f) => f.path.endsWith('runner-request.json')).content).ref, 'refs/pull/123/head');
   assert.ok(ci.runcmd.every(Array.isArray)); assert.ok(!sent.user_data.includes(HCLOUD));
 });
@@ -273,6 +278,130 @@ test('runner section is explicit and unknown child paths remain default-deny', (
 test('snapshot builder dry-run is offline, token-free and enumerates cleanup and snapshot API calls', () => {
   const r = spawnSync('bash', [new URL('../ops/runner/build-snapshot.sh', import.meta.url).pathname, '--dry-run'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
   assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /create_image/); assert.match(r.stdout, /DELETE \/v1\/servers/); assert.ok(!r.stdout.includes(HCLOUD));
+  assert.match(r.stdout, /POST \/v1\/ssh_keys/); assert.match(r.stdout, /DELETE \/v1\/ssh_keys/); assert.match(r.stdout, /bounded detach retry/);
+});
+// Exercise the actual CLI in an isolated child: fake provider, SSH/keygen and waits, never real cloud IO.
+const SNAPSHOT_FAKE = `
+import child from 'node:child_process';
+import timers from 'node:timers/promises';
+import { syncBuiltinESMExports } from 'node:module';
+import { writeFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+const scenario = process.argv[1], entry = process.argv[2];
+const calls = [], commands = [], waits = [], resources = {}, deletes = {};
+for (const kind of ['servers', 'firewalls', 'ssh_keys']) resources[kind] = [{ id: 900, name: 'runner-snapshot-other-build' }];
+let work;
+child.spawnSync = (cmd, argv, opts) => {
+  commands.push({ cmd, argv, env: opts.env });
+  if (cmd === 'ssh-keygen') {
+    const key = argv[argv.indexOf('-f') + 1]; work = path.dirname(key);
+    writeFileSync(key, 'FAKE-PRIVATE-KEY'); writeFileSync(key + '.pub', ${JSON.stringify(KEY)});
+  } else if (cmd === 'ssh' && !resources.servers.find((s) => s.id === 21)?.ssh_keys?.length) {
+    // The observed failure: key authenticates, but PAM refuses all commands before execution.
+    return { status: 255 };
+  } else if (scenario === 'provision-failed' && cmd === 'ssh' && argv.at(-1).startsWith('bash ')) return { status: 1 };
+  else if (!['ssh', 'scp'].includes(cmd)) throw new Error('Unexpected subprocess');
+  return { status: 0 };
+};
+timers.setTimeout = async (ms) => { waits.push(ms); };
+syncBuiltinESMExports();
+globalThis.fetch = async (url, init) => {
+  const u = new URL(url), route = u.pathname.replace('/v1', ''), method = init.method;
+  const body = init.body && JSON.parse(init.body);
+  calls.push({ method, route, query: Object.fromEntries(u.searchParams), body });
+  if (u.origin !== 'https://api.hetzner.cloud') throw new Error('Unexpected origin');
+  if (route === '/server_types') return Response.json({ server_types: [{ id: 7, architecture: 'x86' }] });
+  if (route === '/images') return Response.json({ images: [{ id: 5 }] });
+  if (route.startsWith('/actions/')) return Response.json({ action: { status: 'success' } });
+  if (route === '/servers/21' && method === 'GET') return Response.json({ server: { public_net: { ipv4: { ip: '192.0.2.1' } } } });
+  if (route === '/servers/21/actions/poweroff') return Response.json({ action: { id: 1 } });
+  if (route === '/servers/21/actions/create_image') return Response.json({ action: { id: 2 }, image: { id: 25 } });
+  const [, kind, id] = route.split('/'), singular = { servers: 'server', firewalls: 'firewall', ssh_keys: 'ssh_key' }[kind];
+  if (!singular) throw new Error('Unexpected provider route');
+  if (method === 'GET') return Response.json({ [kind]: resources[kind] }); // Include a decoy: recover by exact name only.
+  if (method === 'POST') {
+    const item = { ...body, id: { servers: 21, firewalls: 19, ssh_keys: 17 }[kind] };
+    resources[kind].push(item);
+    if (scenario === 'lost-' + kind) throw new Error('Lost create response');
+    return Response.json({ [singular]: item, action: { id: 1 } });
+  }
+  if (method === 'DELETE') {
+    deletes[kind] = (deletes[kind] || 0) + 1;
+    if (kind === 'servers' && (scenario === 'delete-server-failed' || (scenario === 'delete-server-transient' && deletes[kind] === 1))) return new Response('', { status: 500 });
+    if (kind === 'firewalls' && (scenario === 'firewall-stuck' || scenario === 'delete-server-failed' || (scenario === 'firewall-detaching' && deletes[kind] <= 2))) return new Response('', { status: 422 });
+    if (!resources[kind].some((r) => r.id === Number(id))) return new Response('', { status: 404 });
+    resources[kind] = resources[kind].filter((r) => r.id !== Number(id));
+    return new Response(null, { status: 204 });
+  }
+  throw new Error('Unexpected provider method');
+};
+process.argv = [process.execPath, entry];
+await import(entry);
+console.log('SNAPSHOT_FAKE=' + JSON.stringify({ calls, commands, waits, resources, deletes, workRemoved: !!work && !existsSync(work) }));
+`;
+function snapshotFake(t, scenario) {
+  const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.snapshot-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const entry = new URL('../ops/runner/snapshot-build.mjs', import.meta.url).href;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', SNAPSHOT_FAKE, scenario, entry], {
+    encoding: 'utf8', timeout: 10000, cwd: dir,
+    env: { PATH: process.env.PATH, TMPDIR: dir, HCLOUD_TOKEN: HCLOUD, RUNNER_SERVER_TYPE: 'cpx42', RUNNER_LOCATION: 'hel1' },
+  });
+  assert.equal(r.error, undefined, r.error?.message);
+  const result = r.stdout.split('\n').find((line) => line.startsWith('SNAPSHOT_FAKE='));
+  assert.ok(result, r.stderr);
+  const data = JSON.parse(result.slice('SNAPSHOT_FAKE='.length));
+  assert.equal(data.workRemoved, true, 'always remove the local throwaway private key');
+  assert.ok(!JSON.stringify(data.calls).includes('FAKE-PRIVATE-KEY'), 'never upload a private key');
+  assert.ok(!JSON.stringify(data.commands).includes(HCLOUD), 'never pass the provider token to subprocesses');
+  assert.ok(!(r.stdout + r.stderr).includes(HCLOUD));
+  return { ...r, ...data };
+}
+function assertSnapshotClean(r) {
+  for (const kind of ['servers', 'firewalls', 'ssh_keys']) assert.deepEqual(r.resources[kind], [{ id: 900, name: 'runner-snapshot-other-build' }], kind);
+}
+test('snapshot builder registers only the generated public key and attaches it at VM creation', (t) => {
+  const r = snapshotFake(t, 'success'); assert.equal(r.status, 0, r.stderr); assertSnapshotClean(r);
+  const key = r.calls.find((c) => c.method === 'POST' && c.route === '/ssh_keys').body;
+  assert.equal(key.public_key, KEY);
+  const keygen = r.commands.find((c) => c.cmd === 'ssh-keygen').argv;
+  assert.equal(keygen[keygen.indexOf('-C') + 1], 'runner-snapshot', 'no local user/hostname in the public key comment');
+  const server = r.calls.find((c) => c.method === 'POST' && c.route === '/servers').body;
+  assert.deepEqual(server.ssh_keys, [17]); assert.equal(server.name, key.name);
+  assert.equal(server.server_type, 7); assert.equal(server.image, 5); assert.equal(server.location, 'hel1');
+  const ci = JSON.parse(server.user_data.slice('#cloud-config\n'.length));
+  assert.equal(ci.ssh_pwauth, false); assert.equal(ci.users[0].lock_passwd, true);
+  assert.deepEqual(ci.users[0].ssh_authorized_keys, [KEY]);
+  assert.deepEqual(r.calls.find((c) => c.method === 'POST' && c.route === '/firewalls').body.rules,
+    [{ direction: 'in', protocol: 'tcp', port: '22', source_ips: ['0.0.0.0/0', '::/0'] }]);
+  assert.deepEqual(r.calls.filter((c) => c.method === 'DELETE').map((c) => c.route), ['/servers/21', '/firewalls/19', '/ssh_keys/17']);
+});
+for (const scenario of ['provision-failed', 'lost-ssh_keys', 'lost-firewalls', 'lost-servers', 'delete-server-transient', 'firewall-detaching']) {
+  test('snapshot builder cleans temporary resources: ' + scenario, (t) => {
+    const r = snapshotFake(t, scenario);
+    assert.equal(r.status, ['delete-server-transient', 'firewall-detaching'].includes(scenario) ? 0 : 1, r.stderr);
+    assertSnapshotClean(r);
+    if (scenario === 'firewall-detaching') {
+      assert.equal(r.deletes.firewalls, 3, 'retry 422 after VM disappearance until attachment clears');
+      assert.deepEqual(r.waits, [2000, 2000]);
+    }
+    if (scenario.startsWith('lost-')) {
+      const kind = scenario.slice('lost-'.length);
+      assert.equal(r.calls.filter((c) => c.method === 'POST' && c.route === '/' + kind).length, 1, 'never retry a create');
+      assert.ok(r.calls.some((c) => c.method === 'GET' && c.route === '/' + kind && c.query.name.startsWith('runner-snapshot-')));
+    }
+  });
+}
+test('snapshot firewall detach wait is bounded and still removes the project and local SSH keys', (t) => {
+  const r = snapshotFake(t, 'firewall-stuck'); assert.equal(r.status, 1);
+  assert.equal(r.deletes.firewalls, 60); assert.deepEqual(r.waits, Array(59).fill(2000));
+  assert.match(r.stderr, /cleanup incomplete.*firewalls.*runner-snapshot-/);
+  assert.equal(r.resources.servers.length, 1); assert.equal(r.resources.ssh_keys.length, 1); assert.equal(r.resources.firewalls.length, 2);
+});
+test('snapshot cleanup continues to the SSH key even when server and firewall deletion fail', (t) => {
+  const r = snapshotFake(t, 'delete-server-failed'); assert.equal(r.status, 1);
+  assert.equal(r.deletes.servers, 3); assert.equal(r.deletes.firewalls, 60); assert.equal(r.resources.ssh_keys.length, 1);
+  assert.match(r.stderr, /cleanup incomplete.*servers.*runner-snapshot-/);
 });
 test('shell scripts parse, snapshot is scrubbed and reaper is independent of the running HQ process', () => {
   for (const file of ['build-snapshot.sh', 'provision.sh', 'runner-lab.sh']) {

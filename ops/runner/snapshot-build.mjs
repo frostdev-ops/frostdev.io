@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { hetzner } from '../../server/hetzner.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--dry-run') {
-  console.log(`GET /v1/server_types (validate x86)\nPOST /v1/firewalls (temporary SSH-only rules)\nPOST /v1/servers (Ubuntu 24.04, temporary SSH key in cloud-init, snapshot-build label only)\nSSH: copy ops/runner sources, run provision.sh; no credentials forwarded\nPOST /v1/servers/:id/actions/poweroff\nGET /v1/actions/:id (wait for shutdown)\nPOST /v1/servers/:id/actions/create_image (type=snapshot, labels={frostdev-runner-snapshot:1})\nGET /v1/actions/:id (wait for snapshot)\nDELETE /v1/servers/:id (also on failures)\nDELETE /v1/firewalls/:id\nPrint image id; remove local throwaway SSH key`);
+  console.log(`GET /v1/server_types (validate x86)\nPOST /v1/ssh_keys (generated public key only; temporary project key)\nPOST /v1/firewalls (temporary SSH-only rules)\nPOST /v1/servers (Ubuntu 24.04, temporary project key in ssh_keys and cloud-init, snapshot-build label only)\nSSH: copy ops/runner sources, run provision.sh; no credentials forwarded\nPOST /v1/servers/:id/actions/poweroff\nGET /v1/actions/:id (wait for shutdown)\nPOST /v1/servers/:id/actions/create_image (type=snapshot, labels={frostdev-runner-snapshot:1})\nGET /v1/actions/:id (wait for snapshot)\nDELETE /v1/servers/:id (also on failures)\nDELETE /v1/firewalls/:id (bounded detach retry)\nDELETE /v1/ssh_keys/:id\nRecover lost create responses by unique name; attempt every cleanup independently\nPrint image id; remove local throwaway SSH key`);
   process.exit(0);
 }
 if (args.length && !(args.length === 2 && args[0] === '--env-file')) {
@@ -31,14 +32,15 @@ const api = hetzner({ token: env.HCLOUD_TOKEN, fetcher: async (...args) => {
   if (!response.ok && !(args[1]?.method === 'DELETE' && response.status === 404)) {
     const error = (await response.clone().json().catch(() => null))?.error;
     const code = error?.code;
-    const knownFields = ['name', 'image', 'server_type', 'location', 'firewalls', 'labels', 'user_data', 'public_net', 'ssh_keys'];
+    const knownFields = ['name', 'image', 'server_type', 'location', 'firewalls', 'labels', 'user_data', 'public_net', 'ssh_keys', 'public_key'];
     const fields = knownFields.filter((field) => Array.isArray(error?.details?.fields) && error.details.fields.some((f) => f?.name === field));
     console.error(`Snapshot ${stage}: Hetzner HTTP ${response.status}${safeCodes.has(code) ? ` (${code})` : ''}${fields.length ? `, fields: ${fields.join(', ')}` : ''}`);
   }
   return response;
 } });
 const work = mkdtempSync(path.join(tmpdir(), 'runner-snapshot-'));
-let serverId = null, firewallId = null, cleaning = false, cancelled = false;
+let serverId = null, firewallId = null, keyId = null, cleaning = false, cancelled = false;
+const attempted = new Set();
 const run = (cmd, argv, opts = {}) => {
   // Cloud token is intentionally absent from every child process environment.
   const p = spawnSync(cmd, argv, { env: { PATH: process.env.PATH, HOME: process.env.HOME }, stdio: 'inherit', ...opts });
@@ -56,43 +58,68 @@ const waitAction = async (action) => {
   }
   throw new Error('Provider action timed out');
 };
-const name = `runner-snapshot-${Date.now()}`;
+const name = `runner-snapshot-${randomUUID()}`;
 const cleanup = async () => {
   if (cleaning) return; cleaning = true;
-  let failed = false;
-  try {
-    // A create response can be lost. Recover the unique name before deleting, never leave a billable VM intentionally.
-    if (!serverId) serverId = (await api.list('servers', { name })).find((s) => s.name === name)?.id;
-    if (serverId) {
-      await api.call('DELETE', `/servers/${serverId}`);
-      for (let i = 0; i < 60; i++) {
-        if (!(await api.list('servers', { name })).some((s) => s.id === serverId)) { serverId = null; break; }
-        await pause(2000);
+  const remove = async (kind, id) => {
+    if (!attempted.has(kind)) return;
+    // The firewall may remain attached briefly AFTER the VM disappears (DELETE then returns 422).
+    const attempts = kind === 'firewalls' ? 60 : 3;
+    for (let n = 0; n < attempts; n++) {
+      try {
+        // Never retry a create: recover a lost response by this build's collision-resistant, exact name.
+        if (!id) id = (await api.list(kind, { name })).find((resource) => resource.name === name)?.id;
+        if (!id) return;
+        await api.call('DELETE', `/${kind}/${id}`);
+        if (kind === 'servers') {
+          let gone = false;
+          for (let i = 0; i < 60; i++) {
+            if (!(await api.list(kind, { name })).some((resource) => resource.id === id)) { gone = true; break; }
+            await pause(2000);
+          }
+          if (!gone) throw new Error('Deletion pending');
+        }
+        return;
+      } catch {
+        if (n < attempts - 1) await pause(2000);
       }
-      if (serverId) throw new Error('Deletion pending');
     }
-    if (!firewallId) firewallId = (await api.list('firewalls', { name })).find((f) => f.name === name)?.id;
-    if (firewallId) await api.call('DELETE', `/firewalls/${firewallId}`);
-  } catch { failed = true; console.error(`Snapshot cleanup incomplete. Inspect server/firewall named ${name} and DELETE it immediately.`); }
-  finally { rmSync(work, { recursive: true, force: true }); }
-  if (failed) process.exitCode = 1;
+    console.error(`Snapshot cleanup incomplete. Inspect ${kind} named ${name} and DELETE it immediately.`);
+    process.exitCode = 1;
+  };
+  try {
+    // One failed deletion must not skip the other temporary resources.
+    await remove('servers', serverId);
+    await remove('firewalls', firewallId);
+    await remove('ssh_keys', keyId);
+  } finally { rmSync(work, { recursive: true, force: true }); }
 };
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { cancelled = true; });
 try {
-  run('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', path.join(work, 'key')]);
+  run('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'runner-snapshot', '-f', path.join(work, 'key')]);
   stage = 'find x86 type and base image';
   const type = (await api.list('server_types', { name: env.RUNNER_SERVER_TYPE || 'cpx41' })).find((t) => t.architecture === 'x86');
   const base = (await api.list('images', { name: 'ubuntu-24.04', architecture: 'x86', type: 'system' }))[0];
   if (!Number.isSafeInteger(type?.id) || !Number.isSafeInteger(base?.id)) throw new Error('No x86 type or base image');
+  const publicKey = readFileSync(path.join(work, 'key.pub'), 'utf8').trim();
+  const labels = { 'frostdev-runner-snapshot-build': '1' };
+  stage = 'create SSH key';
+  attempted.add('ssh_keys');
+  const key = await api.call('POST', '/ssh_keys', { name, public_key: publicKey, labels });
+  keyId = key.ssh_key?.id;
+  if (!Number.isSafeInteger(keyId)) throw new Error('Missing SSH key');
   stage = 'create firewall';
-  const fw = await api.call('POST', '/firewalls', { name, rules: [{ direction: 'in', protocol: 'tcp', port: '22', source_ips: ['0.0.0.0/0', '::/0'] }] });
+  attempted.add('firewalls');
+  const fw = await api.call('POST', '/firewalls', { name, labels, rules: [{ direction: 'in', protocol: 'tcp', port: '22', source_ips: ['0.0.0.0/0', '::/0'] }] });
   firewallId = fw.firewall.id;
   stage = 'create VM';
+  attempted.add('servers');
   const created = await api.call('POST', '/servers', { name, image: base.id, server_type: type.id, location: env.RUNNER_LOCATION || 'nbg1',
-    labels: { 'frostdev-runner-snapshot-build': '1' }, firewalls: [{ firewall: firewallId }],
-    public_net: { enable_ipv4: true, enable_ipv6: true }, start_after_create: true,
+    labels, firewalls: [{ firewall: firewallId }],
+    // Hetzner must see a project SSH key at creation, or it expires root's password before SSH commands can run.
+    ssh_keys: [keyId], public_net: { enable_ipv4: true, enable_ipv6: true }, start_after_create: true,
     user_data: '#cloud-config\n' + JSON.stringify({ ssh_pwauth: false, disable_root: false,
-      ssh_authorized_keys: [readFileSync(path.join(work, 'key.pub'), 'utf8').trim()] }) });
+      users: [{ name: 'root', lock_passwd: true, ssh_authorized_keys: [publicKey] }] }) });
   serverId = created.server.id;
   stage = 'wait for VM';
   await waitAction(created.action);

@@ -10,6 +10,8 @@ export function runnerCloudInit({ key, lease, ref }) {
       { path: '/home/runner/runner-request.json', owner: 'runner:runner', defer: true, permissions: '0644', content: JSON.stringify({ ref }) + '\n' },
     ],
     runcmd: [
+      // The snapshot user already exists. Clear inherited forced-change/aging state, not its password lock.
+      ['chage', '-d', '-1', '-M', '-1', '-I', '-1', '-E', '-1', 'runner'],
       ['ssh-keygen', '-A'], ['systemctl', 'restart', 'ssh'],
       ['systemctl', 'enable', '--now', 'runner-watch.timer'],
       ['systemctl', '--no-block', 'start', 'runner-checkout.service'],
