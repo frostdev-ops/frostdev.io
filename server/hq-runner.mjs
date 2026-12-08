@@ -31,8 +31,14 @@ export function runnerSchema(db) {
     CREATE TABLE IF NOT EXISTS runner_lock (id INTEGER PRIMARY KEY CHECK(id=1), owner TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_audit (seq INTEGER PRIMARY KEY, email TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL,
       id TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT NOT NULL);`);
-  const columns = new Set(db.prepare('PRAGMA table_info(runner_tokens)').all().map(({ name }) => name));
-  if (!columns.has('github_alias')) db.exec("ALTER TABLE runner_tokens ADD COLUMN github_alias TEXT NOT NULL DEFAULT ''");
+  // HQ and the independent reaper can start together against the same legacy database. Serialize the schema
+  // observation with its alteration, not just the ALTER itself, so the second process sees the committed column.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const columns = new Set(db.prepare('PRAGMA table_info(runner_tokens)').all().map(({ name }) => name));
+    if (!columns.has('github_alias')) db.exec("ALTER TABLE runner_tokens ADD COLUMN github_alias TEXT NOT NULL DEFAULT ''");
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 export function runnerService({ db, now = Date.now, config = runnerEnv(), fetcher = fetch, members = '', githubAliasValid = () => false, log = (s) => console.log(s) }) {
   runnerSchema(db);
