@@ -20,21 +20,32 @@ apt-get install -y --no-install-recommends \
 for tool in clang-cl lld-link llvm-rc llvm-lib llvm-mt; do test -x "/usr/lib/llvm-18/bin/$tool"; done
 id runner >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo runner
 install -d -o runner -g runner /home/runner/lab /home/runner/.cache
+# runuser -u preserves cwd: installers must not inherit root-only /root/runner-provision.
+# Keep the provisioner's cwd for its relative source files; change cwd only in the unprivileged child.
+as_runner() {
+  runuser -u runner -- env -C /home/runner HOME=/home/runner "$@"
+}
 # Shared build dependencies live in this non-secret account's home; no release/deployment credentials.
 curl -fsSLo /tmp/runner-rustup.sh https://sh.rustup.rs
 curl -fsSLo /tmp/runner-dotnet.sh https://dot.net/v1/dotnet-install.sh
 chmod 755 /tmp/runner-rustup.sh /tmp/runner-dotnet.sh
-runuser -u runner -- bash /tmp/runner-rustup.sh -y --profile minimal --default-toolchain 1.99.1
-runuser -u runner -- /home/runner/.cargo/bin/rustup target add x86_64-pc-windows-msvc --toolchain 1.99.1
-runuser -u runner -- bash /tmp/runner-dotnet.sh --channel 10.0 --install-dir /home/runner/.dotnet
+as_runner bash /tmp/runner-rustup.sh -y --profile minimal --default-toolchain 1.99.1
+as_runner /home/runner/.cargo/bin/rustup target add x86_64-pc-windows-msvc --toolchain 1.99.1
+as_runner bash /tmp/runner-dotnet.sh --channel 10.0 --install-dir /home/runner/.dotnet
 # Pinned private runtime, same version/hash as Kiln tools/package/fetch-dotnet.sh; never run dotnet.exe here.
 curl -fsSLo /tmp/runner-dotnet-win.zip https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.14/dotnet-runtime-10.0.14-win-x64.zip
 echo 'a176095f1db69b42c81acc60940744078d6bf2d2ac643e418342aa9c81889f4bd13e42f4621b131f9e77e4bc781ad46e375956219df9a4f979031d2a5a8d93cd  /tmp/runner-dotnet-win.zip' | sha512sum -c -
 install -d -o runner -g runner /home/runner/dotnet-win-x64
 unzip -q /tmp/runner-dotnet-win.zip -d /home/runner/dotnet-win-x64
-runuser -u runner -- /home/runner/.cargo/bin/cargo install --locked cargo-xwin xwin
+as_runner /home/runner/.cargo/bin/cargo install --locked cargo-xwin xwin
 # Owner approved Microsoft's CRT/SDK license acceptance at IMAGE-BUILD time, not at member first boot.
-runuser -u runner -- /home/runner/.cargo/bin/xwin --accept-license --arch x86_64 splat --output /home/runner/.cache/cargo-xwin/xwin
+as_runner /home/runner/.cargo/bin/xwin --accept-license --arch x86_64 --cache-dir /home/runner/.cache/cargo-xwin splat --output /home/runner/.cache/cargo-xwin/xwin
+# Match native/cmake/clang-cl-xwin.cmake and cargo-xwin: lowercase headers and release x64 libraries.
+xwin_root=/home/runner/.cache/cargo-xwin/xwin
+for file in crt/include/vcruntime.h sdk/include/um/windows.h sdk/include/ucrt/stdio.h \
+  crt/lib/x86_64/libcmt.lib sdk/lib/um/x86_64/kernel32.lib sdk/lib/ucrt/x86_64/libucrt.lib; do
+  test -s "$xwin_root/$file"
+done
 # Bun's pinned release matches Kiln's Linux build image; checksum copied from its Dockerfile.
 curl -fsSLo /tmp/runner-bun.zip https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
 echo '36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  /tmp/runner-bun.zip' | sha256sum -c -
@@ -47,7 +58,7 @@ export XWIN_ROOT="$HOME/.cache/cargo-xwin/xwin"
 export XWIN_CACHE_DIR="$HOME/.cache/cargo-xwin"
 export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0
 EOF
-runuser -u runner -- /usr/games/steamcmd +@sSteamCmdForcePlatformType windows +force_install_dir /home/runner/lab +login anonymous +app_update 2278520 validate +quit
+as_runner /usr/games/steamcmd +@sSteamCmdForcePlatformType windows +force_install_dir /home/runner/lab +login anonymous +app_update 2278520 validate +quit
 test -s /home/runner/lab/enshrouded_server.exe
 cat > /home/runner/lab/enshrouded_server.json <<'EOF'
 {
@@ -58,7 +69,7 @@ cat > /home/runner/lab/enshrouded_server.json <<'EOF'
 }
 EOF
 # One isolated prefix, Wine DLL overrides as in tools/lab/lab.sh. No game executable is run while imaging.
-runuser -u runner -- env WINEPREFIX=/home/runner/lab.pfx WINEDEBUG=-all xvfb-run -a wineboot -u
+as_runner env WINEPREFIX=/home/runner/lab.pfx WINEDEBUG=-all xvfb-run -a wineboot -u
 install -m 755 runner-watch.py /usr/local/sbin/runner-watch
 install -m 755 runner-checkout.py /usr/local/bin/runner-checkout
 install -m 755 runner-lab.sh /usr/local/bin/runner-lab

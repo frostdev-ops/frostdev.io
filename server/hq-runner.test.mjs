@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -402,6 +402,63 @@ test('snapshot cleanup continues to the SSH key even when server and firewall de
   const r = snapshotFake(t, 'delete-server-failed'); assert.equal(r.status, 1);
   assert.equal(r.deletes.servers, 3); assert.equal(r.deletes.firewalls, 60); assert.equal(r.resources.ssh_keys.length, 1);
   assert.match(r.stderr, /cleanup incomplete.*servers.*runner-snapshot-/);
+});
+test('runner install commands leave the provisioning cwd and use an explicit writable xwin cache', (t) => {
+  const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.provision-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const home = path.join(dir, 'runner home'), inputs = path.join(dir, 'inputs'), root = path.join(dir, 'root-provision');
+  for (const p of [home, inputs, root, path.join(home, '.cargo/bin'), path.join(home, '.cache'), path.join(home, 'bin')]) mkdirSync(p, { recursive: true });
+  // Stub tools only: execute the provisioner's real runner-user command lines, never apt/downloads/installers.
+  const stub = `#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\t%s\\t%s\\n' "\${0##*/}" "$PWD" "$HOME" >> "$TEST_LOG"
+if [[ \${0##*/} == xwin ]]; then
+  [[ $PWD == "$HOME" ]] || { echo 'Error: Permission denied (os error 13): xwin inherited the provisioning cwd' >&2; exit 13; }
+  cache= output=
+  while (($#)); do
+    case $1 in --cache-dir) cache=$2; shift ;; --output) output=$2; shift ;; esac
+    shift
+  done
+  [[ $cache == "$HOME/.cache/cargo-xwin" && $output == "$cache/xwin" ]] || { echo 'Wrong xwin cache/output' >&2; exit 1; }
+  mkdir -p "$cache" "$output"
+  touch "$cache/write-probe"
+fi
+`;
+  for (const file of ['.cargo/bin/rustup', '.cargo/bin/cargo', '.cargo/bin/xwin', 'bin/steamcmd', 'bin/xvfb-run']) writeFileSync(path.join(home, file), stub, { mode: 0o755 });
+  for (const file of ['runner-rustup.sh', 'runner-dotnet.sh']) writeFileSync(path.join(inputs, file), stub);
+  const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+  const helper = provision.match(/^as_runner\(\) \{\n[\s\S]*?^\}/m)?.[0] || '';
+  const commands = provision.split('\n').filter((line) => /^(?:runuser -u runner -- |as_runner )/.test(line));
+  assert.equal(commands.length, 7, 'cover every runner-user install step, including SteamCMD and Wine');
+  const script = `set -euo pipefail\nrunuser() { [[ "$1 $2 $3" == '-u runner --' ]]; shift 3; HOME="$TEST_HOME" "$@"; }\n${helper}\n${commands.join('\n')}`
+    .replaceAll('/home/runner', JSON.stringify(home)).replaceAll('/tmp/runner-', JSON.stringify(inputs) + '/runner-')
+    .replaceAll('/usr/games/steamcmd', JSON.stringify(path.join(home, 'bin/steamcmd')));
+  const log = path.join(dir, 'commands.log');
+  const r = spawnSync('bash', ['-c', script], { encoding: 'utf8', cwd: root,
+    env: { PATH: `${path.join(home, 'bin')}:/usr/bin:/bin`, HOME: root, TEST_HOME: home, TEST_LOG: log } });
+  assert.equal(r.status, 0, r.stderr);
+  const rows = readFileSync(log, 'utf8').trim().split('\n').map((line) => line.split('\t'));
+  assert.equal(rows.length, 7);
+  for (const [tool, cwd, userHome] of rows) { assert.equal(cwd, home, tool); assert.equal(userHome, home, tool); }
+});
+test('prepared xwin layout matches the native toolchain and rejects a missing x64 library', (t) => {
+  const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.xwin-layout-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+  const check = provision.match(/^xwin_root=.*\nfor file in [\s\S]*?^done/m)?.[0];
+  assert.ok(check, 'check the splatted CRT and SDK layout before snapshotting');
+  const root = path.join(dir, '.cache/cargo-xwin/xwin');
+  const files = ['crt/include/vcruntime.h', 'sdk/include/um/windows.h', 'sdk/include/ucrt/stdio.h',
+    'crt/lib/x86_64/libcmt.lib', 'sdk/lib/um/x86_64/kernel32.lib', 'sdk/lib/ucrt/x86_64/libucrt.lib'];
+  for (const file of files) {
+    const target = path.join(root, file); mkdirSync(path.dirname(target), { recursive: true }); writeFileSync(target, 'fixture');
+    assert.ok(check.includes(file), file);
+  }
+  const script = 'set -euo pipefail\n' + check.replaceAll('/home/runner', JSON.stringify(dir));
+  const run = () => spawnSync('bash', ['-c', script], { encoding: 'utf8', cwd: dir, env: { PATH: '/usr/bin:/bin' } });
+  assert.equal(run().status, 0);
+  rmSync(path.join(root, 'sdk/lib/um/x86_64/kernel32.lib'));
+  assert.notEqual(run().status, 0, 'missing library fails provisioning rather than producing a broken image');
 });
 test('shell scripts parse, snapshot is scrubbed and reaper is independent of the running HQ process', () => {
   for (const file of ['build-snapshot.sh', 'provision.sh', 'runner-lab.sh']) {
