@@ -205,7 +205,7 @@ test('sign-in preserves a review link and rotates the prior HQ session without s
     return response;
   };
   const old = 'o'.repeat(43);
-  db.prepare('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(sha(old), EMAIL, 'csrf', now + 600e3);
+  db.prepare('INSERT INTO admin_sessions (token, email, csrf, expires) VALUES (?, ?, ?, ?)').run(sha(old), EMAIL, 'csrf', now + 600e3);
   const hash = '#looks/c-0000000001';
   const script = await call('/hq/login.js');
   const event = { currentTarget: { action: '/hq/login' } };

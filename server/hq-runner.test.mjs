@@ -270,7 +270,7 @@ test('real HQ server: Bearer is refused on EVERY non-runner table route, unmappe
   t.after(async () => { await g.close(); rmSync(dir, { recursive: true, force: true }); });
   const db = new DatabaseSync(file); t.after(() => db.close());
   const session = crypto.randomBytes(32).toString('base64url'), cookie = `__Secure-fd_hq=${session}`;
-  db.prepare('INSERT INTO admin_sessions VALUES (?,?,?,?)').run(crypto.createHash('sha256').update(session).digest('base64url'), MEMBER, 'csrf', cloud.time + 3600000);
+  db.prepare('INSERT INTO admin_sessions (token,email,csrf,expires) VALUES (?,?,?,?)').run(crypto.createHash('sha256').update(session).digest('base64url'), MEMBER, 'csrf', cloud.time + 3600000);
   const make = await fetch(base + '/hq/api/runner/tokens', { method: 'POST', headers: { cookie, origin: ORIGIN, 'x-csrf-token': 'csrf' } });
   assert.equal(make.status, 201); const created = await make.json(); const headers = { authorization: `Bearer ${created.token}`, cookie };
   assert.equal((await fetch(base + '/hq/api/runner/status', { headers })).status, 200);

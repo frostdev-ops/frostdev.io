@@ -213,8 +213,8 @@ test('sign-in: members and admins get a session, anyone else (or a member with n
   assert.ok((await login('nobody@example.org')).refused, 'an empty list');
   assert.ok((await login('stranger@example.org')).refused);
   assert.equal((await request('/api/me')).status, 401);
-  // the session row holds who, never the role
-  assert.deepEqual(Object.keys(g.db.prepare('SELECT * FROM admin_sessions').get()).sort(), ['csrf', 'email', 'expires', 'token']);
+  // the session row holds the account and provider provenance, never the role
+  assert.deepEqual(Object.keys(g.db.prepare('SELECT * FROM admin_sessions').get()).sort(), ['auth_identity', 'auth_provider', 'csrf', 'email', 'expires', 'token']);
 });
 
 test('the role is looked up on every request: removing, narrowing or promoting an email works without signing in again', async () => {

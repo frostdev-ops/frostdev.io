@@ -364,7 +364,7 @@ async function startWithoutListener(options = {}) {
   g = gallery({ db: dbFile, googleClientId: 'client', googleClientSecret: 'secret', adminEmails: 'owner@example.org', ...options });
   await g.ready;
   const token = crypto.randomBytes(32).toString('base64url');
-  g.db.prepare('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(
+  g.db.prepare('INSERT INTO admin_sessions (token, email, csrf, expires) VALUES (?, ?, ?, ?)').run(
     crypto.createHash('sha256').update(token).digest('base64url'), 'owner@example.org', 'test-csrf', Date.now() + 60_000);
   return { cookie: `__Secure-fd_hq=${token}`, origin: 'https://frostdev.io', 'x-csrf-token': 'test-csrf' };
 }

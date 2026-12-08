@@ -31,8 +31,10 @@ export function runnerSchema(db) {
     CREATE TABLE IF NOT EXISTS runner_lock (id INTEGER PRIMARY KEY CHECK(id=1), owner TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_audit (seq INTEGER PRIMARY KEY, email TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL,
       id TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT NOT NULL);`);
+  const columns = new Set(db.prepare('PRAGMA table_info(runner_tokens)').all().map(({ name }) => name));
+  if (!columns.has('github_alias')) db.exec("ALTER TABLE runner_tokens ADD COLUMN github_alias TEXT NOT NULL DEFAULT ''");
 }
-export function runnerService({ db, now = Date.now, config = runnerEnv(), fetcher = fetch, members = '', log = (s) => console.log(s) }) {
+export function runnerService({ db, now = Date.now, config = runnerEnv(), fetcher = fetch, members = '', githubAliasValid = () => false, log = (s) => console.log(s) }) {
   runnerSchema(db);
   const sql = (s) => db.prepare(s);
   const seconds = () => Math.floor(now() / 1000);
@@ -203,8 +205,10 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
   const authenticate = (authorization) => {
     const match = /^Bearer (fd_runner_[A-Za-z0-9_-]{43})$/i.exec(authorization || '');
     if (!match) return null;
-    const row = sql('SELECT email FROM runner_tokens WHERE hash=?').get(sha(match[1]));
-    return row && permitted(row.email) ? row.email : null;
+    const row = sql('SELECT email, github_alias FROM runner_tokens WHERE hash=?').get(sha(match[1]));
+    // No bearer is ever resolved through an alias. Tokens minted by a linked browser session retain that binding,
+    // and also require the canonical account's explicit runner grant, just as a Google-issued token does.
+    return row && permitted(row.email) && (!row.github_alias || githubAliasValid(row.github_alias, row.email)) ? row.email : null;
   };
   const handle = async (req, res, sub, session, { readJson, reply, siteOrigin }) => {
     const actor = session.email, id = memberId(actor);
@@ -232,7 +236,9 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
         if (!permitted(actor)) throw new RunnerError(403, 'An API token requires an HQ_MEMBERS runner grant.');
         if (sql('SELECT COUNT(*) n FROM runner_tokens WHERE member=?').get(id).n >= 20) throw new RunnerError(429, 'Revoke an old token first (20 per member).');
         const token = `fd_runner_${crypto.randomBytes(32).toString('base64url')}`, tokenId = crypto.randomBytes(12).toString('hex');
-        sql('INSERT INTO runner_tokens VALUES (?, ?, ?, ?, ?)').run(tokenId, id, actor, sha(token), now());
+        const alias = session.auth_provider === 'github' && session.auth_identity !== actor ? session.auth_identity : '';
+        sql('INSERT INTO runner_tokens (id, member, email, hash, created, github_alias) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(tokenId, id, actor, sha(token), now(), alias);
         value = { id: tokenId, token }; statusCode = 201;
       } else if (/^\/tokens\/[a-f0-9]{24}$/.test(sub) && req.method === 'DELETE') {
         sql('DELETE FROM runner_tokens WHERE member=? AND id=?').run(id, sub.slice(8)); value = { ok: true };

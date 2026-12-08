@@ -71,7 +71,7 @@ const identity = (value) => {
   }
   return key.includes('@') && !/[:\s]/.test(key) ? key : '';
 };
-/** ADMIN_EMAILS → Google emails only; provider identities can never become admins. */
+/** ADMIN_EMAILS → Google emails only; provider keys here never grant admin access. */
 export const parseAdmins = (text) => new Set(String(text || '').split(',').map(identity).filter((key) => key && !key.startsWith('github:')));
 
 /**
@@ -99,29 +99,55 @@ export function parseMembers(text, warn = () => {}) {
   return members;
 }
 
+// One deliberate alternate sign-in, never a grant on the GitHub identity itself. No normalization of this setting:
+// accept exactly github:<canonical numeric id>=<canonical lowercase admin email>, with no whitespace or list syntax.
+const parseAdminGithubAlias = (text, admins, members, warn) => {
+  if (!text) return null;
+  const match = /^github:([1-9][0-9]*)=([^\s:;,=@]+@[^\s:;,=@]+)$/.exec(text);
+  if (!match || match[0] !== text || githubIdentity(Number(match[1])) !== `github:${match[1]}`
+    || identity(match[2]) !== match[2] || !admins.has(match[2])) {
+    warn('HQ_ADMIN_GITHUB_ALIAS: disabled; expected one canonical github:<numeric-id>=<lowercase-admin-email> mapping to ADMIN_EMAILS.');
+    return null;
+  }
+  const actor = `github:${match[1]}`;
+  // Even an empty/invalid/duplicate member declaration conflicts. Do not let parseMembers dropping invalid sections
+  // turn a mistaken member grant into an admin link. The destination's own member grants (e.g. runner) are unchanged.
+  if (members.split(';').some((entry) => identity(entry.split('=')[0]) === actor)) {
+    warn('HQ_ADMIN_GITHUB_ALIAS: disabled; the GitHub identity is also declared in HQ_MEMBERS.');
+    return null;
+  }
+  return { actor, email: match[2] };
+};
+
 /**
  * The roles, read from the current configuration on every call. `admins` and `members` are the two lists' text, or
  * functions that return it (a test changes the config under a running server this way). Warnings are given to `warn` when
  * the text first shows up, and again only if it changes.
  * lookup(account key: Google email or github:<id>) → { role: 'admin', sections } | { role: 'member', sections } | null.
  */
-export function hqAccess({ admins = '', members = '', warn = (m) => console.warn(`gallery: ${m}`) } = {}) {
+export function hqAccess({ admins = '', members = '', adminGithubAlias = '', warn = (m) => console.warn(`gallery: ${m}`) } = {}) {
   const read = (v) => (typeof v === 'function' ? v() : v);
-  let seen = null, adminSet = new Set(), memberMap = new Map();
+  let seen = null, adminSet = new Set(), memberMap = new Map(), alias = null;
   const current = () => {
-    const a = String(read(admins) ?? ''), m = String(read(members) ?? '');
-    if (seen?.a !== a || seen?.m !== m) {
-      seen = { a, m };
+    const a = String(read(admins) ?? ''), m = String(read(members) ?? ''), g = String(read(adminGithubAlias) ?? '');
+    if (seen?.a !== a || seen?.m !== m || seen?.g !== g) {
+      seen = { a, m, g };
       adminSet = parseAdmins(a);
       memberMap = parseMembers(m, warn);
+      alias = parseAdminGithubAlias(g, adminSet, m, warn);
       for (const email of memberMap.keys()) if (adminSet.has(email)) warn(`HQ_MEMBERS: ${email} is also in ADMIN_EMAILS, so counts as an admin; its member entry changes nothing.`);
     }
-    return { adminSet, memberMap };
+    return { adminSet, memberMap, alias };
   };
   current();
   return {
     /** Whether any admin is configured (HQ is off without one). */
     hasAdmins: () => current().adminSet.size > 0,
+    /** Only fresh OAuth may choose this account; existing linked credentials must also match their stored destination. */
+    githubAlias(actor) {
+      const { alias } = current();
+      return alias?.actor === actor ? alias.email : null;
+    },
     lookup(email) {
       const { adminSet: a, memberMap: m } = current();
       const e = identity(email);
