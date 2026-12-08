@@ -3,6 +3,8 @@
 set -euo pipefail
 [[ $(id -u) == 0 && $(uname -m) == x86_64 ]] || { echo 'Needs a fresh root x86_64 Ubuntu VM.' >&2; exit 2; }
 cd "$(dirname "$0")"
+# A rerun or an early zero exit must never reuse an old completion receipt.
+rm -f /var/lib/runner-image-ready
 export DEBIAN_FRONTEND=noninteractive
 dpkg --add-architecture i386
 apt-get update
@@ -134,9 +136,65 @@ OnUnitActiveSec=1min
 WantedBy=timers.target
 EOF
 chown -R runner:runner /home/runner
-# Delete all imaging access and instance metadata. cloud-init regenerates host keys and injects only the member key.
+verify_image() {
+  # Check the final installed files, not just successful earlier installers. Keep SSH access until these pass.
+  local pair expected actual unit file
+  for pair in runner-watch.py:/usr/local/sbin/runner-watch runner-checkout.py:/usr/local/bin/runner-checkout \
+    runner-lab.sh:/usr/local/bin/runner-lab runner-help:/home/runner/runner-help; do
+    test -s "${pair#*:}"
+    expected=$(sha256sum "${pair%%:*}"); actual=$(sha256sum "${pair#*:}")
+    [[ ${expected%% *} == "${actual%% *}" ]]
+  done
+  for file in /usr/local/sbin/runner-watch /usr/local/bin/runner-checkout /usr/local/bin/runner-lab \
+    /home/runner/.cargo/bin/rustup /home/runner/.cargo/bin/rustc /home/runner/.cargo/bin/cargo \
+    /home/runner/.cargo/bin/cargo-xwin /home/runner/.cargo/bin/xwin /home/runner/.dotnet/dotnet /usr/local/bin/bun; do
+    test -x "$file"
+  done
+  python3 -I -B -c 'import ast, pathlib, sys; [ast.parse(pathlib.Path(p).read_text()) for p in sys.argv[1:]]' /usr/local/sbin/runner-watch /usr/local/bin/runner-checkout
+  bash -n /usr/local/bin/runner-lab
+  local units=(/etc/systemd/system/runner-watch.service /etc/systemd/system/runner-watch.timer \
+    /etc/systemd/system/runner-checkout.service /etc/systemd/system/runner-lab.service)
+  for unit in "${units[@]}"; do test -s "$unit"; done
+  systemd-analyze verify "${units[@]}"
+  systemctl daemon-reload
+  for unit in "${units[@]}"; do
+    [[ $(systemctl show --property=LoadState --value "${unit##*/}") == loaded ]]
+    [[ $(systemctl show --property=FragmentPath --value "${unit##*/}") == "$unit" ]]
+  done
+  # Wine bootstrap can leave background writes: wait for this image's prefix before checking/flush/shutdown.
+  as_runner env WINEPREFIX=/home/runner/lab.pfx WINEDEBUG=-all timeout 120 wineserver -w
+  for file in /home/runner/lab/enshrouded_server.exe /home/runner/lab.pfx/system.reg /home/runner/lab.pfx/user.reg \
+    /etc/profile.d/runner.sh /home/runner/dotnet-win-x64/dotnet.exe /home/runner/dotnet-win-x64/host/fxr/10.0.14/hostfxr.dll \
+    /home/runner/dotnet-win-x64/shared/Microsoft.NETCore.App/10.0.14/System.Private.CoreLib.dll \
+    /home/runner/.cache/cargo-xwin/xwin/crt/include/vcruntime.h /home/runner/.cache/cargo-xwin/xwin/sdk/include/um/windows.h \
+    /home/runner/.cache/cargo-xwin/xwin/sdk/include/ucrt/stdio.h /home/runner/.cache/cargo-xwin/xwin/crt/lib/x86_64/libcmt.lib \
+    /home/runner/.cache/cargo-xwin/xwin/sdk/lib/um/x86_64/kernel32.lib /home/runner/.cache/cargo-xwin/xwin/sdk/lib/ucrt/x86_64/libucrt.lib; do
+    test -s "$file"
+  done
+  python3 -I -B -m json.tool /home/runner/lab/enshrouded_server.json >/dev/null
+  as_runner bash -c 'set -euo pipefail; source /etc/profile.d/runner.sh
+    rustup run 1.99.1 rustc --version; rustup run 1.99.1 cargo --version
+    rustup target list --installed --toolchain 1.99.1 | grep -Fxq x86_64-pc-windows-msvc
+    dotnet --list-sdks | grep -E "^10[.]"
+    bun --version; cargo-xwin --version; xwin --version'
+}
+verify_image
+echo 'Final image artifacts verified; removing imaging access.'
+# Keep cleanup in this SSH session, but leave the directory before deleting it.
+cd /
 rm -f /root/.ssh/authorized_keys /home/runner/.ssh/authorized_keys /etc/ssh/ssh_host_*
 rm -f /root/.bash_history /home/runner/.bash_history /tmp/runner-rustup.sh /tmp/runner-dotnet.sh /tmp/runner-bun.zip /tmp/runner-dotnet-win.zip
 rm -rf /root/runner-provision /var/log/cloud-init.log /var/log/cloud-init-output.log
 cloud-init clean --logs --machine-id
-# Do not reboot this machine: build-snapshot.sh powers it off, snapshots it, then DELETES it.
+shopt -s nullglob dotglob
+for file in /root/.ssh/authorized_keys /home/runner/.ssh/authorized_keys /etc/ssh/ssh_host_* \
+  /root/.bash_history /home/runner/.bash_history /tmp/runner-rustup.sh /tmp/runner-dotnet.sh /tmp/runner-bun.zip /tmp/runner-dotnet-win.zip \
+  /root/runner-provision /var/log/cloud-init.log /var/log/cloud-init-output.log /var/lib/cloud/instance /var/lib/cloud/instances/*; do
+  [[ ! -e "$file" && ! -L "$file" ]]
+done
+[[ ! -s /etc/machine-id || $(cat /etc/machine-id) == uninitialized ]]
+# Durable receipt is written only after every validation and scrub, then flushed with all final writes.
+printf 'runner-image-ready-v1\n' > /var/lib/runner-image-ready
+sync || { rm -f /var/lib/runner-image-ready; exit 1; }
+echo 'Runner image verified, scrubbed and synced.'
+# Do not reboot: the builder independently checks the receipt, gracefully shuts down, verifies off, then snapshots.

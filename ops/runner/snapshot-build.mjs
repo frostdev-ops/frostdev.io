@@ -10,7 +10,7 @@ import { hetzner } from '../../server/hetzner.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--dry-run') {
-  console.log(`GET /v1/server_types (validate x86)\nPOST /v1/ssh_keys (generated public key only; temporary project key)\nPOST /v1/firewalls (temporary SSH-only rules)\nPOST /v1/servers (Ubuntu 24.04, temporary project key in ssh_keys and cloud-init, snapshot-build label only)\nSSH: copy ops/runner sources, run provision.sh; no credentials forwarded\nPOST /v1/servers/:id/actions/poweroff\nGET /v1/actions/:id (wait for shutdown)\nPOST /v1/servers/:id/actions/create_image (type=snapshot, labels={frostdev-runner-snapshot:1})\nGET /v1/actions/:id (wait for snapshot)\nDELETE /v1/servers/:id (also on failures)\nDELETE /v1/firewalls/:id (bounded detach retry)\nDELETE /v1/ssh_keys/:id\nRecover lost create responses by unique name; attempt every cleanup independently\nPrint image id; remove local throwaway SSH key`);
+  console.log(`GET /v1/server_types (validate x86)\nPOST /v1/ssh_keys (generated public key only; temporary project key)\nPOST /v1/firewalls (temporary SSH-only rules)\nPOST /v1/servers (Ubuntu 24.04, temporary project key in ssh_keys and cloud-init, snapshot-build label only)\nSSH: copy ops/runner sources, run provision.sh; verify artifacts, scrub, write durable receipt, sync; no credentials forwarded\nSSH: independently check receipt and capture fixed completion marker in the same session\nPOST /v1/servers/:id/actions/shutdown (graceful, never forced poweroff)\nGET /v1/actions/:id (wait for shutdown action)\nGET /v1/servers/:id (positively wait for status=off before snapshot)\nPOST /v1/servers/:id/actions/create_image (type=snapshot, labels={frostdev-runner-snapshot:1})\nGET /v1/actions/:id (wait for snapshot)\nDELETE /v1/servers/:id (also on failures)\nDELETE /v1/firewalls/:id (bounded detach retry)\nDELETE /v1/ssh_keys/:id\nRecover lost create responses by unique name; attempt every cleanup independently\nPrint image id; remove local throwaway SSH key`);
   process.exit(0);
 }
 if (args.length && !(args.length === 2 && args[0] === '--env-file')) {
@@ -138,10 +138,24 @@ try {
   if (!ready) throw new Error('SSH not ready');
   run('ssh', [...ssh, `root@${ip}`, 'mkdir -p /root/runner-provision']);
   run('scp', [...ssh, path.join(dir, 'provision.sh'), path.join(dir, 'runner-watch.py'), path.join(dir, 'runner-checkout.py'), path.join(dir, 'runner-lab.sh'), path.join(dir, 'runner-help'), `root@${ip}:/root/runner-provision/`]);
-  run('ssh', [...ssh, `root@${ip}`, 'bash /root/runner-provision/provision.sh']);
+  // Stream installer logs to stderr; capture only a small fixed receipt, independently checked in the SAME SSH session.
+  // A truncated script can exit zero: exit status alone is not proof it reached final validation/sync.
+  const provisioned = run('ssh', [...ssh, `root@${ip}`,
+    'rm -f /var/lib/runner-image-ready && bash /root/runner-provision/provision.sh >&2 && test "$(cat /var/lib/runner-image-ready)" = runner-image-ready-v1 && printf "RUNNER_IMAGE_READY\\n"'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1024 });
+  stage = 'verify provision completion';
+  if (provisioned.stdout !== 'RUNNER_IMAGE_READY\n') throw new Error('Missing provision completion');
   if (cancelled) throw new Error('Cancelled');
-  stage = 'power off VM';
-  await waitAction((await api.call('POST', `/servers/${serverId}/actions/poweroff`)).action);
+  stage = 'graceful shutdown VM';
+  await waitAction((await api.call('POST', `/servers/${serverId}/actions/shutdown`)).action);
+  stage = 'wait for VM off';
+  let off = false;
+  for (let i = 0; i < 120; i++) {
+    if (cancelled) throw new Error('Cancelled');
+    if ((await api.call('GET', `/servers/${serverId}`)).server?.status === 'off') { off = true; break; }
+    if (i < 119) await pause(2000);
+  }
+  if (!off) throw new Error('VM did not shut down');
   stage = 'create image';
   const image = await api.call('POST', `/servers/${serverId}/actions/create_image`, { type: 'snapshot', description: 'frostdev runner x86 lab/build', labels: { 'frostdev-runner-snapshot': '1' } });
   await waitAction(image.action);

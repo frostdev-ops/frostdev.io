@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -279,6 +279,7 @@ test('snapshot builder dry-run is offline, token-free and enumerates cleanup and
   const r = spawnSync('bash', [new URL('../ops/runner/build-snapshot.sh', import.meta.url).pathname, '--dry-run'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
   assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /create_image/); assert.match(r.stdout, /DELETE \/v1\/servers/); assert.ok(!r.stdout.includes(HCLOUD));
   assert.match(r.stdout, /POST \/v1\/ssh_keys/); assert.match(r.stdout, /DELETE \/v1\/ssh_keys/); assert.match(r.stdout, /bounded detach retry/);
+  assert.match(r.stdout, /durable receipt/); assert.match(r.stdout, /actions\/shutdown/); assert.match(r.stdout, /status=off before snapshot/);
 });
 // Exercise the actual CLI in an isolated child: fake provider, SSH/keygen and waits, never real cloud IO.
 const SNAPSHOT_FAKE = `
@@ -290,7 +291,7 @@ import path from 'node:path';
 const scenario = process.argv[1], entry = process.argv[2];
 const calls = [], commands = [], waits = [], resources = {}, deletes = {};
 for (const kind of ['servers', 'firewalls', 'ssh_keys']) resources[kind] = [{ id: 900, name: 'runner-snapshot-other-build' }];
-let work;
+let work, shutdown = false, offReads = 0;
 child.spawnSync = (cmd, argv, opts) => {
   commands.push({ cmd, argv, env: opts.env });
   if (cmd === 'ssh-keygen') {
@@ -299,8 +300,11 @@ child.spawnSync = (cmd, argv, opts) => {
   } else if (cmd === 'ssh' && !resources.servers.find((s) => s.id === 21)?.ssh_keys?.length) {
     // The observed failure: key authenticates, but PAM refuses all commands before execution.
     return { status: 255 };
-  } else if (scenario === 'provision-failed' && cmd === 'ssh' && argv.at(-1).startsWith('bash ')) return { status: 1 };
-  else if (!['ssh', 'scp'].includes(cmd)) throw new Error('Unexpected subprocess');
+  } else if (cmd === 'ssh' && argv.at(-1).includes('bash /root/runner-provision/provision.sh')) {
+    if (scenario === 'provision-failed') return { status: 1 };
+    if (scenario === 'provision-truncated') return { status: argv.at(-1).includes('/var/lib/runner-image-ready') ? 1 : 0, stdout: '' };
+    return { status: 0, stdout: scenario === 'missing-marker' ? '' : 'RUNNER_IMAGE_READY\\n' };
+  } else if (!['ssh', 'scp'].includes(cmd)) throw new Error('Unexpected subprocess');
   return { status: 0 };
 };
 timers.setTimeout = async (ms) => { waits.push(ms); };
@@ -313,7 +317,15 @@ globalThis.fetch = async (url, init) => {
   if (route === '/server_types') return Response.json({ server_types: [{ id: 7, architecture: 'x86' }] });
   if (route === '/images') return Response.json({ images: [{ id: 5 }] });
   if (route.startsWith('/actions/')) return Response.json({ action: { status: 'success' } });
-  if (route === '/servers/21' && method === 'GET') return Response.json({ server: { public_net: { ipv4: { ip: '192.0.2.1' } } } });
+  if (route === '/servers/21' && method === 'GET') {
+    const state = !shutdown || scenario === 'shutdown-never-off' || (scenario === 'shutdown-delayed' && ++offReads < 3) ? 'running' : 'off';
+    calls.at(-1).state = state;
+    return Response.json({ server: { status: state, public_net: { ipv4: { ip: '192.0.2.1' } } } });
+  }
+  if (route === '/servers/21/actions/shutdown') {
+    if (scenario === 'shutdown-failed') return new Response('', { status: 500 });
+    shutdown = true; return Response.json({ action: { id: 3 } });
+  }
   if (route === '/servers/21/actions/poweroff') return Response.json({ action: { id: 1 } });
   if (route === '/servers/21/actions/create_image') return Response.json({ action: { id: 2 }, image: { id: 25 } });
   const [, kind, id] = route.split('/'), singular = { servers: 'server', firewalls: 'firewall', ssh_keys: 'ssh_key' }[kind];
@@ -403,6 +415,98 @@ test('snapshot cleanup continues to the SSH key even when server and firewall de
   assert.equal(r.deletes.servers, 3); assert.equal(r.deletes.firewalls, 60); assert.equal(r.resources.ssh_keys.length, 1);
   assert.match(r.stderr, /cleanup incomplete.*servers.*runner-snapshot-/);
 });
+test('snapshot requires a verified end marker, graceful shutdown and observed off state', (t) => {
+  const r = snapshotFake(t, 'shutdown-delayed'); assert.equal(r.status, 0, r.stderr); assertSnapshotClean(r);
+  const provision = r.commands.find((c) => c.cmd === 'ssh' && c.argv.at(-1).includes('bash /root/runner-provision/provision.sh'));
+  assert.match(provision.argv.at(-1), /cat \/var\/lib\/runner-image-ready/);
+  // Execute that actual remote shell command locally with a stub script: stale receipt + early zero must fail.
+  const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.completion-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const receipt = path.join(dir, 'ready'), script = path.join(dir, 'provision.sh');
+  const command = provision.argv.at(-1).replaceAll('/var/lib/runner-image-ready', JSON.stringify(receipt))
+    .replaceAll('/root/runner-provision/provision.sh', JSON.stringify(script));
+  const invoke = () => spawnSync('bash', ['-c', command], { encoding: 'utf8', cwd: dir, env: { PATH: '/usr/bin:/bin', RECEIPT: receipt } });
+  writeFileSync(receipt, 'runner-image-ready-v1\n'); writeFileSync(script, 'echo partial-progress; exit 0\n');
+  const early = invoke(); assert.notEqual(early.status, 0); assert.equal(early.stdout, '');
+  writeFileSync(script, 'echo complete-progress; printf "runner-image-ready-v1\\n" > "$RECEIPT"\n');
+  const complete = invoke(); assert.equal(complete.status, 0, complete.stderr);
+  assert.equal(complete.stdout, 'RUNNER_IMAGE_READY\n'); assert.match(complete.stderr, /complete-progress/);
+  const shutdown = r.calls.findIndex((c) => c.route.endsWith('/actions/shutdown'));
+  const image = r.calls.findIndex((c) => c.route.endsWith('/actions/create_image'));
+  assert.ok(shutdown >= 0 && image > shutdown);
+  assert.deepEqual(r.calls.slice(shutdown, image).filter((c) => c.route === '/servers/21').map((c) => c.state), ['running', 'running', 'off']);
+  assert.ok(!r.calls.some((c) => c.route.endsWith('/actions/poweroff')));
+});
+for (const scenario of ['provision-truncated', 'missing-marker', 'shutdown-failed', 'shutdown-never-off']) {
+  test('snapshot fails closed without creating an image: ' + scenario, (t) => {
+    const r = snapshotFake(t, scenario); assert.equal(r.status, 1, r.stderr); assertSnapshotClean(r);
+    assert.ok(!r.calls.some((c) => c.route.endsWith('/actions/create_image')));
+    if (scenario === 'shutdown-never-off') assert.equal(r.calls.filter((c) => c.method === 'GET' && c.route === '/servers/21').length, 121, 'off-state polling is bounded');
+    if (['provision-truncated', 'missing-marker'].includes(scenario)) assert.ok(!r.calls.some((c) => /actions\/(shutdown|poweroff)$/.test(c.route)));
+  });
+}
+for (const fault of ['', 'helper', 'unit', 'unit-verify', 'unit-load', 'wine-wait', 'game', 'toolchain', 'toolchain-probe', 'cleanup', 'sync']) {
+  test('image finalization validates artifacts before scrubbing and syncing: ' + (fault || 'success'), (t) => {
+    const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.image-test-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+    const start = provision.indexOf('\nverify_image() {');
+    assert.ok(start >= 0, 'validate all post-wineboot artifacts before removing access');
+    const put = (p, text = 'fixture', mode = 0o644) => {
+      const file = path.join(dir, p); mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, text, { mode });
+    };
+    for (const [source, target] of [['runner-watch.py', '/usr/local/sbin/runner-watch'], ['runner-checkout.py', '/usr/local/bin/runner-checkout'],
+      ['runner-lab.sh', '/usr/local/bin/runner-lab'], ['runner-help', '/home/runner/runner-help']]) {
+      const text = readFileSync(new URL('../ops/runner/' + source, import.meta.url), 'utf8');
+      put('/root/runner-provision/' + source, text); put(target, text, 0o755);
+    }
+    for (const match of provision.matchAll(/cat > (\/etc\/systemd\/system\/runner-[^ ]+) <<'EOF'\n([\s\S]*?)\nEOF/g)) put(match[1], match[2]);
+    for (const file of ['lab/enshrouded_server.exe', 'lab.pfx/system.reg', 'lab.pfx/user.reg', 'dotnet-win-x64/dotnet.exe',
+      'dotnet-win-x64/host/fxr/10.0.14/hostfxr.dll', 'dotnet-win-x64/shared/Microsoft.NETCore.App/10.0.14/System.Private.CoreLib.dll',
+      '.cache/cargo-xwin/xwin/crt/include/vcruntime.h', '.cache/cargo-xwin/xwin/sdk/include/um/windows.h', '.cache/cargo-xwin/xwin/sdk/include/ucrt/stdio.h',
+      '.cache/cargo-xwin/xwin/crt/lib/x86_64/libcmt.lib', '.cache/cargo-xwin/xwin/sdk/lib/um/x86_64/kernel32.lib', '.cache/cargo-xwin/xwin/sdk/lib/ucrt/x86_64/libucrt.lib']) put('/home/runner/' + file);
+    put('/home/runner/lab/enshrouded_server.json', '{}'); put('/etc/profile.d/runner.sh');
+    for (const tool of ['/home/runner/.cargo/bin/rustup', '/home/runner/.cargo/bin/rustc', '/home/runner/.cargo/bin/cargo',
+      '/home/runner/.cargo/bin/cargo-xwin', '/home/runner/.cargo/bin/xwin', '/home/runner/.dotnet/dotnet', '/usr/local/bin/bun']) put(tool, '#!/bin/sh\nexit 0\n', 0o755);
+    for (const file of ['/root/.ssh/authorized_keys', '/etc/ssh/ssh_host_test_key', '/var/lib/cloud/instances/old/user-data', '/etc/machine-id']) put(file);
+    if (fault === 'helper') put('/usr/local/bin/runner-checkout', 'wrong helper', 0o755);
+    if (fault === 'unit') rmSync(path.join(dir, '/etc/systemd/system/runner-watch.timer'));
+    if (fault === 'game') rmSync(path.join(dir, '/home/runner/lab/enshrouded_server.exe'));
+    if (fault === 'toolchain') rmSync(path.join(dir, '/home/runner/.dotnet/dotnet'));
+    const log = path.join(dir, 'phases');
+    const mocks = `set -euo pipefail
+as_runner() {
+  echo runner >> "$PHASES"
+  if [[ ( $1 == env && $FAULT == wine-wait ) || ( $1 == bash && $FAULT == toolchain-probe ) ]]; then return 1; fi
+}
+systemd-analyze() { echo units >> "$PHASES"; [[ $FAULT != unit-verify ]]; }
+systemctl() {
+  if [[ $1 == show ]]; then
+    if [[ $2 == --property=LoadState ]]; then [[ $FAULT == unit-load ]] && echo not-found || echo loaded;
+    else echo "$ROOT/etc/systemd/system/\${@: -1}"; fi
+  fi
+}
+cloud-init() {
+  echo cleanup >> "$PHASES"
+  if [[ $FAULT != cleanup ]]; then rm -rf "$ROOT/var/lib/cloud/instances"; fi
+  printf 'uninitialized\\n' > "$ROOT/etc/machine-id"
+}
+sync() { echo sync >> "$PHASES"; [[ $FAULT != sync ]]; }
+`;
+    const tail = provision.slice(start).replaceAll(/\/(?:usr|etc|home|root|var|tmp)\//g, (p) => dir + p);
+    const r = spawnSync('bash', ['-c', mocks + tail], { encoding: 'utf8', timeout: 10000, cwd: path.join(dir, 'root/runner-provision'),
+      env: { PATH: '/usr/bin:/bin', ROOT: dir, PHASES: log, FAULT: fault } });
+    assert.equal(r.error, undefined, r.error?.message); assert.equal(r.status, fault ? 1 : 0, r.stderr);
+    assert.equal(existsSync(path.join(dir, 'var/lib/runner-image-ready')), !fault);
+    if (['helper', 'unit', 'unit-verify', 'unit-load', 'wine-wait', 'game', 'toolchain', 'toolchain-probe'].includes(fault)) assert.equal(existsSync(path.join(dir, 'root/.ssh/authorized_keys')), true, 'validate before removing imaging access');
+    if (!fault) {
+      assert.equal(existsSync(path.join(dir, 'root/runner-provision')), false);
+      assert.equal(existsSync(path.join(dir, 'root/.ssh/authorized_keys')), false);
+      assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n').slice(-2), ['cleanup', 'sync']);
+      assert.equal(readFileSync(path.join(dir, 'var/lib/runner-image-ready'), 'utf8'), 'runner-image-ready-v1\n');
+    }
+  });
+}
 for (const [mode, status, attempts] of [['missing-config-once', 0, 2], ['persistent-failure', 1, 2],
   ['success-bad-exit', 1, 2], ['stale-success', 1, 2], ['first-success', 0, 1]]) {
   test('runner SteamCMD install validates each attempt and cleans its log: ' + mode, (t) => {
