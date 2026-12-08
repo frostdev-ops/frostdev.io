@@ -202,6 +202,46 @@ test('strict GitHub callbacks consume denied/malformed flows, reject expired flo
   assert.equal(g.db.prepare('SELECT COUNT(*) n FROM admin_sessions').get().n, 0);
 });
 
+test('GitHub callbacks accept RFC 9207 issuer or omitted iss, and refuse wrong, empty or duplicate iss', async () => {
+  await start();
+  const GITHUB_ISS = encodeURIComponent('https://github.com/login/oauth');
+  const withIss = await begin();
+  const okIss = await finish(withIss, CALLBACK, `state=${withIss.state}&code=${withIss.code}&iss=${GITHUB_ISS}`);
+  assert.equal(okIss.status, 303);
+  assert.equal(okIss.headers.get('location'), '/hq');
+  assert.equal(okIss.headers.get('referrer-policy'), 'no-referrer');
+  const meWithIss = await (await at('/hq/api/me', { cookie: cookies(okIss) })).json();
+  assert.equal(meWithIss.email, ACTOR);
+  assert.equal(g.db.prepare('SELECT COUNT(*) n FROM admin_flows').get().n, 0);
+
+  const withoutIss = await begin();
+  const okNoIss = await finish(withoutIss, CALLBACK, `state=${withoutIss.state}&code=${withoutIss.code}`);
+  assert.equal(okNoIss.status, 303);
+  assert.equal((await (await at('/hq/api/me', { cookie: cookies(okNoIss) })).json()).email, ACTOR);
+
+  const callsBeforeBad = githubCalls.length;
+  const sessionsBeforeBad = g.db.prepare('SELECT COUNT(*) n FROM admin_sessions').get().n;
+  const badIssQueries = [
+    (f) => `state=${f.state}&code=${f.code}&iss=${encodeURIComponent('https://evil.example/login/oauth')}`,
+    (f) => `state=${f.state}&code=${f.code}&iss=${encodeURIComponent('https://github.com/login/oauth/')}`,
+    (f) => `state=${f.state}&code=${f.code}&iss=`,
+    (f) => `state=${f.state}&code=${f.code}&iss`,
+    (f) => `state=${f.state}&code=${f.code}&iss=${GITHUB_ISS}&iss=${GITHUB_ISS}`,
+    (f) => `state=${f.state}&code=${f.code}&iss=${GITHUB_ISS}&iss=${encodeURIComponent('https://evil.example/login/oauth')}`,
+  ];
+  for (const query of badIssQueries) {
+    const f = await begin();
+    const r = await finish(f, CALLBACK, query(f));
+    assert.equal(r.status, 403, query(f));
+    assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(await r.text(), '{"error":"Sign-in refused."}');
+    assert.equal(g.db.prepare('SELECT COUNT(*) n FROM admin_flows').get().n, 0);
+    assert.equal((await finish(f)).status, 403, 'bad iss consumes the flow');
+  }
+  assert.equal(githubCalls.length, callsBeforeBad, 'bad iss never calls GitHub token exchange');
+  assert.equal(g.db.prepare('SELECT COUNT(*) n FROM admin_sessions').get().n, sessionsBeforeBad);
+});
+
 test('GitHub refuses malformed/error tokens and malformed/non-numeric/unsafe account ids without username/email fallback', async () => {
   await start();
   const badTokens = [null, [], {}, { error: 'bad_verification_code' }, { access_token: TOKEN, token_type: 'basic', scope: '' },

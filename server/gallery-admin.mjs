@@ -21,6 +21,8 @@ const FLOW = '__Secure-fd_hq_flow';
 const GITHUB_CALLBACK = `${ROOT}/auth/github/callback`;
 // Fixed registration and destination: never derived from Host, callback query or a caller-supplied return URL.
 const GITHUB_REDIRECT = 'https://frostdev.io/hq/auth/github/callback';
+// RFC 9207 issuer identifier advertised by GitHub OAuth discovery.
+const GITHUB_ISSUER = 'https://github.com/login/oauth';
 const GITHUB_FLOW = '__Secure-fd_hq_github_flow';
 const HOURS12 = 12 * 3600e3;
 const MINUTES10 = 10 * 60e3;
@@ -361,9 +363,11 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     // Consume before any await, including failed exchanges and parallel replays; another provider cannot use this flow.
     const flow = sql('DELETE FROM admin_flows WHERE state = ? AND browser = ? AND provider = ? AND expires > ? RETURNING *')
       .get(hash(state), hash(browser), provider, now());
-    const fields = provider === 'github' ? ['state', 'code', 'error', 'error_description', 'error_uri']
+    const fields = provider === 'github' ? ['state', 'code', 'iss', 'error', 'error_description', 'error_uri']
       : ['state', 'code', 'scope', 'authuser', 'prompt', 'hd', 'iss', 'error', 'error_description', 'error_uri'];
+    const iss = url.searchParams.get('iss');
     if (!flow || typeof code !== 'string' || !/^[\x21-\x7e]{1,4096}$/.test(code) || url.searchParams.has('error')
+      || (provider === 'github' && iss !== null && iss !== GITHUB_ISSUER)
       || [...url.searchParams.keys()].some((key) => !fields.includes(key) || url.searchParams.getAll(key).length !== 1)) return denied();
     try {
       const actor = await exchangeIdentity(provider, flow, code);
