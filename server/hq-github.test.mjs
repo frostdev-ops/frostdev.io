@@ -236,6 +236,33 @@ test('provider refusals and exceptions never leak codes, tokens or secrets and c
   }
 });
 
+test('both providers discard OAuth exception details without logging or persistence', async (t) => {
+  const logs = [];
+  for (const method of ['error', 'warn', 'log']) t.mock.method(console, method, (...args) => logs.push(args));
+  for (const [provider, target] of [['github', 'https://github.com/login/oauth/access_token'],
+    ['github', 'https://api.github.com/user'], ['google', 'https://oauth2.googleapis.com/token']]) {
+    let sensitive;
+    const fake = provider === 'github' ? githubFetch : googleFetch;
+    await start({ [provider === 'github' ? 'githubFetch' : 'googleFetch']: async (url, init) => {
+      if (url === target) throw new Error(sensitive);
+      return fake(url, init);
+    } });
+    const f = await begin(provider); sensitive = `${TOKEN} code=${f.code} ${SECRET}`;
+    const r = await finish(f);
+    assert.equal(r.status, 403); assert.equal(await r.text(), '{"error":"Sign-in refused."}');
+    assert.equal((await finish(f)).status, 403);
+    for (const table of ['admin_sessions', 'admin_flows', 'admin_audit']) {
+      const rows = JSON.stringify(g.db.prepare(`SELECT * FROM ${table}`).all());
+      for (const secret of [TOKEN, f.code, SECRET]) {
+        assert.ok(!rows.includes(secret), `${table} retained OAuth material`);
+        assert.ok(!JSON.stringify([...r.headers]).includes(secret), 'response headers retained OAuth material');
+      }
+    }
+    await g.close(); g = null;
+  }
+  assert.deepEqual(logs, [], 'OAuth exceptions must not reach application logs');
+});
+
 test('no implicit linking: an unlisted id, matching Google admin email or GitHub login grants nothing; Google is unchanged', async () => {
   await start();
   members = `${EMAIL}=requests;${OWNER}=requests`;
@@ -351,10 +378,31 @@ test('login script preserves either fixed form action and fragment; provider sta
   assert.equal((await at('/hq/auth/github/login', { method: 'POST', origin: ORIGIN })).status, 429);
 });
 
-test('proxy and deploy inputs cover GitHub callback without logging OAuth query strings', () => {
-  const nginx = readFileSync('ops/public-site.nginx.conf', 'utf8');
-  const hq = nginx.split('location ^~ /hq/ {')[1].split('\n}')[0];
-  assert.match(hq, /access_log off;/); assert.match(hq, /error_log \/dev\/null;/); assert.match(hq, /proxy_pass http:\/\/127\.0\.0\.1:8788;/);
+const proxyLocation = (selector) => {
+  const nginx = readFileSync('ops/public-site.nginx.conf', 'utf8'), marker = `location ${selector} {`;
+  assert.equal(nginx.split(marker).length, 2, `exactly one ${selector} location`);
+  return nginx.split(marker)[1].split('\n}')[0].split('\n').map((s) => s.trim()).filter(Boolean);
+};
+const proxySettings = [
+  'access_log off;', 'client_max_body_size 4k;', 'proxy_pass http://127.0.0.1:8788;', 'proxy_http_version 1.1;',
+  'proxy_set_header Host $host;', 'proxy_set_header X-Real-IP $remote_addr;', 'proxy_set_header X-Forwarded-For "";',
+  'proxy_read_timeout 30s;', 'proxy_cache off;', 'add_header Cache-Control "no-store" always;',
+  'add_header X-Frame-Options "DENY" always;', 'add_header X-Content-Type-Options "nosniff" always;',
+];
+
+test('exact OAuth callback proxies suppress access and error logs without changing routing or headers', () => {
+  for (const callback of [CALLBACK, GOOGLE_CALLBACK]) {
+    assert.deepEqual(proxyLocation(`= ${callback}`), [proxySettings[0], 'error_log /dev/null;', ...proxySettings.slice(1)], callback);
+  }
+});
+
+test('ordinary HQ and legacy proxies keep operational error diagnostics and existing routing', () => {
+  for (const selector of ['= /hq', '^~ /hq/', '= /glaze/admin', '^~ /glaze/admin/']) {
+    assert.deepEqual(proxyLocation(selector), proxySettings, selector);
+  }
+});
+
+test('deploy inputs already supply optional GitHub settings and the OAuth module', () => {
   assert.match(readFileSync('ops/deploy-gallery.sh', 'utf8'), /--env-file \/etc\/glaze-gallery\.env/);
   assert.match(readFileSync('server/Dockerfile', 'utf8'), /COPY gallery-admin\.mjs/);
 });

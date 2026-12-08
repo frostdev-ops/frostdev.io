@@ -274,13 +274,14 @@ Removing those credentials disables new GitHub sign-ins; revoke an account's acc
 4. Add only the owner-approved sections to `HQ_MEMBERS`, preserving other entries. Example shape (placeholder):
    `github:123456789=kiln-stats,requests,crucible,runner`. This is a separate identity, not a link to an existing Google
    email; a GitHub rename does not change it. Never put it in `ADMIN_EMAILS` (it grants nothing there).
-5. Before enabling traffic, install the updated HQ and legacy Google proxy locations from `ops/public-site.nginx.conf`
-   into `/etc/nginx/snippets/frostdev-public.conf`, back up first, run `nginx -t`, then reload nginx. The existing
-   `/hq/` proxy covers `/hq/auth/github/callback` without a rewrite. Both access **and error** logs are disabled for
-   HQ and the legacy Google paths, because nginx upstream errors can otherwise include OAuth query strings.
-   Confirm any upstream/CDN/request tracing also excludes callback queries and Authorization headers; never enable
-   debug/request-body logging for these routes. Recreate the gallery container from a clean committed checkout with
-   `ops/deploy-gallery.sh` (the existing env-file input is sufficient; a restart alone will not load new settings).
+5. Before enabling traffic, add the **two exact callback locations** from `ops/public-site.nginx.conf` to the deployed
+   proxy (the additive procedure below), rather than replacing the deployed snippet. Exact matches take precedence
+   over `/hq/` and `/glaze/admin/` without changing the upstream URI. Both access **and error** logs are disabled only
+   on these sensitive callbacks; the four ordinary HQ/legacy proxies keep access logs off and inherit operational
+   error diagnostics. Confirm any upstream/CDN/request tracing also excludes callback queries and Authorization
+   headers; never enable debug/request-body logging for these routes. Recreate the gallery container from a clean
+   committed checkout with `ops/deploy-gallery.sh` (the existing env-file input is sufficient; a restart alone will
+   not load new settings).
 6. Check Google admin sign-in, its old callback and `/glaze/admin` bookmarks still work. Check the GitHub button starts
    the web flow, its callback is exact, and only the approved sections appear; `/hq/api/me` reports `github:<id>` in
    its legacy `email` field and `role: member`. An unlisted GitHub account must be refused even if its email matches
@@ -302,6 +303,36 @@ used only in memory for direct TLS exchanges, never persisted, logged, returned 
 always generic. Existing sessions, route gates, audit, CSRF, current membership checks and runner-token restrictions
 apply equally to both providers. Removing a grant takes effect when the changed configuration is loaded; old rows
 remain inert while no longer granted (re-adding a grant can reactivate unexpired sessions/unrevoked runner tokens).
+
+#### Applying callback proxy changes additively (operator only; not performed here)
+
+1. Back up `/etc/nginx/snippets/frostdev-public.conf` with its permissions intact. Privately inspect that snippet and
+   the containing HTTPS server configuration for existing exact callback locations, rewrites, `error_page` redirects
+   and logging/tracing overrides. Do not print a full `nginx -T` dump into logs or chat. The deployed configuration was
+   **not inspected** during this source-only review; it may contain newer or unrelated routes. Do not copy the entire
+   repository snippet over it or assume it is byte-identical.
+2. Add `location = /hq/auth/github/callback` and `location = /glaze/admin/callback` from the repository snippet in the
+   **same HTTPS server context** as the four existing HQ/legacy locations, not inside a prefix location. If either
+   exact location already exists, update it instead of adding a duplicate. In the repository, each exact block copies
+   the existing gallery proxy's upstream, Host/real-IP headers, forwarded-for clearing, body limit, HTTP version,
+   timeout, cache and security headers, adding only `error_log /dev/null;` alongside `access_log off;`. If the deployed
+   broad proxy differs, preserve its routing/headers/settings in the corresponding exact block and apply those two
+   logging directives; reconcile differences before proceeding. Do not add a URI suffix to `proxy_pass`, rewrite the
+   callback, strip its query, clear cookies or Authorization, or change any unrelated location.
+3. Leave the four broad HQ/legacy locations unchanged. If the earlier implementation's `error_log /dev/null;` lines
+   were installed there, remove only those four lines so ordinary errors inherit the existing operational log again.
+   Review the candidate diff: only the two callback additions/updates and those removals should appear. Confirm the
+   effective parent error log is operational (not discarded or debug-level), callback errors cannot be redirected
+   internally into a logging location, and CDN/proxy tracing does not capture query strings or Authorization.
+4. Run `sudo nginx -t` against the candidate on the host. **Only after it passes** and the diff is approved, the operator
+   can run `sudo systemctl reload nginx`. On failure, do not reload: restore the saved file and run `nginx -t` again.
+   `ops/deploy-gallery.sh` does not install or reload nginx, so recreating the gallery alone does not apply this fix.
+5. After an authorised rollout, check both providers and legacy bookmarks as above. In a controlled staging test,
+   exercise an upstream failure using synthetic callback queries: neither access nor error logs may retain them,
+   while an ordinary `/hq/api/...` upstream failure must still produce an operational error. Do not interrupt the
+   production gallery just to force this failure. Verify callback responses are no-store/no-referrer and the proxy
+   passes the expected cookies, path/query and client-IP headers. Confirm the deployed settings/tracing separately;
+   unit tests establish source invariants, not the production proxy's effective configuration.
 
 ## Members
 
@@ -695,9 +726,10 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
    For the Crucible view, `CRUCIBLE_ADMIN_SECRET` in `/etc/glaze-gallery.env` first (Crucible, above); for members,
    `HQ_MEMBERS` there too (Members, above); optional GitHub uses `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`
    in the same private env file. No additional image dependency: the image/script already stage `gallery-admin.mjs` and `hq-access.mjs`.
-4. nginx: the `/hq` locations and the new `/kiln/stats` redirect from `ops/public-site.nginx.conf` into
-   `/etc/nginx/snippets/frostdev-public.conf` (the installed file stays byte-identical to the repository's): back up,
-   `nginx -t`, `systemctl reload nginx`. The old Kiln statistics locations and their `auth_request` are gone.
+4. nginx: merge the `/hq` locations and the new `/kiln/stats` redirect from `ops/public-site.nginx.conf` into
+   `/etc/nginx/snippets/frostdev-public.conf`, preserving independently deployed routes: back up, review the diff,
+   `nginx -t`, `systemctl reload nginx`. For OAuth, apply only the two exact callback blocks as described above.
+   The old Kiln statistics locations and their `auth_request` are gone.
 
 ## Looking after it
 
