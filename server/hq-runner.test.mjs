@@ -615,6 +615,55 @@ fi
   assert.equal(rows.length, 6);
   for (const [tool, cwd, userHome] of rows) { assert.equal(cwd, home, tool); assert.equal(userHome, home, tool); }
 });
+test('runner compiler selection uses LLVM 19 packages and puts its binaries first', () => {
+  const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+  const lab = readFileSync(new URL('../ops/runner/runner-lab.sh', import.meta.url), 'utf8');
+  const packages = provision.match(/apt-get install -y --no-install-recommends \\\n((?:[^\n]*\\\n)*[^\n]*)/)[1].replaceAll('\\\n', ' ').trim().split(/\s+/);
+  for (const pkg of ['clang-19', 'clang-tools-19', 'llvm-19', 'lld-19']) assert.ok(packages.includes(pkg), pkg);
+  for (const pkg of ['clang', 'lld', 'llvm']) assert.ok(!packages.includes(pkg), 'do not install distro-default ' + pkg);
+  for (const source of [provision, lab]) assert.match(source, /export PATH="\/usr\/lib\/llvm-19\/bin:/);
+  const call = provision.indexOf('\nverify_xwin_compiler\n');
+  assert.ok(call >= 0 && call < provision.indexOf('# Match steam-watch:'), 'reject incompatible headers before fetching the game');
+});
+for (const mode of ['compatible', 'stl1000', 'missing-object']) {
+  test('image compiler probe actually compiles the baked STL and cleans temporary files: ' + mode, (t) => {
+    const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.stl-test-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
+    const probe = provision.match(/^verify_xwin_compiler\(\) \(\n[\s\S]*?^\)/m)?.[0];
+    assert.ok(probe, 'image build must compile a Microsoft STL header, not just print compiler versions');
+    assert.match(probe, /#include <cstdint>/);
+    if (!existsSync('/usr/bin/clang-cl')) { t.skip('Local clang-cl unavailable for offline C++ fixture compile'); return; }
+    const root = path.join(dir, 'xwin'), bin = path.join(dir, 'llvm-19/bin'), tmp = path.join(dir, 'tmp');
+    const includes = ['crt/include', 'sdk/include/ucrt', 'sdk/include/um', 'sdk/include/shared', 'sdk/include/winrt'];
+    for (const p of [bin, tmp, ...includes.map((p) => path.join(root, p))]) mkdirSync(p, { recursive: true });
+    writeFileSync(path.join(root, 'crt/include/cstdint'), mode === 'stl1000'
+      ? '#error STL1000: Unexpected compiler version, expected Clang 19.0.0 or newer\n'
+      : '#pragma once\nnamespace std { using uint64_t = unsigned long long; }\n');
+    // Capture argv, then use the real local compiler on fixtures. Never define/suppress compiler-version guards.
+    writeFileSync(path.join(bin, 'clang-cl'), `#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\0' "$@" > "$PROBE_ARGS"
+for arg; do if [[ $arg == *.cpp ]]; then cp "$arg" "$PROBE_SOURCE"; fi; done
+[[ $PROBE_MODE != missing-object ]] || exit 0
+exec /usr/bin/clang-cl "$@"
+`, { mode: 0o755 });
+    const argvFile = path.join(dir, 'args'), sourceFile = path.join(dir, 'source');
+    const script = probe.replaceAll('/home/runner/.cache/cargo-xwin/xwin', JSON.stringify(root))
+      .replaceAll('/usr/lib/llvm-19/bin/clang-cl', JSON.stringify(path.join(bin, 'clang-cl'))) + '\nverify_xwin_compiler\n';
+    const r = spawnSync('bash', ['-euc', script], { encoding: 'utf8', timeout: 10000, cwd: dir,
+      env: { PATH: '/usr/bin:/bin', TMPDIR: tmp, PROBE_ARGS: argvFile, PROBE_SOURCE: sourceFile, PROBE_MODE: mode } });
+    assert.equal(r.error, undefined, r.error?.message);
+    assert.equal(r.status, mode === 'compatible' ? 0 : 1, r.stderr);
+    const args = readFileSync(argvFile, 'utf8').split('\0').slice(0, -1);
+    for (const flag of ['--target=x86_64-pc-windows-msvc', '/std:c++latest', '/MT', '/c']) assert.ok(args.includes(flag), flag);
+    assert.deepEqual(args.flatMap((arg, i) => arg === '/imsvc' ? [args[i + 1]] : []), includes.map((p) => path.join(root, p)));
+    assert.ok(!args.some((arg) => arg.startsWith('/D') || arg.startsWith('-D')), 'no guard overrides');
+    assert.match(readFileSync(sourceFile, 'utf8'), /#include <cstdint>/);
+    assert.deepEqual(readdirSync(tmp), [], 'remove probe source/object even on compiler failure or a missing object');
+    if (mode === 'stl1000') assert.match(r.stderr, /STL1000/);
+  });
+}
 test('prepared xwin layout matches the native toolchain and rejects a missing x64 library', (t) => {
   const dir = mkdtempSync(path.join(new URL('..', import.meta.url).pathname, '.xwin-layout-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -640,9 +689,9 @@ test('shell scripts parse, snapshot is scrubbed and reaper is independent of the
   }
   const provision = readFileSync(new URL('../ops/runner/provision.sh', import.meta.url), 'utf8');
   for (const value of ['--accept-license', '1.99.1', 'ssh_host_*', 'cloud-init clean', '2278520', 'dotnet-runtime-10.0.14-win-x64.zip', 'sha512sum -c -']) assert.ok(provision.includes(value), value);
-  // the Windows cross-build: clang-cl is only in clang-tools-18, and only under /usr/lib/llvm-18/bin on Ubuntu
-  assert.match(provision, /\bclang-tools-18\b/); assert.match(provision, /PATH="[^"]*\/usr\/lib\/llvm-18\/bin/);
-  assert.match(readFileSync(new URL('../ops/runner/runner-lab.sh', import.meta.url), 'utf8'), /PATH="[^"]*\/usr\/lib\/llvm-18\/bin/);
+  // The Windows cross-build needs LLVM 19, with clang-cl supplied by clang-tools-19 on Ubuntu.
+  assert.match(provision, /\bclang-tools-19\b/); assert.match(provision, /PATH="[^"]*\/usr\/lib\/llvm-19\/bin/);
+  assert.match(readFileSync(new URL('../ops/runner/runner-lab.sh', import.meta.url), 'utf8'), /PATH="[^"]*\/usr\/lib\/llvm-19\/bin/);
   const unit = readFileSync(new URL('../ops/frostdev-runner-reap.service', import.meta.url), 'utf8');
   assert.match(unit, /docker run --rm/); assert.match(unit, /--env-file \/etc\/glaze-gallery.env/); assert.match(unit, /glaze-gallery:\/data/);
 });

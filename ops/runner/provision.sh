@@ -15,12 +15,13 @@ printf 'steam steam/question select I AGREE\nsteam steam/license note\n' | debco
 # Noble's wine64 only recommends wine, which supplies the wine/wineboot command wrappers.
 apt-get install -y --no-install-recommends \
   wine wine64 wine32:i386 steamcmd xvfb xauth git rsync unzip zip jq python3 python3-pytest \
-  build-essential pkg-config cmake ninja-build clang lld llvm clang-18 clang-tools-18 lld-18 llvm-18 libssl-dev \
+  build-essential pkg-config cmake ninja-build clang-19 clang-tools-19 lld-19 llvm-19 libssl-dev \
   libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev \
   file patchelf dbus-x11 nodejs npm
 # native/cmake/clang-cl-xwin.cmake and cargo-xwin call clang-cl, lld-link, llvm-rc, llvm-lib and llvm-mt by those names;
-# Ubuntu ships the unversioned names only in /usr/lib/llvm-18/bin (clang-cl is in clang-tools-18), so that goes on PATH.
-for tool in clang-cl lld-link llvm-rc llvm-lib llvm-mt; do test -x "/usr/lib/llvm-18/bin/$tool"; done
+# The baked Microsoft STL requires Clang 19+. Use Noble's LLVM 19 packages, not its older default compiler.
+# Ubuntu ships clang-cl in clang-tools-19 and the unversioned tool names under /usr/lib/llvm-19/bin.
+for tool in clang-cl lld-link llvm-rc llvm-lib llvm-mt; do test -x "/usr/lib/llvm-19/bin/$tool"; done
 for tool in wine wineboot wineserver xvfb-run xauth; do test -x "/usr/bin/$tool"; done
 id runner >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo runner
 install -d -o runner -g runner /home/runner/lab /home/runner/.cache
@@ -50,13 +51,31 @@ for file in crt/include/vcruntime.h sdk/include/um/windows.h sdk/include/ucrt/st
   crt/lib/x86_64/libcmt.lib sdk/lib/um/x86_64/kernel32.lib sdk/lib/ucrt/x86_64/libucrt.lib; do
   test -s "$xwin_root/$file"
 done
+verify_xwin_compiler() (
+  # Compile, do not just inspect --version: upstream Microsoft headers can raise their compiler floor.
+  set -euo pipefail
+  probe=$(mktemp -d)
+  trap 'rm -rf "$probe"' EXIT
+  cd "$probe"
+  xwin_root=/home/runner/.cache/cargo-xwin/xwin
+  test -s "$xwin_root/crt/include/cstdint"
+  printf '#include <cstdint>\nstatic_assert(sizeof(std::uint64_t) == 8);\n' > stl-probe.cpp
+  # Same MSVC target, release /MT and ordered /imsvc paths as native/cmake/clang-cl-xwin.cmake.
+  # Compile only; no Windows executable is run and no STL/compiler guard is overridden.
+  /usr/lib/llvm-19/bin/clang-cl --target=x86_64-pc-windows-msvc /nologo /std:c++latest /MT /EHsc \
+    /imsvc "$xwin_root/crt/include" /imsvc "$xwin_root/sdk/include/ucrt" \
+    /imsvc "$xwin_root/sdk/include/um" /imsvc "$xwin_root/sdk/include/shared" /imsvc "$xwin_root/sdk/include/winrt" \
+    /c stl-probe.cpp /Fostl-probe.obj
+  test -s stl-probe.obj
+)
+verify_xwin_compiler
 # Bun's pinned release matches Kiln's Linux build image; checksum copied from its Dockerfile.
 curl -fsSLo /tmp/runner-bun.zip https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
 echo '36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  /tmp/runner-bun.zip' | sha256sum -c -
 unzip -p /tmp/runner-bun.zip bun-linux-x64/bun > /usr/local/bin/bun
 chmod 755 /usr/local/bin/bun
 cat > /etc/profile.d/runner.sh <<'EOF'
-export PATH="$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:/usr/lib/llvm-18/bin:$PATH"
+export PATH="/usr/lib/llvm-19/bin:$HOME/.cargo/bin:$HOME/.dotnet:/usr/local/bin:$PATH"
 export DOTNET_ROOT="$HOME/.dotnet"
 export XWIN_ROOT="$HOME/.cache/cargo-xwin/xwin"
 export XWIN_CACHE_DIR="$HOME/.cache/cargo-xwin"
