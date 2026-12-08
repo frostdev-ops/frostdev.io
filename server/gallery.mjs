@@ -21,7 +21,9 @@
 //                                               GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_EMAILS enable the private
 //                                               dashboard, frostdev HQ (/hq; /glaze/admin sends there). HQ_MEMBERS
 //                                               (email=section,section;email=section) lets other accounts see only the
-//                                               sections listed for them (docs/hq.md, Members). STATS_DIR: the
+//                                               sections listed for them (docs/hq.md, Members). GITHUB_CLIENT_ID and
+//                                               GITHUB_CLIENT_SECRET optionally add GitHub member sign-in via
+//                                               github:<numeric-id> entries in HQ_MEMBERS. STATS_DIR: the
 //                                               folder of stats/collect.mjs's JSON files it draws (docs/hq.md).
 //                                               CRUCIBLE_ADMIN_SECRET (as in /etc/crucible.env) and CRUCIBLE_ADMIN_URL
 //                                               (http://127.0.0.1:8792/admin): HQ's Crucible view.
@@ -548,6 +550,7 @@ export function gallery({
   apiKey = '', decisionModel = 'liquid/d1-ultra', escalationModel = 'openai/gpt-6-luna-pro:exacto', openrouter = 'https://openrouter.ai/api',
   reviewsPerDay = 300, modReviewsPerDay = 40, limits = true, mailUrl = '', mailFrom = '', mailTo = 'admin@frostdev.io', blocklistKey = '', bundles = '', now = () => Date.now(),
   googleClientId = '', googleClientSecret = '', adminEmails = '', hqMembers = '', hqWarn, googleFetch = fetch, statsDir = '',
+  githubClientId = '', githubClientSecret = '', githubFetch = fetch,
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, runnerConfig, runnerFetch,
 } = {}) {
   const db = new DatabaseSync(file);
@@ -1500,6 +1503,7 @@ export function gallery({
   const reports = glazeReports({ db, now, clientKey, mailOn: !!(mailUrl && mailFrom), onNew: () => mailPending() });
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
     permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, hqMembers, warn: hqWarn, googleFetch,
+    githubClientId, githubClientSecret, githubFetch,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
     publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports, runnerConfig, runnerFetch,
   });
@@ -1662,6 +1666,7 @@ export const fromEnv = (env) => ({
   mailUrl: env.MAIL_URL || '', mailFrom: env.MAIL_FROM || '', mailTo: env.MAIL_TO || undefined, blocklistKey: env.BLOCKLIST_KEY || '',
   modReviewsPerDay: Number(env.MOD_REVIEWS_PER_DAY) || undefined, limits: env.SUBMIT_LIMITS !== 'off',
   googleClientId: env.GOOGLE_CLIENT_ID || '', googleClientSecret: env.GOOGLE_CLIENT_SECRET || '', adminEmails: env.ADMIN_EMAILS || '', hqMembers: env.HQ_MEMBERS || '',
+  githubClientId: env.GITHUB_CLIENT_ID || '', githubClientSecret: env.GITHUB_CLIENT_SECRET || '',
   runnerConfig: runnerEnv(env),
   statsDir: env.STATS_DIR || '', crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
 });

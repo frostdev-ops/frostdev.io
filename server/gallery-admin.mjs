@@ -1,5 +1,5 @@
 // The private dashboard, frostdev HQ (/hq, docs/hq.md): the gallery's moderation plus Kiln's, Glaze's and the site's
-// numbers, behind Google sign-in. Google tokens are accepted only from the server's direct TLS token exchange, never
+// numbers, behind Google or optional GitHub sign-in. Google tokens are accepted only from the server's direct TLS token exchange, never
 // from a browser. Google documents this channel as authenticating the ID token without a second JWT signature check:
 // https://developers.google.com/identity/openid-connect/openid-connect#exchangecode
 import crypto from 'node:crypto';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { runnerService } from './hq-runner.mjs';
 import { requestList } from './requests.mjs';
 import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './request-decisions.mjs';
-import { allows, hqAccess, memberStats, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
+import { allows, githubIdentity, hqAccess, memberStats, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
 
 const ROOT = '/hq';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
@@ -18,6 +18,10 @@ const LEGACY = '/glaze/admin';
 const CALLBACK = `${LEGACY}/callback`;
 const SESSION = '__Secure-fd_hq';
 const FLOW = '__Secure-fd_hq_flow';
+const GITHUB_CALLBACK = `${ROOT}/auth/github/callback`;
+// Fixed registration and destination: never derived from Host, callback query or a caller-supplied return URL.
+const GITHUB_REDIRECT = 'https://frostdev.io/hq/auth/github/callback';
+const GITHUB_FLOW = '__Secure-fd_hq_github_flow';
 const HOURS12 = 12 * 3600e3;
 const MINUTES10 = 10 * 60e3;
 // Decisions on Kiln's request list (and undos) one account may send per 10 minutes.
@@ -32,7 +36,7 @@ const cookieOf = (req, name) => {
   return /^[\w-]{43}$/.test(value) ? value : '';
 };
 // img-src allows the site's own brand pictures (/projects/...), which nginx serves from the same origin.
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; object-src 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self' https://accounts.google.com https://github.com; frame-ancestors 'none'; object-src 'none'";
 const plain = 'text/plain; charset=utf-8';
 const mediaTypes = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm' };
 // The numbers stats/collect.mjs writes (docs/hq.md), read from STATS_DIR, which the container mounts read-only.
@@ -54,12 +58,12 @@ const RETURN_HASHES = [
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
   /^#glaze\/reports(?:\/(?:open|new|investigating|fixed|closed|all)(?:\/gr_[a-z2-7]{12})?)?$/,
 ];
-const LOGIN_SCRIPT = `document.querySelector('form').addEventListener('submit', (event) => {
-  if (location.hash) event.currentTarget.action = '${ROOT}/login?' + new URLSearchParams({ returnTo: location.hash });
-});`;
+const LOGIN_SCRIPT = `document.querySelectorAll('form').forEach((form) => form.addEventListener('submit', (event) => {
+  if (location.hash) event.currentTarget.action = event.currentTarget.action.split('?')[0] + '?' + new URLSearchParams({ returnTo: location.hash });
+}));`;
 
-// The sign-in page: no script, the dashboard's stylesheet, one form that starts Google's flow.
-const LOGIN = `<!doctype html>
+// The sign-in page only offers the optional provider when both credentials are configured.
+const loginPage = (github) => `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="robots" content="noindex, nofollow"><title>Sign in · frostdev HQ</title><link rel="stylesheet" href="${ROOT}/style.css"><script src="${ROOT}/login.js" defer></script></head>
 <body class="login">
@@ -72,7 +76,8 @@ const LOGIN = `<!doctype html>
       <h1>Everything behind the site, in one place.</h1>
       <p class="lead">Downloads and numbers for Kiln and Glaze, the site's page views, and the gallery's review queue.</p>
       <form method="post" action="${ROOT}/login"><button type="submit">Sign in with Google <span aria-hidden="true">→</span></button></form>
-      <p class="login-note">Only approved Google accounts can sign in.</p>
+      ${github ? `<form method="post" action="${ROOT}/auth/github/login"><button type="submit">Sign in with GitHub <span aria-hidden="true">→</span></button></form>` : ''}
+      <p class="login-note">Only approved ${github ? 'accounts' : 'Google accounts'} can sign in.</p>
     </div>
   </main>
   <footer class="login-foot"><a href="/">frostdev.io</a><span>Work · Play · Create</span></footer>
@@ -149,11 +154,17 @@ export function adminFileType(bytes) {
 
 export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide, decideMod, readMod, readLookMedia, permissionWords, live = () => new Map(),
   limits, blocklist, googleClientId, googleClientSecret, adminEmails, hqMembers = '', googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
+  githubClientId = '', githubClientSecret = '', githubFetch = fetch,
   mailOn = false, curated = () => 0, publicModCount = () => 0,
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn, runnerConfig, runnerFetch }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   // Who may sign in and see what (hq-access.mjs): looked up from the configuration on every request, never kept in a session.
   const access = hqAccess({ admins: adminEmails, members: hqMembers, ...(warn && { warn }) });
+  const githubOn = !!(githubClientId && githubClientSecret);
+  const providers = {
+    google: { cookie: FLOW, callback: CALLBACK, redirect: `${siteOrigin}${CALLBACK}`, clientId: googleClientId },
+    github: { cookie: GITHUB_FLOW, callback: GITHUB_CALLBACK, redirect: GITHUB_REDIRECT, clientId: githubClientId },
+  };
   db.exec(`CREATE TABLE IF NOT EXISTS admin_sessions (token TEXT PRIMARY KEY, email TEXT NOT NULL, csrf TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_flows (state TEXT PRIMARY KEY, browser TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL,
       return_hash TEXT NOT NULL DEFAULT '', previous_session TEXT NOT NULL DEFAULT '');
@@ -194,6 +205,8 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   for (const column of ['return_hash', 'previous_session']) {
     if (!flowColumns.has(column)) db.exec(`ALTER TABLE admin_flows ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
   }
+  // Already pending flows belong to Google. Keep its callback and in-flight sign-ins working across an upgrade.
+  if (!flowColumns.has('provider')) db.exec("ALTER TABLE admin_flows ADD COLUMN provider TEXT NOT NULL DEFAULT 'google'");
   const sweep = () => {
     sql('DELETE FROM admin_sessions WHERE expires <= ?').run(now());
     sql('DELETE FROM admin_flows WHERE expires <= ?').run(now());
@@ -288,32 +301,64 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     };
   };
 
-  // Google sends the browser back here (CALLBACK, the registered redirect URI); the session cookie it sets is HQ's.
-  const callback = async (req, res, url) => {
-    res.setHeader('set-cookie', cookie(FLOW, '', 0, CALLBACK));
-    const state = url.searchParams.get('state') || '', browser = cookieOf(req, FLOW), code = url.searchParams.get('code');
-    if (!/^[\w-]{43}$/.test(state) || !browser) return refuse(res);
-    // DELETE RETURNING consumes before the asynchronous exchange, including failed exchanges and parallel replays.
-    const flow = sql('DELETE FROM admin_flows WHERE state = ? AND browser = ? AND expires > ? RETURNING *').get(hash(state), hash(browser), now());
-    if (!flow || !code || code.length > 4096 || url.searchParams.has('error') || url.searchParams.getAll('code').length !== 1 || url.searchParams.getAll('state').length !== 1) return refuse(res);
+  // Only direct, non-redirecting TLS provider exchanges authenticate an identity. OAuth material stays in this call.
+  const exchangeIdentity = async (provider, flow, code) => {
+    const p = providers[provider];
+    const response = await (provider === 'google' ? googleFetch : githubFetch)(provider === 'google'
+      ? 'https://oauth2.googleapis.com/token' : 'https://github.com/login/oauth/access_token', {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10e3),
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: new URLSearchParams({ code, client_id: p.clientId, client_secret: provider === 'google' ? googleClientSecret : githubClientSecret,
+        redirect_uri: p.redirect, grant_type: 'authorization_code', code_verifier: flow.verifier }),
+    });
+    if (!response.ok) return '';
+    const data = await response.json();
+    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.hasOwn(data, 'error')) return '';
+    if (provider === 'github') {
+      const token = data.access_token;
+      // This app needs no scopes. Reject unexpected permissions as well as malformed bearer credentials.
+      if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{20,255}$/.test(token)
+        || typeof data.token_type !== 'string' || data.token_type.toLowerCase() !== 'bearer' || data.scope !== '') return '';
+      const user = await githubFetch('https://api.github.com/user', { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(10e3),
+        headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'hq-oauth', 'x-github-api-version': '2022-11-28' } });
+      if (!user.ok) return '';
+      const profile = await user.json();
+      // Ignore login, name and email entirely. No email endpoint, username fallback or implicit Google linking.
+      return profile && typeof profile === 'object' && !Array.isArray(profile) ? githubIdentity(profile.id) : '';
+    }
+    const token = data.id_token;
+    if (typeof token !== 'string' || token.length > 16384 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return '';
+    const [header, payload] = token.split('.').slice(0, 2).map((s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8')));
+    const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
+    if (header.alg !== 'RS256' || !['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss) || payload.aud !== googleClientId
+      || (payload.azp !== undefined && payload.azp !== googleClientId) || !Number.isFinite(payload.exp) || payload.exp * 1000 <= now()
+      || !Number.isFinite(payload.iat) || payload.iat * 1000 > now() + 60e3 || typeof payload.sub !== 'string' || !payload.sub
+      || payload.nonce !== flow.nonce || payload.email_verified !== true || !email.includes('@') || email.startsWith('github:')) return '';
+    return email;
+  };
+  const callback = async (req, res, url, provider) => {
+    const p = providers[provider], cleared = cookie(p.cookie, '', 0, p.callback);
+    res.setHeader('set-cookie', cleared);
+    const headers = { 'referrer-policy': 'no-referrer' };
+    const denied = () => reply(res, 403, { error: 'Sign-in refused.' }, undefined, headers);
+    const state = url.searchParams.get('state') || '', browser = cookieOf(req, p.cookie), code = url.searchParams.get('code');
+    if (req.method !== 'GET' || !/^[\w-]{43}$/.test(state) || !browser) return denied();
+    // Consume before any await, including failed exchanges and parallel replays; another provider cannot use this flow.
+    const flow = sql('DELETE FROM admin_flows WHERE state = ? AND browser = ? AND provider = ? AND expires > ? RETURNING *')
+      .get(hash(state), hash(browser), provider, now());
+    const fields = provider === 'github' ? ['state', 'code', 'error', 'error_description', 'error_uri']
+      : ['state', 'code', 'scope', 'authuser', 'prompt', 'hd', 'iss', 'error', 'error_description', 'error_uri'];
+    if (!flow || typeof code !== 'string' || !/^[\x21-\x7e]{1,4096}$/.test(code) || url.searchParams.has('error')
+      || [...url.searchParams.keys()].some((key) => !fields.includes(key) || url.searchParams.getAll(key).length !== 1)) return denied();
     try {
-      const response = await googleFetch('https://oauth2.googleapis.com/token', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10e3),
-        headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: googleClientId,
-          client_secret: googleClientSecret, redirect_uri: `${siteOrigin}${CALLBACK}`, grant_type: 'authorization_code', code_verifier: flow.verifier }) });
-      if (!response.ok) return refuse(res);
-      const { id_token: token } = await response.json();
-      if (typeof token !== 'string' || token.length > 16384 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return refuse(res);
-      const [header, payload] = token.split('.').slice(0, 2).map((s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8')));
-      const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
-      if (header.alg !== 'RS256' || !['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss) || payload.aud !== googleClientId
-        || (payload.azp !== undefined && payload.azp !== googleClientId) || !Number.isFinite(payload.exp) || payload.exp * 1000 <= now()
-        || !Number.isFinite(payload.iat) || payload.iat * 1000 > now() + 60e3 || typeof payload.sub !== 'string' || !payload.sub
-        || payload.nonce !== flow.nonce || payload.email_verified !== true || !access.lookup(email)) return refuse(res);
+      const actor = await exchangeIdentity(provider, flow, code);
+      if (!actor || !access.lookup(actor)) return denied();
       const session = random(), csrf = random();
-      sql('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(hash(session), email, csrf, now() + HOURS12);
+      // The legacy column/API name is email; its value is the canonical account key, including github:<id>.
+      sql('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(hash(session), actor, csrf, now() + HOURS12);
       if (flow.previous_session) sql('DELETE FROM admin_sessions WHERE token = ?').run(flow.previous_session);
-      return redirect(res, `${ROOT}${flow.return_hash}`, { 'set-cookie': [cookie(FLOW, '', 0, CALLBACK), cookie(SESSION, session, HOURS12 / 1000)] });
-    } catch { return refuse(res); }
+      return redirect(res, `${ROOT}${flow.return_hash}`, { ...headers, 'set-cookie': [cleared, cookie(SESSION, session, HOURS12 / 1000)] });
+    } catch { return denied(); } // Provider errors can contain codes/tokens: never log, persist or return them.
   };
 
   // HQ's Crucible view: one allowlisted admin route, forwarded with Crucible's secret only (CRUCIBLE_ROUTES above).
@@ -377,17 +422,20 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       }
       bearerSession = { email, bearer: true, who: { role: 'member', sections: new Set(['runner']) } };
     }
-    if (url.pathname === CALLBACK && req.method === 'GET') return callback(req, res, url);
+    if (url.pathname === CALLBACK) return callback(req, res, url, 'google');
+    if (url.pathname === GITHUB_CALLBACK) return githubOn ? callback(req, res, url, 'github') : reply(res, 404, { error: 'Not found.' });
     if (url.pathname === LEGACY || url.pathname.startsWith(`${LEGACY}/`)) {
       // The old dashboard's addresses go to HQ; the browser keeps a #fragment (an emailed #looks/<id>) across the redirect.
       if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 404, { error: 'The dashboard moved to /hq.' });
       return reply(res, 302, '', plain, { location: url.pathname.startsWith(`${LEGACY}/kiln-stats`) ? `${ROOT}#kiln` : ROOT });
     }
     const p = url.pathname.slice(ROOT.length);
-    if (p === '/login' && req.method === 'GET') return reply(res, 200, LOGIN, 'text/html; charset=utf-8');
+    if (p === '/login' && req.method === 'GET') return reply(res, 200, loginPage(githubOn), 'text/html; charset=utf-8');
     if (p === '/login.js' && req.method === 'GET') return reply(res, 200, LOGIN_SCRIPT, 'text/javascript; charset=utf-8');
-    if (p === '/login' && req.method === 'POST') {
+    if (p === '/auth/github/login' && !githubOn) return reply(res, 404, { error: 'Not found.' });
+    if ((p === '/login' || p === '/auth/github/login') && req.method === 'POST') {
       if (req.headers.origin !== siteOrigin) return refuse(res);
+      const provider = p === '/login' ? 'google' : 'github', config = providers[provider];
       sweep();
       const key = clientKey(req);
       const bucket = sql('SELECT n FROM admin_login_limits WHERE network = ?').get(key);
@@ -396,13 +444,14 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       const state = random(), browser = random(), verifier = random(), nonce = random();
       const target = url.searchParams.get('returnTo') || '';
       const returnHash = RETURN_HASHES.some((pattern) => pattern.test(target)) ? target : '';
-      sql('INSERT INTO admin_flows (state, browser, verifier, nonce, expires, return_hash, previous_session) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .run(hash(state), hash(browser), verifier, nonce, now() + MINUTES10, returnHash, getSession(req)?.token || '');
-      const auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-      auth.search = new URLSearchParams({ client_id: googleClientId, redirect_uri: `${siteOrigin}${CALLBACK}`, response_type: 'code',
-        scope: 'openid email', state, nonce, code_challenge: hash(verifier), code_challenge_method: 'S256', prompt: 'select_account' }).toString();
-      // the flow cookie goes only to the callback, the one place that reads it
-      return redirect(res, auth.href, { 'set-cookie': cookie(FLOW, browser, 600, CALLBACK) });
+      sql('INSERT INTO admin_flows (state, browser, verifier, nonce, expires, return_hash, previous_session, provider) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(hash(state), hash(browser), verifier, nonce, now() + MINUTES10, returnHash, getSession(req)?.token || '', provider);
+      const auth = new URL(provider === 'google' ? 'https://accounts.google.com/o/oauth2/v2/auth' : 'https://github.com/login/oauth/authorize');
+      auth.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.redirect, response_type: 'code',
+        scope: provider === 'google' ? 'openid email' : '', state, code_challenge: hash(verifier), code_challenge_method: 'S256',
+        ...(provider === 'google' && { nonce, prompt: 'select_account' }) }).toString();
+      // Each provider has its own callback-only browser cookie; both share the sign-in rate limit.
+      return redirect(res, auth.href, { 'set-cookie': cookie(config.cookie, browser, 600, config.callback) });
     }
     if (PUBLIC_ASSETS.has(p) && req.method === 'GET') return reply(res, 200, readFileSync(new URL(`./admin${p}`, import.meta.url)), p.endsWith('.css') ? 'text/css; charset=utf-8' : 'image/webp');
     const session = bearerSession || getSession(req);

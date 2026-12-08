@@ -1,7 +1,7 @@
 // Who may see what in frostdev HQ (docs/hq.md, Members): two roles, read from the environment.
 //
 //   ADMIN_EMAILS  a comma-separated list of Google accounts; an admin sees and does everything.
-//   HQ_MEMBERS    `email=section,section;email=section`: a member sees only the sections listed for their account.
+//   HQ_MEMBERS    `email=section,section;github:<numeric-id>=section`: a member sees only the listed sections.
 //
 // An email in both lists is an admin. Emails and section names compare case-insensitively and trimmed. A section name
 // that isn't in SECTIONS is a startup warning and grants nothing (`admin` is not a section a member can be given).
@@ -60,11 +60,22 @@ const normal = (v) => String(v ?? '').trim().toLowerCase();
 const ALL = Object.freeze(new Set([...Object.keys(SECTIONS), ADMIN]));
 const NONE = Object.freeze(new Set());
 
-/** ADMIN_EMAILS → a Set of emails. */
-export const parseAdmins = (text) => new Set(String(text || '').split(',').map(normal).filter(Boolean));
+// Legacy Google keys stay emails. GitHub keys have a reserved namespace and canonical positive, safe integer id.
+// Never interpret a malformed provider key as an email, even if it contains @.
+export const githubIdentity = (id) => Number.isSafeInteger(id) && id > 0 ? `github:${id}` : '';
+const identity = (value) => {
+  const key = normal(value);
+  if (key.startsWith('github:')) {
+    const id = key.slice(7);
+    return /^[1-9][0-9]*$/.test(id) && githubIdentity(Number(id)) === key ? key : '';
+  }
+  return key.includes('@') && !/[:\s]/.test(key) ? key : '';
+};
+/** ADMIN_EMAILS → Google emails only; provider identities can never become admins. */
+export const parseAdmins = (text) => new Set(String(text || '').split(',').map(identity).filter((key) => key && !key.startsWith('github:')));
 
 /**
- * HQ_MEMBERS → Map(email → Set(section)). `email=section,section;email=section`, split at an entry's last `=`. An entry
+ * HQ_MEMBERS → Map(account key → Set(section)). `email=section,section;email=section`, split at an entry's last `=`. An entry
  * that isn't that, a section that doesn't exist and a member left with no section are each warned about and grant
  * nothing; an email listed twice gets both lists.
  */
@@ -74,8 +85,8 @@ export function parseMembers(text, warn = () => {}) {
     const entry = raw.trim();
     if (!entry) continue;
     const at = entry.lastIndexOf('=');
-    const email = normal(at < 0 ? '' : entry.slice(0, at));
-    if (!email || /\s/.test(email) || !email.includes('@')) { warn(`HQ_MEMBERS: skipped "${entry}", which isn't email=section,section.`); continue; }
+    const email = identity(at < 0 ? '' : entry.slice(0, at));
+    if (!email) { warn(`HQ_MEMBERS: skipped "${entry}", which isn't email=section,section or github:<numeric-id>=section,section.`); continue; }
     const wanted = entry.slice(at + 1).split(',').map(normal).filter(Boolean);
     const given = new Set();
     for (const name of wanted) {
@@ -92,7 +103,7 @@ export function parseMembers(text, warn = () => {}) {
  * The roles, read from the current configuration on every call. `admins` and `members` are the two lists' text, or
  * functions that return it (a test changes the config under a running server this way). Warnings are given to `warn` when
  * the text first shows up, and again only if it changes.
- * lookup(email) → { role: 'admin', sections } | { role: 'member', sections } | null.
+ * lookup(account key: Google email or github:<id>) → { role: 'admin', sections } | { role: 'member', sections } | null.
  */
 export function hqAccess({ admins = '', members = '', warn = (m) => console.warn(`gallery: ${m}`) } = {}) {
   const read = (v) => (typeof v === 'function' ? v() : v);
@@ -113,7 +124,7 @@ export function hqAccess({ admins = '', members = '', warn = (m) => console.warn
     hasAdmins: () => current().adminSet.size > 0,
     lookup(email) {
       const { adminSet: a, memberMap: m } = current();
-      const e = normal(email);
+      const e = identity(email);
       if (!e) return null;
       if (a.has(e)) return { role: 'admin', sections: ALL };
       return m.has(e) ? { role: 'member', sections: m.get(e) } : null;
