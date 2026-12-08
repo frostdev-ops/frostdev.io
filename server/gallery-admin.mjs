@@ -154,12 +154,12 @@ export function adminFileType(bytes) {
 
 export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide, decideMod, readMod, readLookMedia, permissionWords, live = () => new Map(),
   limits, blocklist, googleClientId, googleClientSecret, adminEmails, hqMembers = '', googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
-  githubClientId = '', githubClientSecret = '', githubFetch = fetch,
+  githubClientId = '', githubClientSecret = '', githubFetch = fetch, adminGithubAlias = '',
   mailOn = false, curated = () => 0, publicModCount = () => 0,
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn, runnerConfig, runnerFetch }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   // Who may sign in and see what (hq-access.mjs): looked up from the configuration on every request, never kept in a session.
-  const access = hqAccess({ admins: adminEmails, members: hqMembers, ...(warn && { warn }) });
+  const access = hqAccess({ admins: adminEmails, members: hqMembers, adminGithubAlias, ...(warn && { warn }) });
   const githubOn = !!(githubClientId && githubClientSecret);
   const providers = {
     google: { cookie: FLOW, callback: CALLBACK, redirect: `${siteOrigin}${CALLBACK}`, clientId: googleClientId },
@@ -172,6 +172,12 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     CREATE TABLE IF NOT EXISTS admin_audit (seq INTEGER PRIMARY KEY, email TEXT NOT NULL, action TEXT NOT NULL, kind TEXT NOT NULL,
       id TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, reason TEXT NOT NULL);`);
   const sql = (s) => db.prepare(s);
+  // Legacy rows deliberately have no alias provenance: their account key is never remapped. Keep Google/member
+  // sessions working, but only a fresh provider exchange can create a linked session with a fixed destination.
+  const sessionColumns = new Set(sql('PRAGMA table_info(admin_sessions)').all().map(({ name }) => name));
+  for (const column of ['auth_provider', 'auth_identity']) {
+    if (!sessionColumns.has(column)) db.exec(`ALTER TABLE admin_sessions ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+  }
   db.exec("UPDATE admin_audit SET reason = '' WHERE kind = 'glaze-report' AND reason != ''");
   // Kiln's request list (requests.mjs): synced from the owner's PC into STATS_DIR/requests/, parsed here, signed-in only
   const requests = requestList(statsDir);
@@ -213,7 +219,8 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     sql('DELETE FROM admin_login_limits WHERE started <= ?').run(now() - 3600e3);
   };
   const audit = (email, action, kind, id, bundleHash, reason) => sql('INSERT INTO admin_audit (email, action, kind, id, hash, at, reason) VALUES (?, ?, ?, ?, ?, ?, ?)').run(email, action, kind, id, bundleHash, now(), reason);
-  const runner = runnerService({ db, now, config: runnerConfig, fetcher: runnerFetch, members: hqMembers });
+  const githubAliasValid = (actor, email) => access.githubAlias(actor) === email;
+  const runner = runnerService({ db, now, config: runnerConfig, fetcher: runnerFetch, members: hqMembers, githubAliasValid });
   const reply = (res, status, body, type = 'application/json; charset=utf-8', headers = {}) => {
     res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
       // same-origin, not no-referrer: under no-referrer browsers send `Origin: null` on every POST (forms and same-origin
@@ -227,7 +234,15 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   const getSession = (req) => {
     const token = cookieOf(req, SESSION);
     const s = token && sql('SELECT * FROM admin_sessions WHERE token = ? AND expires > ?').get(hash(token), now());
-    // the role comes from the configuration as it is now: an email taken out of it has no session any more
+    if (s?.auth_provider === 'github') {
+      // A linked session retains both identities. Unlinking/repointing, admin removal or a member collision must
+      // refuse it, never turn it into a different admin or fall back to a member grant on either account.
+      if (s.email !== s.auth_identity && !githubAliasValid(s.auth_identity, s.email)) return null;
+      if (!/^github:[1-9][0-9]*$/.test(s.auth_identity)) return null;
+    } else if (s?.auth_provider === 'google') {
+      if (s.email !== s.auth_identity || s.auth_identity.startsWith('github:')) return null;
+    } else if (s && (s.auth_provider || s.auth_identity)) return null;
+    // Ordinary/legacy sessions look up only their stored account, not an alias newly added to the configuration.
     const who = s && access.lookup(s.email);
     return who ? { ...s, who } : null;
   };
@@ -323,7 +338,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'hq-oauth', 'x-github-api-version': '2022-11-28' } });
       if (!user.ok) return '';
       const profile = await user.json();
-      // Ignore login, name and email entirely. No email endpoint, username fallback or implicit Google linking.
+      // Ignore login, name and email entirely. Only this authenticated numeric id may match the operator's explicit alias.
       return profile && typeof profile === 'object' && !Array.isArray(profile) ? githubIdentity(profile.id) : '';
     }
     const token = data.id_token;
@@ -352,10 +367,13 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       || [...url.searchParams.keys()].some((key) => !fields.includes(key) || url.searchParams.getAll(key).length !== 1)) return denied();
     try {
       const actor = await exchangeIdentity(provider, flow, code);
-      if (!actor || !access.lookup(actor)) return denied();
+      if (!actor) return denied();
+      const email = (provider === 'github' && access.githubAlias(actor)) || actor;
+      if (!access.lookup(email)) return denied();
       const session = random(), csrf = random();
-      // The legacy column/API name is email; its value is the canonical account key, including github:<id>.
-      sql('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(hash(session), actor, csrf, now() + HOURS12);
+      // email remains the canonical HQ account for /me, auditing and runner ownership; provenance is not a role.
+      sql('INSERT INTO admin_sessions (token, email, csrf, expires, auth_provider, auth_identity) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(hash(session), email, csrf, now() + HOURS12, provider, actor);
       if (flow.previous_session) sql('DELETE FROM admin_sessions WHERE token = ?').run(flow.previous_session);
       return redirect(res, `${ROOT}${flow.return_hash}`, { ...headers, 'set-cookie': [cleared, cookie(SESSION, session, HOURS12 / 1000)] });
     } catch { return denied(); } // Provider errors can contain codes/tokens: never log, persist or return them.

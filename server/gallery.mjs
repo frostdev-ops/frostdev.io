@@ -550,7 +550,7 @@ export function gallery({
   apiKey = '', decisionModel = 'liquid/d1-ultra', escalationModel = 'openai/gpt-6-luna-pro:exacto', openrouter = 'https://openrouter.ai/api',
   reviewsPerDay = 300, modReviewsPerDay = 40, limits = true, mailUrl = '', mailFrom = '', mailTo = 'admin@frostdev.io', blocklistKey = '', bundles = '', now = () => Date.now(),
   googleClientId = '', googleClientSecret = '', adminEmails = '', hqMembers = '', hqWarn, googleFetch = fetch, statsDir = '',
-  githubClientId = '', githubClientSecret = '', githubFetch = fetch,
+  githubClientId = '', githubClientSecret = '', githubFetch = fetch, adminGithubAlias = '',
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, runnerConfig, runnerFetch,
 } = {}) {
   const db = new DatabaseSync(file);
@@ -1503,7 +1503,7 @@ export function gallery({
   const reports = glazeReports({ db, now, clientKey, mailOn: !!(mailUrl && mailFrom), onNew: () => mailPending() });
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
     permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, hqMembers, warn: hqWarn, googleFetch,
-    githubClientId, githubClientSecret, githubFetch,
+    githubClientId, githubClientSecret, githubFetch, adminGithubAlias,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
     publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports, runnerConfig, runnerFetch,
   });
@@ -1666,7 +1666,7 @@ export const fromEnv = (env) => ({
   mailUrl: env.MAIL_URL || '', mailFrom: env.MAIL_FROM || '', mailTo: env.MAIL_TO || undefined, blocklistKey: env.BLOCKLIST_KEY || '',
   modReviewsPerDay: Number(env.MOD_REVIEWS_PER_DAY) || undefined, limits: env.SUBMIT_LIMITS !== 'off',
   googleClientId: env.GOOGLE_CLIENT_ID || '', googleClientSecret: env.GOOGLE_CLIENT_SECRET || '', adminEmails: env.ADMIN_EMAILS || '', hqMembers: env.HQ_MEMBERS || '',
-  githubClientId: env.GITHUB_CLIENT_ID || '', githubClientSecret: env.GITHUB_CLIENT_SECRET || '',
+  githubClientId: env.GITHUB_CLIENT_ID || '', githubClientSecret: env.GITHUB_CLIENT_SECRET || '', adminGithubAlias: env.HQ_ADMIN_GITHUB_ALIAS || '',
   runnerConfig: runnerEnv(env),
   statsDir: env.STATS_DIR || '', crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
 });

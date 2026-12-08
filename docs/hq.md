@@ -2,7 +2,7 @@
 
 `https://frostdev.io/hq` is the owner's private dashboard for everything behind the site: Kiln's downloads, Crucible's
 moderation (Kiln's modpacks), Glaze's numbers and its gallery's review queue, and the public site's page views. Google sign-in
-(and optional GitHub member sign-in) lands here. It replaced the
+(and optional GitHub sign-in for members or one explicitly linked admin) lands here. It replaced the
 gallery dashboard at `/glaze/admin` and the Kiln statistics page at `/kiln/stats`; both addresses send the browser to
 HQ (a review email's `#looks/<id>` still opens that Look).
 
@@ -253,9 +253,10 @@ account is in `HQ_MEMBERS` beside it, Members below), with two differences:
 
 Google remains the admin sign-in and keeps `/hq/login` and its registered callback unchanged. HQ still requires
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and at least one Google `ADMIN_EMAILS` entry. GitHub is an additional,
-member-only sign-in; the button and both GitHub endpoints are unavailable unless **both** GitHub credentials exist.
-Removing those credentials disables new GitHub sign-ins; revoke an account's access by removing its `HQ_MEMBERS` entry
-(existing sessions and runner tokens check that grant, not OAuth credentials).
+member sign-in by default, with one optional operator-configured admin alias (below); the button and both GitHub
+endpoints are unavailable unless **both** GitHub credentials exist. Removing those credentials disables new GitHub
+sign-ins; revoke a member's access by removing its `HQ_MEMBERS` entry (existing member sessions and runner tokens check
+that grant, not OAuth credentials). Remove `HQ_ADMIN_GITHUB_ALIAS` to disable the admin link.
 
 1. Register a **GitHub OAuth App**, not a GitHub App, under GitHub Settings → Developer settings → OAuth Apps.
    Application name: `frostdev HQ`; Homepage URL: `https://frostdev.io/hq`; Authorization callback URL, **exactly**:
@@ -293,7 +294,8 @@ Removing those credentials disables new GitHub sign-ins; revoke an account's acc
 The server sends explicit empty `scope=` (no `repo`, `read:user`, or `user:email`) and uses only authenticated
 `GET https://api.github.com/user`'s numeric `id`. Unexpected nonempty token scopes are refused; if the app was previously
 authorized with broader scopes, revoke that app authorization in GitHub and authorize again without those scopes.
-There is no `/user/emails`, username/email grant, implicit account linking, or GitHub admin path.
+There is no `/user/emails`, username/email/org grant or implicit account linking. The only GitHub admin sign-in is
+the deliberate alias below; `HQ_MEMBERS` and `ADMIN_EMAILS` never grant admin to a GitHub account key.
 
 Each provider has a distinct callback-only Secure/HttpOnly/SameSite=Lax browser cookie. State is provider-bound and
 single-use, consumed before exchange, with a ten-minute lifetime and S256 PKCE. Google keeps its OIDC nonce/claims
@@ -303,6 +305,60 @@ used only in memory for direct TLS exchanges, never persisted, logged, returned 
 always generic. Existing sessions, route gates, audit, CSRF, current membership checks and runner-token restrictions
 apply equally to both providers. Removing a grant takes effect when the changed configuration is loaded; old rows
 remain inert while no longer granted (re-adding a grant can reactivate unexpired sessions/unrevoked runner tokens).
+
+#### Optional alternate GitHub sign-in for one existing Google admin
+
+Disabled by default. This reuses the configured GitHub OAuth App, callback, empty scopes, state and PKCE above; it does
+not create another admin account. The sole additional server-side setting in the private `/etc/glaze-gallery.env` is:
+
+```text
+HQ_ADMIN_GITHUB_ALIAS=github:<numeric-id>=<admin-email>
+```
+
+The angle-bracket terms are placeholders, not literal values or an approved grant. **Exactly one mapping**, no quotes,
+whitespace (including a trailing newline in the value), commas, semicolons, additional `=` or lists. The prefix is
+exactly lowercase `github:`. `<numeric-id>` is the privately verified GitHub **user** id, canonical decimal digits for
+a positive safe integer (1 through 9007199254740991): no leading zero, sign, exponent, decimal point, username, email,
+`node_id` or organization id. `<admin-email>` is the existing Google HQ account's canonical lowercase email, already
+present in `ADMIN_EMAILS` (that list's existing trimming/case-insensitive behavior is unchanged). Do not add a GitHub
+identity to `ADMIN_EMAILS`. An unset or empty alias disables linking. Invalid syntax or a destination not currently in
+`ADMIN_EMAILS` disables the alias and emits a generic `HQ_ADMIN_GITHUB_ALIAS: disabled` warning without its values.
+
+Before opting in, privately verify both identities and the intended account with its holder. Preserve the Google
+OAuth settings, credentials, `ADMIN_EMAILS`, unrelated env entries and every separate collaborator's member grants.
+**The GitHub source must not also be declared in `HQ_MEMBERS`**: any declaration for that identity, even duplicated,
+empty or containing only invalid sections, disables the alias. Existing member access remains member-only; it is never
+promoted. If the intended source currently has a member declaration, deliberately remove only that source declaration
+before enabling its alias. The destination email's own member grants, such as `runner`, remain valid and unchanged.
+Recreate the gallery container through the existing operator deployment procedure to load the env change; a Docker
+restart alone does not reload an env file. No operator action, account lookup or real grant is performed by this change.
+
+A **fresh GitHub OAuth sign-in** is required. Only authenticated `/user`'s numeric id selects the alias; profile login,
+email, name and organization never do. `/hq/api/me` reports the **same Google email, admin role and sections** as Google
+sign-in. Audit actors, request decisions, runner ownership, SSH keys, leases, daily budget/member-id and token lists
+use that canonical Google account. No independent GitHub admin or migration of prior GitHub member resources is made.
+The runner token endpoint still requires an explicit `runner` grant for the **destination Google email** in
+`HQ_MEMBERS`; the alias alone grants no bearer issuance. A bearer always stays runner-only and cannot manage tokens,
+open `/me` or any admin route, select another account, or fall back to a browser cookie.
+
+Sessions persist both the canonical account and authenticated provider identity, not provider credentials. On **every
+request**, a linked session must still match the current source **and original destination**, that destination must
+still be an admin, and there must be no source member collision. The same binding is retained and checked for tokens
+issued through the linked session, in addition to the destination's current runner grant. Existing GitHub member
+sessions and tokens (including legacy database rows) are never remapped by a newly configured alias. Existing Google
+sessions/tokens and other GitHub members keep their normal authorization rules. Repointing requires a fresh sign-in;
+an old linked session never changes accounts or falls back to member access. These bindings survive process restarts.
+
+**Config-removal rollback:** privately remove `HQ_ADMIN_GITHUB_ALIAS` (or set it empty), preserving all OAuth credentials,
+Google settings, `ADMIN_EMAILS`, other env entries and member grants, then recreate the container with that updated env.
+Old linked cookies and linked-issued runner tokens are refused at their next request. Google sign-in, Google-issued
+tokens and unrelated members continue normally; no database deletion, key/budget migration or credential rotation is
+needed. Removing the destination from `ADMIN_EMAILS`, changing either side of the mapping, or a source member collision
+also disables the old link. Rows are retained; restoring the exact valid mapping can reactivate unexpired linked
+sessions/unrevoked linked-issued tokens, so revoke tokens/sign out before removal if permanent revocation is needed.
+Never paste the mapping, actual account identifiers, env contents, OAuth codes, tokens or credentials into source,
+tests, documentation, commits, reports or logs. Source tests use synthetic identities and fake providers only; no live
+provider, browser, cloud or deployment check is implied.
 
 #### Applying callback proxy changes additively (operator only; not performed here)
 
@@ -356,8 +412,9 @@ HQ_MEMBERS=collaborator@example.org=kiln-stats,requests,crucible;github:12345678
   with no leading zero, sign, decimal point or exponent. A login name or email is never a GitHub grant.
 - Emails and section names are trimmed and compared without regard to case. Blank entries are ignored.
 - An email in both lists is an **admin**; its `HQ_MEMBERS` entry changes nothing (the server log says so at startup).
-- An account key listed twice gets both lists' sections. GitHub keys in `ADMIN_EMAILS` are ignored: GitHub can never
-  become an admin, including when its public email matches a Google admin.
+- An account key listed twice gets both lists' sections. GitHub keys in `ADMIN_EMAILS` are ignored, including when
+  their public email matches a Google admin. The separate explicit `HQ_ADMIN_GITHUB_ALIAS` setting above is the only
+  alternate GitHub admin sign-in; a source also declared here disables that alias rather than widening its grants.
 - A section name that doesn't exist (`kiln-stat`), and `admin`, which no member can be given, is a **startup warning in
   `docker logs glaze-gallery`** (`gallery: HQ_MEMBERS: …`) and grants nothing. A member left with no valid section can't
   sign in. A malformed entry is skipped with a warning. Nothing in the setting can widen what a member sees.
@@ -472,9 +529,10 @@ image or repository. `HCLOUD_TOKEN` is already supplied by the owner; no need to
 | `RUNNER_MEMBER_HOURS` | JSON object overriding daily hours by stable member id, e.g. `{"<id from status>":4}`. Default `{}`. No email in cloud labels |
 
 The member id is the first 32 hex characters of SHA-256 of the normalized account key (Google email or `github:<id>`),
-stable across HQ database resets. Existing Google ids are unchanged. The two identities have **separate** SSH keys,
-runner tokens, leases and daily budgets, even for the same person; there is no linking or automatic migration.
-`RUNNER_MEMBER_HOURS` for a GitHub member must use the `member` id from that GitHub session's `/status`.
+stable across HQ database resets. Existing Google ids are unchanged. Ordinary Google and GitHub member identities have
+**separate** SSH keys, runner tokens, leases and daily budgets, even for the same person; there is no automatic linking
+or migration. The explicit admin alias above instead uses its existing Google account's id and resources unchanged.
+`RUNNER_MEMBER_HOURS` for an ordinary GitHub member must use the `member` id from that GitHub session's `/status`.
 The monthly cap still covers all identities together.
 An admin may operate their own runner through HQ too; API tokens require an explicit `HQ_MEMBERS` runner grant even
 for an admin. Nothing in an API body can choose another member, server id, machine type, image, repository or price.
@@ -517,8 +575,10 @@ SSH keys, bearer credentials or provider responses. Server lifecycle audit entri
 | `DELETE` | `/tokens/:id` | **Browser session only (Google or GitHub)**, revoke own token |
 
 Personal tokens have 256 random bits; only SHA-256 is stored. `Authorization: Bearer fd_runner_...` is checked on every
-call against both the hash and the account's **current** `HQ_MEMBERS` runner grant. Removing that grant disables all its
-tokens immediately after the changed configuration is loaded. A bearer never falls back to a cookie and is refused on
+call against both the hash and the account's **current** `HQ_MEMBERS` runner grant. Tokens issued via the admin alias also
+check their retained source/destination alias binding and current destination admin status. Removing the runner grant
+disables all the account's tokens immediately after the changed configuration is loaded; removing the alias disables
+only linked-issued tokens, not Google-issued ones. A bearer never falls back to a cookie and is refused on
 **every non-runner route**, including public HQ assets and unknown routes. Bearers cannot manage tokens (including list)
 and cannot open the runner script/page; they can only call the allowlisted runner API operations. Token management stays
 in HQ after Google or GitHub sign-in. Revocation is immediate. The one issuance response is the sole response containing a token;

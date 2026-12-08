@@ -17,8 +17,8 @@ const CLIENT = 'fake-github-client', SECRET = 'fake-github-secret', TOKEN = 'gho
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'hq-github-test-'));
 const sha = (s) => crypto.createHash('sha256').update(s).digest('base64url');
 const jwt = (claims) => [{ alg: 'RS256' }, claims].map((v) => Buffer.from(JSON.stringify(v)).toString('base64url')).concat('signature').join('.');
-let g, base, dir, clock, seq = 0, members, profile, tokenReply, tokenStatus, userStatus, providerFailure;
-let githubCalls, googleCalls, crucibleCalls, cloudCalls;
+let g, base, dir, clock, seq = 0, members, admins, alias, profile, tokenReply, tokenStatus, userStatus, providerFailure;
+let githubCalls, googleCalls, crucibleCalls, cloudCalls, cloudServers;
 const codes = new Map();
 const githubFetch = async (url, init) => {
   githubCalls.push({ url, init });
@@ -58,13 +58,14 @@ const runnerFetch = async (url, init) => {
   cloudCalls.push(url);
   assert.equal(new URL(url).pathname, '/v1/servers');
   assert.equal(init.method, 'GET');
-  return Response.json({ servers: [], meta: { pagination: { next_page: null } } });
+  return Response.json({ servers: cloudServers, meta: { pagination: { next_page: null } } });
 };
 after(() => rmSync(tmp, { recursive: true, force: true }));
 afterEach(async () => { await g?.close(); g = null; });
 const start = async (over = {}) => {
   dir = mkdtempSync(path.join(tmp, 'g-')); clock = Date.parse('2026-12-07T12:00:00Z');
-  codes.clear(); githubCalls = []; googleCalls = []; crucibleCalls = []; cloudCalls = [];
+  codes.clear(); githubCalls = []; googleCalls = []; crucibleCalls = []; cloudCalls = []; cloudServers = [];
+  admins = OWNER; alias = '';
   members = `${ACTOR}=kiln-stats,requests,crucible,runner;${OTHER}=runner;${EMAIL}=requests,runner`;
   profile = { id: ID, login: 'placeholder-login', email: OWNER, name: 'Ignored profile name' };
   tokenReply = { access_token: TOKEN, token_type: 'bearer', scope: '' }; tokenStatus = userStatus = 200; providerFailure = false;
@@ -74,8 +75,8 @@ const start = async (over = {}) => {
   writeFileSync(path.join(stats, 'requests', 'REQUESTS.md'), '## Waiting for the owner\n- 12-02 Placeholder (#general 1000000000000000001): **Add a thing** to Kiln, kiln#7.\n');
   writeFileSync(path.join(stats, 'requests', 'meta.json'), JSON.stringify({ sourceModified: 1796300000 }));
   g = gallery({ db: path.join(dir, 'gallery.db'), now: () => clock, ipHeader: 'x-real-ip', statsDir: stats,
-    googleClientId: 'fake-google-client', googleClientSecret: 'fake-google-secret', adminEmails: OWNER, googleFetch,
-    githubClientId: CLIENT, githubClientSecret: SECRET, githubFetch, hqMembers: () => members,
+    googleClientId: 'fake-google-client', googleClientSecret: 'fake-google-secret', adminEmails: () => admins, googleFetch,
+    githubClientId: CLIENT, githubClientSecret: SECRET, githubFetch, hqMembers: () => members, adminGithubAlias: () => alias,
     crucibleAdminSecret: 'fake-crucible-secret', crucibleFetch,
     runnerConfig: { token: 'fake-cloud-token', dailyHours: '8', memberHours: JSON.stringify({ [memberId(ACTOR)]: 2 }), cap: '30', hourly: '1' }, runnerFetch,
     ...over });
@@ -94,8 +95,10 @@ const begin = async (provider = 'github', suffix = '', opts = {}) => {
   return { provider, url, code, state: url.searchParams.get('state'), cookie: cookies(r), response: r };
 };
 const finish = (f, callback = f.provider === 'github' ? CALLBACK : GOOGLE_CALLBACK, query = `state=${f.state}&code=${f.code}`, opts = {}) => at(`${callback}?${query}`, { cookie: f.cookie, ...opts });
-const login = async (provider = 'github') => {
-  const r = await finish(await begin(provider)); assert.equal(r.status, 303, await r.text());
+const login = async (provider = 'github', email = EMAIL) => {
+  const f = await begin(provider);
+  if (provider === 'google') codes.get(f.code).email = email;
+  const r = await finish(f); assert.equal(r.status, 303, await r.text());
   const cookie = cookies(r), me = await (await at('/hq/api/me', { cookie })).json();
   return { cookie, csrf: me.csrf, me, response: r };
 };
@@ -376,6 +379,201 @@ test('login script preserves either fixed form action and fragment; provider sta
   for (const origin of [undefined, 'null', 'https://evil.example']) assert.equal((await at('/hq/auth/github/login', { method: 'POST', origin })).status, 403);
   for (let i = 0; i < 10; i++) assert.equal((await at(i % 2 ? '/hq/login' : '/hq/auth/github/login', { method: 'POST', origin: ORIGIN })).status, 303);
   assert.equal((await at('/hq/auth/github/login', { method: 'POST', origin: ORIGIN })).status, 429);
+});
+
+test('admin alias accepts exactly one canonical mapping to a current Google admin and never logs its contents', () => {
+  const warnings = [];
+  let configured = `${ACTOR}=${OWNER}`, grants = '';
+  const access = hqAccess({ admins: OWNER, members: () => grants, adminGithubAlias: () => configured, warn: (m) => warnings.push(m) });
+  assert.equal(access.githubAlias(ACTOR), OWNER);
+  assert.equal(access.githubAlias(OTHER), null);
+  assert.equal(access.lookup(ACTOR), null, 'ordinary lookup never follows an alias');
+  const invalid = ['', ' ', ` ${ACTOR}=${OWNER}`, `${ACTOR}=${OWNER} `, `${ACTOR}=${OWNER}\n`,
+    `GITHUB:${ID}=${OWNER}`, `github:0=${OWNER}`, `github:0123=${OWNER}`, `github:+123=${OWNER}`,
+    `github:1e3=${OWNER}`, `github:1.5=${OWNER}`, `github:9007199254740992=${OWNER}`, `github:handle=${OWNER}`,
+    `github:user@example.org=${OWNER}`, `${ACTOR}=${OWNER.toUpperCase()}`, `${ACTOR}=${EMAIL}`,
+    `${ACTOR}=${OTHER}`, `${ACTOR}=${OWNER};${OTHER}=${OWNER}`, `${ACTOR}=${OWNER},${EMAIL}`,
+    `${ACTOR}=${OWNER}=${EMAIL}`];
+  for (const value of invalid) { configured = value; assert.equal(access.githubAlias(ACTOR), null, value); }
+  configured = `${ACTOR}=${OWNER}`;
+  for (const value of [`${ACTOR}=runner`, ` GITHUB:${ID} =unknown`, `${ACTOR}=`, `${ACTOR}=bad=runner`, `${ACTOR}=runner;${ACTOR}=requests`]) {
+    grants = value; assert.equal(access.githubAlias(ACTOR), null, 'any member declaration for the source disables linking');
+  }
+  grants = `${OTHER}=runner;${OWNER}=runner`;
+  assert.equal(access.githubAlias(ACTOR), OWNER, 'unrelated member and destination runner grants are unchanged');
+  assert.ok(warnings.length > 0);
+  assert.ok(warnings.every((m) => m.startsWith('HQ_ADMIN_GITHUB_ALIAS:') || m.startsWith('HQ_MEMBERS:')));
+  const aliasWarnings = warnings.filter((m) => m.startsWith('HQ_ADMIN_GITHUB_ALIAS:'));
+  assert.ok(aliasWarnings.length > 0);
+  assert.ok(aliasWarnings.every((m) => !m.includes(OWNER) && !m.includes(ACTOR) && !m.includes(EMAIL)), 'alias diagnostics are value-free');
+  assert.equal(fromEnv({ HQ_ADMIN_GITHUB_ALIAS: configured }).adminGithubAlias, configured);
+  assert.equal(fromEnv({}).adminGithubAlias, '');
+});
+
+test('explicit GitHub alias signs in as the same Google admin; a distinct member stays a member and audit uses the canonical account', async () => {
+  await start(); members = `${OTHER}=runner;${OWNER}=runner`; alias = `${ACTOR}=${OWNER}`;
+  const google = await login('google', OWNER), linked = await login();
+  assert.equal(linked.me.email, google.me.email); assert.equal(linked.me.role, 'admin');
+  assert.deepEqual(linked.me.sections, google.me.sections);
+  assert.equal((await at('/hq/api/data', linked)).status, 200);
+  const rows = g.db.prepare('SELECT email, auth_provider, auth_identity FROM admin_sessions').all();
+  assert.deepEqual(rows.map((r) => ({ ...r })), [
+    { email: OWNER, auth_provider: 'google', auth_identity: OWNER },
+    { email: OWNER, auth_provider: 'github', auth_identity: ACTOR },
+  ]);
+  assert.equal((await mutate('/api/crucible/packs/test-pack/hide', linked, {})).status, 200);
+  const id = (await (await at('/hq/api/requests', linked)).json()).entries[0].id;
+  assert.equal((await mutate('/api/requests/decision', linked, { id, decision: 'approve' })).status, 200);
+  assert.equal((await (await at('/hq/api/requests', google)).json()).entries[0].decision.by, OWNER);
+  assert.ok(g.db.prepare('SELECT email FROM admin_audit').all().every((r) => r.email === OWNER));
+  profile = { id: Number(OTHER.slice(7)), login: ACTOR, email: OWNER, organization: ACTOR };
+  const member = await login(); assert.equal(member.me.email, OTHER); assert.equal(member.me.role, 'member');
+  assert.equal((await at('/hq/api/data', member)).status, 403);
+  assert.deepEqual(member.me.sections, ['runner']);
+  alias = '';
+  assert.equal((await at('/hq/api/me', linked)).status, 401);
+  assert.equal((await at('/hq/api/data', google)).status, 200);
+  assert.equal((await at('/hq/api/me', member)).status, 200);
+});
+
+test('a newly configured alias never upgrades preexisting GitHub member sessions, legacy sessions or runner bearers', async () => {
+  await start(); const old = await login(), issued = await (await mutate('/api/runner/tokens', old, {})).json();
+  const legacy = 'l'.repeat(43);
+  g.db.prepare('INSERT INTO admin_sessions (token,email,csrf,expires) VALUES (?,?,?,?)').run(sha(legacy), ACTOR, 'csrf', clock + 3600e3);
+  const oldLegacy = { cookie: `__Secure-fd_hq=${legacy}` }, bearer = { headers: { authorization: `Bearer ${issued.token}` } };
+  alias = `${ACTOR}=${OWNER}`;
+  assert.equal((await (await at('/hq/api/me', old)).json()).role, 'member', 'collision never promotes an old session');
+  assert.equal((await (await at('/hq/api/me', oldLegacy)).json()).role, 'member');
+  assert.equal((await at('/hq/api/data', old)).status, 403);
+  assert.equal((await at('/hq/api/runner/key', bearer)).status, 200, 'the original runner grant remains scoped');
+  assert.equal((await at('/hq/api/data', { ...bearer, cookie: old.cookie })).status, 403);
+  members = `${OTHER}=runner;${OWNER}=runner`;
+  for (const who of [old, oldLegacy]) assert.equal((await at('/hq/api/me', who)).status, 401);
+  assert.equal((await at('/hq/api/runner/key', bearer)).status, 401, 'no translation of an old GitHub bearer to the admin');
+  const linked = await login(); assert.equal(linked.me.role, 'admin');
+  assert.equal((await at('/hq/api/data', { ...bearer, cookie: linked.cookie })).status, 401, 'a bearer never falls back to an admin cookie');
+  assert.equal(g.db.prepare('SELECT email FROM runner_tokens').get().email, ACTOR);
+});
+
+test('linked and Google sessions share runner ownership, keys, budgets and tokens without changing another member', async () => {
+  await start({ runnerConfig: { token: 'fake-cloud-token', dailyHours: '8', memberHours: JSON.stringify({ [memberId(OWNER)]: 2 }), cap: '30', hourly: '1' } });
+  members = `${OTHER}=runner;${OWNER}=runner`; alias = `${ACTOR}=${OWNER}`;
+  const google = await login('google', OWNER), linked = await login();
+  const part = (b) => { const p = Buffer.alloc(4); p.writeUInt32BE(b.length); return Buffer.concat([p, b]); };
+  const key = 'ssh-ed25519 ' + Buffer.concat([part(Buffer.from('ssh-ed25519')), part(Buffer.alloc(32, 2))]).toString('base64');
+  assert.equal((await mutate('/api/runner/key', google, { publicKey: key }, 'PUT')).status, 200);
+  assert.equal((await (await at('/hq/api/runner/key', linked)).json()).publicKey, key);
+  g.db.prepare('INSERT INTO runner_days VALUES (?, ?, ?, ?)').run(memberId(OWNER), '2026-12-07', 1800, 1);
+  const server = (id, actor) => ({ id, name: `fake-runner-${id}`, status: 'running', created: new Date(clock).toISOString(),
+    labels: { member: memberId(actor), lease_until: String(clock / 1000 + 3600) }, public_net: { ipv4: { ip: '192.0.2.1' } } });
+  cloudServers = [server(11, OWNER), server(12, OTHER)];
+  const status = await (await at('/hq/api/runner/status', linked)).json();
+  assert.equal(status.member, memberId(OWNER)); assert.equal(status.secondsLeftToday, 5400);
+  assert.deepEqual(status.servers.map((s) => s.id), [11]);
+  assert.deepEqual(await (await at('/hq/api/runner/status', google)).json(), status);
+  const issued = await (await mutate('/api/runner/tokens', linked, {})).json();
+  const listed = await (await at('/hq/api/runner/tokens', google)).json(); assert.equal(listed.tokens[0].id, issued.id);
+  const row = g.db.prepare('SELECT * FROM runner_tokens').get(); assert.equal(row.email, OWNER); assert.equal(row.member, memberId(OWNER));
+  const bearer = { headers: { authorization: `Bearer ${issued.token}` } };
+  assert.equal((await at('/hq/api/runner/key', bearer)).status, 200);
+  for (const p of ['/hq/api/me', '/hq/api/data', '/hq/api/requests', '/hq/runner.js', '/hq/api/runner/tokens', `/hq/api/runner/tokens/${issued.id}`, '/hq/api/runner/unknown']) {
+    for (const method of ['GET', 'POST', 'DELETE']) assert.equal((await at(p, { ...bearer, cookie: google.cookie, method })).status, 403, `${method} ${p}`);
+  }
+  profile.id = Number(OTHER.slice(7)); const member = await login();
+  assert.equal((await (await at('/hq/api/runner/key', member)).json()).publicKey, '');
+  const distinct = await (await at('/hq/api/runner/status', member)).json();
+  assert.equal(distinct.secondsLeftToday, 8 * 3600); assert.deepEqual(distinct.servers.map((s) => s.id), [12]);
+  assert.deepEqual((await (await at('/hq/api/runner/tokens', member)).json()).tokens, []);
+  assert.equal((await mutate(`/api/runner/tokens/${issued.id}`, google, undefined, 'DELETE')).status, 200);
+  assert.equal((await at('/hq/api/runner/key', bearer)).status, 401);
+});
+
+test('removal, repointing, destination admin revocation and member collisions invalidate linked sessions and linked-issued tokens only', async () => {
+  await start(); members = `${OTHER}=runner;${OWNER}=runner;${EMAIL}=runner`; admins = `${OWNER},${EMAIL}`; alias = `${ACTOR}=${OWNER}`;
+  const google = await login('google', OWNER), linked = await login();
+  const googleToken = await (await mutate('/api/runner/tokens', google, {})).json();
+  const linkedToken = await (await mutate('/api/runner/tokens', linked, {})).json();
+  const googleBearer = { headers: { authorization: `Bearer ${googleToken.token}` } };
+  const linkedBearer = { headers: { authorization: `Bearer ${linkedToken.token}` } };
+  const cases = [
+    () => { alias = ''; },
+    () => { alias = `${ACTOR}=${EMAIL}`; },
+    () => { alias = `${OTHER}=${OWNER}`; },
+    () => { admins = EMAIL; },
+    () => { members += `;${ACTOR}=runner`; },
+    () => { members += `; GITHUB:${ID} =unknown`; },
+    () => { alias = `${ACTOR}=${OWNER};${OTHER}=${EMAIL}`; },
+  ];
+  for (const change of cases) {
+    admins = `${OWNER},${EMAIL}`; members = `${OTHER}=runner;${OWNER}=runner;${EMAIL}=runner`; alias = `${ACTOR}=${OWNER}`;
+    change();
+    assert.equal((await at('/hq/api/me', linked)).status, 401);
+    assert.equal((await at('/hq/api/runner/key', linkedBearer)).status, 401);
+    assert.equal((await at('/hq/api/runner/key', googleBearer)).status, 200);
+    const expectedRole = admins.includes(OWNER) ? 'admin' : 'member';
+    assert.equal((await (await at('/hq/api/me', google)).json()).role, expectedRole, 'normal Google semantics remain');
+  }
+});
+
+test('invalid and colliding aliases never grant admin sign-in; a repointed alias requires a fresh authenticated login', async () => {
+  await start({ hqWarn: () => {} }); members = `${OTHER}=runner;${OWNER}=runner`; admins = `${OWNER},${EMAIL}`;
+  const google = await login('google', OWNER);
+  for (const value of [`github:0${ID}=${OWNER}`, `${ACTOR}=${OWNER};${OTHER}=${EMAIL}`, `${ACTOR}=stranger@example.org`, `${ACTOR}=${OWNER}\n`]) {
+    alias = value; assert.equal((await finish(await begin())).status, 403);
+    assert.equal((await at('/hq/api/data', google)).status, 200);
+  }
+  alias = `${ACTOR}=${OWNER}`; members += `;${ACTOR}=requests`;
+  const collision = await login(); assert.equal(collision.me.email, ACTOR); assert.equal(collision.me.role, 'member');
+  assert.equal((await at('/hq/api/data', collision)).status, 403);
+  members = `${OTHER}=runner;${OWNER}=runner`;
+  const old = await login(); alias = `${ACTOR}=${EMAIL}`;
+  assert.equal((await at('/hq/api/me', old)).status, 401);
+  const fresh = await login(); assert.equal(fresh.me.email, EMAIL); assert.equal(fresh.me.role, 'admin');
+  assert.equal((await at('/hq/api/me', old)).status, 401, 'new login does not rebind the old cookie');
+  profile.id = String(ID);
+  assert.equal((await finish(await begin())).status, 403, 'even the configured id must be numeric in the authenticated profile');
+  profile = { login: ACTOR, email: EMAIL, organization: ACTOR };
+  assert.equal((await finish(await begin())).status, 403, 'profile fields never authenticate an alias');
+});
+
+test('alias sessions and linked token provenance survive restart; legacy schema migration never adds a link', async () => {
+  await start({ hqWarn: () => {} });
+  const legacyGoogle = await login('google', OWNER), legacyMember = await login();
+  const legacyToken = await (await mutate('/api/runner/tokens', legacyMember, {})).json();
+  const file = path.join(dir, 'gallery.db'); await g.close(); g = null;
+  const db = new DatabaseSync(file);
+  db.exec('ALTER TABLE admin_sessions DROP COLUMN auth_identity; ALTER TABLE admin_sessions DROP COLUMN auth_provider; ALTER TABLE runner_tokens DROP COLUMN github_alias'); db.close();
+  members = `${OTHER}=runner;${OWNER}=runner`; alias = `${ACTOR}=${OWNER}`;
+  const reopen = async () => {
+    g = gallery({ db: file, now: () => clock, googleClientId: 'fake-google-client', googleClientSecret: 'fake-google-secret',
+      adminEmails: OWNER, googleFetch, githubClientId: CLIENT, githubClientSecret: SECRET, githubFetch, hqMembers: () => members,
+      adminGithubAlias: () => alias, hqWarn: () => {} });
+    base = `http://127.0.0.1:${(await g.listen(0, '127.0.0.1')).port}`;
+  };
+  await reopen();
+  assert.equal((await at('/hq/api/me', legacyGoogle)).status, 200);
+  assert.equal((await at('/hq/api/me', legacyMember)).status, 401);
+  assert.equal((await at('/hq/api/runner/key', { headers: { authorization: `Bearer ${legacyToken.token}` } })).status, 401);
+  const linked = await login(), token = await (await mutate('/api/runner/tokens', linked, {})).json();
+  const bearer = { headers: { authorization: `Bearer ${token.token}` } };
+  await g.close(); g = null; await reopen();
+  assert.equal((await (await at('/hq/api/me', linked)).json()).email, OWNER);
+  assert.equal((await at('/hq/api/runner/key', bearer)).status, 200);
+  assert.equal(g.db.prepare('SELECT github_alias FROM runner_tokens WHERE id=?').get(token.id).github_alias, ACTOR);
+  await g.close(); g = null; alias = ''; await reopen();
+  assert.equal((await at('/hq/api/me', linked)).status, 401);
+  assert.equal((await at('/hq/api/runner/key', bearer)).status, 401);
+  assert.equal((await at('/hq/api/me', legacyGoogle)).status, 200);
+});
+
+test('alias does not grant runner token issuance without the canonical account runner grant', async () => {
+  await start(); members = `${OTHER}=runner`; alias = `${ACTOR}=${OWNER}`;
+  const linked = await login(), google = await login('google', OWNER);
+  for (const who of [linked, google]) {
+    assert.equal((await at('/hq/api/runner/key', who)).status, 200);
+    assert.equal((await mutate('/api/runner/tokens', who, {})).status, 403);
+  }
+  assert.equal(g.db.prepare('SELECT COUNT(*) n FROM runner_tokens').get().n, 0);
 });
 
 const proxyLocation = (selector) => {

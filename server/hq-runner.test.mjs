@@ -7,7 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { runnerService, runnerEnv, memberId, branchRef, validateKey } from './hq-runner.mjs';
+import { Worker } from 'node:worker_threads';
+import { runnerSchema, runnerService, runnerEnv, memberId, branchRef, validateKey } from './hq-runner.mjs';
 import { hetzner, FIREWALL_RULES, ensureFirewall } from './hetzner.mjs';
 import { gallery } from './gallery.mjs';
 import { ROUTES, sectionFor } from './hq-access.mjs';
@@ -57,6 +58,61 @@ function fixture(t, over = {}) {
     at: (iso) => { time = Date.parse(iso); cloud.time = time; }, members: (value) => { members = value; },
     audits: () => db.prepare("SELECT * FROM admin_audit WHERE kind='runner'").all() };
 }
+
+test('gallery and reaper can migrate the same legacy runner token schema concurrently', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'runner-schema-')), file = path.join(dir, 'g.db');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const db = new DatabaseSync(file);
+  try {
+    runnerSchema(db);
+    db.exec('ALTER TABLE runner_tokens DROP COLUMN github_alias');
+    db.prepare('INSERT INTO runner_tokens VALUES (?, ?, ?, ?, ?)').run('legacy', memberId(MEMBER), MEMBER, 'fake-hash', 1);
+  } finally { db.close(); }
+  const barrier = new SharedArrayBuffer(4);
+  const source = new URL('data:text/javascript,' + encodeURIComponent(`
+    import { DatabaseSync } from 'node:sqlite';
+    import { parentPort, workerData } from 'node:worker_threads';
+    const { runnerSchema } = await import(workerData.module);
+    const db = new DatabaseSync(workerData.file), barrier = new Int32Array(workerData.barrier);
+    db.exec('PRAGMA busy_timeout=5000');
+    // Pause the first missing-column observation so another connection can observe it too, unless the schema
+    // check is already protected by a write transaction (in which case this bounded wait simply expires).
+    const prepare = db.prepare.bind(db);
+    db.prepare = (query) => {
+      const statement = prepare(query);
+      if (query === 'PRAGMA table_info(runner_tokens)') {
+        const all = statement.all.bind(statement);
+        statement.all = () => {
+          const rows = all();
+          if (!rows.some(({ name }) => name === 'github_alias')) {
+            const seen = Atomics.add(barrier, 0, 1);
+            Atomics.notify(barrier, 0);
+            if (!seen) Atomics.wait(barrier, 0, 1, 1000);
+          }
+          return rows;
+        };
+      }
+      return statement;
+    };
+    try { runnerSchema(db); parentPort.postMessage('ok'); }
+    catch (error) { parentPort.postMessage(error.message); }
+    finally { db.close(); }
+  `));
+  const results = await Promise.all([0, 1].map(() => new Promise((resolve, reject) => {
+    const worker = new Worker(source, { workerData: { file, barrier, module: new URL('./hq-runner.mjs', import.meta.url).href } });
+    t.after(() => worker.terminate());
+    let result;
+    worker.once('message', (value) => { result = value; });
+    worker.once('error', reject);
+    worker.once('exit', (code) => code ? reject(new Error(`Migration worker exited ${code}`)) : resolve(result));
+  })));
+  assert.deepEqual(results, ['ok', 'ok']);
+  const migrated = new DatabaseSync(file);
+  try {
+    runnerSchema(migrated); // repeated startup remains idempotent
+    assert.deepEqual({ ...migrated.prepare('SELECT email, github_alias FROM runner_tokens').get() }, { email: MEMBER, github_alias: '' });
+  } finally { migrated.close(); }
+});
 
 test('SSH public key validation checks wire type, sizes, trailing bytes, multiline and private keys', () => {
   assert.equal(validateKey(KEY + ' placeholder@example.org'), KEY);
@@ -270,7 +326,7 @@ test('real HQ server: Bearer is refused on EVERY non-runner table route, unmappe
   t.after(async () => { await g.close(); rmSync(dir, { recursive: true, force: true }); });
   const db = new DatabaseSync(file); t.after(() => db.close());
   const session = crypto.randomBytes(32).toString('base64url'), cookie = `__Secure-fd_hq=${session}`;
-  db.prepare('INSERT INTO admin_sessions VALUES (?,?,?,?)').run(crypto.createHash('sha256').update(session).digest('base64url'), MEMBER, 'csrf', cloud.time + 3600000);
+  db.prepare('INSERT INTO admin_sessions (token,email,csrf,expires) VALUES (?,?,?,?)').run(crypto.createHash('sha256').update(session).digest('base64url'), MEMBER, 'csrf', cloud.time + 3600000);
   const make = await fetch(base + '/hq/api/runner/tokens', { method: 'POST', headers: { cookie, origin: ORIGIN, 'x-csrf-token': 'csrf' } });
   assert.equal(make.status, 201); const created = await make.json(); const headers = { authorization: `Bearer ${created.token}`, cookie };
   assert.equal((await fetch(base + '/hq/api/runner/status', { headers })).status, 200);
