@@ -178,7 +178,7 @@ test('the sign-in page lets browsers send their Origin and follow the redirect t
   await start();
   const page = await request('/login');
   assert.equal(page.headers.get('referrer-policy'), 'same-origin', 'no-referrer makes browsers send Origin: null on POST');
-  assert.match(page.headers.get('content-security-policy'), /form-action 'self' https:\/\/accounts\.google\.com;/);
+  assert.match(page.headers.get('content-security-policy'), /form-action 'self' https:\/\/accounts\.google\.com https:\/\/github\.com;/);
   const html = await page.text();
   assert.match(html, /href="\/hq\/style\.css"/);
   assert.match(html, /<form method="post" action="\/hq\/login">/);
@@ -208,8 +208,8 @@ test('sign-in preserves a review link and rotates the prior HQ session without s
   db.prepare('INSERT INTO admin_sessions VALUES (?, ?, ?, ?)').run(sha(old), EMAIL, 'csrf', now + 600e3);
   const hash = '#looks/c-0000000001';
   const script = await call('/hq/login.js');
-  const event = { currentTarget: {} };
-  vm.runInNewContext(script.body, { URLSearchParams, location: { hash }, document: { querySelector: () => ({ addEventListener: (_, fn) => fn(event) }) } });
+  const event = { currentTarget: { action: '/hq/login' } };
+  vm.runInNewContext(script.body, { URLSearchParams, location: { hash }, document: { querySelectorAll: () => [{ addEventListener: (_, fn) => fn(event) }] } });
   const start = await call(event.currentTarget.action, 'POST', { origin: ORIGIN, cookie: `__Secure-fd_hq=${old}` });
   assert.equal(start.status, 303);
   const params = new URL(start.headers.location).searchParams;

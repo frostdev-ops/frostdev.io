@@ -1,11 +1,12 @@
 # frostdev HQ
 
 `https://frostdev.io/hq` is the owner's private dashboard for everything behind the site: Kiln's downloads, Crucible's
-moderation (Kiln's modpacks), Glaze's numbers and its gallery's review queue, and the public site's page views. Google sign-in lands here. It replaced the
+moderation (Kiln's modpacks), Glaze's numbers and its gallery's review queue, and the public site's page views. Google sign-in
+(and optional GitHub member sign-in) lands here. It replaced the
 gallery dashboard at `/glaze/admin` and the Kiln statistics page at `/kiln/stats`; both addresses send the browser to
 HQ (a review email's `#looks/<id>` still opens that Look).
 
-Other Google accounts can be given a Kiln-only HQ (Members, below): the owner sees everything, a member sees only the
+Other Google or GitHub accounts can be given a Kiln-only HQ (Members, below): the owner sees everything, a member sees only the
 sections listed for them.
 
 `/admin` on frostdev.io is Rimeward's own admin (users, settings, monitors; the app behind nginx's `location /`), so HQ
@@ -55,7 +56,7 @@ frostdev-stats (Docker, one run) ── /var/lib/frostdev-stats/{kiln,site,publi
         └─ /var/lib/frostdev-stats/out/{kiln,site,public,status}.json
                  │ mounted read-only at /stats
                  ▼
-glaze-gallery (Docker, 127.0.0.1:8788) ── /hq: Google sign-in, the gallery review, /hq/api/stats/<name>
+glaze-gallery (Docker, 127.0.0.1:8788) ── /hq: Google/GitHub sign-in, the gallery review, /hq/api/stats/<name>
         ▲
 nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
 ```
@@ -248,10 +249,95 @@ account is in `HQ_MEMBERS` beside it, Members below), with two differences:
 - Links to individual views or review items are restored after sign-in. A successful sign-in replaces the prior HQ
   session when one was present on the login request.
 
+#### Optional GitHub OAuth App (owner setup; not deployed by this change)
+
+Google remains the admin sign-in and keeps `/hq/login` and its registered callback unchanged. HQ still requires
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and at least one Google `ADMIN_EMAILS` entry. GitHub is an additional,
+member-only sign-in; the button and both GitHub endpoints are unavailable unless **both** GitHub credentials exist.
+Removing those credentials disables new GitHub sign-ins; revoke an account's access by removing its `HQ_MEMBERS` entry
+(existing sessions and runner tokens check that grant, not OAuth credentials).
+
+1. Register a **GitHub OAuth App**, not a GitHub App, under GitHub Settings → Developer settings → OAuth Apps.
+   Application name: `frostdev HQ`; Homepage URL: `https://frostdev.io/hq`; Authorization callback URL, **exactly**:
+   **`https://frostdev.io/hq/auth/github/callback`** (HTTPS, no trailing slash, query or fragment).
+   Leave device flow disabled. There are no repository, organization or email permissions to request.
+2. Privately put `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in **`/etc/glaze-gallery.env`**, root-owned, mode 600,
+   beside the existing Google settings. Do not paste either value, a provider token, code, or the env file into chat,
+   logs, git or a screenshot. These are OAuth App credentials, not a personal GitHub access token. Keep existing
+   `GOOGLE_*`, `ADMIN_EMAILS` and unrelated settings unchanged.
+3. **Verify the exact account id before granting anything.** The account holder can check the selected account with
+   `gh auth status` in their own private terminal, then run `gh api /user --jq .id` using their existing GitHub login.
+   Compare that numeric `id` against the intended account's public GitHub API profile (`/users/<expected-login>`),
+   and confirm the intended account with its holder privately. Do not confuse the numeric `id` with `node_id`, a login,
+   organization id or email. Only the exact verified number goes after `github:`. `123456789` in this document is a
+   **placeholder, not an approved account**. This implementation performs no lookup or real grant.
+4. Add only the owner-approved sections to `HQ_MEMBERS`, preserving other entries. Example shape (placeholder):
+   `github:123456789=kiln-stats,requests,crucible,runner`. This is a separate identity, not a link to an existing Google
+   email; a GitHub rename does not change it. Never put it in `ADMIN_EMAILS` (it grants nothing there).
+5. Before enabling traffic, add the **two exact callback locations** from `ops/public-site.nginx.conf` to the deployed
+   proxy (the additive procedure below), rather than replacing the deployed snippet. Exact matches take precedence
+   over `/hq/` and `/glaze/admin/` without changing the upstream URI. Both access **and error** logs are disabled only
+   on these sensitive callbacks; the four ordinary HQ/legacy proxies keep access logs off and inherit operational
+   error diagnostics. Confirm any upstream/CDN/request tracing also excludes callback queries and Authorization
+   headers; never enable debug/request-body logging for these routes. Recreate the gallery container from a clean
+   committed checkout with `ops/deploy-gallery.sh` (the existing env-file input is sufficient; a restart alone will
+   not load new settings).
+6. Check Google admin sign-in, its old callback and `/glaze/admin` bookmarks still work. Check the GitHub button starts
+   the web flow, its callback is exact, and only the approved sections appear; `/hq/api/me` reports `github:<id>` in
+   its legacy `email` field and `role: member`. An unlisted GitHub account must be refused even if its email matches
+   an admin. Remove one section and recreate: its routes must return `403`; remove the identity and recreate: sessions
+   and its runner tokens must stop working. Check runner `/status`'s member id before assigning a per-member budget.
+   No live provider/browser/production check was performed as part of the implementation; the automated suite uses
+   fakes only.
+
+The server sends explicit empty `scope=` (no `repo`, `read:user`, or `user:email`) and uses only authenticated
+`GET https://api.github.com/user`'s numeric `id`. Unexpected nonempty token scopes are refused; if the app was previously
+authorized with broader scopes, revoke that app authorization in GitHub and authorize again without those scopes.
+There is no `/user/emails`, username/email grant, implicit account linking, or GitHub admin path.
+
+Each provider has a distinct callback-only Secure/HttpOnly/SameSite=Lax browser cookie. State is provider-bound and
+single-use, consumed before exchange, with a ten-minute lifetime and S256 PKCE. Google keeps its OIDC nonce/claims
+checks. Callback queries are checked for duplicates, unexpected fields and errors. Redirects go only to `/hq` plus an
+allowlisted view fragment; neither Host nor callback input chooses a destination. Tokens and authorization codes are
+used only in memory for direct TLS exchanges, never persisted, logged, returned or placed in HQ cookies; errors are
+always generic. Existing sessions, route gates, audit, CSRF, current membership checks and runner-token restrictions
+apply equally to both providers. Removing a grant takes effect when the changed configuration is loaded; old rows
+remain inert while no longer granted (re-adding a grant can reactivate unexpired sessions/unrevoked runner tokens).
+
+#### Applying callback proxy changes additively (operator only; not performed here)
+
+1. Back up `/etc/nginx/snippets/frostdev-public.conf` with its permissions intact. Privately inspect that snippet and
+   the containing HTTPS server configuration for existing exact callback locations, rewrites, `error_page` redirects
+   and logging/tracing overrides. Do not print a full `nginx -T` dump into logs or chat. The deployed configuration was
+   **not inspected** during this source-only review; it may contain newer or unrelated routes. Do not copy the entire
+   repository snippet over it or assume it is byte-identical.
+2. Add `location = /hq/auth/github/callback` and `location = /glaze/admin/callback` from the repository snippet in the
+   **same HTTPS server context** as the four existing HQ/legacy locations, not inside a prefix location. If either
+   exact location already exists, update it instead of adding a duplicate. In the repository, each exact block copies
+   the existing gallery proxy's upstream, Host/real-IP headers, forwarded-for clearing, body limit, HTTP version,
+   timeout, cache and security headers, adding only `error_log /dev/null;` alongside `access_log off;`. If the deployed
+   broad proxy differs, preserve its routing/headers/settings in the corresponding exact block and apply those two
+   logging directives; reconcile differences before proceeding. Do not add a URI suffix to `proxy_pass`, rewrite the
+   callback, strip its query, clear cookies or Authorization, or change any unrelated location.
+3. Leave the four broad HQ/legacy locations unchanged. If the earlier implementation's `error_log /dev/null;` lines
+   were installed there, remove only those four lines so ordinary errors inherit the existing operational log again.
+   Review the candidate diff: only the two callback additions/updates and those removals should appear. Confirm the
+   effective parent error log is operational (not discarded or debug-level), callback errors cannot be redirected
+   internally into a logging location, and CDN/proxy tracing does not capture query strings or Authorization.
+4. Run `sudo nginx -t` against the candidate on the host. **Only after it passes** and the diff is approved, the operator
+   can run `sudo systemctl reload nginx`. On failure, do not reload: restore the saved file and run `nginx -t` again.
+   `ops/deploy-gallery.sh` does not install or reload nginx, so recreating the gallery alone does not apply this fix.
+5. After an authorised rollout, check both providers and legacy bookmarks as above. In a controlled staging test,
+   exercise an upstream failure using synthetic callback queries: neither access nor error logs may retain them,
+   while an ordinary `/hq/api/...` upstream failure must still produce an operational error. Do not interrupt the
+   production gallery just to force this failure. Verify callback responses are no-store/no-referrer and the proxy
+   passes the expected cookies, path/query and client-IP headers. Confirm the deployed settings/tracing separately;
+   unit tests establish source invariants, not the production proxy's effective configuration.
+
 ## Members
 
-An **admin** (an email in `ADMIN_EMAILS`) sees and does everything in HQ. A **member** is a Google account that gets only
-the sections listed for it: the same sign-in, then a Kiln-only HQ. The server decides: every HQ route belongs to one
+An **admin** (a Google email in `ADMIN_EMAILS`) sees and does everything in HQ. A **member** is a Google or GitHub account
+that gets only the sections listed for it: the same sign-in, then a Kiln-only HQ. The server decides: every HQ route belongs to one
 section, a member is refused (`403`, "Not available for your account.") on any route outside theirs, and hiding a link
 in the page is only a courtesy.
 
@@ -261,18 +347,21 @@ in the page is only a courtesy.
 
 ```ini
 ADMIN_EMAILS=owner@example.org
-HQ_MEMBERS=collaborator@example.org=kiln-stats,requests,crucible;reviewer@example.org=requests
+HQ_MEMBERS=collaborator@example.org=kiln-stats,requests,crucible;github:123456789=kiln-stats,requests,crucible,runner;reviewer@example.org=requests
 ```
 
 - The format is `email=section,section;email=section`: entries separated by `;`, each an email, `=` and its sections
-  separated by `,`. The email is everything before the entry's last `=`.
+  separated by `,`. The account key is everything before the entry's last `=`. For GitHub, replace the email with
+  `github:<numeric-id>` (for example `github:123456789`; placeholder only). Ids must be canonical positive safe integers,
+  with no leading zero, sign, decimal point or exponent. A login name or email is never a GitHub grant.
 - Emails and section names are trimmed and compared without regard to case. Blank entries are ignored.
 - An email in both lists is an **admin**; its `HQ_MEMBERS` entry changes nothing (the server log says so at startup).
-- An email listed twice gets both lists' sections.
+- An account key listed twice gets both lists' sections. GitHub keys in `ADMIN_EMAILS` are ignored: GitHub can never
+  become an admin, including when its public email matches a Google admin.
 - A section name that doesn't exist (`kiln-stat`), and `admin`, which no member can be given, is a **startup warning in
   `docker logs glaze-gallery`** (`gallery: HQ_MEMBERS: …`) and grants nothing. A member left with no valid section can't
   sign in. A malformed entry is skipped with a warning. Nothing in the setting can widen what a member sees.
-- The role is looked up from the setting on every request, never stored in the session. An email taken out of the setting
+- The role is looked up from the setting on every request, never stored in the session. An account key taken out of the setting
   (after the container is recreated, below) is refused at its next request with `401`; a section taken out is `403`
   at once. Nobody has to sign in again, and a session in the database that belongs to no one does nothing.
 
@@ -315,7 +404,8 @@ is not.
 | `/gallery.js`, `/viewer.js`, `/security.js`, `/reports.js` | admin |
 | anything else | admin |
 
-Outside the table, before sign-in: `/login`, `/login.js`, `/style.css`, `/frostdev-icon.webp`, the OAuth callback and the
+Outside the table, before sign-in: `/login`, `/login.js`, `/style.css`, `/frostdev-icon.webp`, the OAuth callbacks,
+`/auth/github/login` (only configured GitHub, POST with the site Origin) and the
 old `/glaze/admin` redirects. They carry no data.
 
 ### What a member sees
@@ -337,9 +427,11 @@ old `/glaze/admin` redirects. They carry no data.
 
 ### Audit
 
-What a member does is written to Activity the way an admin's is, with the member's own email as the actor: request
-decisions and undos (`requests: approved request …`) and Crucible actions (`crucible: took down pack …`). Members can't read the
-audit log: `/api/data` and `/api/audit` are admin-only, and so is the Activity view.
+What a member does is written to Activity the way an admin's is, with the member's canonical account key (Google email
+or `github:<id>`) as the actor: request decisions and undos (`requests: approved request …`) and Crucible actions (`crucible: took down pack …`). Members can't read the
+audit log: `/api/data` and `/api/audit` are admin-only, and so is the Activity view. Existing database columns and API
+fields named `email` now carry that account key; no GitHub profile details are kept or used. Request-decision `by`
+is the same key and remains hidden from other members.
 
 ### Adding, changing and removing a member
 
@@ -352,7 +444,8 @@ audit log: `/api/data` and `/api/audit` are admin-only, and so is the Activity v
    it was read as written.
 4. The member signs in at `https://frostdev.io/hq` with that Google account (the sign-in is the admins' own: the
    Google OAuth client must let the account sign in; if it is in testing mode, add the account as a test user in Google
-   Cloud first). Removal needs no sign-out: from step 2 on, every request from the account is `401`.
+   Cloud first). A GitHub member instead uses the optional GitHub button (setup above). Removal needs no sign-out:
+   from step 2 on, every request from the account is `401`.
 
 ## Runner
 
@@ -378,7 +471,11 @@ image or repository. `HCLOUD_TOKEN` is already supplied by the owner; no need to
 | `RUNNER_DAILY_HOURS` | `8` per member per UTC day (positive, at most the 12-hour hard maximum) |
 | `RUNNER_MEMBER_HOURS` | JSON object overriding daily hours by stable member id, e.g. `{"<id from status>":4}`. Default `{}`. No email in cloud labels |
 
-The member id is the first 32 hex characters of SHA-256 of the normalized email, stable across HQ database resets.
+The member id is the first 32 hex characters of SHA-256 of the normalized account key (Google email or `github:<id>`),
+stable across HQ database resets. Existing Google ids are unchanged. The two identities have **separate** SSH keys,
+runner tokens, leases and daily budgets, even for the same person; there is no linking or automatic migration.
+`RUNNER_MEMBER_HOURS` for a GitHub member must use the `member` id from that GitHub session's `/status`.
+The monthly cap still covers all identities together.
 An admin may operate their own runner through HQ too; API tokens require an explicit `HQ_MEMBERS` runner grant even
 for an admin. Nothing in an API body can choose another member, server id, machine type, image, repository or price.
 
@@ -416,15 +513,15 @@ SSH keys, bearer credentials or provider responses. Server lifecycle audit entri
 | `DELETE` | `/server` | Delete own live VM(s), never power off; no server id accepted |
 | `GET`, `PUT` | `/key` | `{publicKey}`; PUT validates one Ed25519, RSA (2048+ bits) or P-256 public key. Comments discarded. Applies to next VM |
 | `GET` | `/tokens` | Own token ids and creation times, never hashes or credentials |
-| `POST` | `/tokens` | **Google session only** → `201 {id,token}`; token displayed once. At most 20 live tokens per member |
-| `DELETE` | `/tokens/:id` | **Google session only**, revoke own token |
+| `POST` | `/tokens` | **Browser session only (Google or GitHub)** → `201 {id,token}`; token displayed once. At most 20 live tokens per member |
+| `DELETE` | `/tokens/:id` | **Browser session only (Google or GitHub)**, revoke own token |
 
 Personal tokens have 256 random bits; only SHA-256 is stored. `Authorization: Bearer fd_runner_...` is checked on every
 call against both the hash and the account's **current** `HQ_MEMBERS` runner grant. Removing that grant disables all its
 tokens immediately after the changed configuration is loaded. A bearer never falls back to a cookie and is refused on
 **every non-runner route**, including public HQ assets and unknown routes. Bearers cannot manage tokens (including list)
 and cannot open the runner script/page; they can only call the allowlisted runner API operations. Token management stays
-in HQ after Google sign-in. Revocation is immediate. The one issuance response is the sole response containing a token;
+in HQ after Google or GitHub sign-in. Revocation is immediate. The one issuance response is the sole response containing a token;
 subsequent responses, logs and audit rows do not contain it.
 
 CLI examples (use your token privately; never paste it into a report, URL, log or issue). `read` keeps it out of shell
@@ -627,10 +724,12 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
    after the first successful run and keeps the legacy page available until nginx is updated.
 3. `ops/deploy-gallery.sh`: the gallery server, now with `-v /var/lib/frostdev-stats/out:/stats:ro -e STATS_DIR=/stats`.
    For the Crucible view, `CRUCIBLE_ADMIN_SECRET` in `/etc/glaze-gallery.env` first (Crucible, above); for members,
-   `HQ_MEMBERS` there too (Members, above). The image and the script stage `hq-access.mjs`.
-4. nginx: the `/hq` locations and the new `/kiln/stats` redirect from `ops/public-site.nginx.conf` into
-   `/etc/nginx/snippets/frostdev-public.conf` (the installed file stays byte-identical to the repository's): back up,
-   `nginx -t`, `systemctl reload nginx`. The old Kiln statistics locations and their `auth_request` are gone.
+   `HQ_MEMBERS` there too (Members, above); optional GitHub uses `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`
+   in the same private env file. No additional image dependency: the image/script already stage `gallery-admin.mjs` and `hq-access.mjs`.
+4. nginx: merge the `/hq` locations and the new `/kiln/stats` redirect from `ops/public-site.nginx.conf` into
+   `/etc/nginx/snippets/frostdev-public.conf`, preserving independently deployed routes: back up, review the diff,
+   `nginx -t`, `systemctl reload nginx`. For OAuth, apply only the two exact callback blocks as described above.
+   The old Kiln statistics locations and their `auth_request` are gone.
 
 ## Looking after it
 
@@ -643,4 +742,5 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
 - Cloudflare keeps 31 days: a gap shorter than that fills itself on the next run.
 - A new token: edit `/etc/frostdev-stats.env`, then `systemctl start frostdev-stats.service`.
 - Tests: `node --test stats/*.test.mjs` and `npm run test:gallery` (`server/admin.test.mjs`, `server/requests.test.mjs`,
-  and `server/hq-members.test.mjs` for the member role).
+  `server/hq-members.test.mjs` for the member role, and `server/hq-github.test.mjs` for both fake OAuth providers,
+  typed identities, revocation and runner tokens).

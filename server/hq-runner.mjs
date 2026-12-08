@@ -10,6 +10,7 @@ import { parseMembers } from './hq-access.mjs';
 const DAY = 86400, HARD_MAX = 12 * 3600, REAP_GRACE = 300, PENDING_HOLD = 1800, OFF_GRACE = 300;
 const billed = (seconds, hourly) => Math.ceil(Math.max(0, seconds) / 3600) * hourly;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+// Hash the canonical account key (legacy Google email or github:<id>); existing Google ids must not change.
 export const memberId = (email) => sha(email.trim().toLowerCase()).slice(0, 32);
 const utcDay = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const monthStart = (t) => Date.parse(utcDay(t).slice(0, 7) + '-01T00:00:00Z') / 1000;
@@ -214,7 +215,7 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
     try {
       if (!known) throw new RunnerError(404, 'No such runner route.');
       if (!permitted(actor) && session.who.role !== 'admin') throw new RunnerError(403, 'Not available for your account.');
-      if (session.bearer && sub.startsWith('/tokens')) throw new RunnerError(403, 'Manage tokens in HQ after Google sign-in.');
+      if (session.bearer && sub.startsWith('/tokens')) throw new RunnerError(403, 'Manage tokens in HQ after browser sign-in.');
       if (req.method !== 'GET' && !session.bearer && (req.headers.origin !== siteOrigin || req.headers['x-csrf-token'] !== session.csrf)) throw new RunnerError(403, 'Request refused.');
       let value, statusCode = 200;
       if (sub === '/status' && req.method === 'GET') value = await status(actor);

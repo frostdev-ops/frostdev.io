@@ -106,6 +106,22 @@ test('per-member daily budgets are configured by stable id, not email labels', a
   const f = fixture(t, { memberHours: JSON.stringify({ [memberId(MEMBER)]: 2 }) }); await f.key(); const r = await f.service.create(MEMBER, {});
   assert.equal(r.server.leaseUntil, f.cloud.time / 1000 + 7200);
 });
+test('GitHub identity keeps its own key, budget, server ownership and lifecycle audit', async (t) => {
+  const actor = 'github:123456789', other = 'github:987654321';
+  const f = fixture(t, { memberHours: JSON.stringify({ [memberId(actor)]: 2 }) });
+  f.members(`${actor}=runner;${other}=runner;${MEMBER}=runner`);
+  await f.key(actor);
+  for (const identity of [other, MEMBER]) assert.equal((await f.call('/key', 'GET', undefined, identity)).body.publicKey, '');
+  const r = await f.call('/server', 'POST', {}, actor); assert.equal(r.code, 201);
+  assert.equal(r.body.server.leaseUntil, f.cloud.time / 1000 + 7200);
+  assert.equal(f.cloud.servers[0].labels.member, memberId(actor));
+  await f.service.remove(MEMBER); await f.service.remove(other); assert.equal(f.cloud.servers.length, 1);
+  f.advance(1800); await f.service.remove(actor);
+  assert.equal(f.db.prepare('SELECT seconds FROM runner_days WHERE member=?').get(memberId(actor)).seconds, 1800);
+  assert.equal((await f.service.status(actor)).secondsLeftToday, 5400);
+  assert.ok(f.audits().some((r) => r.email === actor && r.action === 'runner: created server'));
+  assert.ok(f.audits().some((r) => r.email === actor && r.action === 'runner: deleted server'));
+});
 test('one machine is checked against live Hetzner after local lease state is lost', async (t) => {
   const f = fixture(t); await f.key(); await f.service.create(MEMBER, {}); f.db.exec('DELETE FROM runner_leases');
   await assert.rejects(f.service.create(MEMBER, {}), /already have/); assert.equal(f.cloud.servers.length, 1);
