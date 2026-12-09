@@ -17,7 +17,7 @@ preview_bucket_name = "kiln-oci-registry-preview"
 # Leave empty ("") to stream blobs directly from R2 through the Worker with HTTP Range support.
 # Example dedicated bucket domain: "https://registry-blobs.frostdev.io"
 # Example shared bucket domain (pair with R2_KEY_PREFIX = "oci/"): "https://dl.frostdev.io"
-R2_PUBLIC_BASE_URL = ""
+R2_PUBLIC_BASE_URL = "https://registry-blobs.frostdev.io"
 
 # Optional object key prefix inside REGISTRY_BUCKET (empty for dedicated bucket, or e.g. "oci/").
 R2_KEY_PREFIX = ""
