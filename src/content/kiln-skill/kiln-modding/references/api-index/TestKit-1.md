@@ -113,10 +113,12 @@ enum: Apply, Update, End
 
 ## TestKit.FakeCraftSourceRegistration `0.2.15` — A mod's live source registration in the kit.
 - `FakeCraftSourceRegistration(ulong Owner, EntityId Player, EntityId Container, CraftSourceOrder Order, CraftSourceFilter Filter, IReadOnlyList<ItemId> Items)`
+- `Altar { get; init; } -> bool` `0.2.51` — Registered with `CraftSourceOptions.Altar`: Flame Altar and Flame upgrades may count and pay items from it.
 - `Building { get; init; } -> bool` `0.2.21` — Registered with `CraftSourceOptions.Building`: block placements may count and pay from it.
 - `Container { get; init; } -> EntityId` — The storage container.
 - `Fills { get; init; } -> bool` `0.2.21` — Registered with `CraftSourceOptions.Fills`: production-station fills may take from it.
 - `Filter { get; init; } -> CraftSourceFilter` — The item-set interpretation.
+- `Gems { get; init; } -> bool` `0.2.51` — Registered with `CraftSourceOptions.Gems`: Shroud Forge Insert and Upgrade may count and pay essence from it.
 - `Items { get; init; } -> IReadOnlyList<ItemId>` — A copy of the filter items.
 - `Locks { get; init; } -> bool` `0.2.21` — Registered with `CraftSourceOptions.Locks`: locks may count and pay from it.
 - `Order { get; init; } -> CraftSourceOrder` — Its position relative to station outputs.
@@ -126,6 +128,43 @@ enum: Apply, Update, End
 
 ## TestKit.FakeCrosshair `0.2.22` — Values the kit's crosshair fake gives every sample.
 - `const Session = 1 -> uint` — The client session of every sample (`CrosshairHit.ClientSession`).
+
+## TestKit.FakeDamageNumber `0.2.51` — One simulated floating damage number fed into `HarnessUiDamageNumbers.Frame`.
+- `AgeSeconds { get; init; } -> float` — Elapsed animation age in seconds.
+- `Alpha { get; init; } -> float` — Animation alpha in `[0, 1]`.
+- `AttackCategory { get; init; } -> byte` — Engine `AttackCategoryMask`.
+- `Attacker { get; init; } -> EntityId` — Root attacker entity.
+- `CanvasPosition { get; init; } -> Vector2` — Canvas position in UI units.
+- `DamageTypes { get; init; } -> ushort` — Damage-type bitmask.
+- `DurationSeconds { get; init; } -> float` — Total animation duration in seconds.
+- `Flags { get; init; } -> HitFlags` — Hit flags (`HitFlags`).
+- `GameInstanceId { get; init; } -> ulong` — The game's hit-number identifier (unique per hit), or 0 when `FakeDamageNumber.IsResourceChange` is true.
+- `HealthChange { get; init; } -> int` — Signed health change (negative for damage, positive for healing).
+- `ImmuneText { get; init; } -> string?` — Optional original text for `FakeDamageNumber.IsImmune` (defaults to `"Immune"`).
+- `ImpactId { get; init; } -> uint` — Engine `ImpactId`.
+- `IsImmune { get; init; } -> bool` — True to simulate the Immune / Ineffective draw path.
+- `IsResourceChange { get; init; } -> bool` — True to simulate a passive `ResourceChangeEvent` number.
+- `Part { get; init; } -> EntityId` — Hit body part / weakspot entity.
+- `Reaction { get; init; } -> HitReaction` — Hit reaction strength.
+- `Scale { get; init; } -> float` — Animation scale multiplier.
+- `ScreenPosition { get; init; } -> Vector2` — Screen position in swapchain pixels.
+- `Source { get; init; } -> EntityId` — Direct source entity.
+- `Target { get; init; } -> EntityId` — Root target entity.
+- `WeaponCategory { get; init; } -> uint` — Engine `WeaponCategoryId`.
+- `WorldPosition { get; init; } -> WorldPosition` — World hit position in metres.
+
+## TestKit.FakeDrawnDamageNumber `0.2.51` — Outcome recorded for one floating number drawn by `HarnessUiDamageNumbers.Frame`.
+- `FakeDrawnDamageNumber(ulong Id, string Text, Color? Color, bool Hidden, Vector2 ScreenPosition, Vector2 CanvasPosition, float AgeSeconds, float Alpha, float Scale, bool IsImmune)`
+- `AgeSeconds { get; init; } -> float` — Elapsed animation age in seconds.
+- `Alpha { get; init; } -> float` — Animation alpha in `[0, 1]`.
+- `CanvasPosition { get; init; } -> Vector2` — Canvas position in UI units.
+- `Color { get; init; } -> Color?` — Replacement colour, or `null` to use the game's colour.
+- `Hidden { get; init; } -> bool` — Whether drawing was suppressed (globally or per hit).
+- `Id { get; init; } -> ulong` — Stable per-number identifier.
+- `IsImmune { get; init; } -> bool` — True on the Immune / Ineffective draw path.
+- `Scale { get; init; } -> float` — Animation scale multiplier.
+- `ScreenPosition { get; init; } -> Vector2` — Screen position in swapchain pixels.
+- `Text { get; init; } -> string` — Displayed text (custom text if edited by a handler, otherwise original text).
 
 ## TestKit.FakeEcall `0.2.4` — One ECALL of a game program: the native it calls and the call-site id.
 - `FakeEcall()`
@@ -474,6 +513,20 @@ enum: Entity, Item, Destroy, Cleanup
 - `SlotIndex { get; init; } -> byte` — The slot's index on its page; valid with flag 4.
 - `UnitsPerCharge { get; init; } -> uint` — The detail view's divisor for fuel (at least 1; default 1).
 
+## TestKit.FakeVisualsCall `0.2.51` — One call recorded by the fake `kiln.visuals` service.
+- `FakeVisualsCall()`
+- `FakeVisualsCall(ulong Step, TestKit.FakeVisualsCallKind Kind, ulong Owner, EntityId Entity, VisualSlot? Slot, VisualOverride? Override, bool LocalPreview)`
+- `Entity { get; init; } -> EntityId` — Target entity id, or `EntityId.None` for owner-wide clears.
+- `Kind { get; init; } -> TestKit.FakeVisualsCallKind` — Which native operation was called.
+- `LocalPreview { get; init; } -> bool` — True when the call targeted the client-only local preview layer.
+- `Override { get; init; } -> VisualOverride?` — Override payload for set operations, or null for clear operations.
+- `Owner { get; init; } -> ulong` — Native owner id of the caller.
+- `Slot { get; init; } -> VisualSlot?` — Target visual slot, or null for entity-wide or owner-wide clears.
+- `Step { get; init; } -> ulong` — Harness step when the call was made.
+
+## TestKit.FakeVisualsCallKind `0.2.51` — Which native `kiln.visuals` call was recorded by `HarnessVisuals`.
+enum: Set, SetBatch, ClearSlot, ClearEntity, ClearOwner
+
 ## TestKit.FakeVitals `0.2.17` — The local player's health, stamina and mana and their maxima, as the game has them.
 - `FakeVitals()`
 - `FakeVitals(uint Health, uint HealthMax, uint Stamina = 0, uint StaminaMax = 0, uint Mana = 0, uint ManaMax = 0)`
@@ -495,29 +548,3 @@ enum: Entity, Item, Destroy, Cleanup
 - `static operator !=(TestKit.FakeVoxelAnswer left, TestKit.FakeVoxelAnswer right) -> bool`
 - `static operator ==(TestKit.FakeVoxelAnswer left, TestKit.FakeVoxelAnswer right) -> bool`
 - `static Refused(string reason) -> TestKit.FakeVoxelAnswer` — Nothing is known, for `reason`: `NotLoaded`, `OutOfGrid`.
-
-## TestKit.FakeVoxelRay `0.2.3` — A voxel ray a mod asked for (`Queries.RaycastVoxels`, `GroundBelow`, `VoxelLineOfSight`, a brain's sight).
-- `FakeVoxelRay()`
-- `FakeVoxelRay(WorldPosition From, WorldPosition To, byte Realm)`
-- `From { get; init; } -> WorldPosition` — Where the ray starts.
-- `Realm { get; init; } -> byte` — The realm the ray was cast in (0: the overworld).
-- `To { get; init; } -> WorldPosition` — Where the ray ends.
-
-## TestKit.FakeWorld `0.2.2` — The fake world of a harness (`KilnHarness.Entities`): entities with components laid out by Kiln.Game's types, under the real Kiln.World.
-- `All { get; } -> IReadOnlyList<EntityId>` — Every entity made here (and every fake player's entity that was given a component), by id.
-- `BusyReads { get; set; } -> int` `0.2.16` — The next `value` frame-quiet reads from tasks (`ReadMode.FrameQuiet`) answer `ReadStatus.Busy`, as when a server...
-- `BusyWrites { get; set; } -> int` `0.2.16` — The next `value` compare-exchanges from tasks (`WorldConcurrent.TryCompareExchange`) meet the engine's gate taken...
-- `Create() -> EntityId` — Makes an entity with no component and no position.
-- `Create(WorldPosition position) -> EntityId` — Makes an entity that stands at `position`: its `CurrentTransform` (identity rotation, scale 1), which...
-- `Destroy(EntityId entity) -> bool` — Takes an entity and its components out of the world.
-- `Exists(EntityId entity) -> bool` — Whether the entity is in the world: made here, or a fake player's.
-- `GameWrites<T>(string program, TestKit.FakeGameWriter<T>? each = null) -> IDisposable` — A program of the game that writes `T`: from now on `World.WriteInfo` and every tracked write of the type name it...
-- `Get<T>(EntityId entity) -> T` — The entity's component.
-- `GetBytes(EntityId entity, string component) -> byte[]?` — A copy of the component's bytes; null when the entity has none.
-- `Remove<T>(EntityId entity) -> bool` — Takes component `T` off an entity.
-- `Set<T>(EntityId entity, T value) -> TestKit.FakeWorld` — Puts component `T` on an entity, or replaces its value, as if the game had: no write tracking, no event, at once.
-- `SetBytes(EntityId entity, string component, ReadOnlySpan<byte> bytes) -> TestKit.FakeWorld` — Puts a component on an entity by its game name, as bytes: for a component no generated type names.
-- `SetPosition(EntityId entity, WorldPosition position) -> void` — Moves an entity (or gives it its first position): the position in its `CurrentTransform`.
-- `Track(string component, bool save, bool replication) -> void` — Says what the game's write tracking does with a component type, which the kit cannot know: a tracked write of it...
-- `TryGet<T>(EntityId entity, out T value) -> bool` — The entity's component; false when it has none (or one of another size).
-- `Writes { get; } -> IReadOnlyList<TestKit.FakeWorldWrite>` — Every tracked write a mod asked for that reached the world, in the order they ran, with what became of each (a write...

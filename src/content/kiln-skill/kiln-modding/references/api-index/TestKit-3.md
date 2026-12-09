@@ -1,5 +1,15 @@
 # TestKit (Kiln.TestKit): part 3 of 3
 
+## TestKit.HarnessTaming `0.2.33` — Kiln.Taming offline: the players in game, the creatures they tame and what their inventories hold.
+- `Count(PlayerRef player, ItemId item) -> int` — How many of `item` the player holds now.
+- `Give(PlayerRef player, ItemId item, int count) -> ItemSelection` — Puts `count` of `item` (a plain stack) in a slot of the player's own and returns its selection, as `Taming.Choices`...
+- `Hurt(EntityRef creature, double healthFraction) -> void` — The creature's health is now `healthFraction` of its maximum (a weaken step reads it).
+- `Join(CharacterKey character, WorldPosition at = default(WorldPosition)) -> PlayerRef` — The player is in game at `at` (a character joined to `HarnessPets` too is the same player there).
+- `Leave(PlayerRef player) -> void` — The player left: their attempts fail OwnerLeft at the next step.
+- `NativeStep(EntityRef creature) -> void` — The game counted one native step on the creature (a petting while it ate its bait).
+- `Place(string creature, WorldPosition at, double healthFraction = 1, bool nativeTameable = false) -> EntityRef` — A creature of `creature` (a creatures registry id or a creature block's) at `at`; `nativeTameable`: a tameable wild...
+- `Remove(EntityRef creature) -> void` — The creature is gone (its attempt fails BodyGone).
+
 ## TestKit.HarnessTasks `0.2.10` — The Kiln tasks of a harness's mods (`KilnHarness.Tasks`).
 - `Live { get; } -> int` — The tasks that have not ended yet (and ended ones with a hop still to run).
 - `Settle(int maxSteps = 1000, TimeSpan? timeout = null) -> int` — Runs the mods' tasks to their end: waits while their work runs on the workers, and steps the server whenever all of...
@@ -35,6 +45,11 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `HarnessUiChest(TestKit.KilnHarness harness)`
 - `Buttons { get; } -> IReadOnlyList<string>` — Captions shown for the open storage chest, in registration order.
 - `Press(int index) -> bool` — Activates one visible button by its zero-based registration order.
+
+## TestKit.HarnessUiDamageNumbers `0.2.51` — Offline driver for `DamageNumbers` on `KilnHarness`; no game client required.
+- `HarnessUiDamageNumbers(TestKit.KilnHarness harness)`
+- `Clear() -> void` — Clears cached per-instance handler decisions, live snapshots, and global hide state.
+- `Frame(params TestKit.FakeDamageNumber[] numbers) -> IReadOnlyList<TestKit.FakeDrawnDamageNumber>` — Simulates one `doAllDamagePoints` frame over `numbers`, running `DamageNumbers.Subscribe` handlers on each new...
 
 ## TestKit.HarnessUiInventory `0.2.12` — The fake kiln.ui.inventory of a harness (`KilnHarness.UiInventory`): Ui.Inventory's own code runs on it.
 - `Click(int index, SlotButton button = SlotButton.Left, SlotModifiers modifiers = SlotModifiers.None) -> TestKit.FakeSlotClickResult` — The player presses `button` with `modifiers` on drawn slot `index`.
@@ -104,6 +119,15 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `SetState(Villager villager, VillagerState state) -> void` — The villager's own state (his worker's: `Sleep`, `WaitingCloseToPlayer` while a player talks with him, ...).
 - `SetUnavailable(string? reason) -> void` — VillagerCombat answers `Unavailable` with `reason`; null: on again.
 - `WorkerSkipped(Villager villager) -> bool` — His villager worker is skipped now (he fights or lies downed).
+
+## TestKit.HarnessVisuals `0.2.51` — Offline inspection and scripting facade for `Visuals` inside `KilnHarness`.
+- `ActiveEntityCount { get; } -> int` — Number of distinct entities that currently have at least one active override in the fake table.
+- `ActiveEntryCount { get; } -> int` — Number of raw override entries across all owners and layers in the fake table.
+- `Calls { get; } -> IReadOnlyList<TestKit.FakeVisualsCall>` — Every call that reached the fake `kiln.visuals` table, in order.
+- `ClearCalls() -> void` — Clears the recorded `HarnessVisuals.Calls` history without modifying active overrides.
+- `Effective(EntityId entity, VisualSlot slot) -> VisualOverride?` — Returns the current winning override for `slot` on `entity`, or null when none is active.
+- `EffectiveOf(EntityId entity) -> IReadOnlyDictionary<VisualSlot, VisualOverride>` — Returns all active winning overrides on `entity`, keyed by `VisualSlot`.
+- `SetLocalPlayer(EntityId player) -> void` — Sets the simulated local client player entity used by `Visuals.SetLocalPreview` offline.
 
 ## TestKit.HarnessVoxelMaterials `0.2.22` — The voxel materials of a harness (`KilnHarness.VoxelMaterials`): rows as the game's terraforming registry, world table and items would give them.
 - `Add(int cellId, string name, ItemId lootItem = default(ItemId), int? exchangeRate = null, IReadOnlyList<ItemId>? placingItems = null, string? hardness = null, int healthPoints = 0, Guid guid = default(Guid)) -> TestKit.HarnessVoxelMaterials` — Adds (or replaces) the material of `cellId` (1..127 terrain, 128..255 building).
@@ -213,6 +237,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `Terrain { get; } -> TestKit.HarnessTerrain` `0.2.3` — The fake world behind Kiln.Terrain in this harness: its cells, bases and what overlays wrote.
 - `Time { get; } -> TestKit.HarnessTime` `0.2.2` — The server's day/night clock as the kit's fake of kiln.time runs it on the harness's virtual time.
 - `UiChest { get; } -> TestKit.HarnessUiChest` `0.2.17` — Offline native chest-button registrations and activations.
+- `UiDamageNumbers { get; } -> TestKit.HarnessUiDamageNumbers` `0.2.51` — Drives fake game floating damage-number frames against `DamageNumbers` offline.
 - `UiInventory { get; } -> TestKit.HarnessUiInventory` `0.2.12` — The fake kiln.ui.inventory of this harness: draw a screen's slots, hover and click one, and ask what mark a drawn...
 - `UiItemDetail { get; } -> TestKit.HarnessUiItemDetail` `0.2.14` — Recordings of the game's item-detail text and values (no game renderer is simulated).
 - `UiNativeTints { get; } -> TestKit.HarnessUiNativeTints` `0.2.17` — Offline native-background tint rules; no game drawing.
@@ -221,6 +246,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `UiValues { get; } -> TestKit.HarnessUiValues` `0.2.3` — The fake kiln.ui.values of this harness: draw a value or an item detail view through the registered Ui.Values providers.
 - `Unload(TestKit.ModHandle mod, bool checkCollected = true) -> void` — Unloads `mod`, and first every mod that depends on it (reverse order), as the control command `unload` does.
 - `VillagerCombat { get; } -> TestKit.HarnessVillagerCombat` `0.2.30` — The kit's fake game side of villager combat in this harness: the villagers, players and hostiles a test adds for a...
+- `Visuals { get; } -> TestKit.HarnessVisuals` `0.2.51` — The fake `kiln.visuals` service of this harness: recorded visual-override calls, effective state inspection, and...
 - `VoxelMaterials { get; } -> TestKit.HarnessVoxelMaterials` `0.2.22` — The game's voxel materials of this harness's game (the kit's content lookups, since 0.2.0-dev.31.13): what...
 - `World { get; } -> TestKit.HarnessWorld` — The world this server runs: its id, its saves, its sidecar folder.
 - `WorldTables { get; } -> TestKit.HarnessWorldTables` `0.2.4` — Scripts boot pool snapshots and registration refusals.
