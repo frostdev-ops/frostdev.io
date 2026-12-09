@@ -10,8 +10,8 @@ updated: "2026-12-09"
 
 Run a Kiln-modded Enshrouded dedicated server in Docker with coordinated SteamCMD and Kiln updates, safe mod and config syncing, atomic backups, and opt-in Kilnwarden.
 
-- **Image:** `registry.frostdev.io/kiln/server:latest` (GHCR mirror: `ghcr.io/frostdev-ops/kiln-server:latest`)
-- **Tags:** `latest`, `dev`, `beta`, and pinned release tags such as `0.2.0-dev.32.33`
+- **Image:** `registry.frostdev.io/kiln/server:latest`
+- **Tags:** `latest`, `dev`, and pinned release tags such as `0.2.0-dev.32.33`
 - **Base stack:** Ubuntu 24.04, SteamCMD, pinned `GE-Proton11-11` Wine (`Graphics=null`), `kilnctl`, and the Kiln server runtime
 
 Zero Enshrouded game files (`enshrouded_server.exe` or `.kfc` data) are baked into the container image. SteamCMD downloads and updates Steam app `2278520` inside your persistent `/data` mount at runtime.
@@ -74,7 +74,7 @@ services:
       BACKUP_KEEP: ${BACKUP_KEEP:-20}
 ```
 
-Optionally create a `.env` file next to `compose.yml` to override defaults (or set `KILN_SERVER_IMAGE=ghcr.io/frostdev-ops/kiln-server:latest` to use the GHCR mirror), then start the server:
+Optionally create a `.env` file next to `compose.yml` to override defaults (for example, to pin a specific tag with `KILN_SERVER_IMAGE`), then start the server:
 
 ```sh
 mkdir -p data
@@ -111,7 +111,7 @@ If you already run `mornedhels/enshrouded-server` or another containerized Enshr
 2. **Place your files into `./data/server/`.** Copy `savegame/` and `enshrouded_server.json` into `./data/server/` (you can also copy `enshrouded_server.exe` and `steamapps/` so SteamCMD validates instead of re-downloading). Alternatively, put your existing `enshrouded_server.json` in `./data/config/enshrouded_server.json`.
 3. **Keep your existing environment variables.** Carry over `PUID`, `PGID`, `GAME_PORT`, `QUERY_PORT`, `SERVER_NAME`, `SERVER_SLOT_COUNT` (`MAX_PLAYERS` and `SERVER_SLOTS` are also recognized), `SERVER_PASSWORD`, and `BACKUP_CRON`.
    - With the default `SERVER_CONFIG_MODE=merge`, Kiln preserves your existing `gameSettings` and `userGroups` from `enshrouded_server.json`.
-   - Set `SERVER_CONFIG_MODE=file` if you want `./data/config/enshrouded_server.json` to remain untouched by environment variables.
+   - Set `SERVER_CONFIG_MODE=file` if you want your existing `enshrouded_server.json` (in `./data/config/` or `./data/server/`) to remain untouched by environment variables.
 4. **Switching from ShroudForge (optional).** If your existing server folder already has ShroudForge's `dinput8.dll` and you want Kiln to replace it cleanly on first deploy, set `KILN_SWITCH_FROM_SHROUDFORGE=true` for that first start.
 5. **Start the container.** Run `docker compose up -d`. Kiln deploys onto the existing server directory without wiping `savegame/` or `enshrouded_server.json`.
 
@@ -235,9 +235,9 @@ Common identity, networking, and group variables:
 
 Backups archive **both** `savegame/` (resolved from `saveDirectory` in `enshrouded_server.json`) **and** `kiln/data/` (mod sidecar saves, terrain/build journals, and Kilnwarden state) together into `/data/backups/`.
 
-- Archives are named `enshrouded-kiln-<UTC>-<reason>.tar.zst` (or `.tar.gz` with `BACKUP_COMPRESSION=gzip`), written atomically via temp file, `fsync`, and rename, and paired with a `.manifest.json` storing `timestamp`, `reason`, `gameBuild`, `exeSha256`, `kilnVersion`, `sha256`, `sizeBytes`, and included `paths`.
-- If live save files change while `tar` reads, the backup automatically retries up to 3 times.
-- Defaults: `BACKUP_ENABLED=true`, `BACKUP_CRON="0 */4 * * *"` (every 4 hours UTC; set empty, `off`, `none`, `false`, or `disabled` to disable), `BACKUP_BEFORE_UPDATE=true`, `BACKUP_ON_STOP=true`, `BACKUP_ON_START=false`, `BACKUP_KEEP=20` (keeps the newest 20 managed archives without touching unrelated files; `0` disables pruning).
+- Archives are named `enshrouded-kiln-<UTC>-<reason>.tar.zst` (or `.tar.gz` with `BACKUP_COMPRESSION=gzip`), written via a temporary file and atomic rename, and paired with a `.manifest.json` (written atomically with `fsync`) storing `timestamp`, `reason`, `gameBuild`, `exeSha256`, `kilnVersion`, `sha256`, `sizeBytes`, and included `paths`.
+- If live save files change while `tar` reads, the backup makes up to 3 attempts automatically.
+- Defaults: `BACKUP_ENABLED=true`, `BACKUP_CRON="0 */4 * * *"` (every 4 hours UTC; set `BACKUP_CRON=off` or `BACKUP_ENABLED=false` to disable when using Compose, or `off`, `none`, `false`, `disabled`, or empty directly in the container environment), `BACKUP_BEFORE_UPDATE=true`, `BACKUP_ON_STOP=true`, `BACKUP_ON_START=false`, `BACKUP_KEEP=20` (keeps the newest 20 managed archives without touching unrelated files; `0` disables pruning).
 
 To list and restore a backup cleanly:
 
@@ -270,7 +270,7 @@ All wrapper commands drop privileges to `PUID:PGID` automatically and talk to th
 | `docker exec kiln-enshrouded kiln-cmd status` | Show `kilnctl status` for the instance |
 | `docker exec kiln-enshrouded kiln-cmd preflight` | Validate the Wine prefix, server files, and Kiln deployment |
 | `docker exec kiln-enshrouded kiln-cmd restart` | Clean stop, config/mod sync, and restart |
-| `docker exec kiln-enshrouded kiln-cmd stop` | Run `kilnctl stop` cleanly |
+| `docker exec kiln-enshrouded kiln-cmd stop` | Run `kilnctl stop` cleanly (auto-restarts while `RESTART_ON_EXIT=true`; use `docker stop` to stop the container) |
 | `docker exec kiln-enshrouded kiln-healthcheck` | Run the container health check (`kilnctl status` + UDP `A2S_INFO`) |
 
 ### Graceful shutdown, crash handling, and `HEALTHCHECK`
