@@ -438,8 +438,8 @@ test('what a member writes goes to the audit log with their email; they cannot r
 
 // ---- the page ------------------------------------------------------------------------------------------------------
 const NAV_IDS = { kiln: 'kiln-stats', active: 'kiln-stats', crucible: 'crucible', requests: 'requests' };
-const ADMIN_ONLY = ['nav-glaze', 'nav-mods', 'nav-looks', 'nav-reports', 'nav-activity', 'nav-site', 'nav-security', 'view-glaze', 'view-site', 'view-security', 'view-reports', 'view-gallery', 'id="activity"',
-  'gallery.js', 'viewer.js', 'security.js', 'reports.js', 'Glaze', 'Looks', 'Rimeward', 'Security', 'Page views', 'Activity', '<a class="out" href="/">', '<!--hq', '<!--/hq'];
+const ADMIN_ONLY = ['nav-glaze', 'nav-mods', 'nav-looks', 'nav-reports', 'nav-activity', 'nav-site', 'nav-security', 'nav-notices', 'view-glaze', 'view-site', 'view-security', 'view-reports', 'view-notices', 'view-gallery', 'id="activity"',
+  'gallery.js', 'viewer.js', 'security.js', 'reports.js', 'notices.js', 'Glaze', 'Looks', 'Rimeward', 'Security', 'Page views', 'Activity', '<a class="out" href="/">', '<!--hq', '<!--/hq'];
 
 test('the page: a member\'s HTML names and loads only their sections; an admin\'s has everything and no markers', async () => {
   await start();
@@ -447,8 +447,8 @@ test('the page: a member\'s HTML names and loads only their sections; an admin\'
   const html = async (w) => (await request('', w)).text();
   const full = await html(owner);
   assert.ok(!full.includes('<!--hq') && !full.includes('<!--/hq'));
-  for (const id of ['nav-overview', 'nav-kiln', 'nav-active', 'nav-crucible', 'nav-requests', 'nav-glaze', 'nav-mods', 'nav-looks', 'nav-reports', 'nav-activity', 'nav-site', 'nav-security', 'view-gallery', 'view-denied', 'id="activity"']) assert.ok(full.includes(id), id);
-  for (const script of ['viewer', 'charts', 'versus', 'gallery', 'crucible', 'security', 'reports', 'requests', 'app']) assert.ok(full.includes(`/hq/${script}.js`), script);
+  for (const id of ['nav-overview', 'nav-kiln', 'nav-active', 'nav-crucible', 'nav-requests', 'nav-notices', 'nav-glaze', 'nav-mods', 'nav-looks', 'nav-reports', 'nav-activity', 'nav-site', 'nav-security', 'view-notices', 'view-gallery', 'view-denied', 'id="activity"']) assert.ok(full.includes(id), id);
+  for (const script of ['viewer', 'charts', 'versus', 'gallery', 'crucible', 'security', 'reports', 'requests', 'notices', 'app']) assert.ok(full.includes(`/hq/${script}.js`), script);
   assert.equal(full, shellFor(readFileSync('server/admin/index.html', 'utf8'), { role: 'admin', sections: new Set() }));
   for (const [name, w] of Object.entries(who)) {
     const page = await html(w);

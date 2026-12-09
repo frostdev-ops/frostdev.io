@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runnerService } from './hq-runner.mjs';
+import { kilnStatusService } from './kiln-status.mjs';
 import { requestList } from './requests.mjs';
 import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './request-decisions.mjs';
 import { allows, githubIdentity, hqAccess, memberStats, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
@@ -48,14 +49,14 @@ const ASSETS = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/versus.js': ['versus.js', 'text/javascript; charset=utf-8'], '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
   '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/requests.js': ['requests.js', 'text/javascript; charset=utf-8'], '/reports.js': ['reports.js', 'text/javascript; charset=utf-8'],
-  '/runner.js': ['runner.js', 'text/javascript; charset=utf-8'],
+  '/runner.js': ['runner.js', 'text/javascript; charset=utf-8'], '/notices.js': ['notices.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
 const PUBLIC_ASSETS = new Set(['/style.css', '/frostdev-icon.webp']);
 const FILTER_HASH = '(?:/(?:pending|review|published|declined|removed|all))?';
 const RETURN_HASHES = [
-  /^#(?:overview|kiln|active|kiln\/crucible|crucible|requests|runner|glaze|site|security|activity)$/,
+  /^#(?:overview|kiln|active|kiln\/crucible|crucible|requests|runner|notices|glaze|site|security|activity)$/,
   new RegExp(`^#(?:glaze/)?looks${FILTER_HASH}(?:/c-[0-9a-f]{10})?$`),
   new RegExp(`^#(?:glaze/)?mods${FILTER_HASH}(?:/[a-z2-7]{16}/[\\w-]{43})?$`),
   /^#glaze\/reports(?:\/(?:open|new|investigating|fixed|closed|all)(?:\/gr_[a-z2-7]{12})?)?$/,
@@ -158,7 +159,8 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   limits, blocklist, googleClientId, googleClientSecret, adminEmails, hqMembers = '', googleFetch = fetch, statsDir = '', reviewsPerDay = 0, modReviewsPerDay = 0,
   githubClientId = '', githubClientSecret = '', githubFetch = fetch, adminGithubAlias = '',
   mailOn = false, curated = () => 0, publicModCount = () => 0,
-  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn, runnerConfig, runnerFetch }) {
+  crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn, runnerConfig, runnerFetch,
+  kilnStatusDir = '' }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   // Who may sign in and see what (hq-access.mjs): looked up from the configuration on every request, never kept in a session.
   const access = hqAccess({ admins: adminEmails, members: hqMembers, adminGithubAlias, ...(warn && { warn }) });
@@ -223,6 +225,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   const audit = (email, action, kind, id, bundleHash, reason) => sql('INSERT INTO admin_audit (email, action, kind, id, hash, at, reason) VALUES (?, ?, ?, ?, ?, ?, ?)').run(email, action, kind, id, bundleHash, now(), reason);
   const githubAliasValid = (actor, email) => access.githubAlias(actor) === email;
   const runner = runnerService({ db, now, config: runnerConfig, fetcher: runnerFetch, members: hqMembers, githubAliasValid });
+  const kilnStatus = kilnStatusService({ dir: kilnStatusDir, now });
   const reply = (res, status, body, type = 'application/json; charset=utf-8', headers = {}) => {
     res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
       // same-origin, not no-referrer: under no-referrer browsers send `Origin: null` on every POST (forms and same-origin
@@ -495,6 +498,26 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
         sql('DELETE FROM admin_sessions WHERE token = ?').run(session.token);
         return reply(res, 200, { ok: true }, undefined, { 'set-cookie': cookie(SESSION, '', 0) });
       }
+      // Kiln's static status feed (/kiln/status/feed.json): announcements and poll cadence.
+      if (p === '/api/kiln-status/announcement') {
+        const out = kilnStatus.upsertAnnouncement(await readJson(req, 16384));
+        if (out.error) return reply(res, out.status, { error: out.error });
+        audit(session.email, out.created ? 'kiln-status: created announcement' : 'kiln-status: updated announcement', 'kiln-status',
+          out.announcement.id, '', `${out.announcement.severity}: ${out.announcement.title.slice(0, 120)}`);
+        return reply(res, 200, out);
+      }
+      if (p === '/api/kiln-status/announcement/delete') {
+        const out = kilnStatus.deleteAnnouncement(await readJson(req, 4096));
+        if (out.error) return reply(res, out.status, { error: out.error });
+        audit(session.email, 'kiln-status: deleted announcement', 'kiln-status', out.id, '', String(out.removed?.title || '').slice(0, 120));
+        return reply(res, 200, { ok: true, id: out.id, feed: out.feed });
+      }
+      if (p === '/api/kiln-status/poll') {
+        const out = kilnStatus.updatePoll(await readJson(req, 4096));
+        if (out.error) return reply(res, out.status, { error: out.error });
+        audit(session.email, 'kiln-status: updated poll interval', 'kiln-status', 'pollSeconds', '', `${out.pollSeconds.min}-${out.pollSeconds.max}s`);
+        return reply(res, 200, out);
+      }
       // Kiln's request list: approve, decline, "later" or a custom note on a card, or undo that while the PC hasn't taken it.
       if (p === '/api/requests/decision') {
         const body = await readJson(req, 4096);
@@ -586,6 +609,10 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       return text === null ? reply(res, 404, { error: 'Nothing has been collected yet.' }) : reply(res, 200, text);
     }
     if (p === '/api/glaze') return reply(res, 200, glazeNumbers());
+    if (p === '/api/kiln-status') {
+      const state = kilnStatus.readState();
+      return state.error ? reply(res, state.status, { error: state.error }) : reply(res, 200, state);
+    }
     if (p === '/api/requests') {
       let list;
       try { list = requests(); } catch { return reply(res, 500, { error: 'The request list couldn’t be read.' }); }

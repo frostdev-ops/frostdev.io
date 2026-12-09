@@ -32,6 +32,7 @@ cp server/hq-access.mjs "$stage/"
 cp server/hq-runner.mjs server/hetzner.mjs server/runner-cloud-init.mjs server/runner-reap.mjs "$stage/"
 cp server/glaze-reports.mjs "$stage/"
 cp server/requests.mjs server/request-decisions.mjs "$stage/"
+cp server/kiln-status.mjs "$stage/"
 cp -R server/admin "$stage/admin"
 cp scripts/looks.mjs "$stage/scripts/"
 cp -R vendor/glaze "$stage/vendor/"
@@ -48,9 +49,13 @@ docker build -t glaze-gallery .
 # HQ's numbers: the collection's output, read-only (an empty folder until ops/deploy-stats.sh has run)
 install -d -o 1000 -g 1000 -m 750 /var/lib/frostdev-stats
 install -d -o 1000 -g 1000 -m 755 /var/lib/frostdev-stats/out
+# Kiln's static status feed (/kiln/status/feed.json), writable by the container and readable by nginx
+install -d -m 755 /opt/frostdev-downloads /opt/frostdev-downloads/kiln
+install -d -o 1000 -g 1000 -m 755 /opt/frostdev-downloads/kiln/status
 docker rm -f glaze-gallery >/dev/null 2>&1 || true
 docker run -d --name glaze-gallery --restart unless-stopped --network host -v glaze-gallery:/data \
     -v /var/lib/frostdev-stats/out:/stats:ro -e STATS_DIR=/stats \
+    -v /opt/frostdev-downloads/kiln/status:/kiln-status -e KILN_STATUS_DIR=/kiln-status \
     --env-file /etc/glaze-gallery.env glaze-gallery
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     curl -fsS http://127.0.0.1:8788/glaze/looks/api/looks >/dev/null && { echo "Glaze Looks gallery is up"; exit 0; }

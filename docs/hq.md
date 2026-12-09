@@ -22,6 +22,7 @@ has its own path and links there instead. Rimeward has its own accounts and sign
 | Kiln · Crucible | `/hq#crucible` (`#kiln/crucible` too) | Crucible's local admin API through `/hq/api/crucible/...` (below) |
 | Kiln · Requests | `/hq#requests` | The request list `REQUESTS.md`, synced from the owner's PC, with Approve, Decline and Later on what waits (Requests, below) |
 | Kiln · Runner | `/hq#runner` | Your disposable x86 lab/build VM, budget, SSH key and runner-only API tokens (Runner, below) |
+| Kiln · Notices | `/hq#notices` | Kiln's static status feed (`KILN_STATUS_DIR/feed.json`, served at `/kiln/status/feed.json`): read-only `latest`/`packs`, announcement banners and `pollSeconds` |
 | Glaze · Numbers | `/hq#glaze` | `public.json` (Chrome Web Store, Firefox Add-ons, GitHub releases) and the gallery's own records (`/hq/api/glaze`) |
 | Glaze · Mods, Looks | `/hq#glaze/mods/<filter>/<id>/<hash>`, `/hq#glaze/looks/<filter>/<id>` | The gallery review, unchanged ([Looks gallery](looks-gallery.md), Admin dashboard) |
 | Glaze · Reports | `/hq#glaze/reports/<filter>/<ref>` | Diagnostic reports students send from Glaze (`/hq/api/glaze-reports`, below) |
@@ -78,7 +79,7 @@ nginx: location = /hq and ^~ /hq/ (ops/public-site.nginx.conf)
   (only `kiln`, `site`, `public` and `status`, read from `STATS_DIR`) and `GET /hq/api/glaze` (counts by status, the
   last 30 days' submissions and how they ended, the review models' cost over those days, today's review allowance,
   whether review mail is on). The page is `server/admin/` (`index.html`, `style.css`, `app.js` for the shell and
-  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `requests.js` for the request list, `security.js` for security requests, `reports.js` for Glaze reports, `viewer.js`); no inline script or style, no outside resources.
+  views, `charts.js`, `gallery.js` for the review, `crucible.js` for Crucible, `requests.js` for the request list, `notices.js` for Kiln notices, `security.js` for security requests, `reports.js` for Glaze reports, `viewer.js`); no inline script or style, no outside resources.
 - Chart colors are fixed per kind of program and were checked with the dataviz palette validator for the dark
   surface: people `#139fd2`, launcher updates `#d95926`, tools `#9085e9`, automated `#c98500`.
 
@@ -455,10 +456,10 @@ is not.
 | `/api/crucible`, `/api/crucible/...`, `/crucible.js` | `crucible` |
 | `/api/crucible/users/...` | admin |
 | `/api/stats/site` (and any other statistics name), `/api/glaze` | admin |
-| `/api/glaze-reports...`, `/api/security...` | admin |
+| `/api/glaze-reports...`, `/api/security...`, `/api/kiln-status...` | admin |
 | `/api/data`, `/api/live`, `/api/audit` | admin |
 | `/api/looks/...`, `/api/mods/...`, `/files/...`, `/bundles/...` | admin |
-| `/gallery.js`, `/viewer.js`, `/security.js`, `/reports.js` | admin |
+| `/gallery.js`, `/viewer.js`, `/security.js`, `/reports.js`, `/notices.js` | admin |
 | anything else | admin |
 
 Outside the table, before sign-in: `/login`, `/login.js`, `/style.css`, `/frostdev-icon.webp`, the OAuth callbacks,
@@ -782,7 +783,7 @@ the count of new ones beside "Reports" under Glaze in the rail and a tile on the
    in `/opt/frostdev-stats`, builds the image, copies Kiln's stored days from `/var/lib/kiln-stats` the first time,
    installs `frostdev-stats.service` and `.timer` and runs one collection. It switches off the old `kiln-stats` timer
    after the first successful run and keeps the legacy page available until nginx is updated.
-3. `ops/deploy-gallery.sh`: the gallery server, now with `-v /var/lib/frostdev-stats/out:/stats:ro -e STATS_DIR=/stats`.
+3. `ops/deploy-gallery.sh`: the gallery server, now with `-v /var/lib/frostdev-stats/out:/stats:ro -e STATS_DIR=/stats` and `-v /opt/frostdev-downloads/kiln/status:/kiln-status -e KILN_STATUS_DIR=/kiln-status`.
    For the Crucible view, `CRUCIBLE_ADMIN_SECRET` in `/etc/glaze-gallery.env` first (Crucible, above); for members,
    `HQ_MEMBERS` there too (Members, above); optional GitHub uses `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`
    in the same private env file. No additional image dependency: the image/script already stage `gallery-admin.mjs` and `hq-access.mjs`.

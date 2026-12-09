@@ -21,6 +21,7 @@ COPY hq-access.mjs ./
 COPY hq-runner.mjs hetzner.mjs runner-cloud-init.mjs runner-reap.mjs ./
 COPY glaze-reports.mjs ./
 COPY requests.mjs request-decisions.mjs ./
+COPY kiln-status.mjs ./
 COPY admin admin/
 COPY scripts/looks.mjs scripts/
 COPY vendor/glaze vendor/glaze/

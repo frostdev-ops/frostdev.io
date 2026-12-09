@@ -25,8 +25,9 @@
 //                                               GITHUB_CLIENT_SECRET optionally add GitHub member sign-in via
 //                                               github:<numeric-id> entries in HQ_MEMBERS. STATS_DIR: the
 //                                               folder of stats/collect.mjs's JSON files it draws (docs/hq.md).
-//                                               CRUCIBLE_ADMIN_SECRET (as in /etc/crucible.env) and CRUCIBLE_ADMIN_URL
-//                                               (http://127.0.0.1:8792/admin): HQ's Crucible view.
+//                                               KILN_STATUS_DIR: the folder holding Kiln's status feed.json for HQ's
+//                                               Kiln Notices manager. CRUCIBLE_ADMIN_SECRET (as in /etc/crucible.env)
+//                                               and CRUCIBLE_ADMIN_URL (http://127.0.0.1:8792/admin): HQ's Crucible view.
 //   node server/gallery.mjs --list              published, pending and removed community Looks
 //   node server/gallery.mjs --pending           Looks waiting for a person, and whether their mail went out
 //   node server/gallery.mjs --show <id>         a Look's review: both reviewers' numbers, decision, reason and rationale
@@ -552,6 +553,7 @@ export function gallery({
   googleClientId = '', googleClientSecret = '', adminEmails = '', hqMembers = '', hqWarn, googleFetch = fetch, statsDir = '',
   githubClientId = '', githubClientSecret = '', githubFetch = fetch, adminGithubAlias = '',
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, runnerConfig, runnerFetch,
+  kilnStatusDir = '',
 } = {}) {
   const db = new DatabaseSync(file);
   // Mod bundles are files next to the database (/data/mods in the image), named by their bundle hash; SQLite holds the rest.
@@ -1506,6 +1508,7 @@ export function gallery({
     githubClientId, githubClientSecret, githubFetch, adminGithubAlias,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
     publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports, runnerConfig, runnerFetch,
+    kilnStatusDir,
   });
 
   const handle = async (req, res, url) => {
@@ -1668,7 +1671,8 @@ export const fromEnv = (env) => ({
   googleClientId: env.GOOGLE_CLIENT_ID || '', googleClientSecret: env.GOOGLE_CLIENT_SECRET || '', adminEmails: env.ADMIN_EMAILS || '', hqMembers: env.HQ_MEMBERS || '',
   githubClientId: env.GITHUB_CLIENT_ID || '', githubClientSecret: env.GITHUB_CLIENT_SECRET || '', adminGithubAlias: env.HQ_ADMIN_GITHUB_ALIAS || '',
   runnerConfig: runnerEnv(env),
-  statsDir: env.STATS_DIR || '', crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
+  statsDir: env.STATS_DIR || '', kilnStatusDir: env.KILN_STATUS_DIR || '',
+  crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
 });
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
