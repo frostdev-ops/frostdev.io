@@ -264,10 +264,11 @@ same, and two of them in one frame can clash.
   free. Since **0.2.0-dev.32.29**, the startup check allows `free budget + max(256 MiB, heap size / 8)` so 4 GB graphics
   cards (such as GTX 1650) stay enabled by default. You can also toggle **"Graphics memory check for Kiln's menus"** in
   **Settings > Kiln** (`"ui": {"overlayMemoryCheck": false}` in `kiln/kiln.json`, or `KILN_UI_MEMORY_CHECK=0/1`); note
-  that disabling the check can still stutter or crash if the card genuinely runs out of VRAM, and if Kiln had already
-  written the overlay off in `kiln.json` earlier, switch it back or remove that key by hand. Textures upload on an
-  async 16-slot ring and swapchain resizes handle `VK_SUBOPTIMAL_KHR` cleanly. The game keeps running, and the next
-  start tries the overlay again.
+  that disabling the check can still stutter or crash if the card genuinely runs out of VRAM, and if you manually set
+  `"ui": {"overlay": "off"}` or `"overlayMemoryCheck"` in `kiln/kiln.json`, change or remove it by hand if Kiln's menu
+  cannot open (an automatic out-of-memory fallback only turns the overlay off for that session). Since
+  **0.2.0-dev.32.30**, textures upload on an async 16-slot ring, and swapchain presents and resizes handle
+  `VK_SUBOPTIMAL_KHR` cleanly. The game keeps running, and the next start tries the overlay again.
 - **Changing V-sync** or other graphics settings with mods on no longer freezes the picture (0.2.0-dev.32.21).
 - **HDR displays** (0.2.0-dev.32.21). Kiln's menus, HUD, windows and world labels now use a comfortable brightness on HDR
   screens; SDR looks the same as before. The see-through edges of Kiln's menu still blend slightly darker on HDR.

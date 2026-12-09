@@ -132,9 +132,10 @@ base, hit and final values per type, scaling, modifiers, bonuses, backstab and c
 client.
 
 Since **0.2.0-dev.32.30** (mod API **0.2.51**), subscribing to `EntityDamagedEvent` alone keeps hits unheld (no 1-step
-hold unless `EntityHurtEvent` or `Combat.OnDamageCalculated` is also subscribed) and provides `ImpactId`, `ProgramId`,
-`DamageByType` and `OwnerPlayer`; `EntityHealEvent` adds `HealthAfter`, `EffectiveAmount` and `Overheal`. All combat
-events run on the server or host only: see [Damage and attack speed](/kiln/wiki/damage#server-vs-joined-client) for
+hold unless a holding combat event such as `EntityHurtEvent` is also subscribed) and provides `ImpactId`, `ProgramId`,
+`DamageByType` and `OwnerPlayer`; `EntityHealEvent` adds `HealthAfter`, `EffectiveAmount` and `Overheal`. All `Kiln.Combat`
+events (and `EntitySpawnedByOwnerEvent`) run on the server or host only; `GemDamageEvent` also relays to opted-in joined
+Kiln clients over `kiln:gemdmg`. See [Damage and attack speed](/kiln/wiki/damage#server-vs-joined-client) for
 joined-client options.
 
 ## The event families

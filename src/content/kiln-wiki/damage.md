@@ -51,12 +51,15 @@ Every zone-spell tick that lands raises `EntityHurtEvent`, not just the first. B
 Since **0.2.0-dev.32.30** (mod API **0.2.51**):
 
 - **Unheld `EntityDamagedEvent`**: subscribing to `EntityDamagedEvent` (or [`GemDamageEvent`](/kiln/wiki/gems)) without
-  subscribing to `EntityHurtEvent` or `Combat.OnDamageCalculated` no longer forces Kiln's 1-step hit hold, installing
-  lightweight read links for `ProgramId` and `DamageByType` only.
+  subscribing to a holding combat event (`EntityHurtEvent`, `EntityHealEvent`, `EntityKnockbackEvent` or
+  `EntityFallEvent`) no longer forces Kiln's 1-step hit hold, installing lightweight `kiln.combat.damage` read links for
+  `ProgramId` and `DamageByType` without attaching `Combat.OnDamageCalculated`.
 - **`EntityDamagedEvent` details**: exposes `ImpactId`, `ProgramId` (`0` for `Combat.Damage` true damage), `DamageByType`
   (`DamageAmounts` scaled from post-armour proportions to actual health lost `Amount` including overkill clamping; `0` when
   `Amount <= 0` or `Healing`; `Unattributed` for `Combat.Damage`), and `OwnerPlayer` (also available with `ProgramId` on
-  `PendingHitEvent`, resolved transitively across summons or `EntityId.None`).
+  `PendingHitEvent`, resolved through `Spawn.OwnerPlayerOf` and read-only gem attribution, plus snapshotted hit-cause
+  attribution when [`Abilities.EnableOwnerResolution()`](/kiln/wiki/abilities#watch-and-adjust-hits) or `Abilities.CauseOf`
+  is active, or `EntityId.None`).
 - **`EntityHealEvent` effective healing**: adds `HealthAfter`, `EffectiveAmount` (actual health gained up to `HealthMax`),
   and `Overheal` (healing above `HealthMax`), recomputed if `Amount` or `Cancel()` changes.
 

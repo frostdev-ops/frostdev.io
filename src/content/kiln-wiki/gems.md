@@ -64,24 +64,28 @@ private void OnGem(GemTriggeredEvent e) => Log.Info($"{e.Player}'s gem hit {e.Ta
 | `GemCraftedEvent` | a forge action happened, a player's or code's, with the price and the levels before and after |
 | `GemForgeOpenedEvent` | a Kiln player's forge screen opened or is still open (29.15) |
 
-Capability `gems.read`. The reads and server events run on the server and in a game that hosts its own world.
+Capability `gems.read`. The reads and server events run on the server and in a game that hosts its own world
+(`GemDamageEvent` also relays to opted-in joined Kiln clients over `kiln:gemdmg`).
 
 ### Gem-effect damage tracking and attribution
 
 Added in **0.2.0-dev.32.30** (mod API **0.2.51**). Kiln tracks damage caused by socketed gems across direct weapon or
 spell hits, gem buffs, spawned projectiles or zones, summons, and mod handlers:
 
-- **`GemDamageEvent`** (fires when `Amount > 0`): exposes `Player`, `Target`, `Gem`, `Attribution`, `Kind`
-  (`GemDamageKind`: `Direct`, `Buff`, `Spawned`, `Summon`, `ModHandler`), `OriginEntity`, `DisplayName`, `Amount`,
-  `DamageByType`, `Flags`, `KillingBlow`, `Lethal`, `Origin`, `ImpactId`, `Step` and `Info`. Subscribing to
-  `GemDamageEvent` alone does **not** activate Combat's 1-step hit hold.
+- **`GemDamageEvent`** (fires when `Amount > 0` on the server tick thread, and on subscribed joined Kiln clients when the
+  server relays over `kiln:gemdmg`): exposes `Player`, `Target`, `Gem`, `Attribution`, `Kind` (`GemDamageKind`: `Direct`,
+  `Buff`, `Spawned`, `Summon`, `ModHandler`), `OriginEntity`, `DisplayName`, `Amount`, `DamageByType`, `Flags`,
+  `KillingBlow`, `Lethal`, `Origin`, `ImpactId`, `Step` and `Info` (`Info` is `[TickThreadOnly]`; on joined clients or
+  after a weapon swap, `Gem.Impact` and `Gem.Socket.Carrier` may be `None`). Subscribing to `GemDamageEvent` alone does
+  **not** activate Combat's 1-step hit hold.
 - **Inspecting and scoping**: call `Gems.Attribute(...)` (overloads for `EntityDamagedEvent`, `EntityHurtEvent` and
   `in DamageCalculation`), `Gems.AttributeHit`, `Gems.AttributeEntity`, or `Gems.AttributeClientImpact` for a
   `GemAttribution`. Wrap custom gem damage logic with `Gems.BeginAttribution` or `Gems.WithAttribution` so mod-driven
   hits report as `GemDamageKind.ModHandler`.
-- **Joined-client relay (`kiln:gemdmg`)**: call `Gems.EnableClientDamageAttribution()` or subscribe to
-  `GemDamageEvent` on a joined client to opt into `kiln:gemdmg` updates (clients send a 1-byte interest signal, so
-  nothing extra travels unless a client mod opts in).
+- **Joined-client relay (`kiln:gemdmg`)**: subscribe to `GemDamageEvent` on a joined client, or call
+  `Gems.EnableClientDamageAttribution()` (safe no-op on servers and hosts) to opt into `kiln:gemdmg` updates for
+  `Gems.AttributeClientImpact` without requiring a `GemDamageEvent` subscription (clients send a 1-byte interest signal,
+  so nothing extra travels unless a client mod opts in).
 
 ## New gems
 

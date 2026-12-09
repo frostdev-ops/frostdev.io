@@ -60,7 +60,7 @@ loaded again, or the next save loses their content again.
 Since **0.2.0-dev.32.30**, the launcher's **Saves** page lets you archive any world or character with a custom name and
 optional note, freeing up save slots without losing old runs:
 
-- **Archive** keeps a verified copy alongside your live slots.
+- **Archive copy** (in the slot's **…** menu) keeps a verified copy alongside your live slots.
 - **Archive & free slot** writes the archive and verifies file checksums before clearing the live slot.
 - **Restore** puts an archived world or character back into any free or occupied slot (automatically backing up anything
   it replaces first, and reminding you to keep local files if Steam Cloud prompts).

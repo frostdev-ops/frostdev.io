@@ -222,10 +222,16 @@ camera sits behind the character, so a ray for "what is the player looking at" s
 `ImpactDamageEvent`, `ImpactBuffEvent` and `ImpactSpawnEvent` report what spells did. `Abilities.OnDamage` can change one hit.
 To hear only the hits about one creature, filter the event by entity ([Events](/kiln/wiki/events#only-the-events-about-one-entity)).
 
-Since **0.2.0-dev.32.30** (mod API **0.2.51**, server only), resolve the attributed player and cause of any hit:
+Since **0.2.0-dev.32.30** (mod API **0.2.51**, server only, `[AnyThread]`), resolve the attributed player and cause of
+any hit:
 
 - `Abilities.OwnerPlayerOf(entity)` and `Abilities.EnableOwnerResolution()`: resolves transitive summon/totem owners
-  (`EntityId.None` on joined clients). See also [`Spawn.OwnerPlayerOf`](/kiln/wiki/spawning#summon-and-spawned-entity-ownership).
+  across captured spawn chains, snapshotted transient impacts/buffs and live ECS links (`EntityId.None` on joined
+  clients). Capture has zero overhead until activated lazily by the first `CauseOf` or `OwnerPlayerOf` call, or
+  eagerly via `Abilities.EnableOwnerResolution()`, which also wires `Kiln.Combat`'s owner resolver so
+  `EntityDamagedEvent.OwnerPlayer` and `EntityHurtEvent.OwnerPlayer` include snapshotted non-player attribution (before
+  activation, `OwnerPlayer` falls back to `Spawn.OwnerPlayerOf` and read-only gem attribution). See also
+  [`Spawn.OwnerPlayerOf`](/kiln/wiki/spawning#summon-and-spawned-entity-ownership).
 - `Abilities.CauseOf(...)` accepts `EntityDamagedEvent`, `EntityHurtEvent`, `in DamageCalculation`, or
   `(EntityId attacker, EntityId source, uint impactId, uint programId = 0)` and returns a `HitCause` record (`OwnerPlayer`,
   `Kind` as `HitCauseKind` (`Unknown = 0`, `Direct = 1`, `Summon = 2`, `DoT = 3`, `Proc = 4`, `Skill = 5`, `Gem = 6`,

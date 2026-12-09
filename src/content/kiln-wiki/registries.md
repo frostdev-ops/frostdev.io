@@ -197,12 +197,13 @@ if (Capabilities.Is("registry.drops.add"))
     });
 ```
 
-A data pack does the same with `{ "registry": "drops", "entry": "add", "id": "nightcrops:lily_harvest", "like":
-"game:scatter_loot_coldheights_yellow_gentian_c_01_harvest", "list": { "clear": true } }` (or `"fields": { "entries": [...] }`
-directly on the `add` entry), then appends stacks by id. Since **0.2.0-dev.32.30** (#198), clearing or replacing copied
-stacks at `GameStart` matters for crops because plant harvests read direct root stacks and ignore per-stack `chance` and
-`count.min` (setting `Chance = 0` alone still dropped the copied herb). Forward references inside `templates.add` (such
-as `Upgrade.levels[2].upgradeEntity`) also apply regardless of entry order.
+A data pack does the same either by setting `"fields": { "entries": [...] }` directly on the `"entry": "add"` rule, or by
+adding with `"like"` and clearing in a follow-up `"entry": "alter"` rule with `"list": { "clear": true }` and
+`"list": { "append": [...] }` (for example `{ "registry": "drops", "entry": "alter", "id": "nightcrops:lily_harvest",
+"list": { "clear": true } }`). Since **0.2.0-dev.32.30** (#198), clearing or replacing copied stacks at `GameStart`
+matters for crops because plant harvests read direct root stacks and ignore per-stack `chance` and `count.min` (setting
+`Chance = 0` alone still dropped the copied herb). Forward references inside `templates.add` (such as
+`Upgrade.levels[2].upgradeEntity`) also apply regardless of entry order.
 
 - `like` is a game table's id (the `drops` list in `kiln/state/registry.json`). A table is named after the first template that
   uses it, by name, so the gentian harvest's table is the long id above. A copy of another added table, or a `like` the game

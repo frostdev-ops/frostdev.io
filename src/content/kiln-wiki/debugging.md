@@ -94,7 +94,7 @@ and what the last start did. If you help someone, ask them to send that zip.
 - **Launcher:** the **Logs** page, **Support report** above the tabs, then **Save report**. It asks where to put
   `kiln-report-<date>.zip`. **Copy summary** copies a few lines for a forum post. It works with no game found yet, and on
   a server's Logs page. Since **0.2.0-dev.32.30**, collecting the preview runs in bounded workers with a 20-second
-  timeout, offering **Retry** or **Save anyway** if a slow drive or hung file hits the limit. Since 0.2.0-dev.29.18
+  timeout, offering **Retry** or **Save** if a slow drive or hung file hits the limit. Since 0.2.0-dev.29.18
   **Send to Kiln support** there posts it for you in #support on the Kiln Discord, after showing exactly what goes
   ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)). A report can also be sent without
   a Discord sign-in where the service offers it (since 0.2.0-dev.32.2).

@@ -59,9 +59,10 @@ the recipe from the start.
 
 The same files hold [game data](/kiln/wiki/game-data) and [new items](/kiln/wiki/new-items). Since **0.2.0-dev.32.30**
 (#198), template clones also support `"copyComponents"`, `"growArrays"` and forward references across `"templates.add"`,
-`"drops"` `"add"` entries support `"list": { "clear": true }` and `"fields": { "entries": [...] }` so cloned crop drop
-tables can replace copied vanilla stacks cleanly ([Registries](/kiln/wiki/registries#a-drop-table-of-your-own-for-a-custom-crop)),
-and [VS Code](/kiln/wiki/vscode) template fields complete bare template ids/GUIDs as well as `item:` entries.
+`"drops"` `"add"` entries support `"fields": { "entries": [...] }` while `"alter"` entries support
+`"list": { "clear": true }` at `GameStart` so cloned crop drop tables can clear or replace copied vanilla stacks cleanly
+([Registries](/kiln/wiki/registries#a-drop-table-of-your-own-for-a-custom-crop)), and [VS Code](/kiln/wiki/vscode)
+template fields complete bare template ids/GUIDs as well as `item:` entries.
 
 Since 0.2.0-dev.31 (dev.31+) a pack's `registry` section edits the same data, and more, by names Kiln keeps stable across
 game updates: [Registries](/kiln/wiki/registries). Since 0.2.0-dev.32 (mod API 0.2.33) twelve more registries are there: creatures,

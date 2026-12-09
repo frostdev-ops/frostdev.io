@@ -66,10 +66,12 @@ Hollow Halls Progression.
 
 - **Folder:** `greeneye/<mod>/` with its `mod.json` and DLL. Settings stay in the mod's own folder, as before. Since
   dev.24 a Greeneye mod added in the launcher runs from its own folder in the game too, where it keeps its settings,
-  and since **0.2.0-dev.32.30** profile updates and reloads preserve Greeneye (and Flame, DLLmod, EMF, Shroudtopia,
-  shroudlink, Ember and Enshwick) config and runtime state files (`.ini`, `.cfg`, `.toml`, `.yaml`, `.json`, `.txt`,
-  `.dat`, `.db`, `.sav`, `.csv`, `.log`), parking any collided Library fallback runtime output instead of overwriting
-  live settings.
+  and since **0.2.0-dev.32.30** profile updates and reloads preserve player settings and runtime state files (such as
+  `.ini`, `.cfg`, `.toml`, `.yaml`/`.yml`, `.json`, `.txt`, `.dat`, `.db`/`.sqlite`, `.sav`, `.csv`, `.log`) across
+  Greeneye, Flame, DLLmod, EMF, Shroudtopia, shroudlink, Ember and Enshwick while keeping manifests, data catalogs and
+  pack files protected (EMF keeps `config.txt` managed, Flame preserves only top-level `settings.json` / `config.json`,
+  and Enshwick preserves top-level `settings.*` / `config.*`), parking any collided Library fallback runtime output instead
+  of overwriting live settings.
 - **You don't need** Greeneye's `dbgcore.dll`.
 - **Linux and Steam Deck:** Greeneye Loader doesn't start under Wine or Proton. Kiln runs its mods there.
 - **Mod authors:** Greeneye's hot reload works the same way. A reloaded mod leaves nothing of the old copy behind: since

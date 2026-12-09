@@ -32,8 +32,7 @@ Check `Visuals.Available` (capability `"visuals.equipment"`) before writing equi
 Build entries with `VisualOverride` (`Show`, `Hide`, or `Clear`) and optional `VisualOverrideFlags`:
 
 ```csharp
-using Kiln.Items;
-using Kiln.Visuals;
+using Kiln;
 
 // Swap a player's chest piece (and optional dye) with priority layering.
 Visuals.Set(playerId, VisualOverride.Show(
@@ -51,11 +50,11 @@ Visuals.Clear(playerId, VisualSlot.UpperBody);
 Visuals.ClearAll(playerId);
 ```
 
-- `VisualOverride.Show(slot, item, dye: null, flags: VisualOverrideFlags.None, priority: 0)`: displays `item` in `slot`. Passing `ItemId.None` for `item` or `dye` throws `ArgumentException`. `flags` combine:
+- `VisualOverride.Show(slot, item, dye: null, flags: VisualOverrideFlags.None, priority: 0)`: displays `item` in `slot`. Applying an override with `ItemId.None` for `Item` or `Dye` throws `ArgumentException`. `flags` combine:
   - `VisualOverrideFlags.ApplyWhenEmpty` (`1`): apply even when the underlying gameplay slot is empty.
   - `VisualOverrideFlags.ClearDye` (`4`): strip any equipped dye instead of inheriting or applying `dye`.
   - `VisualOverrideFlags.PreserveAnimationSets` (`8`): keep the original animation sets when swapping visuals.
-- `VisualOverride.Hide(slot, priority: 0)`: hides the slot's model. Passing `Item` together with `Hidden: true` throws `ArgumentException`. For `VisualSlot.Shield`, hiding flips the shield hide bit without clearing the resolved shield entry, so `SingleAndShield` idle and block stances stay intact.
+- `VisualOverride.Hide(slot, priority: 0)`: hides the slot's model. Applying a `VisualOverride` that sets both `Item` and `Hidden: true` throws `ArgumentException`. For `VisualSlot.Shield`, hiding flips the shield hide bit without clearing the resolved shield entry, so `SingleAndShield` idle and block stances stay intact.
 - `VisualOverride.Clear(slot)`: clears the calling mod's override for `slot` when passed to `Visuals.Set(...)`, matching `Visuals.Clear(entity, slot)`.
 
 All server-authoritative writes (`Visuals.Set` single or `ReadOnlySpan<VisualOverride>`, `Visuals.Clear`, `Visuals.ClearAll`) must run on the server tick thread (`EntityId.None` throws `ArgumentException`).
@@ -66,11 +65,11 @@ Multiple mods can override the same `(entity, slot)` without overwriting each ot
 
 1. Higher `VisualOverride.Priority` wins. Ties break deterministically by Kiln's internal native owner id.
 2. When a mod calls `Visuals.Clear` or `Visuals.ClearAll` (or unloads), only that mod's entry is removed and the next highest priority override takes over automatically.
-3. Read the currently winning entry with `Visuals.Effective(entity, slot)` (safe from any thread), or subscribe to `Visuals.EffectiveChanged` (`Action<EntityId, VisualSlot>`, raised on the server tick thread only when the winning server-authoritative `(entity, slot)` actually changes, including on `Set`, `Clear`, `ClearAll`, player disconnect, entity despawn or mod unload).
+3. Read the currently winning entry with `Visuals.Effective(entity, slot)` (safe from any thread; includes local try-on previews on the local client), or subscribe to `Visuals.EffectiveChanged` (`Action<EntityId, VisualSlot>`, raised on the server tick thread only when the winning server-authoritative `(entity, slot)` actually changes, including on `Set`, `Clear`, `ClearAll`, player disconnect, entity despawn or mod unload).
 
 ## Local try-on previews and character UI
 
-For wardrobe screens where only the local player should preview unowned or unsaved gear, set client-only previews from any thread:
+For wardrobe screens where only the local player should preview unowned or unsaved gear, set client-only previews from any thread (`[ClientOnly]`; throws `InvalidOperationException` on a dedicated server):
 
 ```csharp
 Visuals.SetLocalPreview(VisualOverride.Show(VisualSlot.Head, helmItemId));

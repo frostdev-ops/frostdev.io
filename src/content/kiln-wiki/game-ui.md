@@ -256,10 +256,11 @@ game's screens, in Kiln's menu or while a text field has the keyboard. Read it w
 `KeyBindings.HintKey(binding)`. Window shortcuts take keyboard keys only. Details: [UI kit](/kiln/wiki/ui-kit#window-keys-and-letter-keys).
 
 Since 0.2.0-dev.28 every key has a name that reads back at the next start (GitHub issue 33). A key with no name of its
-own is saved as `Key` and its code (`Key223`), and the OEM keys have names (`Oem8`, `IntlBackslash` and the others).
-  Presses on `OnGameScreens = true` bindings also honour mouse wheel notches (without Ctrl or Alt) and `PadInput`
-  controller buttons when on the game's screens (since 0.2.0-dev.32.30).
-  In 0.2.0-dev.27 such a key was lost at the next start; a `keybinds.json` of dev.27 loads and fires on that key again.
+own is saved as `Key` and its code (`Key223`), and the OEM keys have names (`Oem8`, `IntlBackslash` and the others). In
+0.2.0-dev.27 such a key was lost at the next start; a `keybinds.json` of dev.27 loads and fires on that key again. Like
+keys that type, unchorded mouse wheel notches and `Pad:` controller bindings count as play-only and require
+`OnGameScreens = true` to fire on the game's own screens (`PadInput.Read()` reads controller sticks and triggers
+separately).
 
 Punctuation names (`Backquote`, `Minus`, `Equals`, `Comma`, `Slash` and the others) now mean the key at that place on a
 US keyboard, on every layout: a default of `Backquote` is the key left of 1 on UK, German and French keyboards too.
@@ -350,8 +351,8 @@ for the local player:
   call the server world. Keep a label fixed and put changing numbers into the value: each new text is kept until the
   game ends.
 - Extra lines show in Kiln's **Item details** window (the pause menu's "Item details" entry, or `OpenTooltipDetails()`).
-  Since **0.2.0-dev.32.30** (GitHub #219), `Ui.Tooltip.AddLines` (`ui.tooltip`) also draws registered lines inside the
-  game's compact hover tooltip popup, placing `AfterStats` lines before `End` in `TooltipPlace` order so players see
+  Since **0.2.0-dev.32.30** (GitHub #219), `Ui.Tooltip.AddLines` (`ui.tooltip.lines`) also draws registered lines inside
+  the game's compact hover tooltip popup, placing `AfterStats` lines before `End` in `TooltipPlace` order so players see
   mod lines directly on hover.
 
 The sample `ValueBars` shows it. Every part was held in 0.2.0-dev.28 and is on since 0.2.0-dev.29, not yet confirmed in a
@@ -379,13 +380,14 @@ if (Ui.DamageNumbers.Available)
 }
 ```
 
-- **Edit on spawn (`Subscribe(handler, order = 0)`)**: handlers run on the UI main thread when a floating number
-  spawns. Inspect `Id`, `GameInstanceId`, `Target`, `Part`, `Attacker`, `Source`, `ImpactId`, `Amount`, `HealthChange`,
-  `Flags`, `DamageTypes` / `HasDamageType`, `WeaponCategory`, `AttackCategory`, `Reaction`, `WorldPosition`,
-  `OriginalText`, `IsImmune`, `IsResourceChange` and flag helpers (`IsCritical`, `IsWeakspot`, `IsBackstab`,
-  `IsBlocked`, `IsParried`, `IsIneffective`, `IsHealing`, `IsKillingBlow`). Set `Text` (1 to `MaxTextBytes` = 128 UTF-8
-  bytes), `Color` (`null` keeps the game's colour; alpha scales fade) or `Hide = true`. Five exceptions disable the
-  offending handler.
+- **Edit on first draw (`Subscribe(handler, order = 0)`)**: handlers run once on the UI main thread when each floating
+  damage number first draws. Inspect `Id`, `GameInstanceId`, `Target`, `Part`, `Attacker`, `Source`, `ImpactId`,
+  `Amount`, `HealthChange`, `Flags`, `DamageTypes` / `HasDamageType`, `WeaponCategory`, `AttackCategory`, `Reaction`,
+  `WorldPosition`, `OriginalText`, `IsImmune`, `IsResourceChange` and flag helpers (`IsCritical`, `IsWeakspot`,
+  `IsBackstab`, `IsBlocked`, `IsParried`, `IsIneffective`, `IsHealing`, `IsKillingBlow`). Set `Text` (up to
+  `MaxTextBytes` = 128 UTF-8 bytes, truncated at a character boundary; use `Hide = true` to hide a number), `Color`
+  (`null` keeps the game's colour; alpha scales fade) or `Hide = true`. Five consecutive exceptions isolate the offending
+  handler.
 - **Hide globally (`Ui.DamageNumbers.Hidden`)**: suppresses drawing while `Subscribe` handlers and `Live` snapshots keep
   running; resets automatically when your mod unloads.
 - **Read active numbers (`Live` / `CopyLive`)**: double-buffered `DamageNumberSnapshot` list of numbers currently on
@@ -436,8 +438,8 @@ bindings and UI ticks keep working. Native plugins: `KilnUiStatus.error` gives t
 callbacks are no longer called, and `wheel_open` returns `KILN_ERR_UNAVAILABLE`. Since **0.2.0-dev.32.29**, the startup
 graphics memory check allows `free budget + max(256 MiB, heap size / 8)` so 4 GB cards no longer turn Kiln's menus off
 on boot, and **Settings > Kiln** offers `"Graphics memory check for Kiln's menus"` (`"ui": {"overlayMemoryCheck": false}`
-in `kiln.json`, or `KILN_UI_MEMORY_CHECK=0/1`). Textures upload on an async 16-slot ring and swapchain resizes handle
-`VK_SUBOPTIMAL_KHR` cleanly.
+in `kiln.json`, or `KILN_UI_MEMORY_CHECK=0/1`). Since **0.2.0-dev.32.30**, textures upload on an async 16-slot ring,
+and swapchain presents and resizes handle `VK_SUBOPTIMAL_KHR` cleanly.
 
 **Kiln's graphics tools** ([Graphics](/kiln/wiki/in-game#graphics), 0.2.0-dev.29.18) have no managed call in this
 release. Native plugins read what they do with `graphics_status` in `kiln_ui.h`: the cap, the frame rates, the DLSS in

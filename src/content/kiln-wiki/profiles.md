@@ -239,10 +239,12 @@ only when Kiln reads its folder, and the line names the loader.
 
 **Files a mod wrote are kept.** Since dev.24, files a mod wrote into its folder in the game (settings, logs, saved
 values) are carried to the new version at an update, and kept in `kiln/kept-mod-files` when the mod is switched off or
-Kiln is uninstalled. Since **0.2.0-dev.32.30**, this preservation across updates and reloads explicitly covers
-settings and runtime state files (`.ini`, `.cfg`, `.toml`, `.yaml`, `.json`, `.txt`, `.dat`, `.db`, `.sav`, `.csv`,
-`.log`) for **Greeneye**, Flame, DLLmod, EMF, Shroudtopia, shroudlink, Ember and Enshwick, and any collided Library
-fallback runtime output is parked safely instead of overwriting live settings. A folder you changed yourself stays
+Kiln is uninstalled. Since **0.2.0-dev.32.30**, this preservation across updates and reloads covers player settings and
+runtime state files (such as `.ini`, `.cfg`, `.toml`, `.yaml`/`.yml`, `.json`, `.txt`, `.dat`, `.db`/`.sqlite`, `.sav`,
+`.csv`, `.log`) for **Greeneye**, Flame, DLLmod, EMF, Shroudtopia, shroudlink, Ember and Enshwick while keeping
+manifests, data catalogs and pack files protected (EMF keeps `config.txt` managed, Flame preserves only top-level
+`settings.json` / `config.json`, and Enshwick preserves top-level `settings.*` / `config.*`), parking any collided
+Library fallback runtime output safely instead of overwriting live settings. A folder you changed yourself stays
 where it is; the launcher says so, and whether that mod may still run.
 
 Since 0.2.0-dev.29.18:
