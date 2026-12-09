@@ -299,3 +299,76 @@ test('a custom note: kept by a database from before notes, written in front of i
   assert.equal(card(text, 'kiln').status, 'picked');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM request_decisions WHERE applied IS NOT NULL').get().n, 4);
 });
+
+test('run() applies HQ decisions cleanly on NEW, QUEUED owner picks, IDEA, OWNER PICKS, LATER, and PARKED entries and refuses RELEASED / IN PROGRESS', async (t) => {
+  const modernList = `# Kiln request list
+
+## [NEW · 12-09 4:00 AM ET · GitHub frostdev-ops/kiln#236 (tester)] Full skill-tree control
+- Waiting on owner pick.
+
+## [QUEUED · owner picks · 12-08 9:09 PM ET] Launcher GitHub update check
+- Skips .kiln archive hashing.
+
+## [IDEA 12-06 4:57 PM · Mod Alpha (Nexus 400) · owner picks] Cross-base linking
+- Reach across bases.
+
+## [OWNER PICKS · idea · after the pause] 12-04 ~10:15 pm: Fluid options
+- Material behaviour patch first.
+
+## [RELEASED 0.2.0-dev.32.30 · 12-09 2:55 AM ET] Wrapped tooltips
+- Shipped.
+
+## [IN PROGRESS · 12-09 11:34 AM ET · owner] Client-side equip
+- Lane running.
+
+## [PARKED by owner 12-07 ~1:55 pm: "no effort right now"] Slow startup pass
+- Parked.
+
+## Open bullets
+- [LATER] 12-08 5:47 AM ET, Pebble: Secret stair placement issue.
+`;
+  const f = fixture(t, modernList);
+  const dec9At = Date.parse('2026-12-09T17:10:00Z'); // 12:10 pm Eastern
+  const dec9Now = Date.parse('2026-12-09T17:11:00Z');
+  const entries = parseRequests(modernList, { modified: dec9Now }).entries;
+  const cardId = (needle) => (entries.find((e) => e.text.includes(needle)) || assert.fail(`no ${needle}`)).id;
+  const remote = fakeRemote([
+    { seq: 101, card: cardId('Full skill-tree'), decision: 'approve', at: dec9At, title: 'Full skill-tree control' },
+    { seq: 102, card: cardId('Launcher GitHub'), decision: 'later', at: dec9At, title: 'Launcher GitHub update check' },
+    { seq: 103, card: cardId('Cross-base linking'), decision: 'decline', at: dec9At, title: 'Cross-base linking' },
+    { seq: 104, card: cardId('Fluid options'), decision: 'custom', at: dec9At, note: 'do material behaviour first', title: 'Fluid options' },
+    { seq: 105, card: cardId('Secret stair'), decision: 'approve', at: dec9At, title: 'Secret stair placement issue' },
+    { seq: 106, card: cardId('Slow startup pass'), decision: 'decline', at: dec9At, title: 'Slow startup pass' },
+    { seq: 107, card: cardId('Wrapped tooltips'), decision: 'approve', at: dec9At, title: 'Wrapped tooltips' },
+    { seq: 108, card: cardId('Client-side equip'), decision: 'decline', at: dec9At, title: 'Client-side equip' },
+  ]);
+  let synced = 0;
+  const out = await run({ ...f, remote, sync: () => { synced++; }, now: () => dec9Now, ...quiet });
+  assert.deepEqual(out, { applied: 6, failed: 2, acked: 6 });
+  assert.equal(synced, 1);
+  assert.deepEqual(remote.calls.ack, [[101, 102, 103, 104, 105, 106]]);
+  assert.deepEqual(remote.calls.fail, [[107, 'not-open'], [108, 'not-open']]);
+
+  const written = readFileSync(f.file, 'utf8');
+  assert.equal(written.split('\n').length, modernList.split('\n').length);
+  assert.match(written, /^## \[OWNER GO via HQ 12-09 12:10 pm\] \[was: NEW · 12-09 4:00 AM ET · GitHub frostdev-ops\/kiln#236 \(tester\)\] Full skill-tree control$/m);
+  assert.match(written, /^## \[LATER via HQ 12-09 12:10 pm\] \[was: QUEUED · owner picks · 12-08 9:09 PM ET\] Launcher GitHub update check$/m);
+  assert.match(written, /^## \[DECLINED via HQ 12-09 12:10 pm\] \[was: IDEA 12-06 4:57 PM · Mod Alpha \(Nexus 400\) · owner picks\] Cross-base linking$/m);
+  assert.match(written, /^## \[OWNER NOTE via HQ 12-09 12:10 pm: do material behaviour first\] \[OWNER PICKS · idea · after the pause\] 12-04 ~10:15 pm: Fluid options$/m);
+  assert.match(written, /^- \*\*\[OWNER GO via HQ 12-09 12:10 pm\]\*\* 12-08 5:47 AM ET, Pebble: Secret stair placement issue\.$/m);
+  assert.match(written, /^## \[DECLINED via HQ 12-09 12:10 pm\] \[was: PARKED by owner 12-07 ~1:55 pm: "no effort right now"\] Slow startup pass$/m);
+  assert.match(written, /^## \[RELEASED 0\.2\.0-dev\.32\.30 · 12-09 2:55 AM ET\] Wrapped tooltips$/m, 'RELEASED card untouched');
+  assert.match(written, /^## \[IN PROGRESS · 12-09 11:34 AM ET · owner\] Client-side equip$/m, 'IN PROGRESS card untouched');
+
+  const reparsed = parseRequests(written, { modified: dec9Now }).entries;
+  const byId = (needle) => reparsed.find((e) => e.id === cardId(needle)) || assert.fail(`lost id ${needle}`);
+  assert.equal(byId('Full skill-tree').status, 'picked');
+  assert.equal(byId('Launcher GitHub').status, 'declined');
+  assert.equal(byId('Launcher GitHub').later, true);
+  assert.equal(byId('Cross-base linking').status, 'declined');
+  assert.equal(byId('Cross-base linking').later, false);
+  assert.equal(byId('Fluid options').status, 'waiting');
+  assert.equal(byId('Secret stair').status, 'picked');
+  assert.equal(byId('Slow startup pass').status, 'declined');
+  assert.equal(byId('Slow startup pass').later, false);
+});

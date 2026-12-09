@@ -26,19 +26,26 @@ export const STATUSES = {
   other: 'Other',
 };
 
-// Status words, the earliest in a tag or heading wins ("[DONE …] [OWNER GO …]" is done; "NEED OWNER OK" is waiting).
+// Status words, the earliest in a tag or heading wins ("[DONE ...] [OWNER GO ...]" is done; "NEED OWNER OK" is waiting).
+// Broad intake tags (NEW, IDEA) only classify as waiting when no stronger status word appears in the card's tags.
 const WORDS = [
-  ['declined', /\b(?:CLOSED|DECLINED|DROPPED|REJECTED)\b|\bnot planned\b|\blater, maybe\b|\bLATER via HQ\b|\bNO for now\b|\bnot now\b/gi],
-  ['done', /\b(?:DONE|FIXED|SHIPPED|PUBLISHED|MERGED|COVERED)\b/gi],
-  ['waiting', /\bNEED OWNER OK\b|\bOWNER CALL\b|\bOWNER:|\bPROPOSED\b|\bowner picks\b|\bowner to pick\b|\bowner decides\b|\bwaiting for (?:the )?owner\b|\bNEW, owner\b/gi],
-  ['picked', /\bOWNER[ -](?:OK|GO|YES|PICK|RULE|ORDER)\b|\bHTR PICK\b|\bPICKED\b|\bAPPROVED\b|\bQUEUED\b|\bPRIORITY\b|\bBLOCKED\b|\bstanding go\b|\bsent to work-|\bhanded to\b|\bPASSED to\b|\blanes? [a-z0-9]+(?:-[a-z0-9]+)+|\b3\d\.\d{1,2} target\b/gi],
+  ['declined', /\b(?:CLOSED|DECLINED|DROPPED|REJECTED|WITHDRAWN|PARKED)\b|\bnot planned\b|\blater, maybe\b|\bLATER via HQ\b|^\s*later\b|\bNO for now\b|\bnot now\b/gi],
+  ['declined', /\bLATER\b/g],
+  ['done', /(?<!\bnot(?:\s+yet)?\s)\b(?:DONE|FIXED|SHIPPED|PUBLISHED|RELEASED|MERGED|COVERED|RESOLVED)\b/gi],
+  ['waiting', /\bqueued for (?:the )?owner(?:['’]s)? picks?\b|\bNEED OWNER OK\b|\bOWNER CALL\b|\bOWNER CHOICE\b|\bOWNER ACTION\b\??|\bOWNER DECISION\b(?=\s*(?:·|$))|\bOWNER:|\bPROPOSED\b|\bowner picks\b|\bowner to pick\b|\bowner decides\b|\bwaiting (?:for|on) (?:the )?owner(?:['’]s)?(?:\s+picks?)?\b|\bNEW, owner\b/gi],
+  ['picked', /\bOWNER[ -](?:OK|GO|YES|RULE|ORDER|ASK)\b|(?<!\b(?:on|for|the)\s)\bOWNER[ -]PICK\b|\bHTR (?:PICK|CALL)\b|\bPICKED\b|\bAPPROVED\b|\bIN PROGRESS\b|\bTAKEN\b|(?<!\bnot(?:\s+yet)?\s)\bBUILT\b|\bQUEUED\b|\bPRIORITY\b|\bBLOCKED\b|\bstanding go\b|(?<!\bnot(?:\s+yet)?\s)\b(?:routed to|sent to work-|handed to|PASSED to)\b|(?:->|→)\s*work-[a-z0-9]{2,4}\b|\blanes? [a-z0-9]+(?:-[a-z0-9]+)+|\b3\d\.\d{1,2} target\b/gi],
 ];
+const OPEN_TAG = /^(?:NEW|IDEA)\b/i;
+const DISPATCHED = /(?<!\bnot(?:\s+yet)?\s)\b(?:routed to|sent to work-|handed to|PASSED to)\b|(?:->|→)\s*work-[a-z0-9]{2,4}\b/i;
+const PICKED_DECISION = /\bOWNER[ -](?:OK|GO|YES|RULE|ORDER|ASK)\b|(?<!\b(?:on|for|the)\s)\bOWNER[ -]PICK\b|\blanes? [a-z0-9]+(?:-[a-z0-9]+)+|(?<!\bnot(?:\s+yet)?\s)\b(?:routed to|sent to work-|handed to|PASSED to)\b|(?:->|→)\s*work-[a-z0-9]{2,4}\b/i;
+const WAITING_OWNER_PICK = /\bowner picks\b|\bowner to pick\b|\bwaiting (?:for|on) (?:the )?owner(?:['’]s)?(?:\s+picks?)?\b|\bqueued for (?:the )?owner(?:['’]s)? picks?\b/i;
+const PUT_OFF = /\blater\b|\bparked\b|\bnot now\b|\bNO for now\b/i;
 // In a request's own text (no tag), only clear phrases count, and the last one wins: notes are appended as things move.
 const BODY_WORDS = [
-  ['declined', /\bCLOSED\b|\bDROPPED\b|\bnot planned\b|\blater, maybe\b/g],
-  ['done', /\bshipped (?:in|with)\b|\bPUBLISHED\b|\bpublished \d|\bCOVERED by\b|\bDONE in\b/g],
-  ['waiting', /\bwaiting for (?:the )?owner|\bowner (?:picks|decides)\b|\bowner to pick\b|\bowner'?s pick\b|\bNEED OWNER OK\b/gi],
-  ['picked', /\bsent to work-|\bhanded to work-|\bPASSED to\b|\bPICKED\b|\bOWNER (?:OK|GO|YES)\b|\bstanding go\b|\bapproved\b|\blanes? [a-z0-9]+(?:-[a-z0-9]+)+/gi],
+  ['declined', /\bCLOSED\b|\bDROPPED\b|\bPARKED\b|\bnot planned\b|\blater, maybe\b/g],
+  ['done', /\bshipped (?:in|with)\b|\bPUBLISHED\b|\bpublished \d|(?<!\b[Nn][Oo][Tt](?:\s+[Yy][Ee][Tt])?\s)\bRELEASED\b|\bCOVERED by\b|\bDONE in\b/g],
+  ['waiting', /\bwaiting (?:for|on) (?:the )?owner(?:['’]s)?(?:\s+picks?)?|\bqueued for (?:the )?owner(?:['’]s)? picks?\b|\bowner (?:picks|decides)\b|\bowner to pick\b|\bowner'?s pick\b|\bNEED OWNER OK\b/gi],
+  ['picked', /(?<!\bnot(?:\s+yet)?\s)\b(?:sent to work-|handed to work-|PASSED to|routed to)\b|\bPICKED\b|\bOWNER (?:OK|GO|YES)\b|\bstanding go\b|\bapproved\b|\blanes? [a-z0-9]+(?:-[a-z0-9]+)+/gi],
 ];
 // Lane codes of the 11-28 backlog plan: "[A4 map-color-162 · …]", "[B0-B6 admin …]", "[LL ll-api2 · …]".
 const LANE_CODE = /^(?:[A-Z]\d+(?:-[A-Z]?\d+)?|LL) ([a-z0-9][a-z0-9-]*)/;
@@ -56,7 +63,8 @@ const WHERE = [
 ];
 const INTERNAL = /^(?:work-[a-z0-9]{2,4}|Sol|Codex|support|owner|OWNER|gel-[a-z-]+|lane|study)$/;
 const NOT_A_NAME = /^(?:from|same|native|our|the|a|an|terminal|BUG|IDEA|COSMETIC|study|via|see|and|or|also|today|e\.g\.|draft|comment|filed|answered|acked|asked|told|sent|report|PR|API|post|thread|issue|screenshot|his|her|their|not|no|yes)$/i;
-const LOG_HEADING = /OWNER DECISIONS|OWNER PICKS|OWNER ORDERS?\b|Owner's answers/i;
+// Genuine log/digest headings only (never bracket-tagged request cards like "[QUEUED · owner picks · ...]").
+const LOG_HEADING = /^(?:(?:\d{4}-)?\d{2}-\d{2}(?:\s+~?\d{1,2}:\d{2}\s*[apAP][mM](?:\s+(?:ET|EST|EDT|UTC))?)?:?\s+)?(?:OWNER (?:DECISIONS|PICKS|ORDERS?)|[Oo]wner['’]s [Aa]nswers|OWNER['’]S ANSWERS)\b/;
 const GROUPS = [[/^Waiting for the owner/i, 'waiting'], [/^Picked by the owner/i, 'picked'], [/^Done\b/i, 'done']];
 
 const flat = (s) => s.replace(/\s+/g, ' ').trim();
@@ -85,7 +93,7 @@ function earliest(text, table) {
   for (const [key, re] of table) {
     re.lastIndex = 0;
     const m = re.exec(text);
-    if (m && (!best || m.index < best.index)) best = { key, index: m.index };
+    if (m && (!best || m.index < best.index)) best = { key, index: m.index, text: m[0] };
   }
   return best;
 }
@@ -93,19 +101,37 @@ function latest(text, table) {
   let best = null;
   for (const [key, re] of table) {
     re.lastIndex = 0;
-    for (let m; (m = re.exec(text));) if (!best || m.index >= best.index) best = { key, index: m.index };
+    for (let m; (m = re.exec(text));) if (!best || m.index >= best.index) best = { key, index: m.index, text: m[0] };
   }
   return best;
 }
 // The owner's note from HQ ("[OWNER NOTE via HQ 12-03 4:20 pm: approve but for 32.17]"): shown with the tags, never a status.
 const NOTE_TAG = /^OWNER NOTE via HQ \d{2}-\d{2} \d{1,2}:\d{2} [ap]m: /;
 const NOTES_IN_TEXT = /\[OWNER NOTE via HQ [^\]]*\]/g;
-const tagStatus = (tag) => (NOTE_TAG.test(tag) ? null : LANE_CODE.test(tag) ? 'picked' : earliest(tag, WORDS)?.key || null);
-/** The status a line's tags give: { key, statusText } (an owner's note counts as no tag). */
+function primaryTagHit(tag) {
+  if (NOTE_TAG.test(tag)) return null;
+  if (LANE_CODE.test(tag)) return { key: 'picked', text: tag };
+  const hit = earliest(tag, WORDS);
+  if (hit) {
+    // "[QUEUED · owner picks · ...]" waits for the owner unless already decided or routed.
+    if (hit.key === 'picked' && /^queued$/i.test(hit.text) && WAITING_OWNER_PICK.test(tag) && !PICKED_DECISION.test(tag)) return { key: 'waiting', text: hit.text };
+    // "[OWNER PICKS 12-07 ~2:15 pm -> work-ac]" is already picked and routed, not waiting.
+    if (hit.key === 'waiting' && /^owner picks$/i.test(hit.text) && DISPATCHED.test(tag)) return { key: 'picked', text: hit.text };
+    return hit;
+  }
+  if (/\bBUG CONFIRMED\b/i.test(tag) && (/(?<!\bnot(?:\s+yet)?\s)\bassigned to\b/i.test(tag) || (!/\bnot(?:\s+yet)?\s+(?:routed|assigned|sent|handed|passed)\s+to\b/i.test(tag) && /\bwork-[a-z0-9]{2,4}\b/i.test(tag)))) {
+    return { key: 'picked', text: 'BUG CONFIRMED' };
+  }
+  return null;
+}
+const tagHit = (tag) => primaryTagHit(tag) || (!NOTE_TAG.test(tag) && OPEN_TAG.test(tag) ? { key: 'waiting', text: OPEN_TAG.exec(tag)[0] } : null);
+/** The status a line's tags give: { key, statusText, statusMatch } (an owner's note counts as no tag). */
 function statusOf(tags) {
   const own = tags.filter((t) => !NOTE_TAG.test(t));
-  const at = own.findIndex((t) => tagStatus(t));
-  return { key: at >= 0 ? tagStatus(own[at]) : own.length ? 'other' : null, statusText: at >= 0 ? own[at] : own.join(' · ') };
+  let at = own.findIndex((t) => primaryTagHit(t));
+  if (at < 0) at = own.findIndex((t) => OPEN_TAG.test(t));
+  const hit = at >= 0 ? tagHit(own[at]) : null;
+  return { key: hit ? hit.key : own.length ? 'other' : null, statusText: at >= 0 ? own[at] : own.join(' · '), statusMatch: hit?.text || '' };
 }
 
 /** A date in `s` as { date: 'YYYY-MM-DD', at: ms, text } with the year guessed from `ref` (the file's own time). */
@@ -217,7 +243,7 @@ export function parseRequests(markdown, { modified = Date.now() } = {}) {
       const name = h[1].trim();
       const group = GROUPS.find(([re]) => re.test(name));
       if (group) { section = { kind: 'group', name, fallback: group[1] }; current = null; sectionCard = null; return; }
-      if (LOG_HEADING.test(name)) {
+      if (!leadingTags(name).tags.length && LOG_HEADING.test(name)) {
         section = { kind: 'log', name, fallback: 'other' };
         sectionCard = open(n, 'log', '', { heading: name });
         return;
@@ -270,7 +296,7 @@ export function parseRequests(markdown, { modified = Date.now() } = {}) {
 
 function build(e, modified) {
   const body = e.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  let tags = [], title = '', who = null, meta = '', dateInfo = null, statusText = '', key = null;
+  let tags = [], title = '', who = null, meta = '', dateInfo = null, statusText = '', statusMatch = '', key = null;
   // what names the entry (its id): the first line, or the heading, without its status
   let identity = '';
   if (e.kind === 'topic' || e.kind === 'log') {
@@ -303,7 +329,7 @@ function build(e, modified) {
     }
     title = e.kind === 'log' ? plainText(e.heading) : clip(plainText(title), 160) || plainText(e.heading);
     if (e.kind === 'log') key = 'other';
-    else ({ key, statusText } = statusOf(tags));
+    else ({ key, statusText, statusMatch } = statusOf(tags));
   } else if (e.kind === 'note') {
     title = titleOf(body);
     key = 'other';
@@ -358,12 +384,12 @@ function build(e, modified) {
       }
       dateInfo = findDate(meta, modified);
     }
-    ({ key, statusText } = statusOf(tags));
+    ({ key, statusText, statusMatch } = statusOf(tags));
   }
   if (!key && e.kind !== 'log' && e.kind !== 'note') {
     // the owner's notes say what they like ("approved, but for 32.17"): they never set the status
     const fromBody = latest(body.replace(NOTES_IN_TEXT, ' '), BODY_WORDS);
-    if (fromBody) { key = fromBody.key; statusText ||= body.slice(fromBody.index, fromBody.index + 160); }
+    if (fromBody) { key = fromBody.key; statusText ||= body.slice(fromBody.index, fromBody.index + 160); statusMatch = fromBody.text; }
   }
   key ||= e.fallback || 'waiting';
   const fullText = e.kind === 'topic' || e.kind === 'log' ? `## ${e.heading}${body ? `\n${body}` : ''}` : body;
@@ -373,8 +399,8 @@ function build(e, modified) {
   const detail = detailOf(key, statusText || '');
   // a picked request's lane is often named further down ("PICKED UP 12-02 by work-2e: lane foreign-overlap-warn")
   if (key === 'picked' && !detail.lane) { const lane = LANE.exec(body)?.[1]; if (lane) detail.lane = lane; }
-  // put off rather than declined: "later, maybe", "LATER via HQ", "not now"
-  const later = key === 'declined' && /\blater\b|\bnot now\b|\bNO for now\b/i.test(statusText || '');
+  // put off rather than declined: only the winning status match counts ("DECLINED: parked idea" stays declined)
+  const later = key === 'declined' && PUT_OFF.test(statusMatch);
   return {
     identity: identity || plainText(e.lines[0] || e.heading || ''),
     line: e.line,
@@ -424,8 +450,7 @@ const DECIDED = { approve: 'picked', decline: 'declined', later: 'declined' };
 const OWN_TAG = /^(?:OWNER GO|DECLINED|LATER) via HQ \d{2}-\d{2} \d{1,2}:\d{2} [ap]m$/;
 // A waiting or put-off tag that says nothing but its status goes; one that says more ("OWNER CALL, morning", "PROPOSED ·
 // dev.32 (owner to pick) · NOTE …") stays after the new tag as "[was: …]", so no note is lost.
-const BARE = /^(?:OWNER CALL|NEED OWNER OK|PROPOSED|NEW, owner picks|owner picks|owner to pick|owner decides|LATER, MAYBE|later|not now|NO for now)$/i;
-const PUT_OFF = /\blater\b|\bnot now\b|\bNO for now\b/i;
+const BARE = /^(?:NEW|IDEA|OWNER CALL|OWNER CHOICE|OWNER DECISION|OWNER ACTION\??|NEED OWNER OK|PROPOSED|NEW, owner picks|owner picks|owner to pick|owner decides|LATER, MAYBE|later|parked|not now|NO for now)$/i;
 
 /** A time on the owner's clock as the file writes it: "12-03 3:40 pm" (US Eastern, 12-hour). */
 export function ownerStamp(ms) {
@@ -459,8 +484,8 @@ function retag(text, tag, heading) {
   const { tags, rest } = splitLead(text);
   const kept = [];
   for (const t of tags) {
-    const words = flat(t), status = tagStatus(words);
-    const open = status === 'waiting' || (status === 'declined' && PUT_OFF.test(words)) || OWN_TAG.test(words);
+    const words = flat(t), hit = tagHit(words);
+    const open = hit?.key === 'waiting' || (hit?.key === 'declined' && PUT_OFF.test(hit.text)) || OWN_TAG.test(words);
     if (!open) kept.push(t);
     else if (!OWN_TAG.test(words) && !BARE.test(words)) kept.push(/^was: /.test(words) ? t : `was: ${t}`);
   }
