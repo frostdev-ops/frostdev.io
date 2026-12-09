@@ -75,6 +75,9 @@ export function parseOciRoute(requestUrl: string): ParsedRoute {
   if (rawPath === '/v2/' || rawPath === '/v2') {
     return { kind: 'ping' };
   }
+  if (rawPath === '/_registry/token') {
+    return { kind: 'token' };
+  }
   if (rawPath === '/_registry/cleanup') {
     return { kind: 'cleanup' };
   }
@@ -131,6 +134,50 @@ export function isRepoAllowed(repo: string, env: Env): boolean {
     }
   }
   return false;
+}
+
+export function parseContentLength(header: string): number | null {
+  const trimmed = header.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    return null;
+  }
+  return parsed;
+}
+
+export async function readBodyWithLimit(
+  stream: ReadableStream<Uint8Array> | null,
+  maxBytes: number,
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false }> {
+  if (!stream) {
+    return { ok: true, bytes: new Uint8Array(0) };
+  }
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes: out };
 }
 
 export function parseContentRange(

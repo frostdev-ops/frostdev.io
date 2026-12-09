@@ -1,8 +1,14 @@
-import { verifyAuthorization } from './auth.ts';
-import { baseRegistryHeaders, ociErrorResponse, unauthorizedResponse } from './errors.ts';
+import { verifyAuthorization, verifyReadAuthorization } from './auth.ts';
+import {
+  baseRegistryHeaders,
+  bearerChallengeHeader,
+  ociErrorResponse,
+  unauthorizedResponse,
+} from './errors.ts';
 import { handleBlobRequest } from './handlers/blobs.ts';
 import { handleManifestRequest } from './handlers/manifests.ts';
 import { handleTagsListRequest } from './handlers/tags.ts';
+import { handleTokenRequest } from './handlers/token.ts';
 import { handleUploadSessionRequest, handleUploadStartRequest } from './handlers/uploads.ts';
 import { cleanupAbandonedUploads, normalizeKeyPrefix } from './storage.ts';
 import type { Env } from './types.ts';
@@ -28,11 +34,14 @@ async function handlePing(request: Request, env: Env): Promise<Response> {
   }
 
   const authHeader = request.headers.get('Authorization');
-  if (authHeader !== null) {
-    const valid = await verifyAuthorization(authHeader, env);
-    if (!valid) {
-      return unauthorizedResponse(method, env.REGISTRY_REALM, 'invalid credentials');
-    }
+  const challenge = bearerChallengeHeader(request.url, env.REGISTRY_REALM);
+  if (authHeader === null) {
+    return unauthorizedResponse(method, env.REGISTRY_REALM, 'authentication required', challenge);
+  }
+
+  const valid = await verifyReadAuthorization(authHeader, env);
+  if (!valid) {
+    return unauthorizedResponse(method, env.REGISTRY_REALM, 'invalid credentials', challenge);
   }
 
   const headers = baseRegistryHeaders({
@@ -56,7 +65,12 @@ async function handleCleanupRoute(request: Request, env: Env): Promise<Response>
 
   const authOk = await verifyAuthorization(request.headers.get('Authorization'), env);
   if (!authOk) {
-    return unauthorizedResponse(method, env.REGISTRY_REALM);
+    return unauthorizedResponse(
+      method,
+      env.REGISTRY_REALM,
+      'authentication required',
+      bearerChallengeHeader(request.url, env.REGISTRY_REALM),
+    );
   }
 
   const url = new URL(request.url);
@@ -86,7 +100,7 @@ async function handleCleanupRoute(request: Request, env: Env): Promise<Response>
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const method = request.method.toUpperCase();
   const rawPath = extractRawPathname(request.url);
-  if (rawPath.startsWith('/v2/') && hasUnsafeRawPath(rawPath)) {
+  if ((rawPath.startsWith('/v2') || rawPath.startsWith('/_registry')) && hasUnsafeRawPath(rawPath)) {
     return ociErrorResponse(
       400,
       [{ code: 'NAME_INVALID', message: 'invalid or unsafe request path' }],
@@ -99,6 +113,9 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   if (route.kind === 'ping') {
     return handlePing(request, env);
   }
+  if (route.kind === 'token') {
+    return handleTokenRequest(request, env);
+  }
   if (route.kind === 'cleanup') {
     return handleCleanupRoute(request, env);
   }
@@ -110,16 +127,29 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     );
   }
 
+  const repoValidAndAllowed = isValidRepoName(route.repo) && isRepoAllowed(route.repo, env);
   const authHeader = request.headers.get('Authorization');
   if (WRITE_METHODS.has(method)) {
     const valid = await verifyAuthorization(authHeader, env);
     if (!valid) {
-      return unauthorizedResponse(method, env.REGISTRY_REALM);
+      const scope = repoValidAndAllowed ? `repository:${route.repo}:pull,push` : undefined;
+      return unauthorizedResponse(
+        method,
+        env.REGISTRY_REALM,
+        'authentication required',
+        bearerChallengeHeader(request.url, env.REGISTRY_REALM, scope),
+      );
     }
   } else if (authHeader !== null) {
-    const valid = await verifyAuthorization(authHeader, env);
+    const valid = await verifyReadAuthorization(authHeader, env, route.repo);
     if (!valid) {
-      return unauthorizedResponse(method, env.REGISTRY_REALM, 'invalid credentials');
+      const scope = repoValidAndAllowed ? `repository:${route.repo}:pull` : undefined;
+      return unauthorizedResponse(
+        method,
+        env.REGISTRY_REALM,
+        'invalid credentials',
+        bearerChallengeHeader(request.url, env.REGISTRY_REALM, scope),
+      );
     }
   }
 

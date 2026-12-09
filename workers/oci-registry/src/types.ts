@@ -57,6 +57,7 @@ export interface UploadSession {
   stagingKey: string;
   parts: UploadedPartRecord[];
   tailSize: number;
+  tailSeq?: number;
   sha256State: Sha256StateSnapshot;
 }
 
@@ -69,6 +70,7 @@ export interface TagPointer {
 
 export type ParsedRoute =
   | { kind: 'ping' }
+  | { kind: 'token' }
   | { kind: 'cleanup' }
   | { kind: 'tags-list'; repo: string }
   | { kind: 'manifest'; repo: string; reference: string }

@@ -6,7 +6,7 @@ Cloudflare Worker implementing the OCI Distribution Spec v2.1+ backed by Cloudfl
 
 - **OCI Distribution Spec v2.1+ compatible** with `docker`, `docker buildx`, `podman`, `containerd`, Unraid, and Portainer.
 - **Anonymous public pulls** for allowlisted repositories (`ALLOWED_REPO_PREFIXES = "kiln/"`).
-- **Authenticated pushes** (`POST`, `PUT`, `PATCH`, `DELETE`) via HTTP Basic auth (`docker login`) or Bearer tokens, validated with ephemeral HMAC-SHA-256 and constant-time comparison against `REGISTRY_PUSH_TOKEN`.
+- **Authenticated pushes and real `docker login` / `podman login` handshake** via OCI/Docker v2 Bearer token auth (`/_registry/token`), HTTP Basic auth, or static `REGISTRY_PUSH_TOKEN` Bearer tokens, validated with HMAC-SHA-256 and constant-time comparison. Anonymous pulls receive scoped read-only pull tokens (or direct anonymous read access on allowlisted repos) without `docker login`.
 - **Zero-egress blob reads**: redirects `GET /v2/<name>/blobs/<digest>` with `307 Temporary Redirect` to `R2_PUBLIC_BASE_URL` when configured, while serving `HEAD` directly from `R2.head()`. Falls back to streaming from R2 with `206 Partial Content` HTTP `Range` support when `R2_PUBLIC_BASE_URL` is empty.
 - **R2-compliant chunked uploads**: coalesces arbitrary `PATCH` chunk sizes into uniform `8 MiB` R2 multipart parts (satisfying R2's strict rule that all non-trailing parts have identical size >= `5 MiB`), verifies incremental SHA-256 across requests, and rejects digest mismatches before committing to `blobs/sha256/<hex>`.
 - **Cross-repository blob mounting** (`POST ?mount=<digest>&from=<repo>`) and monolithic `POST ?digest=...` uploads.
@@ -56,8 +56,9 @@ Cloudflare Worker implementing the OCI Distribution Spec v2.1+ backed by Cloudfl
 # Local checks
 npm run check
 
-# Anonymous v2 ping
+# v2 auth challenge ping (401 Bearer challenge) and authenticated ping (200 OK)
 curl -i https://registry.frostdev.io/v2/
+curl -i -u kiln:"$REGISTRY_PUSH_TOKEN" https://registry.frostdev.io/v2/
 
 # Authenticated login, build/push, and anonymous pull
 docker login registry.frostdev.io -u kiln -p "$REGISTRY_PUSH_TOKEN"

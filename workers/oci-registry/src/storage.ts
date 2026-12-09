@@ -3,7 +3,7 @@ import type { CleanupResult, Env, OciErrorCode, UploadSession } from './types.ts
 
 export const DEFAULT_PART_SIZE = 8 * 1024 * 1024; // 8 MiB
 export const MIN_R2_PART_SIZE = 5 * 1024 * 1024; // R2 requires non-trailing parts >= 5 MiB
-export const MAX_WORKER_PART_SIZE = 32 * 1024 * 1024; // Keep well under 128 MiB Worker memory
+export const MAX_WORKER_PART_SIZE = 16 * 1024 * 1024; // Keep well under 128 MiB Worker memory
 const MAX_SINGLE_PUT_BYTES = 4 * 1024 * 1024 * 1024; // 4 GiB (R2 single put max is 5 GiB)
 
 declare const FixedLengthStream:
@@ -65,8 +65,8 @@ export function uploadStateKey(prefix: string, uuid: string): string {
   return `${prefix}uploads/${uuid}/state.json`;
 }
 
-export function uploadTailKey(prefix: string, uuid: string): string {
-  return `${prefix}uploads/${uuid}/tail`;
+export function uploadTailKey(prefix: string, uuid: string, tailSeq = 0): string {
+  return tailSeq > 0 ? `${prefix}uploads/${uuid}/tail-${tailSeq}` : `${prefix}uploads/${uuid}/tail`;
 }
 
 export function uploadDataKey(prefix: string, uuid: string): string {
@@ -91,6 +91,7 @@ export function createInitialUploadSession(
     stagingKey: uploadDataKey(prefix, uuid),
     parts: [],
     tailSize: 0,
+    tailSeq: 0,
     sha256State: createSha256InitialState(),
   };
 }
@@ -144,11 +145,22 @@ export async function cleanupUploadSession(
     }
     session.multipartUploadId = null;
   }
-  await bucket.delete([
-    uploadTailKey(prefix, session.uuid),
+  const sessionPrefix = `${prefix}uploads/${session.uuid}/`;
+  const keys = new Set<string>([
+    uploadTailKey(prefix, session.uuid, session.tailSeq ?? 0),
     session.stagingKey,
     uploadStateKey(prefix, session.uuid),
   ]);
+  let cursor: string | undefined;
+  while (true) {
+    const listed = await bucket.list({ prefix: sessionPrefix, cursor });
+    for (const obj of listed.objects) {
+      keys.add(obj.key);
+    }
+    if (!listed.truncated || !listed.cursor) break;
+    cursor = listed.cursor;
+  }
+  await bucket.delete(Array.from(keys));
 }
 
 export interface AppendUploadResult {
@@ -157,6 +169,9 @@ export interface AppendUploadResult {
   finalDigestHex: string | null;
   finalDigestBytes: Uint8Array | null;
   hadTailObject: boolean;
+  previousTailKey: string | null;
+  writtenTailKey: string | null;
+  createdMultipartUploadId: string | null;
 }
 
 export async function appendBytesToUploadSession(
@@ -173,9 +188,13 @@ export async function appendBytesToUploadSession(
   const partBuffer = new Uint8Array(session.partSize);
   let bufPos = 0;
   let hadTailObject = false;
+  let previousTailKey: string | null = null;
+  let writtenTailKey: string | null = null;
+  let createdMultipartUploadId: string | null = null;
 
   if (session.tailSize > 0) {
-    const tailObj = await bucket.get(uploadTailKey(prefix, session.uuid));
+    const currentTailKey = uploadTailKey(prefix, session.uuid, session.tailSeq ?? 0);
+    const tailObj = await bucket.get(currentTailKey);
     if (!tailObj) {
       throw new UploadValidationError(404, 'BLOB_UPLOAD_UNKNOWN', 'upload session tail missing');
     }
@@ -186,6 +205,7 @@ export async function appendBytesToUploadSession(
     partBuffer.set(existingTail, 0);
     bufPos = existingTail.byteLength;
     hadTailObject = true;
+    previousTailKey = currentTailKey;
   }
 
   let multipart: R2MultipartUpload | null = session.multipartUploadId
@@ -198,6 +218,7 @@ export async function appendBytesToUploadSession(
         httpMetadata: { contentType: 'application/octet-stream' },
       });
       session.multipartUploadId = multipart.uploadId;
+      createdMultipartUploadId = multipart.uploadId;
     }
     const partNumber = session.parts.length + 1;
     const payload = partBuffer.slice();
@@ -211,74 +232,97 @@ export async function appendBytesToUploadSession(
   };
 
   let chunkBytesReceived = 0;
-  if (stream !== null) {
-    const reader = stream.getReader();
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (!value || value.byteLength === 0) continue;
+  try {
+    if (stream !== null) {
+      const reader = stream.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
 
-        chunkBytesReceived += value.byteLength;
-        if (options.expectedLength !== null && chunkBytesReceived > options.expectedLength) {
-          throw new UploadValidationError(400, 'SIZE_INVALID', 'chunk exceeds Content-Range length');
-        }
+          chunkBytesReceived += value.byteLength;
+          if (options.expectedLength !== null && chunkBytesReceived > options.expectedLength) {
+            await reader.cancel().catch(() => {});
+            throw new UploadValidationError(400, 'SIZE_INVALID', 'chunk exceeds Content-Range length');
+          }
 
-        hasher.update(value);
+          hasher.update(value);
 
-        let srcOffset = 0;
-        while (srcOffset < value.byteLength) {
-          const space = session.partSize - bufPos;
-          const take = Math.min(space, value.byteLength - srcOffset);
-          partBuffer.set(value.subarray(srcOffset, srcOffset + take), bufPos);
-          bufPos += take;
-          srcOffset += take;
-          if (bufPos === session.partSize) {
-            await flushFullPart();
+          let srcOffset = 0;
+          while (srcOffset < value.byteLength) {
+            const space = session.partSize - bufPos;
+            const take = Math.min(space, value.byteLength - srcOffset);
+            partBuffer.set(value.subarray(srcOffset, srcOffset + take), bufPos);
+            bufPos += take;
+            srcOffset += take;
+            if (bufPos === session.partSize) {
+              await flushFullPart();
+            }
           }
         }
+      } finally {
+        reader.releaseLock();
       }
-    } finally {
-      reader.releaseLock();
     }
-  }
 
-  if (options.expectedLength !== null && chunkBytesReceived !== options.expectedLength) {
-    throw new UploadValidationError(400, 'SIZE_INVALID', 'chunk shorter than Content-Range length');
-  }
+    if (options.expectedLength !== null && chunkBytesReceived !== options.expectedLength) {
+      throw new UploadValidationError(400, 'SIZE_INVALID', 'chunk shorter than Content-Range length');
+    }
 
-  session.bytesReceived += chunkBytesReceived;
-  session.sha256State = hasher.snapshot();
-  session.updatedAt = new Date().toISOString();
+    session.bytesReceived += chunkBytesReceived;
+    session.sha256State = hasher.snapshot();
+    session.updatedAt = new Date().toISOString();
 
-  if (!options.finalize) {
-    if (bufPos > 0) {
-      await bucket.put(uploadTailKey(prefix, session.uuid), partBuffer.slice(0, bufPos), {
-        httpMetadata: { contentType: 'application/octet-stream' },
-      });
-      session.tailSize = bufPos;
-    } else {
-      if (hadTailObject) {
-        await bucket.delete(uploadTailKey(prefix, session.uuid));
+    if (!options.finalize) {
+      if (bufPos > 0) {
+        const nextTailSeq = (session.tailSeq ?? 0) + 1;
+        const nextTailKey = uploadTailKey(prefix, session.uuid, nextTailSeq);
+        await bucket.put(nextTailKey, partBuffer.slice(0, bufPos), {
+          httpMetadata: { contentType: 'application/octet-stream' },
+        });
+        writtenTailKey = nextTailKey;
+        session.tailSeq = nextTailSeq;
+        session.tailSize = bufPos;
+      } else {
+        session.tailSize = 0;
       }
-      session.tailSize = 0;
+      return {
+        chunkBytesReceived,
+        tailBytes: null,
+        finalDigestHex: null,
+        finalDigestBytes: null,
+        hadTailObject,
+        previousTailKey,
+        writtenTailKey,
+        createdMultipartUploadId,
+      };
     }
+
     return {
       chunkBytesReceived,
-      tailBytes: null,
-      finalDigestHex: null,
-      finalDigestBytes: null,
+      tailBytes: partBuffer.slice(0, bufPos),
+      finalDigestHex: hasher.digestHex(),
+      finalDigestBytes: hasher.digestBytes(),
       hadTailObject,
+      previousTailKey,
+      writtenTailKey,
+      createdMultipartUploadId,
     };
+  } catch (err) {
+    if (createdMultipartUploadId) {
+      try {
+        await bucket.resumeMultipartUpload(session.stagingKey, createdMultipartUploadId).abort();
+      } catch {
+        // Ignore cleanup errors during error propagation.
+      }
+      session.multipartUploadId = null;
+    }
+    if (writtenTailKey) {
+      await bucket.delete(writtenTailKey).catch(() => {});
+    }
+    throw err;
   }
-
-  return {
-    chunkBytesReceived,
-    tailBytes: partBuffer.slice(0, bufPos),
-    finalDigestHex: hasher.digestHex(),
-    finalDigestBytes: hasher.digestBytes(),
-    hadTailObject,
-  };
 }
 
 async function copyStreamViaMultipart(
@@ -358,13 +402,19 @@ export async function copyStagedBlobToFinal(
 
   if (staged.size <= MAX_SINGLE_PUT_BYTES && typeof FixedLengthStream === 'function') {
     const fls = new FixedLengthStream(staged.size);
-    await Promise.all([
-      staged.body.pipeTo(fls.writable),
-      bucket.put(finalKey, fls.readable, {
+    const pipePromise = staged.body.pipeTo(fls.writable);
+    pipePromise.catch(() => {});
+    try {
+      await bucket.put(finalKey, fls.readable, {
         httpMetadata: { contentType: 'application/octet-stream' },
         sha256: expectedSha256Bytes,
-      }),
-    ]);
+      });
+    } catch (err) {
+      await fls.readable.cancel(err).catch(() => {});
+      await staged.body.cancel(err).catch(() => {});
+      throw err;
+    }
+    await pipePromise;
     return;
   }
 
@@ -408,8 +458,8 @@ export async function commitVerifiedUploadToBlob(
     });
     if (deleteSession) {
       const toDelete = [uploadStateKey(prefix, session.uuid)];
-      if (appendResult.hadTailObject) {
-        toDelete.push(uploadTailKey(prefix, session.uuid));
+      if (appendResult.previousTailKey) {
+        toDelete.push(appendResult.previousTailKey);
       }
       await bucket.delete(toDelete);
     }
@@ -440,8 +490,8 @@ export async function commitVerifiedUploadToBlob(
     );
   } finally {
     const toDelete = [session.stagingKey];
-    if (appendResult.hadTailObject) {
-      toDelete.push(uploadTailKey(prefix, session.uuid));
+    if (appendResult.previousTailKey) {
+      toDelete.push(appendResult.previousTailKey);
     }
     if (deleteSession) {
       toDelete.push(uploadStateKey(prefix, session.uuid));

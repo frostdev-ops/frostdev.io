@@ -16,6 +16,7 @@ import type { Env } from '../types.ts';
 import {
   isRepoAllowed,
   isValidUuid,
+  parseContentLength,
   parseContentRange,
   parseDigest,
 } from '../validation.ts';
@@ -72,13 +73,22 @@ export async function handleUploadStartRequest(
       return ociErrorResponse(400, [{ code: 'DIGEST_INVALID', message: 'invalid upload digest query parameter' }]);
     }
 
+    const contentLengthHeader = request.headers.get('Content-Length');
+    let expectedLength: number | null = null;
+    if (contentLengthHeader !== null) {
+      expectedLength = parseContentLength(contentLengthHeader);
+      if (expectedLength === null) {
+        return ociErrorResponse(400, [{ code: 'SIZE_INVALID', message: 'invalid Content-Length header' }]);
+      }
+    }
+
     const partSize = resolvePartSize(env);
     const ephemeralUuid = crypto.randomUUID().toLowerCase();
     const session = createInitialUploadSession(ephemeralUuid, repo, prefix, partSize);
 
     try {
       const appendResult = await appendBytesToUploadSession(bucket, prefix, session, request.body, {
-        expectedLength: null,
+        expectedLength,
         finalize: true,
       });
 
@@ -181,7 +191,16 @@ export async function handleUploadSessionRequest(
     );
   }
 
-  let expectedChunkLength: number | null = null;
+  const contentLengthHeader = request.headers.get('Content-Length');
+  let declaredLen: number | null = null;
+  if (contentLengthHeader !== null) {
+    declaredLen = parseContentLength(contentLengthHeader);
+    if (declaredLen === null) {
+      return ociErrorResponse(400, [{ code: 'SIZE_INVALID', message: 'invalid Content-Length header' }]);
+    }
+  }
+
+  let expectedChunkLength: number | null = declaredLen;
   const contentRangeHeader = request.headers.get('Content-Range');
   if (contentRangeHeader !== null) {
     const parsedRange = parseContentRange(contentRangeHeader);
@@ -219,20 +238,17 @@ export async function handleUploadSessionRequest(
     }
     expectedChunkLength = parsedRange.end - parsedRange.start + 1;
 
-    const contentLengthHeader = request.headers.get('Content-Length');
-    if (contentLengthHeader !== null) {
-      const declaredLen = Number(contentLengthHeader);
-      if (!Number.isSafeInteger(declaredLen) || declaredLen !== expectedChunkLength) {
-        return ociErrorResponse(400, [
-          { code: 'SIZE_INVALID', message: 'Content-Length does not match Content-Range length' },
-        ]);
-      }
+    if (declaredLen !== null && declaredLen !== expectedChunkLength) {
+      return ociErrorResponse(400, [
+        { code: 'SIZE_INVALID', message: 'Content-Length does not match Content-Range length' },
+      ]);
     }
   }
 
   if (method === 'PATCH') {
+    let appendResult;
     try {
-      await appendBytesToUploadSession(bucket, prefix, session, request.body, {
+      appendResult = await appendBytesToUploadSession(bucket, prefix, session, request.body, {
         expectedLength: expectedChunkLength,
         finalize: false,
       });
@@ -245,9 +261,22 @@ export async function handleUploadSessionRequest(
 
     const saved = await saveUploadSession(bucket, prefix, session, etag);
     if (!saved) {
+      if (appendResult.createdMultipartUploadId) {
+        await bucket
+          .resumeMultipartUpload(session.stagingKey, appendResult.createdMultipartUploadId)
+          .abort()
+          .catch(() => {});
+      }
+      if (appendResult.writtenTailKey) {
+        await bucket.delete(appendResult.writtenTailKey).catch(() => {});
+      }
       return ociErrorResponse(416, [
         { code: 'RANGE_NOT_SATISFIABLE', message: 'concurrent upload chunk conflict' },
       ]);
+    }
+
+    if (appendResult.previousTailKey) {
+      await bucket.delete(appendResult.previousTailKey).catch(() => {});
     }
 
     return new Response(null, {

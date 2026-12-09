@@ -27,11 +27,6 @@ export async function handleBlobRequest(
   const prefix = normalizeKeyPrefix(env.R2_KEY_PREFIX);
   const key = blobKey(prefix, parsed.hex);
 
-  const headObj = await bucket.head(key);
-  if (!headObj) {
-    return ociErrorResponse(404, [{ code: 'BLOB_UNKNOWN', message: 'blob unknown to registry' }], { method });
-  }
-
   const etag = `"${parsed.full}"`;
   const commonHeaders = {
     'Content-Type': 'application/octet-stream',
@@ -41,54 +36,62 @@ export async function handleBlobRequest(
     'Cache-Control': 'public, max-age=31536000, immutable',
   };
 
-  if (method === 'HEAD') {
-    return new Response(null, {
-      status: 200,
-      headers: baseRegistryHeaders({
-        ...commonHeaders,
-        'Content-Length': String(headObj.size),
-      }),
-    });
-  }
-
   const publicBaseUrl = (env.R2_PUBLIC_BASE_URL ?? '').trim().replace(/\/+$/, '');
-  if (publicBaseUrl) {
-    return new Response(null, {
-      status: 307,
-      headers: baseRegistryHeaders({
-        Location: `${publicBaseUrl}/${key}`,
-        'Docker-Content-Digest': parsed.full,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      }),
-    });
-  }
-
   const rangeHeader = request.headers.get('Range');
-  if (rangeHeader) {
-    const parsedRange = parseHttpByteRange(rangeHeader, headObj.size);
-    if (parsedRange.kind === 'unsatisfiable') {
-      return ociErrorResponse(
-        416,
-        [{ code: 'RANGE_NOT_SATISFIABLE', message: 'requested range not satisfiable' }],
-        { headers: { 'Content-Range': `bytes */${headObj.size}` } },
-      );
+
+  if (method === 'HEAD' || publicBaseUrl || rangeHeader) {
+    const headObj = await bucket.head(key);
+    if (!headObj) {
+      return ociErrorResponse(404, [{ code: 'BLOB_UNKNOWN', message: 'blob unknown to registry' }], { method });
     }
-    if (parsedRange.kind === 'ok') {
-      const length = parsedRange.end - parsedRange.start + 1;
-      const rangedObj = await bucket.get(key, {
-        range: { offset: parsedRange.start, length },
-      });
-      if (!rangedObj) {
-        return ociErrorResponse(404, [{ code: 'BLOB_UNKNOWN', message: 'blob unknown to registry' }]);
-      }
-      return new Response(rangedObj.body, {
-        status: 206,
+
+    if (method === 'HEAD') {
+      return new Response(null, {
+        status: 200,
         headers: baseRegistryHeaders({
           ...commonHeaders,
-          'Content-Length': String(length),
-          'Content-Range': `bytes ${parsedRange.start}-${parsedRange.end}/${headObj.size}`,
+          'Content-Length': String(headObj.size),
         }),
       });
+    }
+
+    if (publicBaseUrl) {
+      return new Response(null, {
+        status: 307,
+        headers: baseRegistryHeaders({
+          Location: `${publicBaseUrl}/${key}`,
+          'Docker-Content-Digest': parsed.full,
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        }),
+      });
+    }
+
+    if (rangeHeader) {
+      const parsedRange = parseHttpByteRange(rangeHeader, headObj.size);
+      if (parsedRange.kind === 'unsatisfiable') {
+        return ociErrorResponse(
+          416,
+          [{ code: 'RANGE_NOT_SATISFIABLE', message: 'requested range not satisfiable' }],
+          { headers: { 'Content-Range': `bytes */${headObj.size}` } },
+        );
+      }
+      if (parsedRange.kind === 'ok') {
+        const length = parsedRange.end - parsedRange.start + 1;
+        const rangedObj = await bucket.get(key, {
+          range: { offset: parsedRange.start, length },
+        });
+        if (!rangedObj) {
+          return ociErrorResponse(404, [{ code: 'BLOB_UNKNOWN', message: 'blob unknown to registry' }]);
+        }
+        return new Response(rangedObj.body, {
+          status: 206,
+          headers: baseRegistryHeaders({
+            ...commonHeaders,
+            'Content-Length': String(length),
+            'Content-Range': `bytes ${parsedRange.start}-${parsedRange.end}/${headObj.size}`,
+          }),
+        });
+      }
     }
   }
 
@@ -101,7 +104,7 @@ export async function handleBlobRequest(
     status: 200,
     headers: baseRegistryHeaders({
       ...commonHeaders,
-      'Content-Length': String(headObj.size),
+      'Content-Length': String(obj.size),
     }),
   });
 }

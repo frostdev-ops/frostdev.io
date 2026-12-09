@@ -9,9 +9,11 @@ import {
   tagPrefix,
 } from '../storage.ts';
 import type { Env, TagPointer } from '../types.ts';
-import { isValidTag, parseDigest } from '../validation.ts';
+import { isValidTag, parseContentLength, parseDigest, readBodyWithLimit } from '../validation.ts';
 
-const MAX_MANIFEST_BYTES = 10 * 1024 * 1024; // 10 MiB
+const MAX_MANIFEST_BYTES = 4 * 1024 * 1024; // 4 MiB
+const EMPTY_JSON_MEDIA_TYPE = 'application/vnd.oci.empty.v1+json';
+const EMPTY_JSON_DIGEST = 'sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a';
 
 const IMAGE_MANIFEST_TYPES = new Set([
   'application/vnd.docker.distribution.manifest.v2+json',
@@ -46,8 +48,29 @@ function headerMatchesEtag(headerValue: string | null, expectedEtag: string, exp
   return false;
 }
 
+function isForeignLayerDescriptor(layerObj: Record<string, unknown>): boolean {
+  const layerMediaType =
+    typeof layerObj.mediaType === 'string' ? normalizeMediaType(layerObj.mediaType) : '';
+  const isForeignType =
+    layerMediaType.startsWith('application/vnd.oci.image.layer.nondistributable.') ||
+    layerMediaType.startsWith('application/vnd.docker.image.rootfs.foreign.');
+  if (!isForeignType) {
+    return false;
+  }
+  return (
+    Array.isArray(layerObj.urls) &&
+    layerObj.urls.length > 0 &&
+    layerObj.urls.every((entry) => typeof entry === 'string' && /^https?:\/\//i.test(entry))
+  );
+}
+
 type ValidatedManifest =
-  | { kind: 'image'; mediaType: string; blobDigests: Array<{ full: string; hex: string }> }
+  | {
+      kind: 'image';
+      mediaType: string;
+      blobDigests: Array<{ full: string; hex: string }>;
+      autoEmptyConfigHex?: string;
+    }
   | { kind: 'index'; mediaType: string; childDigests: Array<{ full: string; hex: string }> };
 
 function validateManifestJson(
@@ -161,7 +184,8 @@ function validateManifestJson(
       response: ociErrorResponse(400, [{ code: 'MANIFEST_INVALID', message: 'image manifest missing config descriptor' }]),
     };
   }
-  const configDigestRaw = (doc.config as Record<string, unknown>).digest;
+  const configObj = doc.config as Record<string, unknown>;
+  const configDigestRaw = configObj.digest;
   if (typeof configDigestRaw !== 'string') {
     return {
       ok: false,
@@ -176,6 +200,15 @@ function validateManifestJson(
     };
   }
 
+  const configMediaType =
+    typeof configObj.mediaType === 'string' ? normalizeMediaType(configObj.mediaType) : '';
+  const autoEmptyConfigHex =
+    configMediaType === EMPTY_JSON_MEDIA_TYPE &&
+    configDigest.full === EMPTY_JSON_DIGEST &&
+    configObj.size === 2
+      ? configDigest.hex
+      : undefined;
+
   if (!Array.isArray(doc.layers)) {
     return {
       ok: false,
@@ -183,10 +216,10 @@ function validateManifestJson(
     };
   }
 
-  const seen = new Set<string>([configDigest.full]);
-  const blobDigests: Array<{ full: string; hex: string }> = [
-    { full: configDigest.full, hex: configDigest.hex },
-  ];
+  const seen = new Set<string>(autoEmptyConfigHex ? [] : [configDigest.full]);
+  const blobDigests: Array<{ full: string; hex: string }> = autoEmptyConfigHex
+    ? []
+    : [{ full: configDigest.full, hex: configDigest.hex }];
 
   for (const layer of doc.layers) {
     if (typeof layer !== 'object' || layer === null || Array.isArray(layer)) {
@@ -195,7 +228,8 @@ function validateManifestJson(
         response: ociErrorResponse(400, [{ code: 'MANIFEST_INVALID', message: 'invalid layer descriptor' }]),
       };
     }
-    const layerDigestRaw = (layer as Record<string, unknown>).digest;
+    const layerObj = layer as Record<string, unknown>;
+    const layerDigestRaw = layerObj.digest;
     if (typeof layerDigestRaw !== 'string') {
       return {
         ok: false,
@@ -209,13 +243,16 @@ function validateManifestJson(
         response: ociErrorResponse(400, [{ code: 'DIGEST_INVALID', message: `invalid layer digest: ${layerDigestRaw}` }]),
       };
     }
+    if (isForeignLayerDescriptor(layerObj)) {
+      continue;
+    }
     if (!seen.has(layerDigest.full)) {
       seen.add(layerDigest.full);
       blobDigests.push({ full: layerDigest.full, hex: layerDigest.hex });
     }
   }
 
-  return { ok: true, value: { kind: 'image', mediaType, blobDigests } };
+  return { ok: true, value: { kind: 'image', mediaType, blobDigests, autoEmptyConfigHex } };
 }
 
 function parseManifestReference(
@@ -318,16 +355,24 @@ export async function handleManifestRequest(
 
   if (method === 'PUT') {
     const contentLengthHeader = request.headers.get('Content-Length');
+    let declaredLength: number | null = null;
     if (contentLengthHeader !== null) {
-      const declaredLength = Number(contentLengthHeader);
-      if (Number.isFinite(declaredLength) && declaredLength > MAX_MANIFEST_BYTES) {
+      declaredLength = parseContentLength(contentLengthHeader);
+      if (declaredLength === null) {
+        return ociErrorResponse(400, [{ code: 'SIZE_INVALID', message: 'invalid Content-Length header' }]);
+      }
+      if (declaredLength > MAX_MANIFEST_BYTES) {
         return ociErrorResponse(400, [{ code: 'MANIFEST_INVALID', message: 'manifest exceeds maximum size' }]);
       }
     }
 
-    const rawBytes = new Uint8Array(await request.arrayBuffer());
-    if (rawBytes.byteLength > MAX_MANIFEST_BYTES) {
+    const bodyResult = await readBodyWithLimit(request.body, MAX_MANIFEST_BYTES);
+    if (!bodyResult.ok) {
       return ociErrorResponse(400, [{ code: 'MANIFEST_INVALID', message: 'manifest exceeds maximum size' }]);
+    }
+    const rawBytes = bodyResult.bytes;
+    if (declaredLength !== null && rawBytes.byteLength !== declaredLength) {
+      return ociErrorResponse(400, [{ code: 'SIZE_INVALID', message: 'manifest body does not match Content-Length' }]);
     }
 
     const computedHex = await sha256Hex(rawBytes);
@@ -365,6 +410,14 @@ export async function handleManifestRequest(
             detail: { digest: missing.item.full },
           },
         ]);
+      }
+      if (manifest.autoEmptyConfigHex) {
+        const emptyConfigKey = blobKey(prefix, manifest.autoEmptyConfigHex);
+        if ((await bucket.head(emptyConfigKey)) === null) {
+          await bucket.put(emptyConfigKey, new TextEncoder().encode('{}'), {
+            httpMetadata: { contentType: 'application/octet-stream' },
+          });
+        }
       }
     } else {
       const checks = await Promise.all(
