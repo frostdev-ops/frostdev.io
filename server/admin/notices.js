@@ -19,10 +19,11 @@
     ['expired', 'Expired'],
   ];
   const ID_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-  const VERSION_RE = /^[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+  const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
   const TITLE_MAX = 120;
   const BODY_MAX = 320;
   const ACTION_LABEL_MAX = 40;
+  const ACTION_URL_MAX = 500;
 
   let generation = 0;
   let activeDialog = null;
@@ -30,6 +31,46 @@
   const hide = () => {
     if (activeDialog) { activeDialog.cancel(); activeDialog = null; }
     generation++;
+  };
+
+  const compareVersions = (aRaw, bRaw) => {
+    const parse = (raw) => {
+      const [withoutBuild, build = ''] = String(raw).trim().split('+', 2);
+      const dash = withoutBuild.indexOf('-');
+      const core = dash >= 0 ? withoutBuild.slice(0, dash) : withoutBuild;
+      const preStr = dash >= 0 ? withoutBuild.slice(dash + 1) : '';
+      const nums = core.split('.');
+      if (nums.length !== 3 || nums.some((n) => !/^\d+$/.test(n))) return null;
+      const pre = preStr ? preStr.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p)) : [];
+      let beta = null;
+      if (build.startsWith('beta.')) {
+        const numStr = build.slice(5);
+        if (/^\d+$/.test(numStr)) beta = Number(numStr);
+      }
+      return { major: Number(nums[0]), minor: Number(nums[1]), patch: Number(nums[2]), pre, beta };
+    };
+    const a = parse(aRaw), b = parse(bRaw);
+    if (!a || !b) return String(aRaw).localeCompare(String(bRaw));
+    if (a.major !== b.major) return a.major - b.major;
+    if (a.minor !== b.minor) return a.minor - b.minor;
+    if (a.patch !== b.patch) return a.patch - b.patch;
+    if (!a.pre.length && b.pre.length) return 1;
+    if (a.pre.length && !b.pre.length) return -1;
+    const len = Math.max(a.pre.length, b.pre.length);
+    for (let i = 0; i < len; i++) {
+      if (i >= a.pre.length) return -1;
+      if (i >= b.pre.length) return 1;
+      const x = a.pre[i], y = b.pre[i];
+      if (x === y) continue;
+      if (typeof x === 'number' && typeof y === 'number') return x - y;
+      if (typeof x === 'number') return -1;
+      if (typeof y === 'number') return 1;
+      return x < y ? -1 : 1;
+    }
+    if (a.beta === null && b.beta !== null) return 1;
+    if (a.beta !== null && b.beta === null) return -1;
+    if (a.beta !== null && b.beta !== null) return a.beta - b.beta;
+    return 0;
   };
 
   const statusOf = (item, nowMs = Date.now()) => {
@@ -43,12 +84,21 @@
   const countActive = (feed) => (Array.isArray(feed?.announcements) ? feed.announcements : [])
     .filter((a) => statusOf(a) === 'active').length;
 
+  const codeLen = (s) => [...String(s || '')].length;
+
   const safeHttps = (raw) => {
-    if (typeof raw !== 'string' || !raw.trim() || /\s/.test(raw.trim())) return '';
-    try {
-      const u = new URL(raw.trim());
-      return u.protocol === 'https:' && u.hostname && !u.username && !u.password ? u.href : '';
-    } catch { return ''; }
+    if (typeof raw !== 'string' || /[\p{Cc}\p{Cf}]/u.test(raw)) return '';
+    const trimmed = raw.trim();
+    if (!trimmed || /\s/.test(trimmed) || !trimmed.toLowerCase().startsWith('https://')) return '';
+    const authority = trimmed.slice('https://'.length).split(/[/?#]/, 1)[0];
+    if (!authority || authority.includes('@')) return '';
+    let u;
+    try { u = new URL(trimmed); } catch { return ''; }
+    if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return '';
+    const host = u.hostname.toLowerCase();
+    if (host.startsWith('[') || host === 'localhost' || host.endsWith('.localhost')
+      || !host.includes('.') || host.startsWith('.') || host.endsWith('.')) return '';
+    return codeLen(u.href) <= ACTION_URL_MAX ? u.href : '';
   };
 
   const fmtWhen = (iso) => {
@@ -76,14 +126,22 @@
     if (!Number.isFinite(ms)) return '';
     const d = new Date(ms);
     const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const sec = d.getSeconds();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}${sec ? `:${pad(sec)}` : ''}`;
   };
 
   const fromLocalInput = (val) => {
     const v = String(val || '').trim();
     if (!v) return null;
-    const d = new Date(v);
-    if (!Number.isFinite(d.getTime())) return undefined;
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v);
+    if (!m) return undefined;
+    const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+    const h = Number(m[4]), mi = Number(m[5]), s = Number(m[6] || 0);
+    const d = new Date(y, mo - 1, da, h, mi, s, 0);
+    if (!Number.isFinite(d.getTime()) || d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da
+      || d.getHours() !== h || d.getMinutes() !== mi || d.getSeconds() !== s) {
+      return undefined;
+    }
     return d.toISOString().replace(/\.000Z$/, 'Z');
   };
 
@@ -96,8 +154,6 @@
     if (!clean) return '';
     return clean.length === 1 ? `notice-${clean}` : clean;
   };
-
-  const codeLen = (s) => [...String(s || '')].length;
 
   async function api(path, { method = 'GET', body, csrf } = {}) {
     const r = await fetch(`${ROOT}${path}`, {
@@ -282,8 +338,8 @@
       if (!state.configured || savingPoll) return;
       const min = Number(pollMinInput.value);
       const max = Number(pollMaxInput.value);
-      if (!Number.isFinite(min) || !Number.isFinite(max)) {
-        pollErr.textContent = 'Enter numbers between 60 and 3600.';
+      if (!Number.isInteger(min) || !Number.isInteger(max) || min < 60 || min > 3600 || max < 60 || max > 3600) {
+        pollErr.textContent = 'Enter whole numbers between 60 and 3600.';
         return;
       }
       if (min > max) {
@@ -321,7 +377,7 @@
           el('div', { class: 'card-head' },
             el('div', {},
               el('h2', { text: 'Polling cadence' }),
-              el('p', { class: 'sub', text: 'Launchers jitter background checks between min and max (clamped to 60-3600s), plus startup and window focus.' }))),
+              el('p', { class: 'sub', text: 'Launchers jitter background checks between min and max (60-3600s), plus startup and window focus.' }))),
           pollForm));
     };
 
@@ -376,9 +432,9 @@
     const actionUrlInput = el('input', { type: 'url', maxlength: '500', placeholder: 'https://frostdev.io/kiln/...', autocomplete: 'off', spellcheck: 'false' });
     const minVerInput = el('input', { type: 'text', maxlength: '64', placeholder: 'e.g. 0.2.0-dev.32.0', autocomplete: 'off', spellcheck: 'false' });
     const maxVerInput = el('input', { type: 'text', maxlength: '64', placeholder: 'optional upper bound', autocomplete: 'off', spellcheck: 'false' });
-    const startsInput = el('input', { type: 'datetime-local', 'aria-label': 'Starts at (optional)' });
+    const startsInput = el('input', { type: 'datetime-local', step: '1', 'aria-label': 'Starts at (optional)' });
     const startsClearBtn = el('button', { type: 'button', class: 'quiet kn-btn-xs', text: 'Now' });
-    const expiresInput = el('input', { type: 'datetime-local', 'aria-label': 'Expires at (optional)' });
+    const expiresInput = el('input', { type: 'datetime-local', step: '1', 'aria-label': 'Expires at (optional)' });
 
     const channelBoxes = new Map();
     const channelRow = el('div', { class: 'kn-check-group', role: 'group', 'aria-label': 'Channels' },
@@ -431,16 +487,18 @@
       previewBox.className = `kn-preview ${sev}`;
       const headline = formState.title.trim() || 'Notice headline preview';
       const detail = formState.body.trim();
-      const ctaText = formState.actionLabel.trim() || (formState.actionUrl.trim() ? 'Open link' : '');
+      const labelText = formState.actionLabel.trim();
       const urlText = formState.actionUrl.trim();
-      const validUrl = !urlText || Boolean(safeHttps(urlText));
+      const validUrl = Boolean(safeHttps(urlText));
+      const ctaInvalid = (Boolean(labelText) && !validUrl) || (Boolean(urlText) && (!validUrl || !labelText));
+      const ctaText = labelText || (urlText ? 'Action label needed' : '');
 
       previewBox.replaceChildren(...[
         el('span', { class: `badge kn-sev-${sev}`, text: sev.toUpperCase() }),
         el('div', { class: 'kn-preview-copy' },
           el('strong', { text: headline }),
           detail ? el('p', { text: detail }) : null),
-        ctaText ? el('span', { class: `kn-preview-cta${validUrl ? '' : ' invalid'}`, text: ctaText }) : null,
+        ctaText ? el('span', { class: `kn-preview-cta${ctaInvalid ? ' invalid' : ''}`, text: ctaText }) : null,
         formState.dismissible ? el('span', { class: 'kn-preview-close', 'aria-hidden': 'true', text: '×' }) : null,
       ].filter(Boolean));
 
@@ -627,13 +685,18 @@
         return;
       }
       if (actionUrl && !safeHttps(actionUrl)) {
-        formErr.textContent = 'Action URL must use https:// only.';
+        formErr.textContent = 'Action URL must be a valid public https:// URL.';
         actionUrlInput.focus?.();
         return;
       }
       if (actionLabel && !actionUrl) {
         formErr.textContent = 'Provide an https:// Action URL when setting an Action label.';
         actionUrlInput.focus?.();
+        return;
+      }
+      if (actionUrl && !actionLabel) {
+        formErr.textContent = 'Provide an Action label when setting an Action URL.';
+        actionLabelInput.focus?.();
         return;
       }
       if (!formState.channels.length) {
@@ -651,6 +714,11 @@
       }
       if (maxVersion && !VERSION_RE.test(maxVersion)) {
         formErr.textContent = 'Max version must look like 0.2.0-dev.32.32.';
+        maxVerInput.focus?.();
+        return;
+      }
+      if (minVersion && maxVersion && compareVersions(minVersion, maxVersion) > 0) {
+        formErr.textContent = 'Max version must be greater than or equal to Min version.';
         maxVerInput.focus?.();
         return;
       }
@@ -733,8 +801,8 @@
         body: item.body || '',
         actionLabel: item.actionLabel || '',
         actionUrl: item.actionUrl || '',
-        channels: Array.isArray(item.channels) ? [...item.channels] : [...CHANNELS],
-        distributions: Array.isArray(item.distributions) ? [...item.distributions] : [...DISTRIBUTIONS],
+        channels: Array.isArray(item.channels) && item.channels.length ? [...item.channels] : [...CHANNELS],
+        distributions: Array.isArray(item.distributions) && item.distributions.length ? [...item.distributions] : [...DISTRIBUTIONS],
         minVersion: item.minVersion || '',
         maxVersion: item.maxVersion || '',
         dismissible: item.dismissible !== false,
@@ -753,15 +821,17 @@
       try {
         const nowMs = Date.now();
         const startMs = item.startsAt ? Date.parse(item.startsAt) : null;
+        const cleanLabel = typeof item.actionLabel === 'string' ? item.actionLabel.trim() : '';
+        const pairedUrl = cleanLabel && safeHttps(item.actionUrl) ? safeHttps(item.actionUrl) : null;
         const payload = {
           id: item.id,
           severity: item.severity,
           title: item.title,
           body: item.body ?? null,
-          actionLabel: item.actionLabel ?? null,
-          actionUrl: item.actionUrl ?? null,
-          channels: item.channels || [...CHANNELS],
-          distributions: item.distributions || [...DISTRIBUTIONS],
+          actionLabel: pairedUrl ? cleanLabel : null,
+          actionUrl: pairedUrl,
+          channels: Array.isArray(item.channels) && item.channels.length ? item.channels : [...CHANNELS],
+          distributions: Array.isArray(item.distributions) && item.distributions.length ? item.distributions : [...DISTRIBUTIONS],
           minVersion: item.minVersion ?? null,
           maxVersion: item.maxVersion ?? null,
           dismissible: item.dismissible !== false,
@@ -868,11 +938,11 @@
                 el('code', { class: 'kn-item-id', text: item.id })),
               el('h3', { class: 'kn-item-title', text: item.title }),
               item.body ? el('p', { class: 'kn-item-body', text: item.body }) : null,
-              href
+              href && item.actionLabel
                 ? el('p', { class: 'kn-item-cta' },
-                    el('a', { href, target: '_blank', rel: 'noopener noreferrer', text: item.actionLabel || href }))
+                    el('a', { href, target: '_blank', rel: 'noopener noreferrer', text: item.actionLabel }))
                 : item.actionLabel || item.actionUrl
-                  ? el('p', { class: 'kn-item-cta dim', text: [item.actionLabel, item.actionUrl].filter(Boolean).join(': ') })
+                  ? el('p', { class: 'kn-item-cta dim', text: `${[item.actionLabel, item.actionUrl].filter(Boolean).join(': ')} (incomplete CTA: hidden in launcher)` })
                   : null,
               el('p', { class: 'kn-item-meta', text: chips.join(' · ') })),
             el('div', { class: 'actions' }, editBtn, expireBtn, delBtn)));

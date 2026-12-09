@@ -123,7 +123,7 @@ const login = async (email, returnTo = '') => {
   return { cookie, csrf: me.csrf, email: me.email, location: cb.headers.get('location') };
 };
 
-test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs, boundaries, and clamping', () => {
+test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs, boundaries, pairing, and strict integer poll bounds', () => {
   const valid = validateAnnouncement({
     id: 'release.32_32-hotfix',
     severity: 'warning',
@@ -133,8 +133,8 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
     actionUrl: 'https://frostdev.io/kiln/roadmap',
     channels: ['beta', 'dev'],
     distributions: ['nexus'],
-    minVersion: '0.2.0-dev.32.0',
-    maxVersion: '0.2.0-dev.32.32',
+    minVersion: '0.2.0-dev.32.9',
+    maxVersion: '0.2.0-dev.32.10',
     dismissible: false,
     notify: true,
     startsAt: '2026-12-09T11:00:00-05:00',
@@ -150,8 +150,8 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
     actionUrl: 'https://frostdev.io/kiln/roadmap',
     channels: ['dev', 'beta'],
     distributions: ['nexus'],
-    minVersion: '0.2.0-dev.32.0',
-    maxVersion: '0.2.0-dev.32.32',
+    minVersion: '0.2.0-dev.32.9',
+    maxVersion: '0.2.0-dev.32.10',
     dismissible: false,
     notify: true,
     startsAt: '2026-12-09T16:00:00Z',
@@ -165,15 +165,29 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
     title: 't'.repeat(120),
     body: 'b'.repeat(320),
     actionLabel: 'c'.repeat(40),
+    actionUrl: 'https://frostdev.io/kiln',
   });
   assert.ok(minimal.value, minimal.error);
   assert.deepEqual(minimal.value.channels, ['stable', 'dev', 'beta']);
   assert.deepEqual(minimal.value.distributions, ['direct', 'nexus']);
   assert.equal(minimal.value.dismissible, true);
   assert.equal(minimal.value.notify, false);
-  assert.equal(minimal.value.actionUrl, null);
+  assert.equal(minimal.value.actionUrl, 'https://frostdev.io/kiln');
   assert.equal(minimal.value.minVersion, null);
   assert.equal(minimal.value.maxVersion, null);
+
+  // @ in path/query is allowed, while @ in authority is rejected
+  assert.ok(validateAnnouncement({
+    id: 'at-path',
+    severity: 'info',
+    title: 'Profile',
+    actionLabel: 'Open',
+    actionUrl: 'https://frostdev.io/@kiln?note=@test',
+  }).value);
+
+  // Action label / URL must be paired
+  assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', actionLabel: 'Read' }).error);
+  assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', actionUrl: 'https://frostdev.io/kiln' }).error);
 
   // Invalid IDs, severities, lengths, URLs, channels, versions, booleans, dates, unknown keys
   for (const id of ['a', 'A1', '-bad', '.bad', 'a'.repeat(65), 'bad/id', 'bad id']) {
@@ -186,7 +200,7 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
     assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title }).error);
   }
   assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', body: 'b'.repeat(321) }).error);
-  assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', actionLabel: 'c'.repeat(41) }).error);
+  assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', actionLabel: 'c'.repeat(41), actionUrl: 'https://frostdev.io/kiln' }).error);
 
   for (const url of [
     'http://frostdev.io/kiln',
@@ -194,11 +208,18 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
     'file:///etc/passwd',
     'data:text/html,<script>',
     'https://user:pass@frostdev.io/kiln',
+    'https://@frostdev.io/kiln',
+    'https://localhost/feed.json',
+    'https://intranet/kiln',
+    'https://[::1]/kiln',
+    'https://frostdev.io/kiln\n',
+    'https://frostdev.io/kiln\x00',
+    'https://frostdev.io/\u200bkiln',
     'not a url',
     'https://frostdev.io/has space',
     `https://frostdev.io/${'a'.repeat(500)}`,
   ]) {
-    assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', actionUrl: url }).error, url);
+    assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', actionLabel: 'Open', actionUrl: url }).error, url);
   }
 
   for (const channels of [[], ['nightly'], 'dev', null]) {
@@ -207,12 +228,20 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
   for (const distributions of [[], ['steam'], 'direct', null]) {
     assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', distributions }).error);
   }
-  for (const minVersion of ['latest', '<script>', '0.2 bad']) {
+  for (const minVersion of ['latest', '<script>', '0.2 bad', '0.2', '0.2.0-', '0.2.0-dev..1', '0.2.0\x00']) {
     assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', minVersion }).error, minVersion);
   }
+  assert.ok(validateAnnouncement({
+    id: 'ok-1', severity: 'info', title: 'Hi',
+    minVersion: '0.2.0-dev.32.40', maxVersion: '0.2.0-dev.32.9',
+  }).error, 'maxVersion must be >= minVersion (semver aware)');
+  assert.ok(validateAnnouncement({
+    id: 'ok-1', severity: 'info', title: 'Hi',
+    minVersion: '0.2.0-dev.32.9', maxVersion: '0.2.0-dev.32.40',
+  }).value, '0.2.0-dev.32.9 < 0.2.0-dev.32.40');
   assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', dismissible: 'true' }).error);
   assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', notify: 1 }).error);
-  for (const startsAt of ['2026-12-09', '2026-02-30T12:00:00Z', 'not-a-date', 123]) {
+  for (const startsAt of ['2026-12-09', '2026-02-30T12:00:00Z', '2026-12-09T12:00:00Z\n', 'not-a-date', 123]) {
     assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', startsAt }).error, String(startsAt));
   }
   assert.ok(validateAnnouncement({
@@ -221,16 +250,24 @@ test('validateAnnouncement and validatePollSeconds enforce schema, https:// URLs
   }).error, 'expiresAt must be strictly after startsAt');
   assert.ok(validateAnnouncement({ id: 'ok-1', severity: 'info', title: 'Hi', extra: true }).error);
 
-  // Poll clamping and min <= max
-  assert.deepEqual(validatePollSeconds({ min: 10, max: 5000 }).value, { min: 60, max: 3600 });
-  assert.deepEqual(validatePollSeconds({ min: 90.4, max: 180.6 }).value, { min: 90, max: 181 });
-  assert.ok(validatePollSeconds({ min: 300, max: 120 }).error);
-  assert.ok(validatePollSeconds({ min: 50, max: 40 }).error);
-  assert.ok(validatePollSeconds({ min: '60', max: 180 }).error);
-  assert.ok(validatePollSeconds({ min: 60, max: 180, extra: 1 }).error);
+  // Strict integer pollSeconds bounds 60..=3600 with min <= max
+  assert.deepEqual(validatePollSeconds({ min: 60, max: 3600 }).value, { min: 60, max: 3600 });
+  assert.deepEqual(validatePollSeconds({ min: 180, max: 180 }).value, { min: 180, max: 180 });
+  for (const bad of [
+    { min: 10, max: 300 },
+    { min: 60, max: 3601 },
+    { min: 90.4, max: 180 },
+    { min: 90, max: 180.6 },
+    { min: 300, max: 120 },
+    { min: '60', max: 180 },
+    { min: true, max: 180 },
+    { min: 60, max: 180, extra: 1 },
+  ]) {
+    assert.ok(validatePollSeconds(bad).error, JSON.stringify(bad));
+  }
 });
 
-test('kilnStatusService initializes empty feed atomically, sets 0644, and preserves latest and packs verbatim', () => {
+test('kilnStatusService initializes empty feed atomically, sets 0644, preserves latest/packs/unknown fields, and enforces caps', () => {
   const dirLocal = mkdtempSync(path.join(tmp, 'svc-'));
   let nowMs = Date.parse('2026-12-09T17:00:00Z');
   const svc = kilnStatusService({ dir: dirLocal, now: () => nowMs });
@@ -248,14 +285,21 @@ test('kilnStatusService initializes empty feed atomically, sets 0644, and preser
   assert.deepEqual(readdirSync(dirLocal), ['feed.json'], 'no leftover temp files');
   assert.equal(statSync(svc.feedPath).mode & 0o777, 0o644, 'feed.json is world-readable for nginx');
 
-  // Simulate publish.sh and tools/packs/publish.sh writing latest and packs
+  // Simulate publish.sh and tools/packs/publish.sh writing latest, packs, and unknown future fields
   const existing = JSON.parse(readFileSync(svc.feedPath, 'utf8'));
+  existing.futureTopField = { note: 'preserve-me', list: [1, 2] };
   existing.latest = {
     stable: null,
     dev: { version: '0.2.0-dev.32.32', publishedAt: '2026-12-09T12:00:00Z', summary: 'Fix', notesUrl: 'https://frostdev.io/kiln', customField: 'keep' },
     beta: { version: '0.2.0-dev.32.32', publishedAt: '2026-12-09T12:00:00Z', summary: 'Fix', notesUrl: 'https://frostdev.io/kiln' },
   };
-  existing.packs = { updatedAt: '2026-12-09T12:43:04Z', indexSha256: 'deadbeef', latestBuild: '490123' };
+  existing.packs = { updatedAt: '2026-12-09T12:43:04Z', indexSha256: 'deadbeef', latestBuild: '490123', customPackField: true };
+  existing.announcements.push({
+    id: 'other-announcement',
+    severity: 'info',
+    title: 'Untouched',
+    extraAnnField: 'keep-on-untouched',
+  });
   writeFileSync(svc.feedPath, JSON.stringify(existing, null, 2));
 
   nowMs += 60e3;
@@ -263,8 +307,8 @@ test('kilnStatusService initializes empty feed atomically, sets 0644, and preser
   assert.equal(updated.ok, true);
   assert.equal(updated.created, false);
 
-  const poll = svc.updatePoll({ min: 30, max: 300 });
-  assert.deepEqual(poll.pollSeconds, { min: 60, max: 300 });
+  const poll = svc.updatePoll({ min: 120, max: 300 });
+  assert.deepEqual(poll.pollSeconds, { min: 120, max: 300 });
 
   const del = svc.deleteAnnouncement({ id: 'hello-kiln' });
   assert.equal(del.ok, true);
@@ -272,17 +316,37 @@ test('kilnStatusService initializes empty feed atomically, sets 0644, and preser
   const onDisk = JSON.parse(readFileSync(svc.feedPath, 'utf8'));
   assert.equal(onDisk.format, 1);
   assert.equal(onDisk.updatedAt, '2026-12-09T17:01:00Z');
-  assert.deepEqual(onDisk.pollSeconds, { min: 60, max: 300 });
+  assert.deepEqual(onDisk.pollSeconds, { min: 120, max: 300 });
+  assert.deepEqual(onDisk.futureTopField, existing.futureTopField);
   assert.deepEqual(onDisk.latest, existing.latest);
   assert.deepEqual(onDisk.packs, existing.packs);
-  assert.deepEqual(onDisk.announcements, []);
+  assert.equal(onDisk.announcements.length, 1);
+  assert.equal(onDisk.announcements[0].extraAnnField, 'keep-on-untouched');
   assert.deepEqual(readdirSync(dirLocal), ['feed.json']);
 
-  // Corrupt JSON on disk fails closed and is never clobbered
+  // Announcement count cap (50) and 256 KiB byte ceiling
+  for (let i = 1; i < 50; i++) {
+    assert.equal(svc.upsertAnnouncement({ id: `item-${String(i).padStart(2, '0')}`, severity: 'info', title: `Item ${i}` }).ok, true);
+  }
+  assert.equal(svc.upsertAnnouncement({ id: 'item-overflow', severity: 'info', title: 'Too many' }).status, 409);
+
+  // Oversized unknown top-level field triggers 256 KiB byte cap on upsert while delete still succeeds
+  const bigDoc = JSON.parse(readFileSync(svc.feedPath, 'utf8'));
+  bigDoc.announcements = bigDoc.announcements.filter((a) => a.id === 'other-announcement');
+  bigDoc.hugePadding = 'x'.repeat(255 * 1024);
+  writeFileSync(svc.feedPath, JSON.stringify(bigDoc, null, 2));
+  assert.equal(svc.upsertAnnouncement({ id: 'big-check', severity: 'info', title: 'y'.repeat(120), body: 'z'.repeat(320) }).status, 409);
+  assert.equal(svc.deleteAnnouncement({ id: 'other-announcement' }).ok, true);
+
+  // Corrupt JSON or wrong-typed sections on disk fail closed and are never clobbered
   writeFileSync(svc.feedPath, '{not json');
   assert.equal(svc.readState().status, 500);
   assert.equal(svc.upsertAnnouncement({ id: 'second', severity: 'info', title: 'No overwrite' }).status, 500);
   assert.equal(readFileSync(svc.feedPath, 'utf8'), '{not json');
+
+  writeFileSync(svc.feedPath, JSON.stringify({ format: 1, announcements: 'corrupt' }));
+  assert.equal(svc.readState().status, 500);
+  assert.equal(svc.updatePoll({ min: 60, max: 180 }).status, 500);
 });
 
 test('HTTP endpoints: auth, member refusal, CSRF/Origin checks, CRUD preserving latest/packs, and audit logging', async () => {
@@ -368,10 +432,18 @@ test('HTTP endpoints: auth, member refusal, CSRF/Origin checks, CRUD preserving 
   }
   assert.equal((await request('/api/kiln-status', { method: 'DELETE', ...owner })).status, 405);
 
-  // Validation error -> 400, no audit, file untouched
-  assert.equal((await request('/api/kiln-status/announcement', {
-    method: 'POST', origin: ORIGIN, ...owner,
-    body: { id: 'bad-url', severity: 'info', title: 'Bad', actionUrl: 'javascript:alert(1)' },
+  // Validation errors -> 400, no audit, file untouched
+  for (const badBody of [
+    { id: 'bad-url', severity: 'info', title: 'Bad', actionLabel: 'Open', actionUrl: 'javascript:alert(1)' },
+    { id: 'unpaired-url', severity: 'info', title: 'Bad', actionUrl: 'https://frostdev.io/kiln' },
+    { id: 'unpaired-label', severity: 'info', title: 'Bad', actionLabel: 'Read' },
+  ]) {
+    assert.equal((await request('/api/kiln-status/announcement', {
+      method: 'POST', origin: ORIGIN, ...owner, body: badBody,
+    })).status, 400, badBody.id);
+  }
+  assert.equal((await request('/api/kiln-status/poll', {
+    method: 'POST', origin: ORIGIN, ...owner, body: { min: 15, max: 9999 },
   })).status, 400);
   assert.equal(g.db.prepare("SELECT COUNT(*) n FROM admin_audit WHERE kind = 'kiln-status'").get().n, 0);
 
@@ -421,12 +493,12 @@ test('HTTP endpoints: auth, member refusal, CSRF/Origin checks, CRUD preserving 
   assert.equal(updatedJson.feed.announcements.length, 1);
   assert.equal(updatedJson.feed.announcements[0].title, 'Hotfix shipped');
 
-  // Update poll cadence with clamping
+  // Update poll cadence with strict integer bounds
   const pollRes = await request('/api/kiln-status/poll', {
     method: 'POST',
     origin: ORIGIN,
     ...owner,
-    body: { min: 15, max: 9999 },
+    body: { min: 60, max: 3600 },
   });
   assert.equal(pollRes.status, 200);
   assert.deepEqual((await pollRes.json()).pollSeconds, { min: 60, max: 3600 });
@@ -528,6 +600,7 @@ test('notices UI honors strict CSP, avoids unsafe sinks and em dashes, and drive
   const toasts = [];
 
   const ctx = vm.createContext({
+    URL,
     Date: class extends Date {
       static now() { return fakeNow; }
       constructor(...a) { super(...(a.length ? a : [fakeNow])); }
@@ -575,6 +648,7 @@ test('notices UI honors strict CSP, avoids unsafe sinks and em dashes, and drive
 
   assert.ok(host.textContent.includes('0.2.0-dev.32.32'));
   assert.ok(host.textContent.includes(HOSTILE), 'hostile text rendered safely as textContent');
+  assert.ok(all(host).some((n) => n.tag === 'a' && n.attrs.href === 'https://frostdev.io/kiln'), 'latest release notesUrl renders safe link');
   assert.equal(counts.at(-1), 0);
 
   // Fill headline -> auto-slug + live preview update
@@ -582,6 +656,13 @@ test('notices UI honors strict CSP, avoids unsafe sinks and em dashes, and drive
   const titleInput = all(host).find((n) => n.tag === 'input' && n.attrs.placeholder?.includes('Short headline'));
   const idInput = all(host).find((n) => n.tag === 'input' && n.attrs.placeholder?.includes('enshrouded'));
   const bodyInput = all(host).find((n) => n.tag === 'textarea');
+  const actionLabelInput = all(host).find((n) => n.tag === 'input' && n.attrs.placeholder?.includes('Read guide'));
+  const actionUrlInput = all(host).find((n) => n.tag === 'input' && n.attrs.type === 'url');
+  const minVerInput = all(host).find((n) => n.tag === 'input' && n.attrs.placeholder?.includes('0.2.0-dev.32.0'));
+  const maxVerInput = all(host).find((n) => n.tag === 'input' && n.attrs.placeholder?.includes('upper bound'));
+  const startsInput = all(host).find((n) => n.tag === 'input' && n.attrs['aria-label']?.includes('Starts at'));
+  const expiresInput = all(host).find((n) => n.tag === 'input' && n.attrs['aria-label']?.includes('Expires at'));
+
   titleInput.value = 'Server maintenance tonight!';
   await titleInput.dispatch('input');
   assert.equal(idInput.value, 'server-maintenance-tonight');
@@ -593,16 +674,93 @@ test('notices UI honors strict CSP, avoids unsafe sinks and em dashes, and drive
   assert.ok(preview.className.includes('warning'));
   assert.match(preview.textContent, /Server maintenance tonight!/);
 
-  // Submit announcement form
+  // Unpaired actionUrl is flagged invalid in preview and blocked client-side before fetch
   const forms = all(host).filter((n) => n.tag === 'form');
   const noticeForm = forms[1];
+  actionUrlInput.value = 'https://localhost/bad';
+  await actionUrlInput.dispatch('input');
+  assert.ok(all(preview).some((n) => n.className.includes('kn-preview-cta') && n.className.includes('invalid')));
+  await noticeForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(calls.filter((c) => c.url === '/hq/api/kiln-status/announcement').length, 0);
+
+  actionUrlInput.value = 'https://frostdev.io/kiln';
+  await actionUrlInput.dispatch('input');
+  await noticeForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(calls.filter((c) => c.url === '/hq/api/kiln-status/announcement').length, 0, 'actionUrl requires actionLabel');
+
+  actionLabelInput.value = 'Read guide';
+  await actionLabelInput.dispatch('input');
+  minVerInput.value = '0.2.0-dev.32.40';
+  await minVerInput.dispatch('input');
+  maxVerInput.value = '0.2.0-dev.32.9';
+  await maxVerInput.dispatch('input');
+  await noticeForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(calls.filter((c) => c.url === '/hq/api/kiln-status/announcement').length, 0, 'inverted min/max rejected');
+
+  minVerInput.value = '0.2.0-dev.32.0';
+  await minVerInput.dispatch('input');
+  maxVerInput.value = '';
+  await maxVerInput.dispatch('input');
+
+  // Invalid calendar date in datetime input is rejected cleanly
+  startsInput.value = '2026-02-30T12:00';
+  await startsInput.dispatch('input');
+  await noticeForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(calls.filter((c) => c.url === '/hq/api/kiln-status/announcement').length, 0);
+
+  startsInput.value = '';
+  await startsInput.dispatch('input');
+  expiresInput.value = '';
+  await expiresInput.dispatch('input');
+
+  // Submit valid announcement form
   await noticeForm.dispatch('submit', { preventDefault() {} });
   const postAnn = calls.find((c) => c.url === '/hq/api/kiln-status/announcement');
   assert.equal(postAnn.headers['x-csrf-token'], 'page-csrf');
   assert.equal(JSON.parse(postAnn.body).id, 'server-maintenance-tonight');
   assert.equal(counts.at(-1), 1);
 
-  // Save poll interval
+  // Edit loads fields and Cancel edit resets cleanly
+  await findBtn('Edit').dispatch('click');
+  assert.equal(idInput.disabled, true);
+  assert.equal(idInput.value, 'server-maintenance-tonight');
+  assert.equal(findBtn('Cancel edit').hidden, false);
+  await findBtn('Cancel edit').dispatch('click');
+  assert.equal(idInput.disabled, false);
+  assert.equal(idInput.value, '');
+  assert.equal(findBtn('Cancel edit').hidden, true);
+
+  // Edit preserves non-zero seconds on startsAt and defaults empty channels=[] to all channels
+  feedState.announcements.push({
+    id: 'scheduled-sec',
+    severity: 'info',
+    title: 'Scheduled notice',
+    channels: [],
+    distributions: [],
+    startsAt: '2026-12-09T18:00:30Z',
+    expiresAt: null,
+  });
+  await findBtn('Refresh').dispatch('click');
+  const editBtns = all(host).filter((n) => n.tag === 'button' && n.textContent === 'Edit');
+  await editBtns[1].dispatch('click');
+  assert.match(startsInput.value, /:30$/, 'seconds preserved in datetime-local input');
+  assert.equal(all(host).filter((n) => n.tag === 'input' && n.attrs.type === 'checkbox').slice(0, 3).every((b) => b.checked), true);
+  await findBtn('Cancel edit').dispatch('click');
+  // Expire scheduled-sec (with channels: [] and future startsAt) clears startsAt cleanly
+  const expireBtns = all(host).filter((n) => n.tag === 'button' && n.textContent === 'Expire now');
+  await expireBtns[1].dispatch('click');
+  const expiredScheduled = feedState.announcements.find((a) => a.id === 'scheduled-sec');
+  assert.equal(expiredScheduled.startsAt, null);
+  assert.ok(expiredScheduled.expiresAt);
+  // Remove scheduled-sec from feedState via refresh/delete test below
+  feedState.announcements = feedState.announcements.filter((a) => a.id !== 'scheduled-sec');
+  await findBtn('Refresh').dispatch('click');
+
+  // Save poll interval (strict validation rejects out of range before fetch)
+  const pollInputs = all(forms[0]).filter((n) => n.tag === 'input');
+  pollInputs[0].value = '10';
+  await forms[0].dispatch('submit', { preventDefault() {} });
+  assert.equal(calls.filter((c) => c.url === '/hq/api/kiln-status/poll').length, 0);
   await findBtn('2-5 min').dispatch('click');
   await forms[0].dispatch('submit', { preventDefault() {} });
   const postPoll = calls.find((c) => c.url === '/hq/api/kiln-status/poll');
@@ -638,18 +796,20 @@ test('Dockerfile, deploy-gallery.sh, nginx config, and privacy page include stat
   for (const needle of [
     'alias /opt/frostdev-downloads/kiln/status/;',
     'access_log off;',
-    'limit_except GET HEAD',
+    'limit_except GET {',
     'default_type application/json;',
     'Cache-Control "public, max-age=15, stale-while-revalidate=60" always;',
     'X-Content-Type-Options "nosniff" always;',
   ]) {
     assert.ok(block.includes(needle), `nginx status block includes ${needle}`);
   }
+  assert.ok(!/limit_except\s+GET\s+HEAD\b/.test(nginx), 'nginx config must not pass HEAD to limit_except (GET includes HEAD)');
   assert.ok(!nginx.includes('\u2014'), 'nginx config has no em dashes');
 
   const privacy = readFileSync(new URL('../src/pages/kiln/privacy.astro', import.meta.url), 'utf8');
   for (const needle of [
     '/kiln/status/feed.json',
+    'kiln-launcher/&lt;version&gt;',
     'If-None-Match',
     'ETag',
     '304 Not Modified',

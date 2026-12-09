@@ -20,6 +20,7 @@ export const STATUS_LIMITS = Object.freeze({
   actionUrl: 500,
   version: 64,
   announcements: 50,
+  feedBytes: 256 * 1024,
 });
 
 const ANNOUNCEMENT_KEYS = new Set([
@@ -28,7 +29,7 @@ const ANNOUNCEMENT_KEYS = new Set([
   'dismissible', 'notify', 'startsAt', 'expiresAt',
 ]);
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?(Z|[+-]\d{2}:\d{2})$/;
-const VERSION_RE = /^[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const length = (s) => [...s].length;
@@ -37,9 +38,50 @@ const cleanText = (s, lines = false) => (lines
   : s.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')).trim();
 const formatIso = (ms) => new Date(ms).toISOString().replace(/\.000Z$/, 'Z');
 
+export function compareKilnVersions(aRaw, bRaw) {
+  const parse = (raw) => {
+    const [withoutBuild, build = ''] = String(raw).trim().split('+', 2);
+    const dash = withoutBuild.indexOf('-');
+    const core = dash >= 0 ? withoutBuild.slice(0, dash) : withoutBuild;
+    const preStr = dash >= 0 ? withoutBuild.slice(dash + 1) : '';
+    const nums = core.split('.');
+    if (nums.length !== 3 || nums.some((n) => !/^\d+$/.test(n))) return null;
+    const pre = preStr ? preStr.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p)) : [];
+    let beta = null;
+    if (build.startsWith('beta.')) {
+      const numStr = build.slice(5);
+      if (/^\d+$/.test(numStr)) beta = Number(numStr);
+    }
+    return { major: Number(nums[0]), minor: Number(nums[1]), patch: Number(nums[2]), pre, beta };
+  };
+  const a = parse(aRaw), b = parse(bRaw);
+  if (!a || !b) return String(aRaw).localeCompare(String(bRaw));
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  if (a.patch !== b.patch) return a.patch - b.patch;
+  if (!a.pre.length && b.pre.length) return 1;
+  if (a.pre.length && !b.pre.length) return -1;
+  const len = Math.max(a.pre.length, b.pre.length);
+  for (let i = 0; i < len; i++) {
+    if (i >= a.pre.length) return -1;
+    if (i >= b.pre.length) return 1;
+    const x = a.pre[i], y = b.pre[i];
+    if (x === y) continue;
+    if (typeof x === 'number' && typeof y === 'number') return x - y;
+    if (typeof x === 'number') return -1;
+    if (typeof y === 'number') return 1;
+    return x < y ? -1 : 1;
+  }
+  if (a.beta === null && b.beta !== null) return 1;
+  if (a.beta !== null && b.beta === null) return -1;
+  if (a.beta !== null && b.beta !== null) return a.beta - b.beta;
+  return 0;
+}
+
 function validateTimestamp(value, label) {
   if (value === undefined || value === null || value === '') return { value: null };
   if (typeof value !== 'string') return { error: `${label} must be an ISO-8601 timestamp.` };
+  if (/[\p{Cc}\p{Cf}]/u.test(value)) return { error: `${label} must not contain control characters.` };
   const raw = value.trim();
   if (!raw) return { value: null };
   const m = ISO_RE.exec(raw);
@@ -65,9 +107,17 @@ function validateTimestamp(value, label) {
 function validateHttpsUrl(value) {
   if (value === undefined || value === null || value === '') return { value: null };
   if (typeof value !== 'string') return { error: 'Action URL must be text.' };
-  const raw = cleanText(value, false);
+  if (/[\p{Cc}\p{Cf}]/u.test(value)) return { error: 'Action URL must not contain control characters.' };
+  const raw = value.trim();
   if (!raw) return { value: null };
   if (/\s/.test(raw)) return { error: 'Action URL must not contain spaces.' };
+  if (!raw.toLowerCase().startsWith('https://')) {
+    return { error: 'Action URL must use https:// only.' };
+  }
+  const authority = raw.slice('https://'.length).split(/[/?#]/, 1)[0];
+  if (!authority || authority.includes('@')) {
+    return { error: 'Action URL must not include a username or password.' };
+  }
   let url;
   try { url = new URL(raw); } catch { return { error: 'Action URL must be a valid https:// URL.' }; }
   if (url.protocol !== 'https:' || !url.hostname) {
@@ -75,6 +125,11 @@ function validateHttpsUrl(value) {
   }
   if (url.username || url.password) {
     return { error: 'Action URL must not include a username or password.' };
+  }
+  const host = url.hostname.toLowerCase();
+  if (host.startsWith('[') || host === 'localhost' || host.endsWith('.localhost')
+    || !host.includes('.') || host.startsWith('.') || host.endsWith('.')) {
+    return { error: 'Action URL host must be a public domain name.' };
   }
   if (length(url.href) > STATUS_LIMITS.actionUrl) {
     return { error: `Action URL must be at most ${STATUS_LIMITS.actionUrl} characters.` };
@@ -85,9 +140,10 @@ function validateHttpsUrl(value) {
 function validateVersion(value, label) {
   if (value === undefined || value === null || value === '') return { value: null };
   if (typeof value !== 'string') return { error: `${label} must be text.` };
-  const raw = cleanText(value, false);
+  if (/[\p{Cc}\p{Cf}]/u.test(value)) return { error: `${label} must not contain control characters.` };
+  const raw = value.trim();
   if (!raw) return { value: null };
-  if (length(raw) > STATUS_LIMITS.version || !VERSION_RE.test(raw)) {
+  if (/\s/.test(raw) || length(raw) > STATUS_LIMITS.version || !VERSION_RE.test(raw)) {
     return { error: `${label} must be a valid version such as 0.2.0-dev.32.32.` };
   }
   return { value: raw };
@@ -112,16 +168,17 @@ export function validatePollSeconds(input) {
   if (Object.keys(input).some((k) => k !== 'min' && k !== 'max')) {
     return { error: 'Send only { min, max } for pollSeconds.' };
   }
-  if (typeof input.min !== 'number' || !Number.isFinite(input.min)
-    || typeof input.max !== 'number' || !Number.isFinite(input.max)) {
-    return { error: 'Poll min and max must be finite numbers.' };
+  if (!Number.isInteger(input.min) || !Number.isInteger(input.max)) {
+    return { error: 'Poll min and max must be whole integers.' };
   }
-  const min = Math.min(STATUS_POLL_MAX, Math.max(STATUS_POLL_MIN, Math.round(input.min)));
-  const max = Math.min(STATUS_POLL_MAX, Math.max(STATUS_POLL_MIN, Math.round(input.max)));
-  if (input.min > input.max || min > max) {
+  if (input.min < STATUS_POLL_MIN || input.min > STATUS_POLL_MAX
+    || input.max < STATUS_POLL_MIN || input.max > STATUS_POLL_MAX) {
+    return { error: `Poll min and max must be between ${STATUS_POLL_MIN} and ${STATUS_POLL_MAX} seconds.` };
+  }
+  if (input.min > input.max) {
     return { error: 'Minimum poll interval must be less than or equal to maximum.' };
   }
-  return { value: { min, max } };
+  return { value: { min: input.min, max: input.max } };
 }
 
 export function validateAnnouncement(input) {
@@ -165,6 +222,13 @@ export function validateAnnouncement(input) {
   const actionUrl = validateHttpsUrl(input.actionUrl);
   if (actionUrl.error) return { error: actionUrl.error };
 
+  if (actionLabel && !actionUrl.value) {
+    return { error: 'Action URL is required when an action label is set.' };
+  }
+  if (actionUrl.value && !actionLabel) {
+    return { error: 'Action label is required when an action URL is set.' };
+  }
+
   const channels = validateSubset(input.channels, STATUS_CHANNELS, 'channels');
   if (channels.error) return { error: channels.error };
 
@@ -176,6 +240,10 @@ export function validateAnnouncement(input) {
 
   const maxVersion = validateVersion(input.maxVersion, 'maxVersion');
   if (maxVersion.error) return { error: maxVersion.error };
+
+  if (minVersion.value && maxVersion.value && compareKilnVersions(minVersion.value, maxVersion.value) > 0) {
+    return { error: 'maxVersion must be greater than or equal to minVersion.' };
+  }
 
   let dismissible = true;
   if (input.dismissible !== undefined) {
@@ -230,22 +298,48 @@ export function defaultFeed(now = Date.now) {
   };
 }
 
+function normalizePollOnRead(raw) {
+  if (raw === undefined || raw === null) return { value: { ...STATUS_DEFAULT_POLL } };
+  if (!isPlainObject(raw)) return { error: 'Status feed pollSeconds must be an object.', status: 500 };
+  if (typeof raw.min !== 'number' || !Number.isFinite(raw.min)
+    || typeof raw.max !== 'number' || !Number.isFinite(raw.max)) {
+    return { error: 'Status feed pollSeconds min/max must be numbers.', status: 500 };
+  }
+  const min = Math.min(STATUS_POLL_MAX, Math.max(STATUS_POLL_MIN, Math.round(raw.min)));
+  const max = Math.min(STATUS_POLL_MAX, Math.max(STATUS_POLL_MIN, Math.round(raw.max)));
+  return { value: { ...structuredClone(raw), min, max: Math.max(min, max) } };
+}
+
 function normalizeExistingFeed(raw, now) {
   if (!isPlainObject(raw)) return { error: 'Status feed file must be a JSON object.', status: 500 };
   if (raw.format !== undefined && raw.format !== 1) {
     return { error: `Unsupported status feed format (${String(raw.format)}).`, status: 500 };
   }
-  const pollChecked = isPlainObject(raw.pollSeconds) ? validatePollSeconds({ min: raw.pollSeconds.min, max: raw.pollSeconds.max }) : null;
-  const pollSeconds = pollChecked?.value || { ...STATUS_DEFAULT_POLL };
+  const pollChecked = normalizePollOnRead(raw.pollSeconds);
+  if (pollChecked.error) return pollChecked;
+  if (raw.latest !== undefined && raw.latest !== null && !isPlainObject(raw.latest)) {
+    return { error: 'Status feed latest must be an object or null.', status: 500 };
+  }
+  if (raw.packs !== undefined && raw.packs !== null && !isPlainObject(raw.packs)) {
+    return { error: 'Status feed packs must be an object or null.', status: 500 };
+  }
+  if (raw.announcements !== undefined && !Array.isArray(raw.announcements)) {
+    return { error: 'Status feed announcements must be an array.', status: 500 };
+  }
+  if (Array.isArray(raw.announcements) && raw.announcements.some((a) => !isPlainObject(a))) {
+    return { error: 'Status feed announcements must contain objects.', status: 500 };
+  }
+  const base = structuredClone(raw);
   const latest = isPlainObject(raw.latest) ? structuredClone(raw.latest) : { stable: null, dev: null, beta: null };
   const packs = Object.hasOwn(raw, 'packs') ? structuredClone(raw.packs) : null;
-  const announcements = Array.isArray(raw.announcements) ? raw.announcements.filter(isPlainObject).map((a) => structuredClone(a)) : [];
+  const announcements = Array.isArray(raw.announcements) ? raw.announcements.map((a) => structuredClone(a)) : [];
   const updatedAt = typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : formatIso(now());
   return {
     feed: {
+      ...base,
       format: 1,
       updatedAt,
-      pollSeconds,
+      pollSeconds: pollChecked.value,
       latest,
       packs,
       announcements,
@@ -274,10 +368,13 @@ export function kilnStatusService({ dir = '', now = Date.now } = {}) {
     return { configured: true, exists: true, feed: normalized.feed };
   };
 
-  const writeFeedAtomic = (feed) => {
-    mkdirSync(statusDir, { recursive: true });
-    const tmpPath = path.join(statusDir, `.feed.json.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`);
+  const writeFeedAtomic = (feed, { enforceCap = false } = {}) => {
     const payload = `${JSON.stringify(feed, null, 2)}\n`;
+    if (enforceCap && Buffer.byteLength(payload, 'utf8') > STATUS_LIMITS.feedBytes) {
+      return { error: `Status feed exceeds the ${STATUS_LIMITS.feedBytes / 1024} KiB launcher limit.`, status: 409 };
+    }
+    mkdirSync(statusDir, { recursive: true, mode: 0o755 });
+    const tmpPath = path.join(statusDir, `.feed.json.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`);
     try {
       writeFileSync(tmpPath, payload, { encoding: 'utf8', mode: 0o644 });
       chmodSync(tmpPath, 0o644);
@@ -286,15 +383,15 @@ export function kilnStatusService({ dir = '', now = Date.now } = {}) {
       try { unlinkSync(tmpPath); } catch { /* best-effort cleanup */ }
       throw error;
     }
+    return null;
   };
 
-  const commit = (next) => {
+  const commit = (next, opts) => {
     try {
-      writeFeedAtomic(next);
+      return writeFeedAtomic(next, opts);
     } catch {
       return { error: 'Status feed file could not be written.', status: 500 };
     }
-    return null;
   };
 
   const upsertAnnouncement = (input) => {
@@ -313,7 +410,7 @@ export function kilnStatusService({ dir = '', now = Date.now } = {}) {
     else next.announcements[idx] = checked.value;
     next.format = 1;
     next.updatedAt = formatIso(now());
-    const writeErr = commit(next);
+    const writeErr = commit(next, { enforceCap: true });
     if (writeErr) return writeErr;
     return { ok: true, created, announcement: checked.value, feed: next };
   };

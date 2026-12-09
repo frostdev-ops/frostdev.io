@@ -509,7 +509,8 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       if (p === '/api/kiln-status/announcement/delete') {
         const out = kilnStatus.deleteAnnouncement(await readJson(req, 4096));
         if (out.error) return reply(res, out.status, { error: out.error });
-        audit(session.email, 'kiln-status: deleted announcement', 'kiln-status', out.id, '', String(out.removed?.title || '').slice(0, 120));
+        const deletedTitle = String(out.removed?.title || '').replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, 120);
+        audit(session.email, 'kiln-status: deleted announcement', 'kiln-status', out.id, '', deletedTitle);
         return reply(res, 200, { ok: true, id: out.id, feed: out.feed });
       }
       if (p === '/api/kiln-status/poll') {
