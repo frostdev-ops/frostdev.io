@@ -82,6 +82,12 @@ docker compose up -d
 docker compose logs -f
 ```
 
+Before your first start, check three host details:
+
+- **Linux UID/GID:** if `id -u` or `id -g` is not `1000`, set `PUID` and `PGID` in `.env` before running `docker compose up -d` so the container does not `chown` `./data` to `1000:1000`.
+- **Firewall and port forwarding:** open and forward **UDP** ports `15636` (game) and `15637` (query) on your host firewall, cloud security group, and router. Do **not** expose `8080/tcp` (Kilnwarden) on your router or public firewall unless you intentionally front it with TLS and restricted access.
+- **Platform and Windows Docker Desktop:** the image is `linux/amd64` (`x86_64` Linux + `GE-Proton11-11` Wine). On **Windows Docker Desktop**, use the **WSL 2** backend and keep `compose.yml` and `./data` inside your WSL 2 Linux filesystem (for example `~/enshrouded-server`), not on a Windows drive (`C:\...` or `/mnt/c/...`), where 9p mount overhead slows Wine/SteamCMD and `PUID`/`PGID` `chown` does not map Unix ownership normally. Keep `/dev/ntsync` commented out on Windows Docker Desktop and macOS (`ntsync` requires Linux `6.14+`).
+
 On first start, the container:
 
 1. Validates `PUID` and `PGID` (defaults `1000:1000`; refuses `0` so Wine never runs as root), sets timezone `TZ`, adjusts data directory ownership if `PUID:PGID` changed, and drops privileges with `gosu`.
@@ -108,11 +114,12 @@ Mount a single `./data:/data` volume, or mount the six subdirectories separately
 If you already run `mornedhels/enshrouded-server` or another containerized Enshrouded server with an existing volume:
 
 1. **Stop and back up your old server.** Stop the existing container and make an offline copy of its `savegame/` folder and `enshrouded_server.json`.
-2. **Place your files into `./data/server/`.** Copy `savegame/` and `enshrouded_server.json` into `./data/server/` (you can also copy `enshrouded_server.exe` and `steamapps/` so SteamCMD validates instead of re-downloading). Alternatively, put your existing `enshrouded_server.json` in `./data/config/enshrouded_server.json`.
-3. **Keep your existing environment variables.** Carry over `PUID`, `PGID`, `GAME_PORT`, `QUERY_PORT`, `SERVER_NAME`, `SERVER_SLOT_COUNT` (`MAX_PLAYERS` and `SERVER_SLOTS` are also recognized), `SERVER_PASSWORD`, and `BACKUP_CRON`.
-   - With the default `SERVER_CONFIG_MODE=merge`, Kiln preserves your existing `gameSettings` and `userGroups` from `enshrouded_server.json`.
-   - Set `SERVER_CONFIG_MODE=file` if you want your existing `enshrouded_server.json` (in `./data/config/` or `./data/server/`) to remain untouched by environment variables.
-4. **Switching from ShroudForge (optional).** If your existing server folder already has ShroudForge's `dinput8.dll` and you want Kiln to replace it cleanly on first deploy, set `KILN_SWITCH_FROM_SHROUDFORGE=true` for that first start.
+2. **Place your files into `./data/server/`.** Copy `savegame/` and `enshrouded_server.json` into `./data/server/` (you can also copy `enshrouded_server.exe`, `steamapps/`, and any existing `mods/` or `emf/` folder so SteamCMD validates instead of re-downloading). Alternatively, put your existing `enshrouded_server.json` in `./data/config/enshrouded_server.json`. If your old `enshrouded_server.json` used container-specific absolute paths for `saveDirectory` or `logDirectory` (such as `/opt/enshrouded/savegame`), reset them to `"./savegame"` and `"./logs"` so backups and logs stay under `/data/server/`.
+3. **Keep your existing environment variables.** Carry over `PUID`, `PGID`, `GAME_PORT`, `QUERY_PORT`, `SERVER_NAME`, `SERVER_SLOT_COUNT` (`MAX_PLAYERS` and `SERVER_SLOTS` are also recognized), `SERVER_PASSWORD`, `BACKUP_CRON`, and `BACKUP_KEEP` (`BACKUP_MAX_COUNT` is also recognized).
+   - Note that `compose.yml` passes default values for `SERVER_NAME`, `SERVER_SLOT_COUNT`, and `QUERY_PORT`. Under the default `SERVER_CONFIG_MODE=merge`, those variables overwrite `name`, `slotCount`, and `queryPort` in `enshrouded_server.json` while preserving `gameSettings` and `userGroups`. Either set your own values in `.env`, or set `SERVER_CONFIG_MODE=file` so `compose.yml` defaults do not overwrite your existing `enshrouded_server.json`.
+   - Keep `SERVER_PASSWORD` unset (commented out) unless you intentionally want to set or overwrite the `Friend` group password; leaving `SERVER_PASSWORD=` blank in `.env` writes an empty password.
+   - `BACKUP_CRON` and `UPDATE_CRON` expect standard **5-field UTC cron** expressions (or `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`), not 6-field schedules with seconds.
+4. **Switching from ShroudForge (optional).** If your existing server folder already has ShroudForge's `dinput8.dll` and you want Kiln to replace it cleanly on first deploy, set `KILN_SWITCH_FROM_SHROUDFORGE=true` for that first start (you can remove it or set it back to `false` afterward).
 5. **Start the container.** Run `docker compose up -d`. Kiln deploys onto the existing server directory without wiping `savegame/` or `enshrouded_server.json`.
 
 ### Filesystem isolation without game-root SFTP
@@ -210,9 +217,10 @@ Kilnwarden is off by default (`KILNWARDEN_ENABLED=false`). When you set `KILNWAR
 
 **Network exposure and reverse proxy notes:**
 
-- `compose.yml` binds host port `8080/tcp` to `127.0.0.1` (`KILNWARDEN_BIND_HOST=127.0.0.1`). Reach it locally via SSH port forwarding, over WireGuard/Tailscale, or behind a TLS reverse proxy (set `KILNWARDEN_BIND_HOST=0.0.0.0` only when routing from a proxy or LAN).
+- With the default `KILNWARDEN_TLS_MODE=self-signed`, Kilnwarden serves **HTTPS** (`https://127.0.0.1:8080`, not `http://`), so accept the self-signed certificate prompt on first visit unless you supply your own certificate or front it with a TLS reverse proxy.
+- `KILNWARDEN_BIND_HOST` (default `127.0.0.1`) controls Docker Compose's **host** port mapping, while `KILNWARDEN_BIND` (default `0.0.0.0`) sets Kilnwarden's listener inside the container. Keep `KILNWARDEN_BIND_HOST=127.0.0.1` and reach it via SSH port forwarding (`ssh -L 8080:127.0.0.1:8080 <server>`), WireGuard/Tailscale, or a TLS reverse proxy; set `KILNWARDEN_BIND_HOST=0.0.0.0` only for trusted LAN or external proxy routing, and never port-forward `8080/tcp` openly to the internet.
 - You can configure TLS and proxy headers via `KILNWARDEN_TLS_MODE` (`self-signed` default, `file`, `off`, `acme`), `KILNWARDEN_TLS_CERT`, `KILNWARDEN_TLS_KEY`, `KILNWARDEN_REVERSE_PROXY`, `KILNWARDEN_TRUSTED_PROXIES`, and `KILNWARDEN_ALLOWED_HOSTS`.
-- If you set `KILNWARDEN_TLS_MODE=off` with a non-loopback `KILNWARDEN_BIND` (such as `0.0.0.0`) behind an external TLS reverse proxy, also set `KILNWARDEN_REVERSE_PROXY=true`; otherwise Kilnwarden falls back to listening only on `127.0.0.1` inside the container.
+- If you set `KILNWARDEN_TLS_MODE=off` with a non-loopback `KILNWARDEN_BIND` (such as `0.0.0.0`) behind an external TLS reverse proxy, also set `KILNWARDEN_REVERSE_PROXY=true`; otherwise Kilnwarden falls back to listening only on `127.0.0.1` inside the container, which breaks Docker port forwarding to `8080/tcp`.
 
 ## Server configuration (`enshrouded_server.json`)
 
@@ -222,13 +230,13 @@ Kilnwarden is off by default (`KILNWARDEN_ENABLED=false`). When you set `KILNWAR
 |---|---|
 | `merge` (default) | Keeps existing in-game or Kilnwarden edits, merges `/data/config/enshrouded_server.json` whenever its contents change, and applies any explicit environment variables on top |
 | `env` | Regenerates all managed keys from environment variables on every start while preserving unmanaged fields |
-| `file` | Treats `/data/config/enshrouded_server.json` as authoritative and ignores all server configuration environment variables |
+| `file` | Treats `/data/config/enshrouded_server.json` (or an existing `/data/server/enshrouded_server.json` when `/data/config/enshrouded_server.json` is absent) as authoritative and ignores all server configuration environment variables |
 
 Common identity, networking, and group variables:
 
-- `SERVER_NAME` (default `Kiln Enshrouded Server`), `SERVER_IP` (`0.0.0.0`), `SERVER_SLOT_COUNT` (`16`; `MAX_PLAYERS` and `SERVER_SLOTS` also work), `GAME_PORT` (`15636` UDP in Compose), `QUERY_PORT` (`15637` UDP), `SAVE_DIRECTORY` (`./savegame`), `LOG_DIRECTORY` (`./logs`).
+- `SERVER_NAME` (default `Kiln Enshrouded Server`), `SERVER_IP` (`0.0.0.0`), `SERVER_SLOT_COUNT` (`16`; `MAX_PLAYERS` and `SERVER_SLOTS` also work), `GAME_PORT` (`15636` UDP in Compose port mapping; not written into `enshrouded_server.json`), `QUERY_PORT` (`15637` UDP; sets both the Compose port mapping and `queryPort`), `SAVE_DIRECTORY` (`./savegame`), `LOG_DIRECTORY` (`./logs`).
 - `SERVER_TAGS` (comma-separated or JSON array), `VOICE_CHAT_MODE` (`Proximity`), `ENABLE_VOICE_CHAT` (`false`), `ENABLE_TEXT_CHAT` (`false`), `BANNED_ACCOUNTS` (comma-separated or JSON array).
-- **Passwords and user groups:** on first setup, standard `Admin`, `Friend`, `Guest`, and `Visitor` groups are created with random 16-character passwords. Set `SERVER_PASSWORD` to assign the `Friend` group password (or target specific groups via `SERVER_PASSWORD_GROUPS="Friend,Guest"`), set per-group variables (`SERVER_ADMIN_PASSWORD`, `SERVER_FRIEND_PASSWORD`, `SERVER_GUEST_PASSWORD`, `SERVER_VISITOR_PASSWORD`), or replace the array directly with `USER_GROUPS` (JSON).
+- **Passwords and user groups:** on first setup, standard `Admin`, `Friend`, `Guest`, and `Visitor` groups are created with random 16-character passwords. Set `SERVER_PASSWORD` to assign the `Friend` group password (or target specific groups via `SERVER_PASSWORD_GROUPS="Friend,Guest"`; keep `SERVER_PASSWORD` unset rather than blank unless you want an empty password), set per-group variables (`SERVER_ADMIN_PASSWORD`, `SERVER_FRIEND_PASSWORD`, `SERVER_GUEST_PASSWORD`, `SERVER_VISITOR_PASSWORD`), or replace the array directly with `USER_GROUPS` (JSON).
 - **Game rules:** set `GAME_SETTINGS_PRESET` (`Default`, `Relaxed`, `Hard`, `Survival`, `Custom`, etc.), `GAME_SETTINGS_JSON` (raw JSON object), or any `GAME_SETTINGS_<SNAKE_KEY>` variable (converted to camelCase under `gameSettings`, for example `GAME_SETTINGS_PLAYER_HEALTH_FACTOR=1.5`). Keys ending in `_MINUTES` convert automatically to Enshrouded nanoseconds (`dayTimeDuration`, `nightTimeDuration`, `fromHungerToStarving`). Providing any `GAME_SETTINGS_*` override sets `gameSettingsPreset` to `Custom` unless `GAME_SETTINGS_PRESET` is explicitly specified.
 
 ## Scheduled atomic backups and restore
@@ -243,10 +251,10 @@ To list and restore a backup cleanly:
 
 ```sh
 # 1. List available backups with their game build and Kiln version
-docker exec kiln-enshrouded kiln-backup list
+docker compose exec enshrouded kiln-backup list
 
 # 2. Stop the server first (restore refuses to run while the server is up)
-docker stop kiln-enshrouded
+docker compose stop
 
 # 3. Restore both savegame/ and kiln/data/ offline (verifies SHA-256 and path safety)
 docker compose run --rm --entrypoint /usr/local/bin/kiln-backup enshrouded \
@@ -260,7 +268,7 @@ docker compose up -d
 
 ### Day-to-day helper commands
 
-All wrapper commands drop privileges to `PUID:PGID` automatically and talk to the live container supervisor when the server is running:
+All wrapper commands drop privileges to `PUID:PGID` automatically and talk to the live container supervisor when the server is running (replace `kiln-enshrouded` if you customized `CONTAINER_NAME`, or run `docker compose exec enshrouded ...` from your Compose directory):
 
 | Command | Action |
 |---|---|
