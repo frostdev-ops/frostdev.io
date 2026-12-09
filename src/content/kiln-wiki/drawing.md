@@ -3,7 +3,7 @@ title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > **New in 0.2.0-dev.16.**
@@ -41,7 +41,8 @@ goes away when your mod unloads.
 
 Since 0.2.0-dev.32.2, `RenderDraw.GameText(x, y, text, GameTextStyle, size, align)` draws text in one of the
 game's styles. `UiDraw.CharacterPreview` and `RenderDraw.CharacterPreview` draw a preview created by
-`Ui.CreateCharacterPreview`. For the game-look widgets and the 32.9 UI kit, see
+`Ui.CreateCharacterPreview` (with `UiCharacterPreview.Rotation` for turntable yaw and
+[visual overrides](/kiln/wiki/visuals) resolved automatically since 0.2.0-dev.32.30). For the game-look widgets and the 32.9 UI kit, see
 [Game UI](/kiln/wiki/game-ui#the-game-look-and-ui-kit).
 
 ## Your own pictures and faces

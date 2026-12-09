@@ -2,7 +2,7 @@
 title: "Debugging"
 description: "Why a mod didn't load, the support report to send, the fault policy, crash reports, the game's impact memory, and breakpoints in a running server."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 ## Start with kiln.log
@@ -93,9 +93,11 @@ and what the last start did. If you help someone, ask them to send that zip.
 
 - **Launcher:** the **Logs** page, **Support report** above the tabs, then **Save report**. It asks where to put
   `kiln-report-<date>.zip`. **Copy summary** copies a few lines for a forum post. It works with no game found yet, and on
-  a server's Logs page. Since 0.2.0-dev.29.18 **Send to Kiln support** there posts it for you in #support on the Kiln
-  Discord, after showing exactly what goes ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)).
-  A report can also be sent without a Discord sign-in where the service offers it (since 0.2.0-dev.32.2).
+  a server's Logs page. Since **0.2.0-dev.32.30**, collecting the preview runs in bounded workers with a 20-second
+  timeout, offering **Retry** or **Save anyway** if a slow drive or hung file hits the limit. Since 0.2.0-dev.29.18
+  **Send to Kiln support** there posts it for you in #support on the Kiln Discord, after showing exactly what goes
+  ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)). A report can also be sent without
+  a Discord sign-in where the service offers it (since 0.2.0-dev.32.2).
 - **Servers and manual installs:** `kilnctl report [NAME] [--dir D] [--out FILE] [--print]`. `NAME` is a server
   instance, `--dir` a server or game folder. With neither it uses the game Steam knows. `--print` writes the summary to
   the terminal instead of a zip.
@@ -144,7 +146,11 @@ unknown DLL"), lists an EML mod that is on but could not be applied as "on, not 
 0.2.0-dev.29.8; before, "off"), and says what doesn't run of a mod that only partly runs under Kiln (since
 0.2.0-dev.29.16). Since 0.2.0-dev.29.18 it says when one of Kiln's files is missing from the game folder or an
 antivirus blocked an install (also after the launcher was closed), names a ShroudForge startup mod that failed with its
-error, and counts ShroudForge's own errors and warnings.
+error, and counts ShroudForge's own errors and warnings. Since **0.2.0-dev.32.30**, it also flags `.NET` host startup
+failures (`clr-failed`, spotting stale `mods.json` records by boot ID, PID and timestamp), `KILN_NATIVE_INIT_UNSUPPORTED`
+mismatches (with the init caller, side and executable build SHA-256 prefix), OptiScaler placed as `dbghelp.dll` under
+Wine/Proton (blocking the .NET host with `0x8007013d`, recommending `dxgi.dll` with `WINEDLLOVERRIDES="dxgi=n,b"`), and
+key clashes when both Kiln's menu and OptiScaler's `ShortcutKey` default to `Insert`.
 
 The zip is usually under 1 MiB, and cut at 6 MiB before compression.
 

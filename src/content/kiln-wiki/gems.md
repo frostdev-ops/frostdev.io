@@ -3,7 +3,7 @@ title: "Gems and the Shroud Forge"
 nav: "Gems"
 description: "Change the game's gems, make new ones with their own effects, run the Shroud Forge's actions from code, give rings and armour a socket, and offer chest gems at the forge."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-09"
 ---
 
 New in 0.2.0-dev.29.11 (mod API 0.2.5), with chest gems at the forge in 0.2.0-dev.29.15 (mod API 0.2.7, GitHub #61).
@@ -58,12 +58,30 @@ private void OnGem(GemTriggeredEvent e) => Log.Info($"{e.Player}'s gem hit {e.Ta
 | Event | When |
 |---|---|
 | `GemTriggeredEvent` | a socketed gem did something: damage, a buff, a spawn (observe only) |
+| `GemDamageEvent` | a landed hit (`Amount > 0`) attributed to a player's socketed gem (0.2.0-dev.32.30) |
 | `GemSocketChangedEvent` | a socket of a player's item was filled, emptied, upgraded or its gem destroyed, however it happened (a few steps late) |
 | `GemCraftingEvent` | a player is about to use a forge: cancel it and nothing is paid or moved |
 | `GemCraftedEvent` | a forge action happened, a player's or code's, with the price and the levels before and after |
 | `GemForgeOpenedEvent` | a Kiln player's forge screen opened or is still open (29.15) |
 
-Capability `gems.read`. The reads and events run on the server and in a game that hosts its own world.
+Capability `gems.read`. The reads and server events run on the server and in a game that hosts its own world.
+
+### Gem-effect damage tracking and attribution
+
+Added in **0.2.0-dev.32.30** (mod API **0.2.51**). Kiln tracks damage caused by socketed gems across direct weapon or
+spell hits, gem buffs, spawned projectiles or zones, summons, and mod handlers:
+
+- **`GemDamageEvent`** (fires when `Amount > 0`): exposes `Player`, `Target`, `Gem`, `Attribution`, `Kind`
+  (`GemDamageKind`: `Direct`, `Buff`, `Spawned`, `Summon`, `ModHandler`), `OriginEntity`, `DisplayName`, `Amount`,
+  `DamageByType`, `Flags`, `KillingBlow`, `Lethal`, `Origin`, `ImpactId`, `Step` and `Info`. Subscribing to
+  `GemDamageEvent` alone does **not** activate Combat's 1-step hit hold.
+- **Inspecting and scoping**: call `Gems.Attribute(...)` (overloads for `EntityDamagedEvent`, `EntityHurtEvent` and
+  `in DamageCalculation`), `Gems.AttributeHit`, `Gems.AttributeEntity`, or `Gems.AttributeClientImpact` for a
+  `GemAttribution`. Wrap custom gem damage logic with `Gems.BeginAttribution` or `Gems.WithAttribution` so mod-driven
+  hits report as `GemDamageKind.ModHandler`.
+- **Joined-client relay (`kiln:gemdmg`)**: call `Gems.EnableClientDamageAttribution()` or subscribe to
+  `GemDamageEvent` on a joined client to opt into `kiln:gemdmg` updates (clients send a 1-byte interest signal, so
+  nothing extra travels unless a client mod opts in).
 
 ## New gems
 
@@ -149,8 +167,12 @@ Events.On<GemForgeOpenedEvent>(e =>
   with nothing moved. Before any offer the forge behaves exactly as without Kiln.
 - A mod needs only a server half: Kiln's own server half sends the offers to Kiln clients. Capabilities `gems.sources`
   on the server and `ui.gemforge.sources` on the client.
-- The game's own forge only ever takes essence from the player's backpack. When a chest pays, it pays in the forge's
-  base upgrade material.
+- The game's own forge only ever takes essence from the player's backpack. When a chest pays for an offered chest gem,
+  it pays in the forge's base upgrade material. Since **0.2.0-dev.32.30** (GitHub #210), registering a linked container
+  with `Crafting.AddSource(player, chest, new CraftSourceOptions { Gems = true })` lets that link pay Archaic Essence for
+  Shroud Forge Insert and Upgrade after the bag and Magic chests (even at a wilds forge outside any base) for the
+  player's own gems and default `GemPayer.Player` chest offers, updating Kiln clients' forge affordability counts
+  ([Production stations and bases](/kiln/wiki/stations#player-crafting-and-linked-chest-sources)).
 
 On a game client, `Ui.Values.GemForgeCandidates()` and `SubscribeGemForgeCandidates` give a read-only copy of the GEMS
 list the forge shows, with the selected row (capability `ui.gemforge.inspect`, GitHub #42).

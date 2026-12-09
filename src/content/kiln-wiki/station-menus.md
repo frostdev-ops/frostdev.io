@@ -3,7 +3,7 @@ title: "Station tabs, inventory owners and menu extras"
 nav: "Station tabs and owners"
 description: "Lay out a station's crafting menu in tabs, ask what kind of inventory an entity is, list a base's chests, draw world markers over the game's menus, and give config sliders a step."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
@@ -92,7 +92,7 @@ No component of the game tells a chest from another plain container, so a plain 
 so are the base's refilling fruit trees. **Being listed grants nothing:** check the player's permission yourself before taking from or
 depositing into a chest for them. It reads every container in the world and looks up each one's base, so poll it every few
 seconds rather than every tick. It answers an empty list for a base id that no longer exists. Server only, tick thread; needs
-`stations.read` and `items.inventory_kinds`.
+`stations.read` and `items.inventory_kinds`. To link containers directly to a player's crafting, production fills, Shroud Forge essence or Flame Altar upgrades, see [`Crafting.AddSource`](/kiln/wiki/stations#player-crafting-and-linked-chest-sources).
 
 ## Draw over the game's menus
 

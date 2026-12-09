@@ -43,7 +43,7 @@ export const kilnWikiSections = [
       'world-progress',
     ],
   },
-  { id: 'looks', title: 'Looks and sound', pages: ['game-ui', 'ui-looks', 'ui-kit', 'ui-blocks', 'drawing', 'camera', 'screen-effects', 'assets', 'models', 'model-physics', 'shaders', 'sounds'] },
+  { id: 'looks', title: 'Looks and sound', pages: ['game-ui', 'ui-looks', 'ui-kit', 'ui-blocks', 'drawing', 'camera', 'visuals', 'screen-effects', 'assets', 'models', 'model-physics', 'shaders', 'sounds'] },
   { id: 'devkit', title: 'Dev kit', pages: ['dev-kit', 'cli', 'lint', 'vscode', 'catalogs', 'testing', 'hot-reload', 'debugging'] },
   { id: 'reference', title: 'Reference', pages: ['forge', 'dinput8-chain', 'status'] },
 ] as const;
@@ -133,6 +133,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'ui-blocks': ['Kiln.Ui'],
   'ui-looks': ['Kiln.Ui'],
   'ui-kit': ['Kiln.Ui'],
+  'visuals': ['Kiln.Visuals'],
   'world-edits': ['Kiln.Build', 'Kiln.Queries', 'Kiln.Terrain'],
   'build-edits': ['Kiln.Build'],
   'spawning': ['Kiln.Spawn'],

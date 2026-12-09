@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -127,6 +127,11 @@ The confirm dialog and chest, factory and altar screens are ported to client 270
 `Ui.CreateCharacterPreview(width, height)` creates a view of the player's character. Draw it with
 `UiDraw.CharacterPreview` or `RenderDraw.CharacterPreview`. Check `Capabilities.Is(Ui.CharacterPreviewCapability)`;
 `State` is `Waiting` until a picture is ready and `Detail` explains a wait or failure. Dispose the preview when done.
+Since **0.2.0-dev.32.30** (mod API **0.2.51**), `UiCharacterPreview.Rotation` sets the character's yaw in radians (`0` is
+the default front-facing view; any finite float is accepted; `NaN` or infinity throws `ArgumentOutOfRangeException`).
+Changing `Rotation` is safe from any thread, updates the next rendered frame without dropping `Ready`, and stays a harmless
+in-memory value on older runtimes without `kiln.preview` v2 `set_rotation`. It resolves [visual overrides](/kiln/wiki/visuals)
+automatically; turntable rotation has not yet been seen in a real game.
 
 **Rows on the game's own screens** (`Ui.GameScreenRows`, since 0.2.0-dev.32.15, mod API 0.2.43, client only). A mod can add
 a value row (a label and a value, with an optional next value after the game's upgrade arrow) or a clickable action row to
@@ -252,7 +257,9 @@ game's screens, in Kiln's menu or while a text field has the keyboard. Read it w
 
 Since 0.2.0-dev.28 every key has a name that reads back at the next start (GitHub issue 33). A key with no name of its
 own is saved as `Key` and its code (`Key223`), and the OEM keys have names (`Oem8`, `IntlBackslash` and the others).
-In 0.2.0-dev.27 such a key was lost at the next start; a `keybinds.json` of dev.27 loads and fires on that key again.
+  Presses on `OnGameScreens = true` bindings also honour mouse wheel notches (without Ctrl or Alt) and `PadInput`
+  controller buttons when on the game's screens (since 0.2.0-dev.32.30).
+  In 0.2.0-dev.27 such a key was lost at the next start; a `keybinds.json` of dev.27 loads and fires on that key again.
 
 Punctuation names (`Backquote`, `Minus`, `Equals`, `Comma`, `Slash` and the others) now mean the key at that place on a
 US keyboard, on every layout: a default of `Backquote` is the key left of 1 on UK, German and French keyboards too.
@@ -314,6 +321,12 @@ Ui.Inventory.OnClick(new SlotClickOptions { Modifiers = SlotModifiers.Ctrl }, cl
   unit aren't 1: above it at 1440p and 4K (at twice its position at 3840x2160), below it at 1280x720 or with a UI scale
   above 1 at 1080p. The fix follows the game's code; marks and clicks at two resolutions and UI scales are a guided
   check not yet run in a real game.
+- **Native Backpack scrolling** (0.2.0-dev.32.30, GitHub #206, capability `ui.backpack_scroll`). When capacity mods grow
+  the Backpack tab past 128 slots (supporting up to 512 items cleanly instead of overflowing) or taller than the area
+  above both action bars, Kiln wraps just the slot grid in the game's scroll view so both action bars stay visible and
+  native drag-and-drop, wheel scrolling and controller focus keep working (counts of 128 or fewer stay inline like
+  vanilla). Disable with `"ui": {"backpackScroll": false}` in `kiln.json` or `KILN_BACKPACK_SCROLL=0/1`; protected by a
+  48-frame trial crash guard (`kiln/state/backpack-scroll.trying` and `.off`).
 
 ## Values in the game's own UI
 
@@ -336,8 +349,10 @@ for the local player:
 - Providers run inside the game's own UI frame, on its main thread: read values a tick cached, never wait, and never
   call the server world. Keep a label fixed and put changing numbers into the value: each new text is kept until the
   game ends.
-- Extra lines don't go into the game's tooltip, which has no room for them: they show in Kiln's **Item details** window
-  (the pause menu's "Item details" entry, or `OpenTooltipDetails()`).
+- Extra lines show in Kiln's **Item details** window (the pause menu's "Item details" entry, or `OpenTooltipDetails()`).
+  Since **0.2.0-dev.32.30** (GitHub #219), `Ui.Tooltip.AddLines` (`ui.tooltip`) also draws registered lines inside the
+  game's compact hover tooltip popup, placing `AfterStats` lines before `End` in `TooltipPlace` order so players see
+  mod lines directly on hover.
 
 The sample `ValueBars` shows it. Every part was held in 0.2.0-dev.28 and is on since 0.2.0-dev.29, not yet confirmed in a
 real game (`ui.values.detail`, `ui.values.slot`, `ui.values.held`, `ui.values.hud`, `ui.values.tooltip_lines`,
@@ -346,6 +361,37 @@ mod, and after a game update these rows stay off until Kiln is updated for that 
 
 The ammo reveal has been restored on client builds 27054636 and 27063612. The other item value and inventory screens are
 ported in 32.8; their appearance on the updated client is not yet checked in a real game.
+
+### Floating damage numbers: `Ui.DamageNumbers`
+
+Added in **0.2.0-dev.32.30** (mod API **0.2.51**, GitHub #217, client only). `Ui.DamageNumbers` provides the framework
+for combat-text, damage-breakdown and styling mods to build on: players see unchanged numbers unless a mod subscribes or
+hides them. Check `Ui.DamageNumbers.Available` (`"ui.damage_numbers"`) and `Ui.DamageNumbers.UnavailableReason`.
+
+```csharp
+if (Ui.DamageNumbers.Available)
+{
+    using var sub = Ui.DamageNumbers.Subscribe(e =>
+    {
+        if (e.IsCritical)
+            e.Text = $"{e.OriginalText}!";
+    });
+}
+```
+
+- **Edit on spawn (`Subscribe(handler, order = 0)`)**: handlers run on the UI main thread when a floating number
+  spawns. Inspect `Id`, `GameInstanceId`, `Target`, `Part`, `Attacker`, `Source`, `ImpactId`, `Amount`, `HealthChange`,
+  `Flags`, `DamageTypes` / `HasDamageType`, `WeaponCategory`, `AttackCategory`, `Reaction`, `WorldPosition`,
+  `OriginalText`, `IsImmune`, `IsResourceChange` and flag helpers (`IsCritical`, `IsWeakspot`, `IsBackstab`,
+  `IsBlocked`, `IsParried`, `IsIneffective`, `IsHealing`, `IsKillingBlow`). Set `Text` (1 to `MaxTextBytes` = 128 UTF-8
+  bytes), `Color` (`null` keeps the game's colour; alpha scales fade) or `Hide = true`. Five exceptions disable the
+  offending handler.
+- **Hide globally (`Ui.DamageNumbers.Hidden`)**: suppresses drawing while `Subscribe` handlers and `Live` snapshots keep
+  running; resets automatically when your mod unloads.
+- **Read active numbers (`Live` / `CopyLive`)**: double-buffered `DamageNumberSnapshot` list of numbers currently on
+  screen (`ScreenPosition`, `CanvasPosition`, `AgeSeconds`, `DurationSeconds`, `Alpha`, `Scale`, `Text`, `Color`,
+  `Hidden`). TestKit exposes `harness.UiDamageNumbers.Frame(...)` for offline tests. Statically verified on client
+  `27093864`; not yet verified in a live client.
 
 ## Item icons and names
 
@@ -387,7 +433,11 @@ tools](/kiln/wiki/in-game#kilns-overlay-next-to-other-tools)), windows and full 
 `Open` calls don't throw), HUDs, toasts and drawing don't show, `Ui.Status.Error` carries the reason, and the rows
 `ui.windows`, `ui.draw`, `ui.menu_page`, `render.draw` and `kiln.screen` are unavailable with it. Menu entries, key
 bindings and UI ticks keep working. Native plugins: `KilnUiStatus.error` gives the reason, frame and pre-overlay
-callbacks are no longer called, and `wheel_open` returns `KILN_ERR_UNAVAILABLE`.
+callbacks are no longer called, and `wheel_open` returns `KILN_ERR_UNAVAILABLE`. Since **0.2.0-dev.32.29**, the startup
+graphics memory check allows `free budget + max(256 MiB, heap size / 8)` so 4 GB cards no longer turn Kiln's menus off
+on boot, and **Settings > Kiln** offers `"Graphics memory check for Kiln's menus"` (`"ui": {"overlayMemoryCheck": false}`
+in `kiln.json`, or `KILN_UI_MEMORY_CHECK=0/1`). Textures upload on an async 16-slot ring and swapchain resizes handle
+`VK_SUBOPTIMAL_KHR` cleanly.
 
 **Kiln's graphics tools** ([Graphics](/kiln/wiki/in-game#graphics), 0.2.0-dev.29.18) have no managed call in this
 release. Native plugins read what they do with `graphics_status` in `kiln_ui.h`: the cap, the frame rates, the DLSS in

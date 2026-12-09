@@ -3,7 +3,7 @@ title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 **A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
@@ -54,6 +54,19 @@ their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, no
 To recover, close the game. In **Saves > Backups**, restore a copy from before the damaging start. The launcher keeps
 a copy of what it replaces. If Steam Cloud asks at the next start, keep the restored local files. Start with the mods
 loaded again, or the next save loses their content again.
+
+## Archived worlds and characters
+
+Since **0.2.0-dev.32.30**, the launcher's **Saves** page lets you archive any world or character with a custom name and
+optional note, freeing up save slots without losing old runs:
+
+- **Archive** keeps a verified copy alongside your live slots.
+- **Archive & free slot** writes the archive and verifies file checksums before clearing the live slot.
+- **Restore** puts an archived world or character back into any free or occupied slot (automatically backing up anything
+  it replaces first, and reminding you to keep local files if Steam Cloud prompts).
+
+If you use multiple mod sets, profiles can also opt into isolated per-profile saves under **Settings > Profiles**
+([Profiles and mods](/kiln/wiki/profiles#profiles)).
 
 ## Dedicated servers: backups before mods are off
 

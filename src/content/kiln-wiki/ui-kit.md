@@ -3,7 +3,7 @@ title: "UI kit for mods"
 nav: "UI kit"
 description: "Build a mod window from the same book-and-inspector layout, tiles, rows, item slots, badges and controller controls as Kiln's own pages."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** `UiKit` in Kiln.Ui gives your mod the pieces Kiln's own menu pages use.
@@ -117,7 +117,9 @@ move the knob a hundredth of the track. On a Kiln before 0.2.0-dev.32.24 the sli
 trigger let go, a typed value entered, or a single wheel notch or press. It is never true in the middle of a drag, so a value
 sent to the server or saved from there goes once per change, the same for mouse, keyboard and controller. Read it right after
 the slider. An `InfoTip` leaves `LastWidget` on the widget it explains, so a tip between the slider and your check changes
-nothing.
+nothing. Since **0.2.0-dev.32.30**, clipped widgets inside a scrolling region still report their real screen bounds on
+`ui.LastWidget` with `Result = None`, whereas widgets skipped outside the visible range (`SkipItems`) clear `LastWidget`
+to `default` and leave `InfoTip` hidden so prior widgets never bleed through.
 
 ### Picking an item
 

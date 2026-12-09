@@ -2,10 +2,10 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-09"
 ---
 
-> **Current release: Kiln 0.2.0-dev.32.29.** Mod API 0.2.50; MDK 0.2.0-dev.32.28. Dev.32 is on the release channel.
+> **Current release: Kiln 0.2.0-dev.32.30.** Mod API 0.2.51; MDK 0.2.0-dev.32.30. Dev.32 is on the release channel.
 >
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
@@ -79,6 +79,8 @@ the file. Updating a `.kiln` keeps your settings and the mod's saved data.
   before the game starts, like a folder mod (since 0.2.0-dev.32.25: this fixes missing models and content errors with
   Flamebound Ledger 0.9.0 as a `.kiln`), and one that reads the game's data while the game starts gets that data too
   ([below](#game-data-for-onboot-mods)). The cooked files are kept in Kiln's data folder, never inside the `.kiln` file.
+- **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): loading `.kiln` mods works on exFAT and FAT32 drives on
+  Windows (hard-linked game-folder placement still needs an NTFS volume and explains clearly if not).
 
 Flamebound Ledger's models as a `.kiln` have not been seen in a real game yet.
 Since 0.2.0-dev.32.3, each successful game start through the launcher sends one background request with only its
@@ -208,7 +210,9 @@ If you uninstall Kiln and install it again, the profile you used is loaded again
 
 **Kiln Launcher is already running.** If you start a second launcher while another one still holds the launcher's data
 folder, it says so and offers to show the first one, close it and continue, try again or quit. An older launcher can only be
-closed, not shown.
+closed, not shown. Since **0.2.0-dev.32.30**, the desktop launcher also remembers its logical window size and maximized
+state separately across restarts in `state/window.json`, clamped to the active monitor work area (bypassed in Steam Deck
+mode).
 
 ## The tray and notices
 
@@ -502,6 +506,11 @@ In the launcher, open **Saves**, **Backups**, pick the newest backup from before
 mods") and press **Restore**. Your saves as they are now are backed up first, so a restore can be undone. A restore puts
 back the save files and Kiln's world records. If Steam Cloud asks which copy to keep at the next start, pick the local
 one. Then start with mods.
+
+Since **0.2.0-dev.32.30**, the **Saves** page also supports **archived worlds and characters** (including
+**Archive & free slot** after verifying checksums) and **per-profile isolated saves** (`Worlds & characters` under
+**Settings > Profiles**): see [Starts and backups](/kiln/wiki/backups#archived-worlds-and-characters) and
+[Profiles and mods](/kiln/wiki/profiles#profiles).
 
 The editor's rules:
 

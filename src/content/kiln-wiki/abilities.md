@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -194,6 +194,18 @@ not yet seen in a real game). The older members keep their names (`HitDamage`, `
 Both checks the preview relies on (`combat.preview_hit`, `combat.preview_cast`) are on for every supported game build; where
 one is off, the numbers it covers are gaps that name the capability.
 
+Since **0.2.0-dev.32.30** (GitHub #209, `KILNX034`):
+
+- **`CombatPreview.PreviewSpellInstance(actor, staff, spell, target, expectedContextRevision)`** accepts an
+  `ItemInstanceRef` for an owned equipped, backpack or mod-storage spell using that copy's exact `Level` and
+  `PerksUnlocked` (refusing with `SpellPreviewStatus.StaleSpell` if it moved or changed). `PreviewSpell` also resolves
+  owned unequipped spell perks automatically when copies agree.
+- **Proven bounds on gaps**: `PreviewValue` adds `Min`, `Max` and `HasBounds`. Bounded multi-hit zones populate
+  `HitsPerCast.Min` and `HitsPerCast.Max`; non-channelled spells populate `CastInterval.Min` (`ChargeTime + FireTime`) and
+  `DamagePerSecond.Max`.
+- Supports held sheathed staves and bows, and ignores zero-damage trigger sites (such as
+  `Base_Player_ApplyStaminaDamage_IntScaling`) when a real health-damage site is present.
+
 ## Where a player looks
 
 ```csharp
@@ -209,6 +221,17 @@ camera sits behind the character, so a ray for "what is the player looking at" s
 
 `ImpactDamageEvent`, `ImpactBuffEvent` and `ImpactSpawnEvent` report what spells did. `Abilities.OnDamage` can change one hit.
 To hear only the hits about one creature, filter the event by entity ([Events](/kiln/wiki/events#only-the-events-about-one-entity)).
+
+Since **0.2.0-dev.32.30** (mod API **0.2.51**, server only), resolve the attributed player and cause of any hit:
+
+- `Abilities.OwnerPlayerOf(entity)` and `Abilities.EnableOwnerResolution()`: resolves transitive summon/totem owners
+  (`EntityId.None` on joined clients). See also [`Spawn.OwnerPlayerOf`](/kiln/wiki/spawning#summon-and-spawned-entity-ownership).
+- `Abilities.CauseOf(...)` accepts `EntityDamagedEvent`, `EntityHurtEvent`, `in DamageCalculation`, or
+  `(EntityId attacker, EntityId source, uint impactId, uint programId = 0)` and returns a `HitCause` record (`OwnerPlayer`,
+  `Kind` as `HitCauseKind` (`Unknown = 0`, `Direct = 1`, `Summon = 2`, `DoT = 3`, `Proc = 4`, `Skill = 5`, `Gem = 6`,
+  `Mod = 7`), `Item`, `SkillId`, `ProgramId`, `TemplateName`, never-null `DisplayName`, `OriginEntity`). Generic wrapper
+  impacts (`Generic_Empty`, `Base_Impact_Equipment`) are skipped so different totems (such as Fire Totem vs Ice Totem)
+  stay distinct even when they share a `ProgramId`. Joined clients get `EntityId.None` and `HitCauseKind.Unknown`.
 
 ## Gems
 

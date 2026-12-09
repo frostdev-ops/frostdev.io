@@ -3,7 +3,7 @@ title: "Spawn creatures, pickups and props"
 nav: "Spawning"
 description: "Create and remove entities from the game's templates: look a template up, spawn a creature, a pickup with a rarity or a group, read what Kiln spawned, and clean it up."
 status: "pending"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > **Status.** Spawning a creature, a pickup and a prop ran on a dedicated server in Kiln's lab for a long time. `Spawn.ItemWithRarity`
@@ -55,3 +55,18 @@ CleanupResult r = Spawn.CleanupTracked(tag: "admin");              // destroy wh
 
 With no player near, spawned creatures stand still and pickups do not fall: the area is not simulated. Props are saved and
 come back with a new entity id after a restart; most creatures and the generic item pickup are not saved.
+
+## Summon and spawned entity ownership
+
+Added in **0.2.0-dev.32.30** (mod API **0.2.51**, capability `spawn.owner`), server side only:
+
+- `Spawn.OwnerPlayerOf(entity)` (any thread on the server): walks up to 16 ownership hops across spawned actors,
+  ability spawns, item-created entities and live entity ownership back to the owning player (`EntityId.None` if unowned
+  or on a joined client).
+- `Spawn.SpawnerOf(entity)` (any thread on the server): returns the immediate spawner entity (`EntityId.None` if none).
+- `EntitySpawnedByOwnerEvent` (tick thread Pre, `IEntityEvent`): raises when a summon, totem, projectile or other owned
+  entity is created, carrying `OwnerPlayer`, `Spawner`, `Spawned`, `Template`, `TemplateName`, `Item`, `ImpactId`,
+  `ProgramId`, `SkillId`, `Step` and `Involves(entity)`.
+
+For attributed hit causes (combining summon owners, impact programs, spells, items and gems), see
+[`Abilities.CauseOf`](/kiln/wiki/abilities#watch-and-adjust-hits).

@@ -3,7 +3,7 @@ title: "Kiln in the game"
 nav: "In the game"
 description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler and when it turns itself off, chat history and the chat log, other mods' slash commands, and the keys of Kiln's menus."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-09"
 ---
 
 What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
@@ -231,7 +231,10 @@ same, and two of them in one frame can clash.
   its frame generation set, Kiln's overlay steps aside on its own, as it does for NVIDIA Streamline. Kiln's key
   bindings, the Mods entry and mods' menu rows keep working, and the Mods entry says why ("OptiScaler's own overlay menu
   is on", or "OptiScaler's frame generation is on"). Before, both overlays hooked the same graphics calls and both menus
-  opened with Insert, and Kiln's menu could stay missing.
+  opened with Insert, and Kiln's menu could stay missing. Under **Wine and Proton**, do not name OptiScaler
+  `dbghelp.dll` (that blocks the .NET host with `0x8007013d`): use `dxgi.dll` with `WINEDLLOVERRIDES="dxgi=n,b"`, and if
+  OptiScaler's menu stays enabled, change its `ShortcutKey` in `OptiScaler.ini` (or Kiln's menu key) so both do not use
+  `Insert`.
 - **To have Kiln's overlay with OptiScaler**, set `OverlayMenu=false` under `[Menu]` in `OptiScaler.ini`, and leave
   `FGInput` and `FGOutput` under `[FrameGen]` at `auto`. OptiScaler's own menu and frame generation are then off, and
   its upscaling keeps working (set it up in `OptiScaler.ini`). OptiScaler's nightly builds since October 2026 run frame
@@ -258,7 +261,13 @@ same, and two of them in one frame can clash.
 - **If graphics memory runs out** (since 0.2.0-dev.32.21), Kiln turns its overlay off for that game session instead of
   carrying on and risking a game crash. Where the graphics driver reports its free memory, Kiln checks it before each big
   allocation of its own and turns the overlay off first when there isn't enough; `kiln.log` says how much was needed and
-  free. The game keeps running, and the next start tries the overlay again.
+  free. Since **0.2.0-dev.32.29**, the startup check allows `free budget + max(256 MiB, heap size / 8)` so 4 GB graphics
+  cards (such as GTX 1650) stay enabled by default. You can also toggle **"Graphics memory check for Kiln's menus"** in
+  **Settings > Kiln** (`"ui": {"overlayMemoryCheck": false}` in `kiln/kiln.json`, or `KILN_UI_MEMORY_CHECK=0/1`); note
+  that disabling the check can still stutter or crash if the card genuinely runs out of VRAM, and if Kiln had already
+  written the overlay off in `kiln.json` earlier, switch it back or remove that key by hand. Textures upload on an
+  async 16-slot ring and swapchain resizes handle `VK_SUBOPTIMAL_KHR` cleanly. The game keeps running, and the next
+  start tries the overlay again.
 - **Changing V-sync** or other graphics settings with mods on no longer freezes the picture (0.2.0-dev.32.21).
 - **HDR displays** (0.2.0-dev.32.21). Kiln's menus, HUD, windows and world labels now use a comfortable brightness on HDR
   screens; SDR looks the same as before. The see-through edges of Kiln's menu still blend slightly darker on HDR.

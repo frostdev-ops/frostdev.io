@@ -2,7 +2,7 @@
 title: "Creatures"
 description: "Change one creature, make variants like an Elite Vukah, swap them into natural spawns, and give orders."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 This runs on the server, so players without Kiln see the results. For a creature of your own with its AI and rules,
@@ -88,8 +88,13 @@ Following works with a real player; defending passes on a test server and is sti
 
 ## Admin commands
 
-Call `CreatureAdminCommands.Register()` for `/creature near`, `inspect <entity>`, `set <entity> <field> <value>`,
-`spawn <variant or template>`, `cmd <entity> guard` and `reset <entity>`. The admin **Creatures** page has the same as a form.
+Since **0.2.0-dev.32.30**, Kiln registers `/creature` automatically from the first service tick, so it works out of the
+box in solo worlds, co-op, dedicated server consoles and `kiln/control/console/*.cmd` without needing another mod
+(`CreatureAdminCommands.Register()` still shares the same command and stays registered if a calling mod unloads). Available
+subcommands: `/creature near`, `inspect <entity>`, `set <entity> <field> <value>`,
+`spawn <template> [count] [player]` or `spawn <template> [count] <x y z>`, `cmd <entity> guard` and `reset <entity>`.
+`spawn` accepts count `1` to `100`, resolves `<template>` by variant id, template name, display name or GUID, and resolves
+`[player]` by name, unique prefix, SteamID64, `#entityId` or `@s`. The admin **Creatures** page has the same as a form.
 
 ## Saved or not
 

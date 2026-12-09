@@ -3,7 +3,7 @@ title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since
@@ -189,7 +189,7 @@ if (Capabilities.Is("registry.drops.add"))
         // a copy of the gentian harvest's table (Food_T5_raw_herb_Gentian, 2 to 3)
         stage.Drops.AddLike(new("nightcrops:lily_harvest"), new("game:scatter_loot_coldheights_yellow_gentian_c_01_harvest"), table =>
         {
-            table.Entries[0].Chance = 0;                     // the copied gentian stack: never (a stack's item cannot change)
+            table.Entries.Clear();                           // clear copied vanilla stacks at GameStart (#198)
             var lily = table.Entries.AppendNew();            // your harvest
             lily.Item = new RegistryId("nightcrops:midnight_lily");
             lily.Count.Min = 2; lily.Count.Max = 3; lily.Chance = 1;
@@ -198,7 +198,11 @@ if (Capabilities.Is("registry.drops.add"))
 ```
 
 A data pack does the same with `{ "registry": "drops", "entry": "add", "id": "nightcrops:lily_harvest", "like":
-"game:scatter_loot_coldheights_yellow_gentian_c_01_harvest" }`, then appends to it by its id.
+"game:scatter_loot_coldheights_yellow_gentian_c_01_harvest", "list": { "clear": true } }` (or `"fields": { "entries": [...] }`
+directly on the `add` entry), then appends stacks by id. Since **0.2.0-dev.32.30** (#198), clearing or replacing copied
+stacks at `GameStart` matters for crops because plant harvests read direct root stacks and ignore per-stack `chance` and
+`count.min` (setting `Chance = 0` alone still dropped the copied herb). Forward references inside `templates.add` (such
+as `Upgrade.levels[2].upgradeEntity`) also apply regardless of entry order.
 
 - `like` is a game table's id (the `drops` list in `kiln/state/registry.json`). A table is named after the first template that
   uses it, by name, so the gentian harvest's table is the long id above. A copy of another added table, or a `like` the game

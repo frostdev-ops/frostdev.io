@@ -2,7 +2,7 @@
 title: "Events"
 description: "One event bus for every mod and service: subscribe, cancel, decide, post your own. About 110 event types."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-09"
 ---
 
 Kiln has one event bus, `Events`, like Forge's `EVENT_BUS`. Kiln's services post about 110 event types on it: players,
@@ -131,6 +131,12 @@ base, hit and final values per type, scaling, modifiers, bonuses, backstab and c
 `Amount` and `Crit` are writable. The damage hook is proven in labs on both dedicated server builds, not yet on a hosting
 client.
 
+Since **0.2.0-dev.32.30** (mod API **0.2.51**), subscribing to `EntityDamagedEvent` alone keeps hits unheld (no 1-step
+hold unless `EntityHurtEvent` or `Combat.OnDamageCalculated` is also subscribed) and provides `ImpactId`, `ProgramId`,
+`DamageByType` and `OwnerPlayer`; `EntityHealEvent` adds `HealthAfter`, `EffectiveAmount` and `Overheal`. All combat
+events run on the server or host only: see [Damage and attack speed](/kiln/wiki/damage#server-vs-joined-client) for
+joined-client options.
+
 ## The event families
 
 The main types. Each service's page or the API reference has the rest.
@@ -142,10 +148,10 @@ The main types. Each service's page or the API reference has the rest.
 | Player states and actions | `PlayerStateChangedEvent` (glide, swim, climb, sit, sleep, Shroud and about 340 more), `PlayerActionEvent` (attack, cast, dodge, jump, use, interact), `PlayerConsumeEvent`, `PlayerConsumedEvent`, `PlayerJumpEvent`, `PlayerGlideEvent`, `PlayerClientActionEvent` | an action, a meal, some client commands |
 | Combat | `EntityHurtEvent`, `EntityHealEvent`, `EntityKnockbackEvent`, `EntityFallEvent`, `EntityDamagedEvent`, `EntityDyingEvent`, `EntityDeathEvent`, `EntityDropsEvent`, `PlayerRespawnEvent` | hurt, heal, knockback, fall (amounts too), drops, a death |
 | Chat and commands | `ChatMessageEvent`, `CommandExecutingEvent`, `CommandExecutedEvent` | a line (and its text), a command |
-| World and gameplay | `CraftEvent`, `ItemCraftedEvent`, `InteractEvent`, `LootEvent`, `ItemPickingUpEvent`, `ItemPickupEvent`, `ItemTossEvent`, `BuildEvent`, `TeleportEvent` (also redirect), `NaturalSpawnEvent`, `EntityJoinLevelEvent`, `EntityLeaveLevelEvent` | craft, interact, loot, a walk-over pickup, toss, teleport, spawns |
+| World and gameplay | `CraftEvent`, `ItemCraftedEvent`, `InteractEvent`, `LootEvent`, `ItemPickingUpEvent`, `ItemPickupEvent`, `ItemTossEvent`, `BuildEvent`, `TeleportEvent` (also redirect), `NaturalSpawnEvent`, `EntityJoinLevelEvent`, `EntityLeaveLevelEvent`, `EntitySpawnedByOwnerEvent` ([spawning](/kiln/wiki/spawning#summon-and-spawned-entity-ownership), 0.2.0-dev.32.30) | craft, interact, loot, a walk-over pickup, toss, teleport, spawns |
 | Building | `BuildEditingEvent`, `BuildEditEvent` | an edit |
 | Items | `ItemsGivenEvent`, `ItemsTakenEvent`, `WaterRefilledEvent`, `PlayerEquippingEvent`, `EquipmentSetChangedEvent` | an equip |
-| [Gems](/kiln/wiki/gems) (since 0.2.0-dev.29.11) | `GemTriggeredEvent`, `GemSocketChangedEvent`, `GemCraftingEvent`, `GemCraftedEvent`, `GemForgeOpenedEvent` (0.2.0-dev.29.15) | a player's forge action |
+| [Gems](/kiln/wiki/gems) (since 0.2.0-dev.29.11) | `GemTriggeredEvent`, `GemSocketChangedEvent`, `GemCraftingEvent`, `GemCraftedEvent`, `GemForgeOpenedEvent` (0.2.0-dev.29.15), `GemDamageEvent` (0.2.0-dev.32.30) | a player's forge action |
 | [Stations and bases](/kiln/wiki/stations) (since 0.2.0-dev.29.14) | `StationStateChangedEvent`, `StationCraftedEvent`, `StationPlacedEvent`, `StationRemovedEvent`, `StationPlayerActionEvent`, `StationChangedEvent`, `BasesChangedEvent` | a player's button press at a station |
 | Abilities and programs | `AbilityCastEvent`, `AbilityCastedEvent`, `ImpactStartingEvent`, `ImpactStartedEvent`, `ImpactEndedEvent`, `ImpactDamageEvent`, `ImpactBuffEvent`, `SequenceStartedEvent` | a cast, a program starting |
 | Talents | `TalentUnlockingEvent`, `TalentChangedEvent`, `GameNodesRefundedEvent` | an unlock |

@@ -2,7 +2,7 @@
 title: "Game data"
 description: "Tune spells, creatures, attacks, buffs, perks and skill nodes with data packs, and clone them into new ones."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 Same rules as items: changes belong to your mod, come off when it unloads, and reach Kiln players through the server. They
@@ -85,6 +85,19 @@ Players' games must know clones: set `"clients": "kiln"`.
 registry id (`game:<table>`, or `<mod>:<name>` of a table you add with `Drops.AddLike`) or a table's GUID. A game template
 keeps its own table: setting one there is refused (`{"reset": true}` back to the game's value still works); edit the table
 through the drops registry instead. This is a server-side edit: joined clients get the clone without the table reference.
+
+**Copy components, grow arrays and reorderable `templates.add`** (since **0.2.0-dev.32.30**, kiln#198):
+
+- `"copyComponents": { "Destructible": "Prop_Door_Large_Iron_02" }` deep-copies whole components from a donor template
+  (name, GUID, `0x` id or `item:` id). Template clone operations always run in this order: `removeComponents`,
+  `addComponents`, `copyComponents`, `growArrays`, `fields`.
+- `"growArrays"` accepts an integer count (duplicating the last element on non-empty lists or appending zeroed elements on
+  empty non-variant lists) or `{ "count": N, "type": "<TypeName>" }` to seed or append concrete element types on
+  variant lists (such as `BoxColliderData`).
+- From C#, use `GameDataClone.RemoveComponents`, `AddComponents`, `CopyComponents` and `GrowArrays` (with
+  `GameDataArrayGrow`).
+- Forward references inside `templates.add` (such as a plant's `Upgrade.levels[2].upgradeEntity` naming another added
+  clone listed earlier or later) apply regardless of entry order.
 
 ### Room for buff clones
 

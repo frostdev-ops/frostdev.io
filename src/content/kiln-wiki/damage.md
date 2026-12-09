@@ -3,7 +3,7 @@ title: "Damage and attack speed"
 nav: "Damage and speed"
 description: "Read the parts of a landed hit, change its final damage and crit flag, and set action speed by player and weapon category."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-09"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** Add `Combat` to `KilnServices` and declare
@@ -45,6 +45,32 @@ with rounding that keeps the total exact; unknown proportions go to `Unattribute
 These are pending-hit points, not health lost after overkill or a later guard.
 
 Every zone-spell tick that lands raises `EntityHurtEvent`, not just the first. Blizzard's repeated damage is included.
+
+## Landed hits and heals: `EntityDamagedEvent` and `EntityHealEvent`
+
+Since **0.2.0-dev.32.30** (mod API **0.2.51**):
+
+- **Unheld `EntityDamagedEvent`**: subscribing to `EntityDamagedEvent` (or [`GemDamageEvent`](/kiln/wiki/gems)) without
+  subscribing to `EntityHurtEvent` or `Combat.OnDamageCalculated` no longer forces Kiln's 1-step hit hold, installing
+  lightweight read links for `ProgramId` and `DamageByType` only.
+- **`EntityDamagedEvent` details**: exposes `ImpactId`, `ProgramId` (`0` for `Combat.Damage` true damage), `DamageByType`
+  (`DamageAmounts` scaled from post-armour proportions to actual health lost `Amount` including overkill clamping; `0` when
+  `Amount <= 0` or `Healing`; `Unattributed` for `Combat.Damage`), and `OwnerPlayer` (also available with `ProgramId` on
+  `PendingHitEvent`, resolved transitively across summons or `EntityId.None`).
+- **`EntityHealEvent` effective healing**: adds `HealthAfter`, `EffectiveAmount` (actual health gained up to `HealthMax`),
+  and `Overheal` (healing above `HealthMax`), recomputed if `Amount` or `Cancel()` changes.
+
+## Server vs. joined client
+
+All combat events (`EntityHurtEvent`, `EntityDamagedEvent`, `EntityHealEvent`, `EntityKnockbackEvent`, `EntityFallEvent`,
+`EntityDeathEvent`, `PlayerRespawnEvent`, `EntityDropsEvent`) and `Combat.OnDamageCalculated` run on the **server or local
+host only**. Handlers registered on a joined client never fire.
+
+| What a joined client mod needs | Where to get it |
+|---|---|
+| Edit, hide or read floating damage numbers on screen | [`Ui.DamageNumbers`](/kiln/wiki/game-ui#floating-damage-numbers-uidamagenumbers) (`Kiln.Ui`, client only) |
+| Read or replace the local player's health, stamina and mana bars | [`Ui.Values.Hud`](/kiln/wiki/game-ui#values-in-the-games-own-ui) (`Kiln.Ui`, client only) |
+| Receive server-calculated hit totals, combat meters or cause breakdowns | Send summaries from server handlers over [`Kiln.Network`](/kiln/wiki/network), or opt into `kiln:gemdmg` for [gem damage attribution](/kiln/wiki/gems) |
 
 ## Attack speed
 

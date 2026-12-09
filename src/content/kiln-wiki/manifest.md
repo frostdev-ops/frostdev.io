@@ -2,7 +2,7 @@
 title: "The manifest"
 description: "kiln.mod.json: id and version, where the mod runs, what players need, boot content, update checks, dependencies and load order."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 Every mod has a `kiln.mod.json`, at the root of its folder or of its [`.kiln` package](/kiln/wiki/packages): packaging
@@ -244,11 +244,13 @@ dev.30.9". A range that **names a pre-release** compares the real version instea
 - Numbers in a pre-release compare by value (dev.30.10 is newer than dev.30.9). Build metadata after a `+` never matters.
 - Only the `kiln` dependency works this way. Other dependencies, `incompatible` and `apiVersion` keep their rules.
 
-The SDK writes its own mod API as `"apiVersion"` unless you set `KilnApiVersion`, so a mod built with the 32.25 SDK
-declares `"apiVersion": "0.2.49"` and needs Kiln 0.2.0-dev.32.25 or later; a Kiln that is too old refuses it at load
+The SDK writes its own mod API as `"apiVersion"` unless you set `KilnApiVersion`, so a mod built with the 32.30 SDK
+declares `"apiVersion": "0.2.51"` and needs Kiln 0.2.0-dev.32.30 or later; a Kiln that is too old refuses it at load
 instead of failing at the first call. To keep an older Kiln working, set `KilnApiVersion` to the lowest API your code
-needs (map layers, `Drops.AddLike` and the spell combat preview need 0.2.49). Also put the Kiln floor in plain words under
-`dependencies`, for example `"kiln": ">=0.2.0-dev.32.25"`, so players see it.
+needs (`0.2.49` for map layers, `Drops.AddLike` and the spell combat preview; `0.2.51` for `Kiln.Visuals`,
+`Ui.DamageNumbers`, `GemDamageEvent`, `Abilities.CauseOf`, `Spawn.OwnerPlayerOf`, linked forge/altar sources and in-place
+storage equips). Also put the Kiln floor in plain words under `dependencies`, for example
+`"kiln": ">=0.2.0-dev.32.30"`, so players see it.
 
 **Two builds of one numbered release are the same Kiln** (since 0.2.0-dev.32.24). A release's runtime and SDK can be built
 from different commits; the launcher's "needs a newer Kiln" check and `KilnBuild.IsNewerThan` treat `0.2.0-dev.32.23` and

@@ -3,7 +3,7 @@ title: "Shipping a mod as a .kiln file"
 nav: ".kiln packages"
 description: "One read-only file per mod: kiln pack, the release ZIP, deploying one, reading your own files through Context.Files, and keeping saved state outside the package."
 status: "pending"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests. Not yet
@@ -135,5 +135,8 @@ unpacks it into for the game's own readers.
 - Removing a `.kiln` from the folder while the game runs keeps the running copy until you unload it or restart.
 - Boot content and side changes keep their usual restart rules. A package that opts into [boot content](/kiln/wiki/onboot)
   is prepared before the game starts, like a folder.
+- **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): Kiln loads `.kiln` packages on exFAT and FAT32 volumes
+  (using file-identity fallbacks that work without NTFS-only file IDs), while operations that require hard links into
+  the game folder still require an NTFS volume and explain clearly if the drive is exFAT or FAT32.
 
 See [The manifest](/kiln/wiki/manifest), [The kiln command](/kiln/wiki/cli) and [The dev kit](/kiln/wiki/dev-kit).

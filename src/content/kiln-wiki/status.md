@@ -1,11 +1,11 @@
 ---
 title: "What works today"
-description: "Kiln 0.2.0-dev.32.25: the game builds Kiln works on, what is still off, known limits, and game updates and saves."
-updated: "2026-12-07"
+description: "Kiln 0.2.0-dev.32.30: the game builds Kiln works on, what is still off, known limits, and game updates and saves."
+updated: "2026-12-09"
 ---
 
-**Current: Kiln 0.2.0-dev.32.29 · mod API 0.2.50 · MDK 0.2.0-dev.32.28.**
-A mod that uses something new in 0.2.0-dev.32.25 declares `"apiVersion": "0.2.49"`. Every mod API change since dev.27
+**Current: Kiln 0.2.0-dev.32.30 · mod API 0.2.51 · MDK 0.2.0-dev.32.30.**
+A mod that uses something new in 0.2.0-dev.32.30 declares `"apiVersion": "0.2.51"`. Every mod API change since dev.27
 only added things, so older mods keep loading.
 
 This page is the short current summary. Release notes remain the detailed record.
@@ -58,18 +58,20 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
 - A network pool already stuck full needs a restart. The receive budget prevents unbounded receive work; it does not
   empty a full pool. kiln.log warns when the session looks stuck.
 - **A few PCs crash at the first start with Kiln's overlay.** The game closes right after it sets up graphics; the next
-  start works because Kiln turned its overlay off. Turning the overlay off in the launcher avoids it. We're still
-  looking into it. See [Kiln in the game](/kiln/wiki/in-game).
+  start works because Kiln turned its overlay off. Since 0.2.0-dev.32.29, 4 GB GPUs have more headroom before Kiln turns
+  its overlay off on startup (`Settings > Kiln` toggle or `ui.overlayMemoryCheck`). See
+  [Kiln in the game](/kiln/wiki/in-game).
 - **The melee impact pile-up** (kiln#116) is still open.
 - **A rented server where Kiln has never started** is still refused by the launcher when its host hides
   `enshrouded_server.exe`. Start the server with Kiln once, then read it again
   ([Rented server](/kiln/wiki/dedicated-servers#rented-server)).
 - **EMF mods on Kiln:** 103 of EmfApi v49's 144 C functions are full, 39 partial and 2 not available yet: map canvases and
-  minimap drawing (`canvas_set`, `canvas_draw`). `ground_at` is partial. The in-game notice about skipping EMF's own
-  loader is in English only. See [EMF mods](/kiln/wiki/emf-mods).
-- **`.kiln` files** are tested for install and update, not yet seen in a real game on a server or from a double-click on
-  a real desktop (Explorer, Finder, GNOME Files). Flamebound Ledger's models as a `.kiln` have not been seen in a real
-  game yet.
+  minimap drawing (`canvas_set`, `canvas_draw`). `ground_at` adds reset-box and shroud checks in 32.30 (host-tested, not
+  yet seen in a real game). The in-game notice about skipping EMF's own loader is in English only. See
+  [EMF mods](/kiln/wiki/emf-mods).
+- **`.kiln` files** now load on exFAT and FAT32 drives on Windows (0.2.0-dev.32.30), tested for install and update, not
+  yet seen in a real game on a server or from a double-click on a real desktop (Explorer, Finder, GNOME Files).
+  Flamebound Ledger's models as a `.kiln` have not been seen in a real game yet.
 - **Only Italian and Polish are fully up to date** in the launcher and the in-game menu. The other languages show newer
   texts in English ([Languages](/kiln/wiki/languages)).
 
@@ -78,5 +80,6 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
 Most features on this wiki have been tested in real games. Each page still lists its own limits, refusals and anything
 that is off. If something does not work for you, send a [support report](/kiln/wiki/debugging#save-a-support-report).
 
-Kiln provides the **framework for pet, taming, NPC-dialogue and map mods**. Installing Kiln alone adds none of those
-experiences. See the feature page for its contract and the [roadmap](/kiln/roadmap) for plans, not this status page.
+Kiln provides the **framework for pet, taming, NPC-dialogue, map, transmog (`Kiln.Visuals`) and combat-text
+(`Ui.DamageNumbers`) mods**. Installing Kiln alone adds none of those experiences. See each feature page for its
+contract and the [roadmap](/kiln/roadmap) for plans, not this status page.

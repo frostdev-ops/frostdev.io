@@ -2,7 +2,7 @@
 title: "Data packs"
 description: "Change items, recipes, loot and drops with JSON in your mod. They apply at world load and come off with the mod."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 Use the [Data Pack Generator](/kiln/datapack-generator) to browse game data, make changes, and check your pack. Use **Add to Kiln** to review an install or update in Kiln 0.2.0-dev.32.10 or newer. You can also download the ZIP and drop it onto **Add mods** in Kiln.
@@ -57,7 +57,11 @@ A recipe with `"unlock": "always"` appears in the game's crafting list only afte
 ingredients in that world. That is the game's rule. Use another unlock, such as a talent, NPC or quest, if players need
 the recipe from the start.
 
-The same files hold [game data](/kiln/wiki/game-data) and [new items](/kiln/wiki/new-items).
+The same files hold [game data](/kiln/wiki/game-data) and [new items](/kiln/wiki/new-items). Since **0.2.0-dev.32.30**
+(#198), template clones also support `"copyComponents"`, `"growArrays"` and forward references across `"templates.add"`,
+`"drops"` `"add"` entries support `"list": { "clear": true }` and `"fields": { "entries": [...] }` so cloned crop drop
+tables can replace copied vanilla stacks cleanly ([Registries](/kiln/wiki/registries#a-drop-table-of-your-own-for-a-custom-crop)),
+and [VS Code](/kiln/wiki/vscode) template fields complete bare template ids/GUIDs as well as `item:` entries.
 
 Since 0.2.0-dev.31 (dev.31+) a pack's `registry` section edits the same data, and more, by names Kiln keeps stable across
 game updates: [Registries](/kiln/wiki/registries). Since 0.2.0-dev.32 (mod API 0.2.33) twelve more registries are there: creatures,

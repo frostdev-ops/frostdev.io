@@ -3,7 +3,7 @@ title: "Profiles and mods"
 nav: "Profiles and mods"
 description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, single-file .kiln mods, update notices, rolling back an update, and mod settings in the launcher or in game."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-09"
 ---
 
 ## Profiles
@@ -24,6 +24,7 @@ A profile is a saved set of mods and their switches. For several sets (one for a
 | Save current as... | saves the mods and switches you have now under a new name. The profile you had stays loaded |
 | Rename | renames a profile |
 | Folders and notes | the profile's name, mod data, [drop-in folders](#drop-in-folders) and notes |
+| Worlds & characters | opt into per-profile isolated saves (since 0.2.0-dev.32.30, off by default): seeds a profile-owned copy of your worlds and characters (or empty slots), backs up and swaps on profile switch with swap-journal recovery (account settings stay shared), and stashes saves safely without deleting them if switched off |
 | Delete | deletes a profile, after a typed confirmation. The loaded one can't be deleted |
 | No profile | no profile at all: the game folder decides, and the mods in it load as they are |
 
@@ -96,7 +97,9 @@ its version, and a short note only when there is something to say ("Starts with 
   **Shown off**. **Undo** stays on the strip under the list for 20 seconds. The **…** menu also keeps
   **Restore the mod set from before …** for recent bulk changes, including across a launcher restart, to restore them in one step.
 - **Load order** shows every mod that is on, in the order a start brings them up, then the ones that are on but don't
-  load (with the reason) and the ones that are off. Its neighbours are **Native and DLLs**, **Engines** and **Configs**.
+  load (with the reason) and the ones that are off. Since **0.2.0-dev.32.30**, **Copy mod list** copies the enabled load
+  order for sharing or troubleshooting, and acknowledged foreign-mod clashes can be reviewed or re-shown. Its
+  neighbours are **Native and DLLs**, **Engines** and **Configs**.
 - **Engines** shows which loader runs which kind of mod, how each did at the last start, and the other loaders found next
   to the game.
 - **Filter and search boxes** (the mod list, Logs, a server's Mods, its console and Kiln commands, the Catalog and the
@@ -236,8 +239,11 @@ only when Kiln reads its folder, and the line names the loader.
 
 **Files a mod wrote are kept.** Since dev.24, files a mod wrote into its folder in the game (settings, logs, saved
 values) are carried to the new version at an update, and kept in `kiln/kept-mod-files` when the mod is switched off or
-Kiln is uninstalled. A folder you changed yourself stays where it is; the launcher says so, and whether that mod may
-still run.
+Kiln is uninstalled. Since **0.2.0-dev.32.30**, this preservation across updates and reloads explicitly covers
+settings and runtime state files (`.ini`, `.cfg`, `.toml`, `.yaml`, `.json`, `.txt`, `.dat`, `.db`, `.sav`, `.csv`,
+`.log`) for **Greeneye**, Flame, DLLmod, EMF, Shroudtopia, shroudlink, Ember and Enshwick, and any collided Library
+fallback runtime output is parked safely instead of overwriting live settings. A folder you changed yourself stays
+where it is; the launcher says so, and whether that mod may still run.
 
 Since 0.2.0-dev.29.18:
 

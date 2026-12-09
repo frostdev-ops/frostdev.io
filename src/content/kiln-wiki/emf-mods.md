@@ -3,7 +3,7 @@ title: "EMF mods"
 nav: "EMF mods"
 description: "Install EMF DLL and Lua mods on Kiln with API v49 (EMF 0.6.22) support: how Kiln hosts them without EMF's loader, what works, the current differences and the limits of what was tested."
 status: "partial"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 Kiln runs mods made for EMF (the Enshrouded Modding Framework), DLL and Lua mods, up to EMF 0.6.22 / API v49 (0.6.14 / v46
@@ -22,8 +22,9 @@ and on lab servers, and has **not yet been seen in a real game**. [What that mea
 1. Put the mod in `emf/mods/<mod>/` in the game folder, with its `mod.json` and DLL, or as a single
    `emf/mods/<name>.dll`. Or drop it on the launcher window: it shows up in the list on **Play**.
    Since 0.2.0-dev.31.3 Kiln brings EMF's own Lua host (1.43.0), so Lua mods work without EMF's `lua` mod. Since
-   0.2.0-dev.32.24 that host comes from EMF 0.6.23, built for the game update of 2 December: with EMF 0.6.22's host,
-   Lua mods stopped working after that update. A `lua` mod you add yourself, or switch off, still wins.
+   0.2.0-dev.32.24 that host comes from EMF 0.6.23, built for the game update of 2 December (and since **0.2.0-dev.32.30**,
+   built and staged directly from Kiln's own source, GitHub #142 / #208): with EMF 0.6.22's host, Lua mods stopped working
+   after that update. A `lua` mod you add yourself, or switch off, still wins.
 2. Switch it on. Most EMF mods start switched off. Kiln creates `kiln/config/emf/<mod>.ini` at the first start, with
    every setting at its default. Set `enabled=1` there, or use the launcher's settings editor. An EMF mod in your
    profile is switched on in the launcher or in the game's Kiln menu (below).
@@ -110,7 +111,10 @@ Night Raids 1.3.0, Beastmaster 1.19.0), and `"emf": 49` in a `mod.json` loads.
   clicks and map actions, the map cursor and fog, markers with pictures, distance and bars, changing hits before they
   land (`on_hit_before`, hit rules), fall, shroud, cold and drowning damage as `on_hit` events, doors that can be set and
   locked, characters' names, `remove_building`, and enemy orders that deal extra damage;
-- since 0.2.0-dev.32.24: `ground_at`, which finds the ground (and a lake's surface) under a spot.
+- since 0.2.0-dev.32.24: `ground_at`, which finds the ground (and a lake's surface) under a spot. Since
+  **0.2.0-dev.32.30** (GitHub #207), `ground_at` also checks playable world bounds (`playable_bounds`, refusing spots
+  outside the reset box or at/above top minus 4 m) and samples shroud fog (`shroud_sample` over 6 or 12 points up to
+  5 s), verified in static and host tests (not yet seen in a real game; parity stays 103 full / 39 partial / 2 not yet).
 
 Not yet: map canvases and the minimap's drawing (`canvas_set`, `canvas_draw`). A function Kiln does not carry answers
 "not available", as EMF does on a game build it doesn't know: the rest of the mod runs. `kiln.log` says once per mod and
@@ -128,7 +132,11 @@ What that means for EMF's own mods, read from their source:
   saying "the ground cannot be read here". Both players need Kiln for the map action. Host tests only: not yet seen in
   a real game.
 - On Kiln an EMF mod's chat line shows under each recipient's own name; a line sent as a notice (EMF's system lines) has
-  no name. Checked by host tests, not in the game's chat window.
+  no name. Since **0.2.0-dev.32.30**, `chat_tell` / `chat_broadcast` (and `chat_tell_ex`, `chat_broadcast_ex`,
+  `emf.tell`, `emf.broadcast`) no longer enforce a 30-line / 10 s send budget (#220), `on_chat` overflow warnings (>256
+  queued lines) reset after a drained step and log once per burst instead of once per process (#226), and `player_name`
+  rejects control or bidi characters (`false` with an empty buffer) to match EMF (#227). Checked by host tests, not in
+  the game's chat window.
 
 On a lab server with no players, EMF 0.6.8's own mods, built from EMF's source, started on Kiln with no EMF installed:
 `lua` 1.33.0 with eight Lua mods (Beastmaster 1.17.1 among them), and big_stacks, event_log, herald, raids, sleep and
@@ -276,7 +284,7 @@ added in 0.6.3 to 0.6.22, see [above](#mods-built-for-emf-063-to-068).
 | Mod windows | left/right clicks implemented, with Kiln's plain ImGui look. Since 0.2.0-dev.29 a window grows with what is in it (the Beastmaster stable, for one), up to 85 % of the screen height, and scrolls past that, as under EMF's own loader. Refused on dedicated servers, as in EMF |
 | Hits | `on_hit` since 0.2.0-dev.30.3; fall, shroud, cold and drowning events and changing entity hits before they land since 0.2.0-dev.32.23. Changing environment hits is not available ([Hits](#hits)) |
 | Maps and minimaps | map clicks, map actions, the cursor and fog since 0.2.0-dev.32.23 (with differences). Map canvases and the minimap's drawing are not available: EMF's minimap mod draws nothing |
-| Ground height | `ground_at` since 0.2.0-dev.32.24: the shroud there is always "unknown" and there is no reset-box check |
+| Ground height | `ground_at` since 0.2.0-dev.32.24; since 0.2.0-dev.32.30 (`#207`) checks reset-box bounds (`playable_bounds`) and shroud fog (`shroud_sample`) in static and host tests (not yet seen in a real game) |
 | Spawn with an E prompt | the prompt appears a step or two after the spawn |
 | Images and portraits | decoded-pixel limits plus a 64 MB encoded-file limit. A portrait asked for from a tick or render thread is empty until its drawing finishes |
 | EMF's console window, debug bridge, save backups and profile manager | EMF's own tools, outside Kiln's EMF C API. Switch mods on and off in [the Kiln menu](/kiln/wiki/kiln-menu) instead |

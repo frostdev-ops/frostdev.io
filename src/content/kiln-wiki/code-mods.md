@@ -177,6 +177,7 @@ Each part of the game is a service. List the ones you use in `KilnServices`:
 | Permissions | [permission nodes and groups](/kiln/wiki/permissions) |
 | CreatureControl | [who drives a creature's body](/kiln/wiki/creature-ai#creature-control) |
 | Ui, Client, Network | [game UI](/kiln/wiki/game-ui), [looks and themes](/kiln/wiki/ui-looks), [multiplayer](/kiln/wiki/multiplayer), [channels](/kiln/wiki/network) |
+| Visuals | [visual overrides and transmog](/kiln/wiki/visuals) |
 | Assets, Audio | [icons and textures](/kiln/wiki/assets), [sounds](/kiln/wiki/sounds) |
 
 A mod using the 32.9 APIs declares `"apiVersion": "0.2.37"` and needs Kiln 0.2.0-dev.32.9 or later. Mods using older

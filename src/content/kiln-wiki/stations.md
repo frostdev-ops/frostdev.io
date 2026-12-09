@@ -3,7 +3,7 @@ title: "Production stations and bases"
 nav: "Stations and bases"
 description: "Let a mod run a base's kilns, smelters and looms: fill them from the Magic chests, stop and start them, pick their recipe, collect what they made, lend their finished items to fills and crafts, and watch them."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 New in 0.2.0-dev.29.14 (mod API 0.2.6). A mod can keep a base's production stations going the way a player does with
@@ -182,6 +182,29 @@ lent, gets none of them.
 Magic chests, named chests on a fill request (the new request is 104 bytes; the old 88 still works),
 `set_output_source` and `output_sources` (per session), and the fill flag `KILN_STATION_FILL_NO_OUTPUTS`. Permission
 checks and display names stay managed only for now.
+
+## Player crafting and linked-chest sources
+
+`Crafting.AddSource(player, container, options)` links a container in any base (or none) to supply a player's crafts,
+building, fills, locks or skill respecs according to `CraftSourceOptions`.
+
+Added in **0.2.0-dev.32.30** (mod API **0.2.51**):
+
+- **Shroud Forge essence (`new CraftSourceOptions { Gems = true }`, GitHub #210)**: opt-in payment and counting of
+  Archaic Essence for **Shroud Forge Insert and Upgrade** (`Crafting.GemSourcesCapability` = `"crafting.gem_sources"`).
+  Takes from linked sources after the player's bag and base Magic chests (including at a wilds forge outside any base)
+  for the player's own gems and offered chest gems using default `GemPayer.Player`; explicit `GemPayer` groups (`From`,
+  `BaseStorage`, `PlayerThenBaseStorage`) and Recycle stay unchanged. Kiln clients receive snapshot updates over
+  `kiln:craftstock` so the Shroud Forge screen (`HudScreen.ShroudForge`) shows accurate affordability and row counts.
+- **Flame Altar and Flame upgrades (`new CraftSourceOptions { Altar = true }`, GitHub #211)**: opt-in counting and
+  payment of upgrade materials (Shroud Cores, sparks, boss trophies, stone and similar items) for **Flame Altar upgrades**
+  (`HudScreen.AltarUpgrade`) and **Flame upgrades** (`HudScreen.FlameUpgrade`) (`Crafting.AltarSourcesCapability` =
+  `"crafting.altar_sources"`). Draws in order from bag, base Magic chests and `Altar`-opted links; regular crafting
+  links with `Altar = false` and station outputs are excluded. Kiln clients receive snapshot updates over
+  `kiln:craftstock` while `HudScreen.FlameAltar`, `AltarUpgrade` or `FlameUpgrade` is open.
+
+Both features pass host and build checks on server builds `27094742`, `27054986`, `26430253` and client `27093864`;
+neither has yet been run in a live game client.
 
 ## Events
 

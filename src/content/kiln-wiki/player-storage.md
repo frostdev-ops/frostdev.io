@@ -3,7 +3,7 @@ title: "A persistent bag, quiver or spellbook"
 nav: "Player storage"
 description: "Register a storage that belongs to each player and stays apart from the backpack: store and retrieve stacks, choose its filter and death rule, show it in the HUD's ammunition lists, and what happens when the mod is off."
 status: "pending"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > **New in 0.2.0-dev.30.7 (mod API 0.2.16).** Registering, moving, saving and the death rules ran in Kiln's tests. Not
@@ -99,13 +99,16 @@ Log.Info(_ammo.ToString());   // "... shown", or why not here (a dedicated serve
   storage's.
 - On the server it takes the player's pick of a row (checked: the storage is theirs, the item is in it and is ammunition,
   at most 4 picks a second).
-- **A pick does not equip in place** (written down exactly in 0.2.0-dev.32.24, [#186](https://github.com/frostdev-ops/kiln/issues/186)). The game
-  selects ammunition only where it lies in the player's own inventories, so Kiln moves the stack out of the storage into
-  the backpack and selects it there. Nothing moves it back. `Items.Equip` with a storage slot does the same.
-- `PlayerStorageAmmoOptions { Activate = true }` uses `PlayerStorage.Activate(player, index)` instead: it moves the stack
+- **Default pick vs. `Activate` vs. `InPlace`** ([#186](https://github.com/frostdev-ops/kiln/issues/186)): by default, picking a
+  row moves the stack out of the storage into the backpack and selects it there (nothing moves it back).
+  `PlayerStorageAmmoOptions { Activate = true }` uses `PlayerStorage.Activate(player, index)` instead: it moves the stack
   into the backpack, equips it, then returns the stack it last activated for that slot if the remembered backpack cell
-  still holds it. If the equip fails it tries to return what it moved. What cannot go back (storage full, filter) stays in
-  the backpack. Your own commands can call `Activate` too.
+  still holds it (if the equip fails it tries to return what it moved; what cannot go back stays in the backpack).
+- **In-place selection (`InPlace = true`)**: added in **0.2.0-dev.32.30** (mod API **0.2.51**, mutually exclusive with
+  `Activate`; check `Items.InPlaceEquipsAvailable`). Selects `Generic`-kind items (`Arrow`, `Spell`, `FishingBait`,
+  `RangedWeapon`) directly from the owned player-storage cell without consuming a backpack slot; `Items.Equip` also
+  supports `EquipOptions { InPlace = true }` and `Items.Unequip` clears storage-selected slots in place. Live client HUD
+  highlighting and projectile consumption from unlinked storage cells have not yet been verified in a real game.
 
 A client half that cannot ask `Items.Get` what an item is (a game that joined another's world has no item catalog) reads
 `PlayerStorageRow.Flags`, which carries the item's `AmmoKinds`.
