@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -16,6 +16,7 @@ mods, and take Kiln off again. You don't need to build anything.
 | Rented (GTXGaming, G-Portal, ...): you only have FTP or a file manager | the [server pack](/kiln/download/server) | unzip it into the server folder |
 | Your own Windows PC | the [server pack](/kiln/download/server), or the [Kiln Launcher](/kiln/download) | unzip, or the launcher's Servers page |
 | Your own Linux machine, no desktop | [`kilnctl`](/kiln/download#servers) and the [Kiln runtime zip](/kiln/download/runtime) | a few `kilnctl` commands |
+| Docker, Compose, Unraid or Portainer | the container image (`registry.frostdev.io/kiln/server:latest`) | `docker compose up -d` ([Docker server](/kiln/wiki/docker-server)) |
 
 Downloads: the [download page](/kiln/download) has the server pack, `kilnctl`, the runtime zip and the systemd units,
 each with its size and SHA-256. They are also on every [Kiln release on GitHub](https://github.com/frostdev-ops/kiln/releases),
@@ -98,6 +99,8 @@ recipes did not register (GitHub issue 14: Kiln found no free memory within reac
 that. The fix was checked with replayed address-space layouts and under Wine, not yet on a Windows PC.
 
 ## Your own Linux server
+
+Prefer Docker? See [Docker dedicated server](/kiln/wiki/docker-server) for a container image with SteamCMD, Wine, coordinated updates and backups built in.
 
 On Linux the server runs under Wine. `kilnctl` does the whole job without Steam or a desktop: it installs the game with
 SteamCMD, makes the Wine prefix, installs Kiln, and runs the server.

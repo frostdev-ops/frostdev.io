@@ -3,11 +3,12 @@ title: "Run a server"
 nav: "Run a server"
 description: "Install, update and run dedicated servers with Kiln, from the launcher or kilnctl on Linux."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-09"
 ---
 
 > Rented server with only FTP, or a server without the launcher? See
-> [Kiln on a dedicated server](/kiln/wiki/dedicated-servers). The launcher is on the
+> [Kiln on a dedicated server](/kiln/wiki/dedicated-servers). Running in Docker? See
+> [Docker dedicated server](/kiln/wiki/docker-server). The launcher is on the
 > [download page](/kiln/download); the [server pack](/kiln/download/server) and `kilnctl` are there too.
 
 ## Kinds of server

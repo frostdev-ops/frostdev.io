@@ -557,7 +557,7 @@ asks:
   (EML and EMF's loader, ShroudLink's client addon, native mods) stay off too.
 - A start from the launcher asks once, in the launcher; pressing Continue there means the game does not ask again. A start
   from Steam's Play button asks in the game.
-- **Dedicated servers never stop on it.** They warn in the console and in kiln.log and run with mods.
+- **Dedicated servers never stop on it.** They warn in the console and in kiln.log and run with mods. If you host with Docker, the [Docker server](/kiln/wiki/docker-server#coordinated-auto-updates) can also hold new Steam updates until Kiln verifies the build.
 - To opt out, set `"policy": "verified-only"` in the `client` or `server` section of `kiln/kiln.json`: Kiln then stays
   idle on an unverified version. `"any"` skips the question. The default is `"ask"`.
 

@@ -1,0 +1,336 @@
+---
+title: "Docker dedicated server"
+nav: "Docker server"
+description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
+status: "pending"
+updated: "2026-12-09"
+---
+
+> **Status:** built and covered by automated unit tests for lifecycle supervision, coordinated update gating, mod/config/modpack sync, Kilnwarden setup, and atomic backups. It has not yet been tested end-to-end in a live multiplayer session.
+
+Run a Kiln-modded Enshrouded dedicated server in Docker with coordinated SteamCMD and Kiln updates, safe mod and config syncing, atomic backups, and opt-in Kilnwarden.
+
+- **Image:** `registry.frostdev.io/kiln/server:latest` (GHCR mirror: `ghcr.io/frostdev-ops/kiln-server:latest`)
+- **Tags:** `latest`, `dev`, `beta`, and pinned release tags such as `0.2.0-dev.32.33`
+- **Base stack:** Ubuntu 24.04, SteamCMD, pinned `GE-Proton11-11` Wine (`Graphics=null`), `kilnctl`, and the Kiln server runtime
+
+Zero Enshrouded game files (`enshrouded_server.exe` or `.kfc` data) are baked into the container image. SteamCMD downloads and updates Steam app `2278520` inside your persistent `/data` mount at runtime.
+
+## Quick start (Docker Compose)
+
+Save this as `compose.yml` in a new folder:
+
+```yaml
+services:
+  enshrouded:
+    image: ${KILN_SERVER_IMAGE:-registry.frostdev.io/kiln/server:latest}
+    container_name: ${CONTAINER_NAME:-kiln-enshrouded}
+    restart: unless-stopped
+    stop_grace_period: 120s
+    ports:
+      - "${GAME_PORT:-15636}:${GAME_PORT:-15636}/udp"
+      - "${QUERY_PORT:-15637}:${QUERY_PORT:-15637}/udp"
+      # Bound to localhost by default; set KILNWARDEN_BIND_HOST=0.0.0.0 if exposing LAN/reverse proxy
+      - "${KILNWARDEN_BIND_HOST:-127.0.0.1}:${KILNWARDEN_PORT:-8080}:${KILNWARDEN_PORT:-8080}/tcp"
+    # Uncomment on Linux 6.14+ hosts with kernel ntsync support for lower Wine sync overhead:
+    # devices:
+    #   - /dev/ntsync:/dev/ntsync
+    volumes:
+      - ./data:/data
+      # Alternatively split directories individually:
+      # - ./server:/data/server
+      # - ./mods:/data/mods
+      # - ./config:/data/config
+      # - ./backups:/data/backups
+      # - ./prefix:/data/prefix
+      # - ./state:/data/state
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+
+      SERVER_NAME: ${SERVER_NAME:-Kiln Enshrouded Server}
+      SERVER_SLOT_COUNT: ${SERVER_SLOT_COUNT:-16}
+      GAME_PORT: ${GAME_PORT:-15636}
+      QUERY_PORT: ${QUERY_PORT:-15637}
+      SERVER_CONFIG_MODE: ${SERVER_CONFIG_MODE:-merge}
+
+      KILN_CHANNEL: ${KILN_CHANNEL:-dev}
+      KILN_VERSION: ${KILN_VERSION:-latest}
+      UPDATE_ON_START: ${UPDATE_ON_START:-true}
+      KILN_HOLD_UNSUPPORTED_GAME_UPDATE: ${KILN_HOLD_UNSUPPORTED_GAME_UPDATE:-true}
+      UPDATE_CRON: ${UPDATE_CRON:-}
+
+      KILNWARDEN_ENABLED: ${KILNWARDEN_ENABLED:-false}
+      KILNWARDEN_PORT: ${KILNWARDEN_PORT:-8080}
+
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+      BACKUP_CRON: ${BACKUP_CRON:-0 */4 * * *}
+      BACKUP_BEFORE_UPDATE: ${BACKUP_BEFORE_UPDATE:-true}
+      BACKUP_ON_STOP: ${BACKUP_ON_STOP:-true}
+      BACKUP_KEEP: ${BACKUP_KEEP:-20}
+```
+
+Optionally create a `.env` file next to `compose.yml` to override defaults (or set `KILN_SERVER_IMAGE=ghcr.io/frostdev-ops/kiln-server:latest` to use the GHCR mirror), then start the server:
+
+```sh
+mkdir -p data
+docker compose up -d
+docker compose logs -f
+```
+
+On first start, the container:
+
+1. Validates `PUID` and `PGID` (defaults `1000:1000`; refuses `0` so Wine never runs as root), sets timezone `TZ`, adjusts data directory ownership if `PUID:PGID` changed, and drops privileges with `gosu`.
+2. Checks Kiln's release feed and build packs, installs Enshrouded (app `2278520`) via SteamCMD into `/data/server`, and deploys Kiln.
+3. Initializes the headless Wine prefix (`Graphics=null`) in `/data/prefix`.
+4. Syncs `enshrouded_server.json`, writes the `kilnctl` instance config, and syncs optional Kilnwarden, any configured modpack, `/data/mods`, and `/data/config`.
+5. Runs `kilnctl preflight` and starts the server with UDP ports `15636` (game) and `15637` (query).
+
+### Volume layout
+
+Mount a single `./data:/data` volume, or mount the six subdirectories separately:
+
+| Container path | Env override | Purpose |
+|---|---|---|
+| `/data/server` | `SERVER_DIR` | SteamCMD install of app `2278520`, `dinput8.dll`, `kiln/`, `savegame/`, and `logs/` |
+| `/data/mods` | `MODS_DIR` | Drop `.kiln` packages, `.zip` archives, `.dll` plugins, or unpacked mod folders here |
+| `/data/config` | `CONFIG_DIR` | Optional `enshrouded_server.json`, `kiln.json`, `kilnwarden/`, and per-mod config files |
+| `/data/backups` | `BACKUP_DIR` | Timestamped `.tar.zst` (or `.tar.gz`) archives and `.manifest.json` metadata |
+| `/data/prefix` | `PREFIX_DIR` | Persistent headless Wine prefix (initialized automatically) |
+| `/data/state` | `STATE_DIR` | Sync manifests, staged Kiln downloads, `manager.sock`, `maintenance.lock`, and generated Kilnwarden credentials |
+
+## Migrating from mornedhels/enshrouded-server
+
+If you already run `mornedhels/enshrouded-server` or another containerized Enshrouded server with an existing volume:
+
+1. **Stop and back up your old server.** Stop the existing container and make an offline copy of its `savegame/` folder and `enshrouded_server.json`.
+2. **Place your files into `./data/server/`.** Copy `savegame/` and `enshrouded_server.json` into `./data/server/` (you can also copy `enshrouded_server.exe` and `steamapps/` so SteamCMD validates instead of re-downloading). Alternatively, put your existing `enshrouded_server.json` in `./data/config/enshrouded_server.json`.
+3. **Keep your existing environment variables.** Carry over `PUID`, `PGID`, `GAME_PORT`, `QUERY_PORT`, `SERVER_NAME`, `SERVER_SLOT_COUNT` (`MAX_PLAYERS` and `SERVER_SLOTS` are also recognized), `SERVER_PASSWORD`, and `BACKUP_CRON`.
+   - With the default `SERVER_CONFIG_MODE=merge`, Kiln preserves your existing `gameSettings` and `userGroups` from `enshrouded_server.json`.
+   - Set `SERVER_CONFIG_MODE=file` if you want `./data/config/enshrouded_server.json` to remain untouched by environment variables.
+4. **Switching from ShroudForge (optional).** If your existing server folder already has ShroudForge's `dinput8.dll` and you want Kiln to replace it cleanly on first deploy, set `KILN_SWITCH_FROM_SHROUDFORGE=true` for that first start.
+5. **Start the container.** Run `docker compose up -d`. Kiln deploys onto the existing server directory without wiping `savegame/` or `enshrouded_server.json`.
+
+### Filesystem isolation without game-root SFTP
+
+With Kiln's container layout, you do not need to grant SFTP or SMB write access to `/data/server` (where `enshrouded_server.exe`, `dinput8.dll`, `savegame/`, and `kiln/sigdb/` live). Share or mount only `/data/mods` and `/data/config` (both can even be mounted read-only if you sync files from an external tool):
+
+- Every path synced from `/data/mods` and `/data/config` is validated against traversal (`..`, backslashes, Windows reserved names, control characters) and symlinks are rejected.
+- Zip archives in `/data/mods` are checked for zip-slip paths, symlink entries, and archive size limits (at most 10,000 entries, 512 MiB per file, and 2 GiB expanded) before extraction.
+- Mod sync only ever writes inside Kiln and supported mod framework directories under `/data/server`.
+- Config sync only writes under `/data/server/kiln/` and never deletes `kiln/kiln.json` or `kiln/data/worlds*`.
+
+### Running multiple servers (Compose, Unraid, Portainer)
+
+To host several independent modded servers on one machine:
+
+- **Docker Compose:** duplicate the Compose directory (or define additional services in `compose.yml`) with a unique `CONTAINER_NAME`, separate `./data-<name>:/data` mounts, and distinct host ports (for example `15636`/`15637` UDP and `8080` TCP for server 1, `15638`/`15639` UDP and `8081` TCP for server 2).
+- **Unraid and Portainer:** map `/data` (or the six subdirectories) to a separate appdata folder per server, set `PUID` and `PGID` to match your host owner (on Unraid, typically `PUID=99` and `PGID=100` for `nobody:users`), map `GAME_PORT` and `QUERY_PORT` as **UDP**, keep `KILNWARDEN_PORT` as **TCP** behind `127.0.0.1` or a reverse proxy, and set the container stop grace period to `120s` so `kilnctl stop` and shutdown backups can finish.
+
+## Coordinated auto-updates
+
+When Keen Games releases a new Enshrouded patch, native offsets often change before Kiln finishes testing build support. By default (`KILN_HOLD_UNSUPPORTED_GAME_UPDATE=true`), the container coordinates Kiln and SteamCMD so a game patch does not break a live modded server:
+
+1. **Check Kiln first.** The container checks Kiln's status feed, channel manifest (`KILN_CHANNEL`, default `dev`; `beta` and `stable` are also supported), and build packs index, then downloads and SHA-256 verifies any newer `kilnctl` and `kiln-runtime-*.zip` (or uses `KILN_VERSION` if pinned).
+2. **Query SteamCMD without modifying files.** It queries Steam (`app_info_print 2278520`) for the public branch `buildid`.
+3. **Verify build support.** It checks whether the remote Steam `buildid` is verified in the target Kiln runtime's sigdb or published build packs.
+4. **Apply or hold:**
+   - **Supported:** stops the running server cleanly, takes a `pre-update` backup (`BACKUP_BEFORE_UPDATE=true`), runs SteamCMD `app_update 2278520 validate`, deploys Kiln, runs `kilnctl build-packs`, runs `kilnctl preflight`, and restarts the server.
+   - **Unsupported (default hold active):** holds the Steam game update, logs a warning with both the local build ID and the pending Steam build ID, and keeps the server running on the working modded build. The next scheduled check or restart applies both updates automatically once Kiln publishes support.
+
+Notes on update scheduling and overrides:
+
+- `UPDATE_ON_START=true` (default) checks on every container start. On a brand-new empty `/data/server` with no `enshrouded_server.exe`, initial installation always runs.
+- `UPDATE_CRON` runs background checks on a 5-field UTC cron schedule (or `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`), for example `UPDATE_CRON="0 5 * * *"`.
+- `UPDATE_CHECK_INTERVAL_MIN` enables fixed-minute polling instead of (or alongside) cron when set above `0`.
+- Preview any pending decision without changing files: `docker exec kiln-enshrouded kiln-update --dry-run`.
+- To disable the hold intentionally and apply unverified Steam updates immediately, set `KILN_HOLD_UNSUPPORTED_GAME_UPDATE=false` or `ALLOW_UNVERIFIED_GAME_BUILD=true`. When `KILN_POLICY` is unset, `ALLOW_UNVERIFIED_GAME_BUILD=true` also sets `policy = "any"` in the generated `kilnctl` instance config (otherwise `KILN_POLICY` defaults to `ask`; `verified-only` is also supported).
+
+## Mods, configs, modpacks, and Kilnwarden
+
+### Dropping mods into `/data/mods`
+
+Drop any of the following into `/data/mods`:
+
+- Single `.kiln` packages (placed in `kiln/mods/`)
+- Standalone `.dll` plugins (placed in `kiln/plugins/`)
+- `.zip` archives or unpacked mod folders (auto-classified from their manifest or files)
+
+| Archive or folder contains | Synced destination in `/data/server` |
+|---|---|
+| Single `.kiln` file in a release `.zip` | `kiln/mods/<name>.kiln` |
+| `kiln.mod.json` | `kiln/mods/<mod>` |
+| `kiln.native.json`, `native.json`, or multiple `.dll` files | `kiln/native/<mod>` |
+| `pack.toml`, `flame.json`, or `shroudtopia.json` | `mods/<mod>` |
+| `mod.json` (`loader: "emf"` or `emfVersion`) | `emf/mods/<mod>` |
+| `mod.json` (`loader: "eml"`, `entryAssembly`, or `native-plugin.ini`) | `kiln/eml/mods/<mod>` |
+| Other `mod.json` (ShroudForge / Enshwick) | `mods/<mod>` |
+| `init.lua` | `shrouded_engine_tweaks/mods/<mod>` |
+
+To place mods under an explicit framework directory (for folders or zips without a manifest of their own), put them inside a subfolder under `/data/mods/` named `kiln/`, `native/`, `plugins/`, `eml/`, `emf/`, `shroudforge/`, `flame/`, `shroudtopia/`, `enshwick/`, `set/`, `greeneye/`, `shroudlink/`, or `ember/`.
+
+Manifest tracking (`/data/state/mods-sync-manifest.json`) removes synced mods from `/data/server` when you delete them from `/data/mods`.
+
+> Mods that require a cook recipe (`assets/cook.json`) or a boot snapshot must still have those assets prepared on a matching game build before players join. See [Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe) and [Boot mods](/kiln/wiki/dedicated-servers#boot-mods).
+
+### Config files in `/data/config`
+
+Files placed under `/data/config` map into `/data/server` automatically:
+
+- `enshrouded_server.json`: reconciled into `/data/server/enshrouded_server.json` according to `SERVER_CONFIG_MODE`.
+- `kiln.json` (or `kiln/kiln.json`): copied to `/data/server/kiln/kiln.json`.
+- `kilnwarden/...`: copied under `/data/server/kiln/data/kilnwarden/`.
+- `kiln/...`: copied directly under `/data/server/kiln/`.
+- Any other file or subfolder (such as `permissions.json`, `network.json`, `emf/my-mod.ini`, or per-mod `.json` configs): copied under `/data/server/kiln/config/`.
+
+Tracked in `/data/state/config-sync-manifest.json`. Removing a file from `/data/config` deletes only files managed by the config syncer and never deletes `kiln/kiln.json` or `kiln/data/worlds*`.
+
+### Crucible and `.kilnpack` modpacks
+
+Set `KILN_MODPACK_URL` to automatically install server-side mods from a modpack:
+
+- **Crucible packs:** pass an 8-character share code (`23AB-CDEF`), a Crucible web URL (`https://frostdev.io/kiln/crucible/...`), a `kiln://crucible/...` link, or a pack version ID (`pv_...`). The container verifies Crucible's Ed25519 signature and SHA-256 checksums, skips client-only (`env.server == "unsupported"`) and XHL mods, assembles a server `.kilnpack`, and runs `kilnctl pack server`.
+- **Direct `.kilnpack`:** pass an `https://` URL (set `KILN_MODPACK_ALLOW_HTTP=true` only if you must use plain `http://`) or a mounted file path inside `/data`.
+- **Sync policy (`KILN_MODPACK_SYNC`):** `on_start` (default, installs when the resolved pack version, SHA-256, or options change), `always` (re-applies on every start/sync), or `off`.
+- **Optional mods and settings:** toggle optional mods with `KILN_MODPACK_OPTIONAL="mod_a=on,mod_b=off"`. Pack settings apply by default unless `KILN_MODPACK_APPLY_SETTINGS=false` or `SERVER_CONFIG_MODE=file`.
+
+### Optional Kilnwarden web admin panel
+
+Kilnwarden is off by default (`KILNWARDEN_ENABLED=false`). When you set `KILNWARDEN_ENABLED=true`:
+
+1. The container downloads the latest (or pinned `KILNWARDEN_VERSION`) release from `frostdev-ops/kilnwarden` (`KILNWARDEN_EDITION=github` by default, or `nexus`), verifies the package, and places the `.kiln` file in `kiln/mods/`. Switching `KILNWARDEN_ENABLED` back to `false` later removes the managed `.kiln` file while keeping `kiln/data/kilnwarden/`.
+2. It configures `/data/server/kiln/data/kilnwarden/settings.json` with `KILNWARDEN_BIND` (default `0.0.0.0`) and `KILNWARDEN_PORT` (default `8080`).
+3. It creates the initial `owner` account (`KILNWARDEN_USERNAME`, default `admin`) in `accounts.json` using PBKDF2-SHA256 (`600000` iterations).
+   - If `KILNWARDEN_PASSWORD` is set, that password is applied (and updated if you change the variable later).
+   - If `KILNWARDEN_PASSWORD` is unset, a random password is generated once and saved with `0600` permissions in `/data/state/kilnwarden-password.txt` (and printed once in the startup logs).
+
+**Network exposure and reverse proxy notes:**
+
+- `compose.yml` binds host port `8080/tcp` to `127.0.0.1` (`KILNWARDEN_BIND_HOST=127.0.0.1`). Reach it locally via SSH port forwarding, over WireGuard/Tailscale, or behind a TLS reverse proxy (set `KILNWARDEN_BIND_HOST=0.0.0.0` only when routing from a proxy or LAN).
+- You can configure TLS and proxy headers via `KILNWARDEN_TLS_MODE` (`self-signed` default, `file`, `off`, `acme`), `KILNWARDEN_TLS_CERT`, `KILNWARDEN_TLS_KEY`, `KILNWARDEN_REVERSE_PROXY`, `KILNWARDEN_TRUSTED_PROXIES`, and `KILNWARDEN_ALLOWED_HOSTS`.
+- If you set `KILNWARDEN_TLS_MODE=off` with a non-loopback `KILNWARDEN_BIND` (such as `0.0.0.0`) behind an external TLS reverse proxy, also set `KILNWARDEN_REVERSE_PROXY=true`; otherwise Kilnwarden falls back to listening only on `127.0.0.1` inside the container.
+
+## Server configuration (`enshrouded_server.json`)
+
+`SERVER_CONFIG_MODE` controls how `/data/server/enshrouded_server.json` is synchronized:
+
+| Mode | Behavior |
+|---|---|
+| `merge` (default) | Keeps existing in-game or Kilnwarden edits, merges `/data/config/enshrouded_server.json` whenever its contents change, and applies any explicit environment variables on top |
+| `env` | Regenerates all managed keys from environment variables on every start while preserving unmanaged fields |
+| `file` | Treats `/data/config/enshrouded_server.json` as authoritative and ignores all server configuration environment variables |
+
+Common identity, networking, and group variables:
+
+- `SERVER_NAME` (default `Kiln Enshrouded Server`), `SERVER_IP` (`0.0.0.0`), `SERVER_SLOT_COUNT` (`16`; `MAX_PLAYERS` and `SERVER_SLOTS` also work), `GAME_PORT` (`15636` UDP in Compose), `QUERY_PORT` (`15637` UDP), `SAVE_DIRECTORY` (`./savegame`), `LOG_DIRECTORY` (`./logs`).
+- `SERVER_TAGS` (comma-separated or JSON array), `VOICE_CHAT_MODE` (`Proximity`), `ENABLE_VOICE_CHAT` (`false`), `ENABLE_TEXT_CHAT` (`false`), `BANNED_ACCOUNTS` (comma-separated or JSON array).
+- **Passwords and user groups:** on first setup, standard `Admin`, `Friend`, `Guest`, and `Visitor` groups are created with random 16-character passwords. Set `SERVER_PASSWORD` to assign the `Friend` group password (or target specific groups via `SERVER_PASSWORD_GROUPS="Friend,Guest"`), set per-group variables (`SERVER_ADMIN_PASSWORD`, `SERVER_FRIEND_PASSWORD`, `SERVER_GUEST_PASSWORD`, `SERVER_VISITOR_PASSWORD`), or replace the array directly with `USER_GROUPS` (JSON).
+- **Game rules:** set `GAME_SETTINGS_PRESET` (`Default`, `Relaxed`, `Hard`, `Survival`, `Custom`, etc.), `GAME_SETTINGS_JSON` (raw JSON object), or any `GAME_SETTINGS_<SNAKE_KEY>` variable (converted to camelCase under `gameSettings`, for example `GAME_SETTINGS_PLAYER_HEALTH_FACTOR=1.5`). Keys ending in `_MINUTES` convert automatically to Enshrouded nanoseconds (`dayTimeDuration`, `nightTimeDuration`, `fromHungerToStarving`). Providing any `GAME_SETTINGS_*` override sets `gameSettingsPreset` to `Custom` unless `GAME_SETTINGS_PRESET` is explicitly specified.
+
+## Scheduled atomic backups and restore
+
+Backups archive **both** `savegame/` (resolved from `saveDirectory` in `enshrouded_server.json`) **and** `kiln/data/` (mod sidecar saves, terrain/build journals, and Kilnwarden state) together into `/data/backups/`.
+
+- Archives are named `enshrouded-kiln-<UTC>-<reason>.tar.zst` (or `.tar.gz` with `BACKUP_COMPRESSION=gzip`), written atomically via temp file, `fsync`, and rename, and paired with a `.manifest.json` storing `timestamp`, `reason`, `gameBuild`, `exeSha256`, `kilnVersion`, `sha256`, `sizeBytes`, and included `paths`.
+- If live save files change while `tar` reads, the backup automatically retries up to 3 times.
+- Defaults: `BACKUP_ENABLED=true`, `BACKUP_CRON="0 */4 * * *"` (every 4 hours UTC; set empty, `off`, `none`, `false`, or `disabled` to disable), `BACKUP_BEFORE_UPDATE=true`, `BACKUP_ON_STOP=true`, `BACKUP_ON_START=false`, `BACKUP_KEEP=20` (keeps the newest 20 managed archives without touching unrelated files; `0` disables pruning).
+
+To list and restore a backup cleanly:
+
+```sh
+# 1. List available backups with their game build and Kiln version
+docker exec kiln-enshrouded kiln-backup list
+
+# 2. Stop the server first (restore refuses to run while the server is up)
+docker stop kiln-enshrouded
+
+# 3. Restore both savegame/ and kiln/data/ offline (verifies SHA-256 and path safety)
+docker compose run --rm --entrypoint /usr/local/bin/kiln-backup enshrouded \
+  --offline restore /data/backups/enshrouded-kiln-20261209T120000Z-scheduled.tar.zst
+
+# 4. Start the server again
+docker compose up -d
+```
+
+## Operations, performance, and troubleshooting
+
+### Day-to-day helper commands
+
+All wrapper commands drop privileges to `PUID:PGID` automatically and talk to the live container supervisor when the server is running:
+
+| Command | Action |
+|---|---|
+| `docker exec kiln-enshrouded kiln-backup` | Run an immediate atomic backup (pass `list` to inspect archives) |
+| `docker exec kiln-enshrouded kiln-update` | Trigger a coordinated Kiln + SteamCMD update check (pass `--dry-run` to preview) |
+| `docker exec kiln-enshrouded kiln-sync` | Re-sync `/data/mods`, `/data/config`, modpack, and Kilnwarden (pass `--skip-modpack` to skip modpack sync) |
+| `docker exec kiln-enshrouded kiln-cmd status` | Show `kilnctl status` for the instance |
+| `docker exec kiln-enshrouded kiln-cmd preflight` | Validate the Wine prefix, server files, and Kiln deployment |
+| `docker exec kiln-enshrouded kiln-cmd restart` | Clean stop, config/mod sync, and restart |
+| `docker exec kiln-enshrouded kiln-cmd stop` | Run `kilnctl stop` cleanly |
+| `docker exec kiln-enshrouded kiln-healthcheck` | Run the container health check (`kilnctl status` + UDP `A2S_INFO`) |
+
+### Graceful shutdown, crash handling, and `HEALTHCHECK`
+
+- **Graceful shutdown:** sending `SIGTERM` (`docker stop` or `docker compose down`) tells the manager to acquire a maintenance lock, run `kilnctl stop` (flushing the world save within `STOP_TIMEOUT`, default `90`s), and take a shutdown backup if `BACKUP_ON_STOP=true`. `stop_grace_period: 120s` in `compose.yml` leaves headroom for both steps.
+- **Healthcheck:** Docker runs `kiln-healthcheck` every 30s (`--interval=30s --timeout=10s --start-period=180s --retries=3`). It reports healthy immediately during active updates, backups, or shutdown (`maintenance.lock`), and otherwise checks `kilnctl status` plus a UDP `A2S_INFO` query on `QUERY_PORT` (controlled by `HEALTHCHECK_QUERY=true`, `HEALTHCHECK_TIMEOUT=3`, and optional `HEALTHCHECK_QUERY_HOST`).
+- **Restarts and policy refusals:** `AUTO_RESTART=true`, `RESTART_ON_EXIT=true`, and `MAX_CRASH_RESTARTS=10` restart unexpected exits with exponential backoff up to 60s. If `kilnctl run` exits `1`, `2`, or `3` (a Kiln startup policy refusal such as a broken required boot mod, NPC roster overflow, or content build failure), the container halts instead of loop-restarting so you can fix the mod list. See [When Kiln stops the start](/kiln/wiki/dedicated-servers#when-kiln-stops-the-start).
+
+### Enabling `/dev/ntsync` on Linux 6.14+
+
+If your Docker host runs Linux 6.14 or newer with the `ntsync` module loaded (`/dev/ntsync` exists; run `sudo modprobe ntsync` if needed), uncomment the `devices:` section in `compose.yml`:
+
+```yaml
+devices:
+  - /dev/ntsync:/dev/ntsync
+```
+
+With `REQUIRE_NTSYNC=auto` (default), the container checks whether `PUID:PGID` has read/write access to `/dev/ntsync` and automatically writes `require_ntsync = true` into the `kilnctl` instance config; otherwise it falls back cleanly to `require_ntsync = false`. Set `REQUIRE_NTSYNC=true` to require it strictly, or check host device permissions/group if startup logs warn that `/dev/ntsync` is not read/write for your `PUID:PGID`.
+
+### Troubleshooting
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| Container exits immediately with `Refusing to run Wine/Enshrouded as root` | `PUID=0` or `PGID=0` | Set both `PUID` and `PGID` to a non-zero UID/GID (such as `1000`) matching your host data folder owner |
+| Log warns `Could not chown /data/mods` or permission denied | Host directory permissions or read-only mount | Check ownership matches `PUID:PGID` on `./data`; read-only mounts of `/data/mods` and `/data/config` still sync normally |
+| Log shows `HOLDING Enshrouded update` | Steam pushed a new build before Kiln published support | Wait for Kiln's build support/build pack (checked automatically on `UPDATE_CRON` / restart), or override with `ALLOW_UNVERIFIED_GAME_BUILD=true` |
+| `kilnctl preflight` fails on start | Missing `/dev/ntsync` when forced, prefix issue, or missing server binary | Run `docker exec kiln-enshrouded kiln-cmd preflight` to see the exact failing check; check `REQUIRE_NTSYNC` or prefix logs |
+| Container turns `unhealthy` | `QUERY_PORT` unreachable or `SERVER_IP` bound to a non-loopback IP | Verify `QUERY_PORT` matches `enshrouded_server.json`, set `HEALTHCHECK_QUERY_HOST` if `SERVER_IP` is custom, or set `HEALTHCHECK_QUERY=false` temporarily |
+| Container stops with exit `1`, `2`, or `3` | Kiln refused startup to protect modded world progress | Do not force-restart; inspect `docker compose logs`, `./data/server/kiln/logs/kiln.log`, and `./data/server/kiln/state/*.json` |
+| Need detailed server or mod logs | Investigating crashes or mod load order | Read container output (`docker compose logs -f`), `./data/server/kiln/logs/kiln.log`, and `./data/server/logs/enshrouded_server.log` |
+
+## All environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PUID`, `PGID`, `TZ` | `1000`, `1000`, `UTC` | Non-root UID/GID inside the container and timezone |
+| `DATA_DIR` | `/data` | Base mount path (`SERVER_DIR`, `MODS_DIR`, `CONFIG_DIR`, `BACKUP_DIR`, `PREFIX_DIR`, `STATE_DIR`) |
+| `KILN_INSTANCE_NAME` | `enshrouded` | `kilnctl` instance name |
+| `KILN_CHANNEL`, `KILN_VERSION` | `dev`, `latest` | Kiln release channel (`dev`, `beta`, `stable`) and version or `latest` |
+| `UPDATE_ON_START`, `UPDATE_CRON`, `UPDATE_CHECK_INTERVAL_MIN` | `true`, unset, `0` | Coordinated startup check, UTC cron schedule, and polling interval in minutes |
+| `KILN_HOLD_UNSUPPORTED_GAME_UPDATE`, `ALLOW_UNVERIFIED_GAME_BUILD` | `true`, `false` | Hold Steam updates until Kiln verifies the build, or allow unverified updates |
+| `KILN_POLICY`, `KILN_SAMPLES`, `KILN_ENABLE`, `KILN_SWITCH_FROM_SHROUDFORGE` | `ask` (`any` if unverified allowed), `false`, `true`, `false` | `kilnctl` build policy (`ask`, `verified-only`, `any`), sample mods, Kiln toggle, and ShroudForge switchover |
+| `REQUIRE_NTSYNC`, `WINE_SPEC`, `WINEDEBUG`, `STOP_TIMEOUT`, `STEAMCMD_PATH` | `auto`, baked `GE-Proton11-11`, `-all`, `90`, `/opt/steamcmd/steamcmd.sh` | `/dev/ntsync` mode (`auto`, `true`, `false`), Wine/debug settings, graceful stop timeout (s), SteamCMD path |
+| `SERVER_CONFIG_MODE` | `merge` | `enshrouded_server.json` mode: `merge`, `env`, or `file` |
+| `SERVER_NAME`, `SERVER_IP`, `SERVER_SLOT_COUNT`, `GAME_PORT`, `QUERY_PORT` | `Kiln Enshrouded Server`, `0.0.0.0`, `16`, `15636`, `15637` | Server identity, bind IP, slots (`MAX_PLAYERS`/`SERVER_SLOTS` aliases), and UDP ports |
+| `SAVE_DIRECTORY`, `LOG_DIRECTORY`, `SERVER_TAGS`, `VOICE_CHAT_MODE`, `ENABLE_VOICE_CHAT`, `ENABLE_TEXT_CHAT`, `BANNED_ACCOUNTS` | `./savegame`, `./logs`, `[]`, `Proximity`, `false`, `false`, `[]` | Save/log paths, tags, chat toggles, and Steam ID ban list |
+| `SERVER_PASSWORD`, `SERVER_PASSWORD_GROUPS`, `SERVER_*_PASSWORD`, `USER_GROUPS` | unset | `Friend` password (or chosen groups), per-group passwords (`ADMIN`/`FRIEND`/`GUEST`/`VISITOR`), or full JSON `userGroups` |
+| `GAME_SETTINGS_PRESET`, `GAME_SETTINGS_JSON`, `GAME_SETTINGS_<KEY>` | `Default`, unset, unset | Difficulty preset, JSON overrides, and snake_case `gameSettings` keys (`*_MINUTES` converts to nanoseconds) |
+| `KILN_MODPACK_URL`, `KILN_MODPACK_SYNC`, `KILN_MODPACK_OPTIONAL`, `KILN_MODPACK_APPLY_SETTINGS`, `KILN_MODPACK_ALLOW_HTTP` | unset, `on_start`, unset, `true`, `false` | Crucible or `.kilnpack` source, sync mode (`on_start`, `always`, `off`), optional mod switches, settings toggle, HTTP opt-in |
+| `KILNWARDEN_ENABLED`, `KILNWARDEN_VERSION`, `KILNWARDEN_EDITION` | `false`, `latest`, `github` | Enable/pin Kilnwarden web admin mod (`github` or `nexus`) |
+| `KILNWARDEN_PORT`, `KILNWARDEN_BIND`, `KILNWARDEN_BIND_HOST`, `KILNWARDEN_USERNAME`, `KILNWARDEN_PASSWORD` | `8080`, `0.0.0.0`, `127.0.0.1`, `admin`, auto | Kilnwarden listener, Compose host bind IP, and owner credentials (`KILNWARDEN_ADMIN_USER` alias) |
+| `KILNWARDEN_TLS_MODE`, `KILNWARDEN_TLS_CERT`, `KILNWARDEN_TLS_KEY`, `KILNWARDEN_REVERSE_PROXY`, `KILNWARDEN_TRUSTED_PROXIES`, `KILNWARDEN_ALLOWED_HOSTS` | `self-signed`, unset, unset, `false`, `127.0.0.1,::1`, unset | Kilnwarden TLS mode (`self-signed`, `file`, `off`, `acme`), certificate files, reverse-proxy trust, and allowed hostnames |
+| `BACKUP_ENABLED`, `BACKUP_CRON`, `BACKUP_COMPRESSION`, `BACKUP_KEEP` | `true`, `0 */4 * * *`, `zstd`, `20` | Scheduled backups of `savegame/` and `kiln/data/`, compression (`zstd`, `gzip`), and retention count (`BACKUP_MAX_COUNT` alias) |
+| `BACKUP_ON_START`, `BACKUP_BEFORE_UPDATE`, `BACKUP_ON_STOP` | `false`, `true`, `true` | Lifecycle backup triggers |
+| `HEALTHCHECK_QUERY`, `HEALTHCHECK_TIMEOUT`, `HEALTHCHECK_QUERY_HOST`, `PREFLIGHT_ON_START`, `AUTO_RESTART`, `RESTART_ON_EXIT`, `MAX_CRASH_RESTARTS` | `true`, `3`, unset, `true`, `true`, `true`, `10` | Healthcheck UDP `A2S_INFO` query settings, startup preflight toggle, and process supervision backoff |
+
+## See also
+
+- [Kiln on a dedicated server](/kiln/wiki/dedicated-servers)
+- [Run a server](/kiln/wiki/servers)
+- [Permissions](/kiln/wiki/permissions)
+- [Admin pages](/kiln/wiki/admin-pages)
+- [Debugging](/kiln/wiki/debugging)
