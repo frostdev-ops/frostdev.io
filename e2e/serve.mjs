@@ -3,8 +3,8 @@
 // real gallery server and server/docs-chat.mjs on a temporary database, with OpenRouter replaced by a local mock that
 // streams canned answers. Nothing leaves this computer and no model is called.
 //   npm run build && KP_API_SITE=<docs-site> node e2e/serve.mjs [port]
-// KP_PER_DAY sets Kiln AI's questions per day (default 25). A question with "slowly" in it streams slowly (for
-// screenshots of an answer being written).
+// KP_PER_DAY sets Kiln AI's questions per day (default 50, as on the live site). A question with "slowly" in it streams
+// slowly (for screenshots of an answer being written).
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -65,7 +65,7 @@ const mock = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     res.write(': OPENROUTER PROCESSING\n\n');
     await sleep(/slowly/i.test(q) ? 900 : 250);
-    const chunk = (over) => `data: ${JSON.stringify({ id: 'gen-mock', provider: 'Anthropic', model: j.model, object: 'chat.completion.chunk', ...over })}\n\n`;
+    const chunk = (over) => `data: ${JSON.stringify({ id: 'gen-mock', provider: 'Z.AI', model: j.model, object: 'chat.completion.chunk', ...over })}\n\n`;
     for (let i = 0; i < text.length; i += 14) {
       if (res.destroyed) return;
       res.write(chunk({ choices: [{ index: 0, delta: { role: 'assistant', content: text.slice(i, i + 14) }, finish_reason: null }] }));
@@ -81,7 +81,7 @@ await new Promise((r) => mock.listen(0, '127.0.0.1', r));
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'kiln-palette-e2e-'));
 const g = gallery({
   db: path.join(tmp, 'gallery.db'), bundles: path.join(tmp, 'mods'), apiKey: 'mock-key', openrouter: `http://127.0.0.1:${mock.address().port}`,
-  ipHeader: 'x-real-ip', siteOrigin: origin, docsChat: { source: origin, perDay: Number(process.env.KP_PER_DAY || 25) },
+  ipHeader: 'x-real-ip', siteOrigin: origin, docsChat: { source: origin, perDay: Number(process.env.KP_PER_DAY || 50) },
 });
 const galleryPort = (await g.listen(0, '127.0.0.1')).port;
 

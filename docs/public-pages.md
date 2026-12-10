@@ -115,26 +115,35 @@ minute from one network), `busy` (503, everyone's daily cap or spend), `off` (50
   `/kiln/api/palette-members.json` (members' declarations and summaries) and `/kiln/api/palette-corpus.json` (the API
   reference's types, guide sections and service pages). Retrieval is a BM25 index over them; a type or member the
   question names exactly comes first, with the named members' lines.
-- **The model** is Anthropic's Claude only, through OpenRouter with the gallery's `OPENROUTER_API_KEY`, pinned to
-  Anthropic as the only provider with no fallbacks. A model id that isn't `anthropic/claude-…` switches Kiln AI off,
-  and an answer streamed by any other provider is stopped. It has no tools; the sources are marked as data, not
-  instructions, and it may link only the sources' own addresses.
+- **The model** is Z.ai's GLM-5.3 Flash, through OpenRouter with the gallery's `OPENROUTER_API_KEY`, pinned to Z.ai
+  (`provider.only: ["z-ai"]`) with no fallbacks and `data_collection: "deny"` (OpenRouter lists Z.ai as not training
+  on requests; it may keep them under its own terms, and it serves the model from Singapore). A model id that isn't
+  `z-ai/glm-…` switches Kiln AI off, and an answer streamed by any other provider is stopped. It has no tools; the
+  sources are marked as data, not instructions, and it may link only the sources' own addresses. GLM-5.3 Flash always
+  thinks (OpenRouter lists its reasoning as mandatory, with the efforts low, high and max and no budget of its own),
+  and its thinking counts toward `max_tokens`. So the request asks for the answer's budget plus thinking's own
+  allowance at the low effort with the reasoning left out, and the server ends the visible answer itself at its budget
+  (4 characters a token, `done` with `finish: length`).
 - **Settings** (all optional, in `/etc/glaze-gallery.env`): `DOCS_CHAT` (`on`; `off` switches it off),
-  `DOCS_CHAT_MODEL` (`anthropic/claude-sonnet-5-5`), `DOCS_CHAT_EFFORT` (`low`, reasoning effort),
-  `DOCS_CHAT_PER_DAY` (25 questions a UTC day per network: an IPv4 address or an IPv6 /64),
-  `DOCS_CHAT_QUESTIONS_PER_DAY` (1500, everyone together), `DOCS_CHAT_DAILY_USD` (5, everyone's spend a day),
+  `DOCS_CHAT_MODEL` (`z-ai/glm-5.3-flash`, OpenRouter's slug; Z.ai's GLM only), `DOCS_CHAT_EFFORT` (`low`; `high` or
+  `max`, never off),
+  `DOCS_CHAT_PER_DAY` (50 questions a UTC day per network: an IPv4 address or an IPv6 /64),
+  `DOCS_CHAT_QUESTIONS_PER_DAY` (1500, everyone together), `DOCS_CHAT_DAILY_USD` (3, everyone's spend a day),
   `DOCS_CHAT_MAX_CHARS` (600 characters a question), `DOCS_CHAT_MAX_TURNS` (10 questions a conversation),
   `DOCS_CHAT_HISTORY` (6 earlier messages sent along; earlier answers cut to 2,400 characters),
-  `DOCS_CHAT_MAX_TOKENS` (1500), `DOCS_CHAT_TIMEOUT` (60000 ms for a whole answer, at most 85000: nginx waits 90 s),
+  `DOCS_CHAT_MAX_TOKENS` (1500, the visible answer), `DOCS_CHAT_THINKING_TOKENS` (8000, thinking's allowance on top),
+  `DOCS_CHAT_TIMEOUT` (60000 ms for a whole answer, at most 85000: nginx waits 90 s),
   `DOCS_CHAT_CONTEXT_CHARS` (14000 characters of sources, at most eight) and `DOCS_SOURCE` (`https://frostdev.io`).
 - **Cost**: each question reserves its worst case against the day's spend before the model is asked (the prompt at
-  3.5 characters a token and $2 per million, plus the whole output budget at $10 per million: about $0.03 at the
-  defaults), and the reservation becomes the cost OpenRouter reports when the answer ends. A question the model never
-  answered (an error before any text, a timeout, a refusal) is given back.
+  3.5 characters a token and $0.15 per million, plus the whole output budget, answer and thinking, at $0.50 per
+  million: about $0.006 at the defaults; a typical answer costs about $0.001), and the reservation becomes the cost
+  OpenRouter reports when the answer ends. A question the model never answered (an error before any text, a timeout,
+  a refusal) is given back. A full day of 1500 typical questions is about $1.60, under the $3 cap.
 - **Privacy**: nothing is stored but the day's counters in the gallery's `quota` table (questions per network as a
   keyed hash whose key changes daily, questions from everyone, the day's spend), deleted when the day ends. No
   question, answer, page, address or cookie is kept or logged; an error is logged as its kind or status code only.
-  `/kiln/privacy#kiln-ai` tells visitors this (and that questions go to OpenRouter and Anthropic): keep it true.
+  `/kiln/privacy#kiln-ai` tells visitors this (and that questions go to OpenRouter and on to Z.ai): keep it true, and
+  change it before Kiln AI uses another model or provider.
 
 **Kiln on Discord.** `/kiln/discord`, `/kiln/privacy` and `/kiln/terms` belong to the Kiln app on Discord (the bot in
 the Kiln Discord server, named KilnBot until November 2026) and to the Kiln Launcher's optional Discord features. They

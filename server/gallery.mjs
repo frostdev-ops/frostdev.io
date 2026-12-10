@@ -29,11 +29,12 @@
 //                                               Kiln Notices manager. CRUCIBLE_ADMIN_SECRET (as in /etc/crucible.env)
 //                                               and CRUCIBLE_ADMIN_URL (http://127.0.0.1:8792/admin): HQ's Crucible view.
 //                                               Kiln AI (server/docs-chat.mjs; all optional): DOCS_CHAT (on), DOCS_CHAT_MODEL
-//                                               (anthropic/claude-sonnet-5-5; Claude only), DOCS_CHAT_EFFORT (low),
-//                                               DOCS_CHAT_PER_DAY (25), DOCS_CHAT_QUESTIONS_PER_DAY (1500),
-//                                               DOCS_CHAT_DAILY_USD (5), DOCS_CHAT_MAX_CHARS (600), DOCS_CHAT_MAX_TURNS (10),
-//                                               DOCS_CHAT_HISTORY (6), DOCS_CHAT_MAX_TOKENS (1500), DOCS_CHAT_TIMEOUT
-//                                               (60000 ms), DOCS_CHAT_CONTEXT_CHARS (14000), DOCS_SOURCE (https://frostdev.io).
+//                                               (z-ai/glm-5.3-flash; Z.ai's GLM only), DOCS_CHAT_EFFORT (low),
+//                                               DOCS_CHAT_PER_DAY (50), DOCS_CHAT_QUESTIONS_PER_DAY (1500),
+//                                               DOCS_CHAT_DAILY_USD (3), DOCS_CHAT_MAX_CHARS (600), DOCS_CHAT_MAX_TURNS (10),
+//                                               DOCS_CHAT_HISTORY (6), DOCS_CHAT_MAX_TOKENS (1500), DOCS_CHAT_THINKING_TOKENS
+//                                               (8000), DOCS_CHAT_TIMEOUT (60000 ms), DOCS_CHAT_CONTEXT_CHARS (14000),
+//                                               DOCS_SOURCE (https://frostdev.io).
 //   node server/gallery.mjs --list              published, pending and removed community Looks
 //   node server/gallery.mjs --pending           Looks waiting for a person, and whether their mail went out
 //   node server/gallery.mjs --show <id>         a Look's review: both reviewers' numbers, decision, reason and rationale
@@ -59,8 +60,8 @@
 // It also takes the review requests of frostdev.io/security (POST /security/api/request, server/security-requests.mjs), which
 // HQ lists; their links are never fetched. And Glaze's diagnostic reports (POST /glaze/reports/api/submit and /delete,
 // server/glaze-reports.mjs), which HQ lists and the CLI above prints; a new one is mailed as its reference only.
-// And Kiln AI, the docs chat on the Kiln wiki and API reference (GET and POST /kiln/ai/chat, server/docs-chat.mjs): Claude
-// through OpenRouter answers from the public docs; only its daily counters are kept.
+// And Kiln AI, the docs chat on the Kiln wiki and API reference (GET and POST /kiln/ai/chat, server/docs-chat.mjs): Z.ai's
+// GLM through OpenRouter answers from the public docs; only its daily counters are kept.
 import crypto from 'node:crypto';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';

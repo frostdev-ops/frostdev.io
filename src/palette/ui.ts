@@ -209,7 +209,7 @@ class Palette extends HTMLElement {
           <button class="kp-send" type="submit" aria-label="Send question" disabled>${icon('send')}</button>
           <button class="kp-stop" type="button" hidden>${icon('stop')}Stop</button>
         </div>
-        <p class="kp-note"><span>Kiln AI uses Anthropic's Claude via OpenRouter and answers from these docs only. It can be wrong. Don't share personal info. <a href="/kiln/privacy#kiln-ai">Privacy</a></span><span class="kp-left"></span></p>
+        <p class="kp-note"><span>Kiln AI uses Z.ai's GLM via OpenRouter and answers from these docs only. It can be wrong. Don't share personal info. <a href="/kiln/privacy#kiln-ai">Privacy</a></span><span class="kp-left"></span></p>
       </form>
     </div>
     <footer class="kp-foot" aria-hidden="true"></footer>
@@ -639,7 +639,7 @@ class Palette extends HTMLElement {
       const q = e.act === 'continue' ? it.summary : e.question ?? '';
       html = `${kind('Kiln AI')}${title(e.act === 'continue' ? 'Continue the chat' : 'Ask Kiln AI')}`
         + `<p class="kp-pv-sum">${esc(q)}</p>`
-        + `<p class="kp-pv-sum">Kiln AI reads the wiki and the API reference and answers with links to its sources. It uses Anthropic's Claude via OpenRouter and can be wrong. Don't share personal info.</p>`
+        + `<p class="kp-pv-sum">Kiln AI reads the wiki and the API reference and answers with links to its sources. It uses Z.ai's GLM via OpenRouter and can be wrong. Don't share personal info.</p>`
         + (this.status ? `<p class="kp-pv-path">${this.status.enabled ? `${this.status.left} of ${this.status.perDay} questions left today` : 'Switched off right now'}</p>` : '')
         + open('ask');
     } else switch (it.kind) {
@@ -659,7 +659,9 @@ class Palette extends HTMLElement {
         break;
       case 'page': {
         const hs = (it.headings ?? []).filter((h) => h[2] === 2);
-        html = `${kind(`Wiki · ${it.sub}`)}${title(it.title)}`
+        // the wiki's section, once (the "In the wiki" suggestions already start with it)
+        const where = it.sub.replace(/^Wiki · /, '');
+        html = `${kind(where ? `Wiki · ${where}` : 'Wiki')}${title(it.title)}`
           + (it.summary ? `<p class="kp-pv-sum">${esc(it.summary)}</p>` : '')
           + (hs.length ? `<h4 class="kp-pv-h">On this page</h4><ul class="kp-pv-list">${hs.slice(0, 9).map(([t, id]) => `<li><a href="${esc(`${it.url}#${id}`)}" tabindex="-1"><span>${esc(t)}</span></a></li>`).join('')}</ul>` : '')
           + open();

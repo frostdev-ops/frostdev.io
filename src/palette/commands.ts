@@ -10,7 +10,7 @@ export const TEMPLATE_INSTALL = `dotnet new install Kiln.Templates::${KILN_VERSI
 
 export function commands(site: 'wiki' | 'api', recents: boolean): Command[] {
   const list: Command[] = [
-    { id: 'ask', title: 'Ask Kiln AI', summary: 'Ask a question about Kiln and get an answer from the wiki and API reference, with sources.', keywords: 'ai chat assistant claude question help', icon: 'spark', action: 'chat' },
+    { id: 'ask', title: 'Ask Kiln AI', summary: 'Ask a question about Kiln and get an answer from the wiki and API reference, with sources.', keywords: 'ai chat assistant glm question help', icon: 'spark', action: 'chat' },
     { id: 'download', title: 'Download the Kiln Launcher', summary: `Kiln ${KILN_VERSION} for Windows and Linux, plus the server, runtime and SDK downloads.`, keywords: 'install launcher setup windows linux appimage deb exe get', url: '/kiln/download', icon: 'download' },
     site === 'wiki'
       ? { id: 'api', title: 'Open the API reference', summary: 'Every public type and member of the newest release, with the modder’s guide.', keywords: 'api reference docs docfx types members sdk jump switch', url: '/kiln/api/', icon: 'swap' }

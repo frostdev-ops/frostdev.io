@@ -1,11 +1,12 @@
 // Kiln AI (docs/public-pages.md, Kiln AI): the docs chat on frostdev.io's Kiln wiki and API reference. A player asks a
-// question in the browser palette; this finds the parts of the docs that answer it and has Claude write a short answer
+// question in the browser palette; this finds the parts of the docs that answer it and has a model write a short answer
 // from those parts alone, streamed back as server-sent events with the numbered sources it was given.
 // The docs are public files of this site (the wiki's chunks and the API reference's palette index and corpus), fetched
 // from DOCS_SOURCE, kept in memory and refreshed every ten minutes; retrieval is an in-memory BM25 index over them, with
-// a strong preference for API types and members the question names exactly. The model is Anthropic's Claude through
-// OpenRouter, pinned to Anthropic as the only provider (no fallbacks): a model id that isn't anthropic/claude-… is
-// refused before anything is sent, and a streamed chunk from any other provider stops the answer.
+// a strong preference for API types and members the question names exactly. The model is Z.ai's GLM (GLM-5.3 Flash)
+// through OpenRouter, pinned to Z.ai as the only provider (no fallbacks, never one that trains on the request): a model
+// id that isn't z-ai/glm-… is refused before anything is sent, and a streamed chunk from any other provider stops the
+// answer. /kiln/privacy#kiln-ai names OpenRouter and Z.ai, so keep the two in step.
 // Privacy: nothing is stored but the daily counters in the gallery's quota table: questions per network (a keyed hash,
 // the key replaced every UTC day, as the gallery counts it), questions from everyone and the day's spend. No question,
 // answer, page, address or cookie is kept or logged; an error is logged as its kind or status code only. No cookie is
@@ -20,15 +21,18 @@ export const DOCS_CHAT_PATH = '/kiln/ai/chat';
 export const DOCS_CHAT_BODY_MAX = 64 * 1024;
 // Everything DOCS_CHAT_* sets (docsChatEnv), with its default.
 export const DOCS_CHAT_DEFAULTS = Object.freeze({
-  on: true, model: 'anthropic/claude-sonnet-5-5', effort: 'low',
+  // OpenRouter's slug for Z.ai's GLM-5.3 Flash
+  on: true, model: 'z-ai/glm-5.3-flash', effort: 'low',
   // questions per UTC day: from one network (an IPv4 address or an IPv6 /64), and from everyone together
-  perDay: 25, questionsPerDay: 1500,
-  // the day's spend cap for everyone, in US dollars
-  dailyUsd: 5,
+  perDay: 50, questionsPerDay: 1500,
+  // the day's spend cap for everyone, in US dollars (1500 typical questions cost about $2; DOCS_CHAT_PRICE)
+  dailyUsd: 3,
   // a question's length in characters (code points), and questions in one conversation
   maxChars: 600, maxTurns: 10,
-  // earlier messages sent along with a question (the newest ones), and the answer's token budget
+  // earlier messages sent along with a question (the newest ones), and the visible answer's token budget
   history: 6, maxTokens: 1500,
+  // thinking's own allowance on top of maxTokens (Thinking, below)
+  thinkingTokens: 8000,
   // the whole answer's deadline, under nginx's 90 s proxy_read_timeout for DOCS_CHAT_PATH
   timeout: 60e3,
   // the docs given to the model: at most this many sources and characters
@@ -37,12 +41,24 @@ export const DOCS_CHAT_DEFAULTS = Object.freeze({
   // a comment line while waiting for the first token, so proxies keep the stream open
   pingMs: 15e3,
 });
-// US dollars per million tokens (Claude Sonnet 5.5 on OpenRouter), for the worst-case reservation only.
-export const DOCS_CHAT_PRICE = Object.freeze({ input: 2, output: 10 });
+// Thinking. GLM-5.3 Flash always thinks: OpenRouter lists its reasoning as mandatory (it can't be switched off), with
+// the efforts low, high and max (max by default) and no thinking budget of its own. Its thinking counts toward
+// max_tokens, so on its own it could use up the answer's budget. So the request asks for maxTokens + thinkingTokens at
+// the low effort with the reasoning left out of the stream, and Kiln AI ends the visible answer itself once it reaches
+// maxTokens (at ANSWER_CHARS_PER_TOKEN): the answer keeps its whole budget unless the thinking runs past its own
+// allowance, and is never longer than the budget.
+export const DOCS_CHAT_EFFORTS = Object.freeze(['low', 'high', 'max']);
+export const ANSWER_CHARS_PER_TOKEN = 4;
+// US dollars per million tokens (GLM-5.3 Flash from Z.ai on OpenRouter, December 2026), for the worst-case reservation
+// only; the day's spend counts what OpenRouter reports.
+export const DOCS_CHAT_PRICE = Object.freeze({ input: 0.15, output: 0.5 });
 // Characters per token, for the reservation (low, so the estimate errs high).
 export const CHARS_PER_TOKEN = 3.5;
-// The only models Kiln AI uses: Anthropic's Claude.
-export const DOCS_CHAT_MODEL = /^anthropic\/claude-[\w.:-]+$/;
+// The only models Kiln AI uses: Z.ai's GLM.
+export const DOCS_CHAT_MODEL = /^z-ai\/glm-[\w.:-]+$/;
+// The only provider Kiln AI asks OpenRouter for (its slug), and whether a streamed chunk's provider name is that one.
+export const DOCS_CHAT_PROVIDER = 'z-ai';
+const fromProvider = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'zai';
 // A page of this site's Kiln docs the question was asked on; it only biases retrieval a little toward that page.
 export const DOCS_CHAT_PAGE = /^\/kiln\/[\w\-./#%]*$/;
 const PAGE_MAX = 200;
@@ -113,7 +129,7 @@ const MESSAGES = {
   upstream: "Kiln AI couldn't answer just now. Try again in a moment.",
   timeout: 'That answer took too long. Try again, maybe with a shorter question.',
   refused: "Kiln AI can't help with that one. Try asking about Kiln or modding Enshrouded with it.",
-  provider: 'Kiln AI stopped this answer because it did not come from Claude. Try again in a moment.',
+  provider: 'Kiln AI stopped this answer because it did not come from Z.ai. Try again in a moment.',
 };
 
 /** DOCS_CHAT_* and DOCS_SOURCE → the config docsChat takes; anything unset or invalid keeps its default. */
@@ -128,7 +144,7 @@ export function docsChatEnv(env = {}) {
   return {
     on: !['off', '0', 'false', 'no'].includes(flag),
     model: String(env.DOCS_CHAT_MODEL || '').trim() || d.model,
-    effort: /^[a-z]{2,10}$/.test(effort) ? effort : d.effort,
+    effort: DOCS_CHAT_EFFORTS.includes(effort) ? effort : d.effort,
     perDay: int(env.DOCS_CHAT_PER_DAY, d.perDay),
     questionsPerDay: int(env.DOCS_CHAT_QUESTIONS_PER_DAY, d.questionsPerDay),
     dailyUsd: num(env.DOCS_CHAT_DAILY_USD, d.dailyUsd),
@@ -136,6 +152,7 @@ export function docsChatEnv(env = {}) {
     maxTurns: int(env.DOCS_CHAT_MAX_TURNS, d.maxTurns),
     history: int(env.DOCS_CHAT_HISTORY, d.history, 0),
     maxTokens: int(env.DOCS_CHAT_MAX_TOKENS, d.maxTokens),
+    thinkingTokens: int(env.DOCS_CHAT_THINKING_TOKENS, d.thinkingTokens, 0),
     // never past 85 s: nginx gives up on the stream at 90 s
     timeout: Math.min(85e3, int(env.DOCS_CHAT_TIMEOUT, d.timeout, 1000)),
     contextChars: int(env.DOCS_CHAT_CONTEXT_CHARS, d.contextChars, 500),
@@ -414,13 +431,14 @@ export function retrieve(corpus, question, { previous = '', page = '', sources =
 }
 
 const noMarker = (s) => String(s).replace(/<\/?sources-/gi, '');
-/** The model's messages: the cached system prompt, the earlier messages, then the sources and the question. */
+/** The model's messages: the system prompt (the same every time, so the provider can cache it), the earlier messages,
+ * then the sources and the question. */
 export function buildMessages({ history = [], question, sources = [], marker = crypto.randomBytes(12).toString('hex') }) {
   const block = sources.length
     ? sources.map((s) => `[${s.n}] ${noMarker(s.title)} — ${s.url} (${KIND_LABEL[s.kind] || KIND_LABEL.wiki}: ${noMarker(s.page)})\n${noMarker(s.text)}`).join('\n\n')
     : '(No part of the docs matched this question.)';
   return [
-    { role: 'system', content: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }] },
+    { role: 'system', content: SYSTEM_PROMPT },
     ...history.map(({ role, content }) => ({ role, content })),
     { role: 'user', content: `<sources-${marker}>\n${block}\n</sources-${marker}>\n\nQuestion: ${question}` },
   ];
@@ -528,28 +546,36 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     let ping = setInterval(() => { if (open()) res.write(': ping\n\n'); }, c.pingMs);
     const quiet = () => { if (ping) { clearInterval(ping); ping = null; } };
     let streamed = false, finish = '', cost = null, failure = '', answered = false;
+    // the visible answer so far, in characters, against its budget
+    let shown = 0;
+    const room = c.maxTokens * ANSWER_CHARS_PER_TOKEN;
     const payload = JSON.stringify({
-      model: c.model, stream: true, max_tokens: c.maxTokens, messages,
-      provider: { only: ['anthropic'], allow_fallbacks: false }, reasoning: { effort: c.effort, exclude: true },
+      model: c.model, stream: true, max_tokens: c.maxTokens + c.thinkingTokens, messages,
+      provider: { only: [DOCS_CHAT_PROVIDER], allow_fallbacks: false, data_collection: 'deny' },
+      reasoning: { effort: c.effort, exclude: true },
     });
     // One attempt's stream → '' when it ended properly, or the failure: upstream, provider, retry (a dropped stream
     // before any text, which may be tried again).
     const relay = async (body, stop) => {
       const dec = new TextDecoder();
-      let buf = '', data = [], ended = false, failed = '';
+      let buf = '', data = [], ended = false, failed = '', full = false;
       const take = (raw) => {
         if (raw === '[DONE]') { ended = true; return ''; }
         let chunk;
         try { chunk = JSON.parse(raw); } catch { return 'upstream'; }
         if (!isObject(chunk)) return '';
         if (chunk.error) return 'upstream';
-        if ((str(chunk.provider) && chunk.provider.trim().toLowerCase() !== 'anthropic') || (str(chunk.model) && !chunk.model.startsWith('anthropic/'))) return 'provider';
+        if ((str(chunk.provider) && !fromProvider(chunk.provider)) || (str(chunk.model) && !chunk.model.startsWith(`${DOCS_CHAT_PROVIDER}/`))) return 'provider';
         const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : null;
         const text = choice?.delta?.content;
         if (str(text) && text) {
           streamed = true;
           quiet();
-          event('delta', { text });
+          const part = [...text].slice(0, Math.max(0, room - shown)).join('');
+          shown += [...text].length;
+          if (part) event('delta', { text: part });
+          // the answer's budget is spent: it ends here, cut short, and the rest is not asked for
+          if (shown >= room) { finish = 'length'; full = true; ended = true; return ''; }
         }
         if (str(choice?.finish_reason) && !finish) finish = choice.finish_reason;
         if (finish === 'error') return 'upstream';
@@ -574,7 +600,7 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
       } catch (e) {
         if (deadline.aborted || gone.signal.aborted) throw e;
         if (!failed) return streamed ? 'upstream' : 'retry';
-      } finally { if (failed) stop.abort(); }
+      } finally { if (failed || full) stop.abort(); }
       if (failed) return failed;
       if (ended) return '';
       if (data.length) { const f = take(data.join('\n')); if (f) return f; }
@@ -609,7 +635,7 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
         if (f === 'retry' && attempt === 0) continue;
         if (f) {
           failure = f === 'retry' ? 'upstream' : f;
-          console.error(`kiln-ai: ${failure === 'provider' ? 'provider not anthropic' : 'upstream stream'}`);
+          console.error(`kiln-ai: ${failure === 'provider' ? 'provider not z-ai' : 'upstream stream'}`);
         } else if (finish === 'refusal' || finish === 'content_filter') failure = 'refused';
         else answered = true;
         break;
@@ -655,7 +681,7 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     const { question, history, previous, page } = checked.value;
     const sources = retrieve(docs, question, { previous, page, sources: c.sources, contextChars: c.contextChars });
     const messages = buildMessages({ history, question, sources });
-    const reserved = estimateMicros(messages, c.maxTokens, price);
+    const reserved = estimateMicros(messages, c.maxTokens + c.thinkingTokens, price);
     const t = now(), day = today(t);
     const admitted = tx(() => {
       const mine = used('kiln-ai', key, day);

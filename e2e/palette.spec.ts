@@ -228,12 +228,14 @@ test('on a phone it is a full-screen sheet', async ({ page, isMobile }) => {
 test.describe('the API reference', () => {
   test.skip(!API, 'set KP_API_SITE to a local DocFX build');
 
-  test('loads the same palette, with its own button, suggestions for the page and exact member links', async ({ page }) => {
+  test('loads the same palette, with its own button, suggestions for the page and exact member links', async ({ page, isMobile }) => {
     await visit(page, '/kiln/api/api/Kiln.Build.html');
     await expect(page.locator('.kiln-search-trigger')).toBeVisible();
     await open(page);
     await expect(pal(page).locator('.kp-glabel').first()).toHaveText(/In the wiki/i);
     await expect(rows(page).first()).toContainText('Big edits');
+    // the preview (desktop only) names the wiki once: "Wiki · Gameplay"
+    if (!isMobile) await expect(pal(page).locator('.kp-pv-kind')).toHaveText(/^Wiki · [^·]+$/);
     await search(page, 'Build.BlockAt');
     await expect(active(page)).toContainText('BlockAt');
     await input(page).press('Enter');
