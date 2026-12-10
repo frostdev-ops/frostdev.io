@@ -402,10 +402,17 @@ test('upstream failures before any text: one retry, then an error event, and the
   upstream.plan.push({ status: 400 });
   assert.equal(named((await ask('Docker?', { ip })).events, 'error')[0].error, 'upstream');
   assert.equal(upstream.calls.length, 5);
-  // a stream dropped before any text is tried again
-  upstream.plan.push({ chunks: [], drop: true }, answer(['After the drop.']));
-  assert.equal(named((await ask('Docker?', { ip })).events, 'delta')[0].text, 'After the drop.');
-  assert.equal(upstream.calls.length, 7);
+  // a stream OpenRouter answered with 200 and that dropped before any text is not tried again (it may be billed already):
+  // the question stays counted (it may have cost something) and its reservation stays spent
+  const before = counts();
+  upstream.plan.push({ chunks: [], delay: 30, drop: true }, answer(['After the drop.']));
+  const dropped = await ask('Docker?', { ip });
+  assert.equal(named(dropped.events, 'error')[0].error, 'upstream');
+  assert.equal(named(dropped.events, 'delta').length, 0);
+  assert.equal(upstream.calls.length, 6);
+  assert.equal(counts()['kiln-ai'], before['kiln-ai'] + 1);
+  assert.ok(counts()['kiln-ai-usd'] > before['kiln-ai-usd']);
+  upstream.plan.length = 0;
 });
 
 test('mid-stream: an error chunk ends with error upstream (text already sent stays counted); length, refusal and a foreign provider', async () => {
@@ -420,14 +427,23 @@ test('mid-stream: an error chunk ends with error upstream (text already sent sta
   upstream.plan.push(answer(['Cut off'], { finish: 'length' }));
   assert.deepEqual(named((await ask('Docker?', { ip: '198.51.100.60' })).events, 'done')[0], { finish: 'length', left: 24 });
 
+  // no text at all (the thinking used the whole budget): an error; it cost something, so the question stays counted
+  const was = counts();
+  upstream.plan.push({ chunks: finished('length', 0.004) });
+  const empty = await ask('Docker?', { ip: '198.51.100.61' });
+  assert.deepEqual(named(empty.events, 'error')[0], { error: 'upstream', message: "Kiln AI couldn't answer just now. Try again in a moment." });
+  assert.equal(named(empty.events, 'done').length, 0);
+  assert.equal(counts()['kiln-ai'], was['kiln-ai'] + 1);
+  assert.equal(counts()['kiln-ai-usd'], was['kiln-ai-usd'] + 4000);
+
   for (const finish of ['refusal', 'content_filter']) {
     upstream.plan.push({ chunks: finished(finish) });
     const refused = await ask('Docker?');
     assert.deepEqual(named(refused.events, 'error')[0], { error: 'refused', message: "Kiln AI can't help with that one. Try asking about Kiln or modding Enshrouded with it." });
     assert.equal(named(refused.events, 'done').length, 0);
   }
-  // a refusal with no text gives the question back but keeps what it cost
-  assert.equal(counts()['kiln-ai'], 2);
+  // a refusal that cost something stays counted, like any answer
+  assert.equal(counts()['kiln-ai'], 5);
 
   upstream.plan.push({ chunks: [delta('Hello', { provider: 'Amazon Bedrock' }), delta(' secret')] });
   const foreign = await ask('Docker?');
@@ -443,6 +459,14 @@ test('mid-stream: an error chunk ends with error upstream (text already sent sta
   // and so is another company's copy of the model
   upstream.plan.push({ chunks: answer(['ok']).chunks.map((c) => ({ ...c, model: 'deepinfra/glm-5.3-flash' })) });
   assert.equal(named((await ask('Docker?')).events, 'error')[0].error, 'provider');
+  // a stream that never says who served it is stopped before any text (fail closed)
+  upstream.plan.push({ chunks: answer(['ok']).chunks.map(({ provider, ...c }) => c) });
+  const unnamed = await ask('Docker?');
+  assert.deepEqual(named(unnamed.events, 'delta'), []);
+  assert.equal(named(unnamed.events, 'error')[0].error, 'provider');
+  // named once, on the first chunk, is enough
+  upstream.plan.push({ chunks: answer(['ok', ' fine']).chunks.map(({ provider, ...c }, i) => (i ? c : { ...c, provider })) });
+  assert.equal(named((await ask('Docker?')).events, 'done').length, 1);
   // the way Z.ai's name is written doesn't matter
   for (const provider of ['z.ai', 'Z.ai', 'ZAI']) {
     upstream.plan.push({ chunks: answer(['ok']).chunks.map((c) => ({ ...c, provider })) });
@@ -450,12 +474,13 @@ test('mid-stream: an error chunk ends with error upstream (text already sent sta
   }
 });
 
-test('a slow answer ends with error timeout; the question is given back', async () => {
+test('a slow answer ends with error timeout; it may have cost something, so the question and its reservation stay counted', async () => {
   await start({ chat: { timeout: 300 } });
   upstream.plan.push({ chunks: [], hold: true });
   const r = await ask('How do I build the mod?');
   assert.deepEqual(named(r.events, 'error')[0], { error: 'timeout', message: 'That answer took too long. Try again, maybe with a shorter question.' });
-  assert.equal(counts()['kiln-ai'], 0);
+  assert.equal(counts()['kiln-ai'], 1);
+  assert.ok(counts()['kiln-ai-usd'] > 0);
   await waitFor(() => upstream.closed === 1);
 });
 
@@ -697,7 +722,7 @@ test('nginx passes GET and POST to the gallery without cookies, a log or bufferi
   const conf = readFileSync('ops/public-site.nginx.conf', 'utf8');
   const body = conf.match(/location = \/kiln\/ai\/chat \{([\s\S]+?)\n\}/)?.[1];
   assert.ok(body);
-  for (const text of ['access_log off;', 'limit_except GET POST {', `client_max_body_size ${DOCS_CHAT_BODY_MAX / 1024}k;`, 'proxy_pass http://127.0.0.1:8788;',
+  for (const text of ['access_log off;', 'error_log /dev/null;', 'limit_except GET POST {', `client_max_body_size ${DOCS_CHAT_BODY_MAX / 1024}k;`, `client_body_buffer_size ${DOCS_CHAT_BODY_MAX / 1024}k;`, 'proxy_pass http://127.0.0.1:8788;',
     'proxy_http_version 1.1;', 'proxy_set_header X-Real-IP $remote_addr;', 'proxy_set_header X-Forwarded-For "";', 'proxy_set_header Cookie "";',
     'proxy_buffering off;', 'proxy_cache off;', 'proxy_read_timeout 90s;', 'add_header Cache-Control "no-store" always;',
     'add_header X-Frame-Options "DENY" always;', 'add_header X-Content-Type-Options "nosniff" always;']) assert.ok(body.includes(text), text);

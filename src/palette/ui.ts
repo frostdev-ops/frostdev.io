@@ -522,7 +522,9 @@ class Palette extends HTMLElement {
     if (this.wiki === 'loading' || this.api === 'loading') parts.push(`<span class="kp-spin"></span>Loading ${this.wiki === 'loading' && this.api === 'loading' ? 'the wiki and the API reference' : this.wiki === 'loading' ? 'the wiki' : 'the API reference'}…`);
     else if (searching && this.members === 'loading') parts.push('<span class="kp-spin"></span>Loading member details…');
     if (this.wiki === 'error' || this.api === 'error') parts.push(`${icon('alert')}<span>${this.wiki === 'error' && this.api === 'error' ? 'The search index' : this.wiki === 'error' ? 'The wiki index' : 'The API reference index'} didn't load. <button type="button" data-retry>Try again</button></span>`);
-    else if (this.api === 'missing' && searching) parts.push(`<span>This copy of the API reference has no search index for the palette; its own search box still works.</span>`);
+    else if (this.api === 'missing' && searching) parts.push(this.ctx.site === 'api'
+      ? '<span>This copy of the API reference has no search index for the palette; its own search box still works.</span>'
+      : '<span>API reference search is not available yet; the wiki is searched.</span>');
     this.notice.innerHTML = parts.join(' ');
     this.notice.hidden = !parts.length;
   }

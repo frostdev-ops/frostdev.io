@@ -8,15 +8,17 @@ interface OpenOptions { query?: string; chat?: boolean | string; returnFocus?: E
 
 let ui: Promise<Ui> | null = null;
 let mod: Ui | null = null;
-const load = () => (ui ??= import('./ui.ts').then((m) => (mod = m)));
+// a failed load (offline, a deploy swapping the chunk) is forgotten, so the next key or click tries again
+const load = () => (ui ??= import('./ui.ts').then((m) => (mod = m), (e) => { ui = null; throw e; }));
+const quiet = () => {};
 
 const api = {
   version: 1,
-  open(o?: OpenOptions) { void load().then((m) => m.open(o)); },
+  open(o?: OpenOptions) { load().then((m) => m.open(o), quiet); },
   close() { mod?.close(); },
   toggle(o?: OpenOptions) { if (mod?.isOpen()) mod.close(); else api.open(o); },
   isOpen: () => !!mod?.isOpen(),
-  prefetch(intent = false) { void load().then((m) => m.prefetch(intent)); },
+  prefetch(intent = false) { load().then((m) => m.prefetch(intent), quiet); },
 };
 declare global { interface Window { kilnPalette?: typeof api } }
 

@@ -66,6 +66,8 @@ const PAGE_MAX = 200;
 export const ASSISTANT_MAX = 2400;
 // Per network, in memory only: [burst, refilled over ms].
 export const DOCS_CHAT_BURST = [5, 60e3];
+// Burst buckets held before the refilled ones are dropped early (the hourly sweep drops them otherwise).
+const BUCKETS_MAX = 20000;
 // The corpus files (below DOCS_SOURCE), their size cap, and how long a loaded copy is used before it is checked again.
 // palette-members.json holds the declaration and summary of each of palette-index.json's members, in the same order
 // (kept apart so the browser's index stays small).
@@ -515,6 +517,8 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
   const allow = (key) => {
     const [burst, ms] = DOCS_CHAT_BURST;
     const t = now();
+    // many networks within the hour between sweeps (IPv6 has plenty): drop the refilled buckets now
+    if (buckets.size >= BUCKETS_MAX && !buckets.has(key)) for (const [k, x] of buckets) if (t - x.at >= ms) buckets.delete(k);
     const b = buckets.get(key) || { left: burst, at: t };
     b.left = Math.min(burst, b.left + ((t - b.at) / ms) * burst);
     b.at = t;
@@ -554,11 +558,15 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
       provider: { only: [DOCS_CHAT_PROVIDER], allow_fallbacks: false, data_collection: 'deny' },
       reasoning: { effort: c.effort, exclude: true },
     });
-    // One attempt's stream → '' when it ended properly, or the failure: upstream, provider, retry (a dropped stream
-    // before any text, which may be tried again).
+    // One attempt's stream → '' when it ended properly, or the failure: upstream, provider, or retry (a stream that
+    // dropped before any text; not tried again, since a stream OpenRouter has answered 200 may already be billed: Z.ai's
+    // thinking can't be cancelled, and the reservation covers one attempt only).
     const relay = async (body, stop) => {
       const dec = new TextDecoder();
       let buf = '', data = [], ended = false, failed = '', full = false;
+      // Whether a chunk has named Z.ai yet: no text is shown before one has (fail closed, so a stream that never says
+      // who served it is stopped too, not let through).
+      let named = false;
       const take = (raw) => {
         if (raw === '[DONE]') { ended = true; return ''; }
         let chunk;
@@ -566,8 +574,10 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
         if (!isObject(chunk)) return '';
         if (chunk.error) return 'upstream';
         if ((str(chunk.provider) && !fromProvider(chunk.provider)) || (str(chunk.model) && !chunk.model.startsWith(`${DOCS_CHAT_PROVIDER}/`))) return 'provider';
+        if (str(chunk.provider)) named = true;
         const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : null;
         const text = choice?.delta?.content;
+        if (str(text) && text && !named) { unnamed = true; return 'provider'; }
         if (str(text) && text) {
           streamed = true;
           quiet();
@@ -606,8 +616,10 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
       if (data.length) { const f = take(data.join('\n')); if (f) return f; }
       return ended || finish ? '' : streamed ? 'upstream' : 'retry';
     };
-    let charged = true;
+    let charged = true, unnamed = false;
     try {
+      // One more attempt only when OpenRouter never answered (a network error) or refused with 429 or 5xx, both before
+      // anything was billed.
       for (let attempt = 0; ; attempt++) {
         const stop = new AbortController();
         const signal = AbortSignal.any([deadline, gone.signal, stop.signal]);
@@ -632,11 +644,12 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
         }
         finish = ''; cost = null;
         const f = await relay(r.body, stop);
-        if (f === 'retry' && attempt === 0) continue;
         if (f) {
           failure = f === 'retry' ? 'upstream' : f;
-          console.error(`kiln-ai: ${failure === 'provider' ? 'provider not z-ai' : 'upstream stream'}`);
+          console.error(`kiln-ai: ${failure === 'provider' ? (unnamed ? 'provider not named' : 'provider not z-ai') : 'upstream stream'}`);
         } else if (finish === 'refusal' || finish === 'content_filter') failure = 'refused';
+        // ended without a word of answer (the thinking used the whole budget, say): an error, and the question comes back
+        else if (!streamed) { failure = 'upstream'; console.error(`kiln-ai: empty answer${finish === 'length' ? ' (length)' : ''}`); }
         else answered = true;
         break;
       }
@@ -644,10 +657,12 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
       if (gone.signal.aborted && !deadline.aborted) failure = 'gone';
       else { failure = 'timeout'; console.error('kiln-ai: timeout'); }
     } finally { quiet(); }
-    // The count comes back when nothing was answered for an upstream reason; the reservation becomes the reported cost,
-    // or nothing when OpenRouter refused the request outright, or stays the estimate when the cost is unknown.
-    const giveBack = !answered && !streamed && failure && failure !== 'gone';
+    // The reservation becomes the reported cost, or nothing when OpenRouter refused the request outright, or stays the
+    // estimate when the cost is unknown. The question comes back only when nothing was answered and nothing was spent:
+    // a failure that cost something (a timeout, a refusal, an empty answer) stays counted, or a network could make its
+    // questions fail on purpose and spend everyone's budget past its own daily limit.
     const spent = cost !== null ? Math.round(cost * 1e6) : charged ? reserved : 0;
+    const giveBack = !answered && !streamed && failure && failure !== 'gone' && spent === 0;
     tx(() => {
       q.add.run('kiln-ai-usd', '', day, spent - reserved);
       if (giveBack) { q.add.run('kiln-ai', key, day, -1); q.add.run('kiln-ai-all', '', day, -1); }

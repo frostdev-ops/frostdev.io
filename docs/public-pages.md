@@ -118,7 +118,8 @@ minute from one network), `busy` (503, everyone's daily cap or spend), `off` (50
 - **The model** is Z.ai's GLM-5.3 Flash, through OpenRouter with the gallery's `OPENROUTER_API_KEY`, pinned to Z.ai
   (`provider.only: ["z-ai"]`) with no fallbacks and `data_collection: "deny"` (OpenRouter lists Z.ai as not training
   on requests; it may keep them under its own terms, and it serves the model from Singapore). A model id that isn't
-  `z-ai/glm-…` switches Kiln AI off, and an answer streamed by any other provider is stopped. It has no tools; the
+  `z-ai/glm-…` switches Kiln AI off, and an answer streamed by any other provider, or by one no chunk names before the
+  first text (fail closed), is stopped. It has no tools; the
   sources are marked as data, not instructions, and it may link only the sources' own addresses. GLM-5.3 Flash always
   thinks (OpenRouter lists its reasoning as mandatory, with the efforts low, high and max and no budget of its own),
   and its thinking counts toward `max_tokens`. So the request asks for the answer's budget plus thinking's own
@@ -137,10 +138,14 @@ minute from one network), `busy` (503, everyone's daily cap or spend), `off` (50
 - **Cost**: each question reserves its worst case against the day's spend before the model is asked (the prompt at
   3.5 characters a token and $0.15 per million, plus the whole output budget, answer and thinking, at $0.50 per
   million: about $0.006 at the defaults; a typical answer costs about $0.001), and the reservation becomes the cost
-  OpenRouter reports when the answer ends. A question the model never answered (an error before any text, a timeout,
-  a refusal) is given back. A full day of 1500 typical questions is about $1.60, under the $3 cap.
+  OpenRouter reports when the answer ends. A question is given back only when nothing was answered and nothing was
+  spent (OpenRouter refused it outright, or was unreachable); a timeout, a refusal, an empty answer or a dropped
+  stream stays counted, so failures can't be used to go past a network's daily limit. Only a network error or a 429 or
+  5xx status before the stream starts is tried once more: Z.ai's streams can't be cancelled, so a started one may be
+  billed. A full day of 1500 typical questions is about $1.60, under the $3 cap.
 - **Privacy**: nothing is stored but the day's counters in the gallery's `quota` table (questions per network as a
-  keyed hash whose key changes daily, questions from everyone, the day's spend), deleted when the day ends. No
+  keyed hash whose key changes daily, questions from everyone, the day's spend), deleted by the hourly sweep after the
+  day ends. nginx keeps no access or error log for `/kiln/ai/chat` and holds the body in memory only. No
   question, answer, page, address or cookie is kept or logged; an error is logged as its kind or status code only.
   `/kiln/privacy#kiln-ai` tells visitors this (and that questions go to OpenRouter and on to Z.ai): keep it true, and
   change it before Kiln AI uses another model or provider.
