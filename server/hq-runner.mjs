@@ -86,14 +86,15 @@ export function runnerService({ db, now = Date.now, config = runnerEnv(), fetche
   // Adopt live servers after a lost database, and close vanished servers conservatively at the observation time.
   const reconcile = (servers) => {
     for (const s of servers) {
-      const pending = sql('SELECT * FROM runner_leases WHERE name=?').get(s.name);
+      const name = s.name || `recovered-${s.id}`;
+      const pending = sql('SELECT * FROM runner_leases WHERE name=?').get(name);
       if (pending && pending.id !== String(s.id) && pending.id.startsWith('pending:')) {
         // a create that was given up on (closed at no charge) whose server turns up after all is open and charged again
         sql('UPDATE runner_leases SET id=?, ended=NULL WHERE id=?').run(String(s.id), pending.id);
       } else if (!pending) {
         const start = startedOf(s);
         sql('INSERT OR IGNORE INTO runner_leases VALUES (?, ?, ?, ?, ?, NULL, ?)')
-          .run(String(s.id), s.name || `recovered-${s.id}`, /^[a-f0-9]{32}$/.test(s.labels?.member || '') ? s.labels.member : 'unknown',
+          .run(String(s.id), name, /^[a-f0-9]{32}$/.test(s.labels?.member || '') ? s.labels.member : 'unknown',
             Number.isFinite(start) ? start : seconds() - HARD_MAX, leaseOf(s), positive(config.hourly) ? Number(config.hourly) : 0);
       }
     }
