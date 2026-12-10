@@ -648,7 +648,7 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
           failure = f === 'retry' ? 'upstream' : f;
           console.error(`kiln-ai: ${failure === 'provider' ? (unnamed ? 'provider not named' : 'provider not z-ai') : 'upstream stream'}`);
         } else if (finish === 'refusal' || finish === 'content_filter') failure = 'refused';
-        // ended without a word of answer (the thinking used the whole budget, say): an error, and the question comes back
+        // ended without a word of answer (the thinking used the whole budget, say): an error; what it cost stays counted
         else if (!streamed) { failure = 'upstream'; console.error(`kiln-ai: empty answer${finish === 'length' ? ' (length)' : ''}`); }
         else answered = true;
         break;
