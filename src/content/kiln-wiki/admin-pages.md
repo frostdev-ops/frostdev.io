@@ -2,7 +2,7 @@
 title: "Admin pages"
 description: "Live tools for a running server in the launcher: players, map, zones, world, creatures, game data, mods and more."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-10"
 ---
 
 Open a running server and choose its admin page from the server's navigation. The launcher connects directly on the same machine (with a token only it can
@@ -52,6 +52,8 @@ id keeps exactly one copy. Kilnwarden staging a `.kiln` mod has not been seen in
 
 **Server windows.** The windows a server mod draws in the game, Kilnwarden's setup among them, wrap long lines and long
 button labels instead of running off the edge, and you can resize them (since 0.2.0-dev.32.20 and 32.21).
+
+**Putting Kilnwarden behind a reverse proxy.** In `kiln/data/kilnwarden/settings.json`, set `reverseProxy.enabled` to `true`, list your proxy's exact IPv4/IPv6 addresses or CIDR ranges (such as `172.20.0.0/24` or `10.0.0.0/8`, never hostnames) in `reverseProxy.trustedProxies`, and list bare DNS hostnames (no scheme, `:port`, or wildcards) in `allowedHosts`. Your proxy must forward `X-Forwarded-For` and `X-Forwarded-Proto: https` and preserve `Host` (or send `X-Forwarded-Host`) over HTTP/1.1 with WebSocket upgrades. For the matching Docker environment variables (`KILNWARDEN_REVERSE_PROXY`, `KILNWARDEN_TRUSTED_PROXIES`, `KILNWARDEN_ALLOWED_HOSTS`) and Caddy, Nginx, and Traefik examples, see [Putting Kilnwarden behind a reverse proxy](/kiln/wiki/docker-server#putting-kilnwarden-behind-a-reverse-proxy).
 
 Content, Game data and Creatures changes are a layer over the game's values: **Reset** puts them back. World settings can
 be made permanent from World.
