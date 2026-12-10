@@ -122,6 +122,8 @@ class Palette extends HTMLElement {
   private view: 'search' | 'chat' = 'search';
   private entries: Entry[] = [];
   private active = 0;
+  /** the reader moved the selection with the keyboard since the query changed: a late index keeps it on that entry */
+  private chosen = false;
   private expanded = new Set<Group>();
   private lastQuery = '';
   private returnTo: Element | null = null;
@@ -362,7 +364,9 @@ class Palette extends HTMLElement {
 
   private runSearch(reset: boolean): void {
     const q = this.input.value;
-    const keep = !reset && this.entries[this.active]?.key;
+    if (reset) this.chosen = false;
+    // until the reader picks something, a late index (the wiki, the API reference) puts the best entry first
+    const keep = !reset && this.chosen && this.entries[this.active]?.key;
     if (q !== this.lastQuery) { this.expanded.clear(); this.lastQuery = q; }
     const sections = q.trim() ? this.results(q) : this.suggestions();
     this.entries = sections.flatMap((s) => s.entries);
@@ -556,6 +560,7 @@ class Palette extends HTMLElement {
     if (e.act === 'more' && e.more) {
       this.expanded.add(e.more);
       const keepKey = e.key;
+      this.chosen = true;
       this.runSearch(false);
       const at = this.entries.findIndex((x) => x.key === keepKey);
       this.setActive(at >= 0 ? at : i, true);
@@ -693,6 +698,7 @@ class Palette extends HTMLElement {
     this.input.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
       const page = Math.max(3, Math.floor(this.list.clientHeight / 52));
+      if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End|Tab)$/.test(e.key)) this.chosen = true;
       switch (e.key) {
         case 'ArrowDown': e.preventDefault(); this.setActive(this.active + 1, true); break;
         case 'ArrowUp': e.preventDefault(); this.setActive(this.active - 1, true); break;
