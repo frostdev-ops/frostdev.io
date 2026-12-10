@@ -90,6 +90,52 @@ published site does not have yet (`Kiln.Pets` and `Kiln.Taming`, new in dev.32 b
 file: its chip is marked "beta" and opens the same service's file in the agent skill (`/kiln/agents/kiln-modding/references/`)
 instead of a 404. Delete the entry when the release that has the page is published.
 
+**Docs palette.** The Kiln pages in the marketing layout (not Crucible, the build shell or `/kiln/build`) and every page
+of the API reference load `/kiln/palette/palette.js` (`src/palette/boot.ts`, a small loader; `scripts/kiln-palette.mjs`
+builds it and the lazily loaded `c-ui.<hash>.js` into `dist/kiln/palette/`). Ctrl/⌘K, `/` or the header's Search
+button opens it. It searches on the device: `/kiln/palette/wiki.json` (`src/pages/kiln/palette/wiki.json.ts`) and the
+API reference's `palette-index.json`, then `palette-members.json` (both written with each API reference by Kiln's
+`tools/docs-site/palette_index.py`). `window.kilnPalette` (`open`, `close`, `toggle`, `isOpen`, `prefetch`) is its API;
+the DocFX template's own search box hands off to it. Recently opened results stay in localStorage
+(`kiln-palette:recent`), a Kiln AI conversation in sessionStorage (`kiln-palette:chat`). Tests: `npm run test:palette`
+(units) and `npm run test:palette:e2e` (Playwright on `dist/` with `KP_API_SITE` set to a local DocFX build;
+`e2e/serve.mjs` runs Kiln AI on a mocked OpenRouter).
+
+**Kiln AI.** The docs chat in the Kiln pages' palette answers questions from the wiki and the API reference. Its
+endpoint is `/kiln/ai/chat` in the gallery server (`server/docs-chat.mjs`; nginx `location = /kiln/ai/chat`, no
+cookies, no access log, no buffering). `GET` answers `{ enabled, left, perDay, resets, maxChars, maxTurns }` for the
+visitor's network and counts nothing. `POST` takes `{ messages: [user, assistant, …, user], page }` as JSON from
+frostdev.io's Origin only and answers a server-sent event stream: `meta` (questions left), `sources` (the numbered
+docs given to the model, each a `/kiln/…` link), `delta` pieces of the answer, then `done` (or `error`). Refusals
+before the stream are JSON `{ error, message }`: `origin`, `invalid`, `turns`, `limit` (429), `slow` (429, five a
+minute from one network), `busy` (503, everyone's daily cap or spend), `off` (503) and `docs` (503).
+- **The docs** are this site's public files, fetched from `DOCS_SOURCE`, kept in memory and checked again every ten
+  minutes with their ETags (a failed fetch keeps the last good copy; any one file may be missing):
+  `/kiln/palette/wiki-corpus.json` (the wiki in sections), `/kiln/api/palette-index.json` (types and members),
+  `/kiln/api/palette-members.json` (members' declarations and summaries) and `/kiln/api/palette-corpus.json` (the API
+  reference's types, guide sections and service pages). Retrieval is a BM25 index over them; a type or member the
+  question names exactly comes first, with the named members' lines.
+- **The model** is Anthropic's Claude only, through OpenRouter with the gallery's `OPENROUTER_API_KEY`, pinned to
+  Anthropic as the only provider with no fallbacks. A model id that isn't `anthropic/claude-…` switches Kiln AI off,
+  and an answer streamed by any other provider is stopped. It has no tools; the sources are marked as data, not
+  instructions, and it may link only the sources' own addresses.
+- **Settings** (all optional, in `/etc/glaze-gallery.env`): `DOCS_CHAT` (`on`; `off` switches it off),
+  `DOCS_CHAT_MODEL` (`anthropic/claude-sonnet-5-5`), `DOCS_CHAT_EFFORT` (`low`, reasoning effort),
+  `DOCS_CHAT_PER_DAY` (25 questions a UTC day per network: an IPv4 address or an IPv6 /64),
+  `DOCS_CHAT_QUESTIONS_PER_DAY` (1500, everyone together), `DOCS_CHAT_DAILY_USD` (5, everyone's spend a day),
+  `DOCS_CHAT_MAX_CHARS` (600 characters a question), `DOCS_CHAT_MAX_TURNS` (10 questions a conversation),
+  `DOCS_CHAT_HISTORY` (6 earlier messages sent along; earlier answers cut to 2,400 characters),
+  `DOCS_CHAT_MAX_TOKENS` (1500), `DOCS_CHAT_TIMEOUT` (60000 ms for a whole answer, at most 85000: nginx waits 90 s),
+  `DOCS_CHAT_CONTEXT_CHARS` (14000 characters of sources, at most eight) and `DOCS_SOURCE` (`https://frostdev.io`).
+- **Cost**: each question reserves its worst case against the day's spend before the model is asked (the prompt at
+  3.5 characters a token and $2 per million, plus the whole output budget at $10 per million: about $0.03 at the
+  defaults), and the reservation becomes the cost OpenRouter reports when the answer ends. A question the model never
+  answered (an error before any text, a timeout, a refusal) is given back.
+- **Privacy**: nothing is stored but the day's counters in the gallery's `quota` table (questions per network as a
+  keyed hash whose key changes daily, questions from everyone, the day's spend), deleted when the day ends. No
+  question, answer, page, address or cookie is kept or logged; an error is logged as its kind or status code only.
+  `/kiln/privacy#kiln-ai` tells visitors this (and that questions go to OpenRouter and Anthropic): keep it true.
+
 **Kiln on Discord.** `/kiln/discord`, `/kiln/privacy` and `/kiln/terms` belong to the Kiln app on Discord (the bot in
 the Kiln Discord server, named KilnBot until November 2026) and to the Kiln Launcher's optional Discord features. They
 are the three addresses the app's settings in Discord's developer portal point to: the install link's custom URL

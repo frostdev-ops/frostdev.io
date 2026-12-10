@@ -33,6 +33,7 @@ cp server/hq-runner.mjs server/hetzner.mjs server/runner-cloud-init.mjs server/r
 cp server/glaze-reports.mjs "$stage/"
 cp server/requests.mjs server/request-decisions.mjs "$stage/"
 cp server/kiln-status.mjs "$stage/"
+cp server/docs-chat.mjs "$stage/"
 cp -R server/admin "$stage/admin"
 cp scripts/looks.mjs "$stage/scripts/"
 cp -R vendor/glaze "$stage/vendor/"

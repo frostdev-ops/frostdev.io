@@ -11,6 +11,11 @@
 # blocklist; it is public), CRUCIBLE_ADMIN_SECRET (HQ's Crucible view, the value in /etc/crucible.env) and optionally
 # CRUCIBLE_ADMIN_URL, and HQ_MEMBERS (accounts that see only some of HQ: docs/hq.md, Members). docs/looks-gallery.md and
 # docs/hq.md have the rest, including optional GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in that private env file.
+# Kiln AI (server/docs-chat.mjs, docs/public-pages.md) uses the same OPENROUTER_API_KEY; all its settings are optional:
+# DOCS_CHAT (on), DOCS_CHAT_MODEL (anthropic/claude-sonnet-5-5; Claude only), DOCS_CHAT_EFFORT (low), DOCS_CHAT_PER_DAY (25),
+# DOCS_CHAT_QUESTIONS_PER_DAY (1500), DOCS_CHAT_DAILY_USD (5), DOCS_CHAT_MAX_CHARS (600), DOCS_CHAT_MAX_TURNS (10),
+# DOCS_CHAT_HISTORY (6), DOCS_CHAT_MAX_TOKENS (1500), DOCS_CHAT_TIMEOUT (60000), DOCS_CHAT_CONTEXT_CHARS (14000) and
+# DOCS_SOURCE (https://frostdev.io, where it fetches the docs' corpus files).
 FROM node:24-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -22,6 +27,7 @@ COPY hq-runner.mjs hetzner.mjs runner-cloud-init.mjs runner-reap.mjs ./
 COPY glaze-reports.mjs ./
 COPY requests.mjs request-decisions.mjs ./
 COPY kiln-status.mjs ./
+COPY docs-chat.mjs ./
 COPY admin admin/
 COPY scripts/looks.mjs scripts/
 COPY vendor/glaze vendor/glaze/

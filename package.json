@@ -12,7 +12,9 @@
     "check": "astro sync && tsc --noEmit",
     "build": "astro build",
     "preview": "astro preview",
-    "test:gallery": "node --test server/gallery.test.mjs server/gallery.regression.test.mjs server/decoder.regression.test.mjs server/livebg.regression.test.mjs server/mods.test.mjs server/admin.test.mjs server/hq-members.test.mjs server/hq-github.test.mjs server/hq-runner.test.mjs server/kiln-status.test.mjs server/security.test.mjs server/requests.test.mjs server/requests-sync.test.mjs server/request-decisions.test.mjs server/requests-apply.test.mjs server/glaze-reports.test.mjs",
+    "test:gallery": "node --test server/gallery.test.mjs server/gallery.regression.test.mjs server/decoder.regression.test.mjs server/livebg.regression.test.mjs server/mods.test.mjs server/admin.test.mjs server/hq-members.test.mjs server/hq-github.test.mjs server/hq-runner.test.mjs server/kiln-status.test.mjs server/security.test.mjs server/requests.test.mjs server/requests-sync.test.mjs server/request-decisions.test.mjs server/requests-apply.test.mjs server/glaze-reports.test.mjs server/docs-chat.test.mjs",
+    "test:palette": "node --test src/palette/palette.test.mjs",
+    "test:palette:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:crucible": "node --test src/lib/crucibleResume.test.mjs src/lib/crucibleView.test.mjs src/lib/crucibleBlueprints.test.mjs",
     "predev": "node scripts/compile-kiln-datapack-schemas.mjs",
     "precheck": "node scripts/compile-kiln-datapack-schemas.mjs",
@@ -28,6 +30,7 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@types/three": "0.180.0",
     "typescript": "5.9.3"
   }

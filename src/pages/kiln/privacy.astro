@@ -3,7 +3,8 @@ import KilnLayout from '../../layouts/KilnLayout.astro';
 
 // Privacy policy of the Kiln app on Discord (the bot in the Kiln Discord server) and of the Kiln Launcher's Discord
 // features. Linked from the app's settings in Discord's developer portal (Privacy Policy URL), from /kiln/discord and
-// /kiln/terms. docs/public-pages.md: "Kiln on Discord".
+// /kiln/terms. docs/public-pages.md: "Kiln on Discord". The Kiln AI section (#kiln-ai) is linked from the docs palette's chat
+// (src/palette/ui.ts) and describes server/docs-chat.mjs.
 const invite = 'https://discord.gg/7pjr8SMTfU';
 ---
 
@@ -15,7 +16,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
   <article class="product-page reading-page">
     <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-10">December 10, 2026</time></p>
     <h1>Kiln on Discord: privacy.</h1>
-    <p>This page covers what Frostdev runs for Kiln: the <strong>Kiln app on Discord</strong> (the bot in the <a href={invite}>Kiln Discord server</a>, named KilnBot until November 2026), the <strong>Discord features of the Kiln Launcher</strong>, <a href="#launcher-sends">what the Kiln Launcher sends to frostdev.io</a> on its own (the status feed, the update check and the game-start count), and <a href="#kilnwarden">Kilnwarden's hosted access and Discord sign-in</a>. Discord itself handles your account and your messages under <a href="https://discord.com/privacy">Discord's privacy policy</a>. This website has its own <a href="/privacy">privacy page</a>.</p>
+    <p>This page covers what Frostdev runs for Kiln: the <strong>Kiln app on Discord</strong> (the bot in the <a href={invite}>Kiln Discord server</a>, named KilnBot until November 2026), the <strong>Discord features of the Kiln Launcher</strong>, <a href="#launcher-sends">what the Kiln Launcher sends to frostdev.io</a> on its own (the status feed, the update check and the game-start count), <a href="#kilnwarden">Kilnwarden's hosted access and Discord sign-in</a>, and <a href="#kiln-ai">Kiln AI</a>, the question box of the Kiln wiki and API reference. Discord itself handles your account and your messages under <a href="https://discord.com/privacy">Discord's privacy policy</a>. This website has its own <a href="/privacy">privacy page</a>.</p>
 
     <h2>The short version</h2>
     <ul>
@@ -25,6 +26,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
       <li>The launcher checks a public status feed, asks frostdev.io for updates (outside the Nexus Mods build) and counts game starts, with plain requests that carry no account, ID or mod list. <a href="#launcher-sends">What it sends</a>.</li>
       <li>AI assistants help run Kiln's support. They read the server's public channels and write many of the replies.</li>
       <li>Kilnwarden's hosted access passes encrypted traffic that Frostdev cannot read, and we commit not to get certificates for your panel's name.</li>
+      <li>A question you ask Kiln AI in the wiki or API reference goes, with that conversation and excerpts of the docs, to OpenRouter and Anthropic's Claude to be answered. frostdev.io keeps none of it. <a href="#kiln-ai">Kiln AI</a>.</li>
       <li>We don't sell data, show ads or build profiles of you.</li>
     </ul>
 
@@ -122,6 +124,12 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
       <p><strong>Who else is involved.</strong> <strong>Cloudflare</strong> runs the DNS for kiln.nexus without carrying its traffic; it does carry frostdev.io, including the sign-in pages and the panel's connection to the relay's control service. <strong>Let's Encrypt</strong> issues each panel's certificate. <strong>Discord</strong> handles the sign-in.</p>
     </section>
 
+    <h2 id="kiln-ai">Kiln AI in the wiki and API reference</h2>
+    <p>The search box of the Kiln wiki and the Kiln API reference (Ctrl+K or /) finds pages on your own device: it downloads the lists of pages and API entries from frostdev.io and searches them in your browser, without sending what you type. Your last few opened results are remembered in your browser's local storage, and never leave it.</p>
+    <p><strong>Asking Kiln AI.</strong> When you ask Kiln AI a question, frostdev.io sends your question, the earlier messages of that conversation, and excerpts of Kiln's documentation to <a href="https://openrouter.ai">OpenRouter</a>, which passes them to Anthropic's Claude to write the answer. Nothing else goes with them: no name, account, cookie or address. The address of the docs page you asked from goes to frostdev.io only, to pick the excerpts. Don't put personal information in a question.</p>
+    <p><strong>What frostdev.io keeps.</strong> No copy of your questions or the answers, and no log of the request. To limit questions to a number a day from one network, the server keeps a count under a keyed hash of your network address (an IPv4 address, or an IPv6 /64); the key is replaced every UTC day and the count is deleted when the day ends. It also counts all questions and their cost for the day. The conversation itself stays in your browser tab (its session storage) until you close the tab or start a new chat.</p>
+    <p><strong>OpenRouter and Anthropic</strong> handle the request under their own terms: see <a href="https://openrouter.ai/privacy">OpenRouter's privacy policy</a> and <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a>. Kiln AI asks OpenRouter to use Anthropic only, and stops an answer that comes from anyone else.</p>
+
     <h2 id="others">Who else is involved</h2>
     <ul>
       <li><strong>Discord</strong> stores your account, your messages and your posts. See <a href="https://discord.com/privacy">Discord's privacy policy</a>.</li>
@@ -130,6 +138,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
       <li><strong>GitHub</strong>, when you open an issue in Kiln's repository yourself.</li>
       <li><strong>Let's Encrypt</strong> and Cloudflare's DNS, for <a href="#kilnwarden">Kilnwarden</a>'s hosted access.</li>
       <li><strong>Anthropic</strong> and <strong>Wallu</strong>, as described under <a href="#ai">AI assistants</a> above.</li>
+      <li><strong>OpenRouter</strong> and <strong>Anthropic</strong> answer questions asked of <a href="#kiln-ai">Kiln AI</a>, as described above.</li>
     </ul>
 
     <h2 id="choices">Your choices</h2>

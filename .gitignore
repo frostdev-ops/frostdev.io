@@ -13,3 +13,4 @@ dist/
 
 /src/lib/datapack/*.generated.js
 __pycache__/
+/test-results/

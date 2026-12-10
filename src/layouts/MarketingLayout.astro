@@ -15,6 +15,9 @@ const { title, description, path = '/', image = '/projects/frostdev-wordmark-cry
 const crucible = path === '/kiln/crucible' || path.startsWith('/kiln/crucible/');
 const glaze = path === '/glaze' || path.startsWith('/glaze/') || path.startsWith('/guides/glaze-');
 const kiln = path === '/kiln' || path.startsWith('/kiln/');
+// The search and command palette with Kiln AI (src/palette, built to /kiln/palette/palette.js): on Kiln's pages, but not
+// in Crucible (its own app) or on the live build page.
+const palette = kiln && !crucible && !shell && path !== '/kiln/build';
 ---
 
 <BaseLayout title={title} description={description}>
@@ -29,13 +32,14 @@ const kiln = path === '/kiln' || path.startsWith('/kiln/');
   </>}
   <meta slot="head" name="google-adsense-account" content="ca-pub-1806642805052030" />
   <slot name="head" slot="head" />
+  {palette && <script is:inline slot="head" type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>}
 
   {ambient && <div class="splash-ground"></div>}
   {ambient && <canvas id="splash-canvas" aria-hidden="true"></canvas>}
 
   <div class="marketing">
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="marketing-nav">
+    <header class:list={['marketing-nav', palette && 'has-search']}>
       <a href="/" aria-label="Frostdev home">
         <img src="/projects/frostdev-icon-crystal.webp" width="192" height="192" alt="Frostdev" />
       </a>
@@ -55,6 +59,13 @@ const kiln = path === '/kiln' || path.startsWith('/kiln/');
         {/* Crucible has its own Discord sign-in in its bar; this one is Rimeward's */}
         {!crucible && <a href={glaze ? "/glaze" : "/login"}>{glaze ? "Get Glaze" : "Sign in"} <span aria-hidden="true">↗</span></a>}
       </nav>
+      {palette && (
+        <button class="kiln-search-trigger" type="button" data-kiln-palette aria-label="Search the Kiln docs or ask Kiln AI" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+          <span class="kst-label">Search</span>
+          <kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
+        </button>
+      )}
     </header>
     <main id="main"><slot /></main>
     <footer class="marketing-footer">
@@ -98,12 +109,31 @@ const kiln = path === '/kiln' || path.startsWith('/kiln/');
   .marketing-footer { flex-wrap: wrap; padding-top: 2.5rem; padding-bottom: 2rem; color: #8fa8c0; }
   .marketing-footer nav { flex-wrap: wrap; }
   .skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 10; background: #060d18; padding: 0.75rem; }
+  /* the palette's button: the same in Kiln's API reference (tools/docs-site/template/static/kiln-docs.css) */
+  .marketing-nav.has-search nav { margin-left: auto; }
+  .kiln-search-trigger {
+    display: inline-flex; align-items: center; gap: 0.55rem; flex: none; height: 2.25rem; padding: 0 0.4rem 0 0.75rem;
+    border: 1px solid rgb(244 236 230 / 0.12); border-radius: 999px; background: rgb(244 236 230 / 0.04); color: inherit;
+    font: inherit; font-size: 0.8rem; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .kiln-search-trigger svg { width: 1rem; height: 1rem; }
+  .kiln-search-trigger kbd {
+    padding: 0.22rem 0.45rem; border: 1px solid rgb(244 236 230 / 0.14); border-radius: 999px; color: #a39385;
+    font: 500 0.66rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .kiln-search-trigger:hover { border-color: #ff8540; background: rgb(255 133 64 / 0.08); color: #f4ece6; }
+  .kiln-search-trigger:focus-visible { outline: 2px solid #ff8540; outline-offset: 3px; }
+  @media (max-width: 900px) {
+    .kiln-search-trigger { width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; }
+    .kiln-search-trigger .kst-label, .kiln-search-trigger kbd { display: none; }
+    .kiln-search-trigger svg { width: 1.15rem; height: 1.15rem; }
+  }
   .skip-link:focus { top: 1rem; }
   @media (max-width: 600px) {
     .marketing-nav, .marketing-footer { padding-left: 1.25rem; padding-right: 1.25rem; }
     nav { gap: 1.25rem; }
   }
-  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { a, .kiln-search-trigger { transition: none; } }
 </style>
 
 <script>
