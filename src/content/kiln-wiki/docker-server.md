@@ -209,10 +209,12 @@ Set `KILN_MODPACK_URL` to automatically install server-side mods from a modpack:
 Kilnwarden is off by default (`KILNWARDEN_ENABLED=false`). When you set `KILNWARDEN_ENABLED=true`:
 
 1. The container downloads the latest (or pinned `KILNWARDEN_VERSION`) release from `frostdev-ops/kilnwarden` (`KILNWARDEN_EDITION=github` by default, or `nexus`), verifies the package, and places the `.kiln` file in `kiln/mods/`. Switching `KILNWARDEN_ENABLED` back to `false` later removes the managed `.kiln` file while keeping `kiln/data/kilnwarden/`.
-2. It configures `/data/server/kiln/data/kilnwarden/settings.json` with `KILNWARDEN_BIND` (default `0.0.0.0`) and `KILNWARDEN_PORT` (default `8080`).
+2. It configures `/data/server/kiln/data/kilnwarden/settings.json` with `KILNWARDEN_BIND` (default `0.0.0.0`) and `KILNWARDEN_PORT` (default `8080`), plus the TLS and reverse proxy variables below.
 3. It creates the initial `owner` account (`KILNWARDEN_USERNAME`, default `admin`) in `accounts.json` using PBKDF2-SHA256 (`600000` iterations).
    - If `KILNWARDEN_PASSWORD` is set, that password is applied (and updated if you change the variable later).
    - If `KILNWARDEN_PASSWORD` is unset, a random password is generated once and saved with `0600` permissions in `/data/state/kilnwarden-password.txt` (and printed once in the startup logs).
+
+**Settings on each start.** The container writes the `KILNWARDEN_*` settings into `settings.json` every time it starts, so a changed variable takes effect after `docker compose up -d` (or a restart). A variable you leave unset does not touch the file: anything you changed by hand in `settings.json` or in the panel stays. When a variable is set, it wins over the file. The bundled `compose.yml` always sets `KILNWARDEN_PORT` (default `8080`) so the panel port matches the port mapping. `KILNWARDEN_ALLOWED_HOSTS` only adds names; it never removes one.
 
 **Network exposure notes:**
 
@@ -250,6 +252,17 @@ KILNWARDEN_TLS_MODE=off
 KILNWARDEN_REVERSE_PROXY=true
 KILNWARDEN_TRUSTED_PROXIES=127.0.0.1,::1,172.20.0.0/24
 KILNWARDEN_ALLOWED_HOSTS=panel.example.com
+```
+
+The proxy examples below reach Kilnwarden by its container name (`kiln-enshrouded`), so the proxy and this container must share a Docker network. For example, with a proxy network you created once (`docker network create --subnet 172.20.0.0/24 proxy`), add to `compose.yml`:
+
+```yaml
+services:
+  enshrouded:
+    networks: [default, proxy]
+networks:
+  proxy:
+    external: true
 ```
 
 **Caddy (`Caddyfile`):** automatically sends `X-Forwarded-For`, `X-Forwarded-Proto: https`, `X-Forwarded-Host`, preserves `Host`, and upgrades WebSockets over HTTP/1.1:
