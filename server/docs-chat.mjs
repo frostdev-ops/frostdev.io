@@ -73,12 +73,13 @@ export const ZAI = 'z-ai';
 const pinnedToZai = (provider, model) => provider === 'openrouter' && model.startsWith(`${ZAI}/`);
 const fromZai = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'zai';
 // Model ids, by provider: maker/model on OpenRouter (an optional :variant, but never :free, whose providers may keep the
-// request), @cf/maker/model on Workers AI. Neither may hold "..", a space, a query or another slash.
+// request, nor :online, which adds a paid web search that sends the question to a search provider), @cf/maker/model on
+// Workers AI. Neither may hold "..", a space, a query or another slash.
 export const OPENROUTER_MODEL = /^[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]{0,95}(?::[a-z0-9._-]{1,32})?$/i;
 export const CLOUDFLARE_MODEL = /^@cf\/[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]{0,95}$/i;
 /** Whether `model` is an id `provider` could serve (the grammar only; the allow-list or the catalog is the next check). */
 export const validModel = (provider, model) => typeof model === 'string' && !model.includes('..') && (provider === 'openrouter'
-  ? OPENROUTER_MODEL.test(model) && !/:free$/i.test(model) : provider === 'cloudflare' ? CLOUDFLARE_MODEL.test(model) : false);
+  ? OPENROUTER_MODEL.test(model) && !/:(?:free|online)$/i.test(model) : provider === 'cloudflare' ? CLOUDFLARE_MODEL.test(model) : false);
 /** 'provider:model' → { provider, model }, or null when either part isn't valid. */
 export const parseModelId = (id) => {
   if (typeof id !== 'string' || id.length > 200) return null;
@@ -574,7 +575,8 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     const id = `${provider}:${model}`;
     const cat = catalogs[provider]?.models.get(model);
     const table = provider === 'cloudflare' ? CLOUDFLARE_PRICES[model] : OPENROUTER_PRICES[model];
-    const [price, priced] = [[prices[id], 'set'], [known.price, known.priced || 'catalog'], [cat?.price, 'catalog'], [table, 'table']].find(([p]) => priceOk(p))
+    // the provider's current catalog price first (a saved choice remembers the price of its day, which may have risen)
+    const [price, priced] = [[prices[id], 'set'], [cat?.price, 'catalog'], [known.price, known.priced || 'catalog'], [table, 'table']].find(([p]) => priceOk(p))
       || [UNKNOWN_PRICE[provider], 'estimate'];
     const slug = makerSlug(provider, model);
     return { id, provider, model, price: { input: price.input, output: price.output }, priced, via: VIA[provider],

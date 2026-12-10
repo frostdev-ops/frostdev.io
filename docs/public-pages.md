@@ -123,7 +123,7 @@ minute from one network), `busy` (503, everyone's daily cap or spend), `off` (50
     fallbacks; OpenRouter lists Z.ai as not training on requests; it may keep them under its own terms, and it serves
     the model from Singapore). Every chunk's model must be the chosen maker's (`meta-llama/…` for a Llama), a `z-ai`
     model's provider must be Z.ai, and text before any chunk names its provider stops the answer (fail closed).
-    `:free` variants are refused (their providers may keep requests).
+    `:free` variants are refused (their providers may keep requests), and so is `:online` (a paid web search that sends the question to a search provider).
   - `cloudflare`: Workers AI's OpenAI-compatible `https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`
     with `CLOUDFLARE_AI_TOKEN` as a bearer (an API token with **Workers AI Read** and **Workers AI Edit** on the account;
     Read alone lists the models), `stream: true` and `stream_options.include_usage`. The model id is only ever in the

@@ -12,6 +12,9 @@ import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './req
 import { allows, githubIdentity, hqAccess, memberStats, OWNER, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
 
 const ROOT = '/hq';
+// A path no HQ route matches (a NUL can't arrive in a request's path): where a non-owner admin's request for the owner's
+// section goes, so it is answered as a route that doesn't exist is.
+const NO_ROUTE = '/\u0000';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
 const LEGACY = '/glaze/admin';
 // The redirect URI registered with Google for this OAuth client. It stays where it was when the dashboard moved to /hq,
@@ -455,7 +458,7 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
       if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 404, { error: 'The dashboard moved to /hq.' });
       return reply(res, 302, '', plain, { location: url.pathname.startsWith(`${LEGACY}/kiln-stats`) ? `${ROOT}#kiln` : ROOT });
     }
-    const p = url.pathname.slice(ROOT.length);
+    let p = url.pathname.slice(ROOT.length);
     if (p === '/login' && req.method === 'GET') return reply(res, 200, loginPage(githubOn), 'text/html; charset=utf-8');
     if (p === '/login.js' && req.method === 'GET') return reply(res, 200, LOGIN_SCRIPT, 'text/javascript; charset=utf-8');
     if (p === '/auth/github/login' && !githubOn) return reply(res, 404, { error: 'Not found.' });
@@ -488,11 +491,14 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     // Every route below belongs to one section (hq-access.mjs, ROUTES); a route nobody mapped is the admins'. A member
     // is refused here, before any route looks at the request: hiding a link in the page is not the lock.
     const section = sectionFor(p);
-    if (!allows(session.who, section)) {
+    if (section === OWNER && session.who.role === 'admin' && !allows(session.who, section)) {
+      // The owner's section (HQ_OWNER_EMAILS) answers another admin exactly as a route that doesn't exist would, so they
+      // can't tell it is there: the request goes on as one for a path no route below matches, and gets that path's own
+      // answer for its method (a 404 for GET, the CSRF 403 or a 404 for POST, a 405 otherwise) with the same headers.
+      p = NO_ROUTE;
+    } else if (!allows(session.who, section)) {
+      // a member gets the 403 every route outside their sections gives (an unmapped one is the admins')
       if (p.startsWith('/api/runner/')) runner.audit(session.email, 'authorization refused');
-      // The owner's section (HQ_OWNER_EMAILS) answers another admin as a route that doesn't exist would, so they can't
-      // tell it is there; a member gets the 403 every route outside their sections gives.
-      if (section === OWNER && session.who.role === 'admin') return reply(res, 404, { error: 'Not found.' });
       return reply(res, 403, { error: 'Not available for your account.' });
     }
     // Kiln AI's settings and test questions (server/docs-chat.mjs): the owner's alone, checked just above.

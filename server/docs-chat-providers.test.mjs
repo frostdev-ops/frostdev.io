@@ -221,7 +221,7 @@ test('missing Cloudflare credentials: a line at start, the public default stays 
 test('model ids are data: the grammar refuses paths, queries and free variants; the suggested list parses', () => {
   for (const id of ['openrouter:z-ai/glm-5.3-flash', 'openrouter:meta-llama/llama-4-scout', 'openrouter:openai/gpt-6-luna-pro:exacto', 'cloudflare:@cf/google/gemma-4-26b-a4b-it',
     'cloudflare:@cf/qwen/qwen3.8-27b']) assert.ok(parseModelId(id), id);
-  for (const id of ['openrouter:../z-ai/glm', 'openrouter:z-ai/glm/../../x', 'openrouter:z-ai/glm?x=1', 'openrouter:z-ai/glm#x', 'openrouter:z-ai glm', 'openrouter:z-ai/glm-5.3-flash:free',
+  for (const id of ['openrouter:../z-ai/glm', 'openrouter:z-ai/glm/../../x', 'openrouter:z-ai/glm?x=1', 'openrouter:z-ai/glm#x', 'openrouter:z-ai glm', 'openrouter:z-ai/glm-5.3-flash:free', 'openrouter:z-ai/glm-5.3-flash:online', 'openrouter:openai/gpt-6-luna-pro:ONLINE',
     'openrouter:/z-ai/glm', 'openrouter:z-ai/', 'cloudflare:@cf/meta/../evil', 'cloudflare:@cf/a/b/c', 'cloudflare:@cf/meta/llama%2f..', 'cloudflare:@hf/meta/llama', 'cloudflare:meta/llama',
     'cloudflare:@cf/meta/llama?x', 'workers:@cf/meta/llama', 'openrouter:', ':z-ai/glm', 'x'.repeat(300), 'cloudflare:@cf/meta/llama\nx']) assert.equal(parseModelId(id), null, id);
   assert.equal(validModel('openrouter', '@cf/meta/llama-3'), false);
@@ -325,6 +325,25 @@ test('the owner\'s section: 401 signed out or forged, 403 for a member, 404 for 
   assert.equal((await ownerAsk(owner, 'Docker?', undefined, { csrf: admin.csrf })).status, 403);
   assert.equal((await ownerAsk(owner, 'Docker?', undefined, { origin: 'https://evil.example' })).status, 403);
   assert.equal(chatCalls('openrouter').length, 0);
+});
+
+test('another admin can\'t tell the owner\'s routes from missing ones: same status, body and headers for every method, CSRF or not', async () => {
+  await start();
+  const admin = session(ADMIN);
+  const raw = async (p, method, { csrf = admin.csrf, origin = ORIGIN } = {}) => {
+    const r = await fetch(`${base}/hq${p}`, { method, redirect: 'manual', headers: { 'x-real-ip': '198.51.100.7', cookie: admin.cookie,
+      ...(method !== 'GET' && method !== 'HEAD' && { origin, 'content-type': 'application/json', ...(csrf && { 'x-csrf-token': csrf }) }) },
+      ...(method !== 'GET' && method !== 'HEAD' && { body: '{"provider":"openrouter","model":"z-ai/glm-5.3-flash","messages":[{"role":"user","content":"Docker?"}]}' }) });
+    const headers = Object.fromEntries([...r.headers].filter(([k]) => k !== 'date'));
+    return { status: r.status, headers, text: await r.text() };
+  };
+  const missing = ['/api/kiln-ai-x', '/api/not-a-route', '/kiln-ai-x.js'];
+  for (const [method, opts] of [['GET', {}], ['HEAD', {}], ['POST', {}], ['POST', { csrf: '' }], ['POST', { origin: 'https://evil.example' }], ['PUT', {}], ['DELETE', {}], ['PATCH', { csrf: '' }]]) {
+    const want = await raw(missing[1], method, opts);
+    for (const m of missing) assert.deepEqual(await raw(m, method, opts), want, `${method} ${m} ${JSON.stringify(opts)}`);
+    for (const p of OWNER_PATHS) assert.deepEqual(await raw(p, method, opts), want, `${method} ${p} ${JSON.stringify(opts)}`);
+  }
+  assert.equal(mock.calls.length, 0, 'nothing reached a provider or a catalog');
 });
 
 test('HQ_OWNER_EMAILS unset, or naming someone who is not an admin: the section is nobody\'s', async () => {
@@ -511,9 +530,11 @@ test('nginx: the owner\'s test chat streams through HQ with its cookie; the publ
   const conf = readFileSync('ops/public-site.nginx.conf', 'utf8');
   const body = conf.match(/location = \/hq\/api\/kiln-ai\/chat \{([\s\S]+?)\n\}/)?.[1];
   assert.ok(body);
-  for (const text of ['access_log off;', 'error_log /dev/null;', 'limit_except POST {', 'client_max_body_size 64k;', 'client_body_buffer_size 64k;', 'proxy_pass http://127.0.0.1:8788;',
+  for (const text of ['access_log off;', 'error_log /dev/null;', 'client_max_body_size 64k;', 'client_body_buffer_size 64k;', 'proxy_pass http://127.0.0.1:8788;',
     'proxy_set_header X-Real-IP $remote_addr;', 'proxy_buffering off;', 'proxy_read_timeout 90s;', 'add_header Cache-Control "no-store" always;']) assert.ok(body.includes(text), text);
   assert.ok(!body.includes('Cookie'), 'HQ\'s cookie passes');
+  // every method reaches the gallery, which answers a non-owner as it answers a path that doesn't exist
+  assert.ok(!body.includes('limit_except'), 'no nginx-only refusal that would set this path apart');
   const pub = conf.match(/location = \/kiln\/ai\/chat \{([\s\S]+?)\n\}/)[1];
   assert.ok(pub.includes('proxy_set_header Cookie "";'));
   assert.match(readFileSync('server/Dockerfile', 'utf8'), /COPY admin admin\//);
