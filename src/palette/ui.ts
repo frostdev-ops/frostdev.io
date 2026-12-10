@@ -12,10 +12,11 @@ import {
 } from './search.ts';
 import { isQuestion } from './question.ts';
 import { escapeHtml as esc, highlight, renderMarkdown, safeHref } from './markdown.ts';
-import { ask, ChatError, status as fetchStatus, type Message, type Source, type Status } from './chat.ts';
+import { ask, ChatError, modelLine, ownerModels, status as fetchStatus, type Message, type ModelInfo, type OwnerModels, type Source, type Status } from './chat.ts';
 import { commands, EXAMPLES } from './commands.ts';
 
-export interface Context { site: Site; apiBase: string; wikiUrl: string; chatUrl: string; page: string; assembly: string }
+// ownerUrl and ownerChatUrl: HQ's Kiln AI endpoints, which answer only the owner's HQ session (the model picker).
+export interface Context { site: Site; apiBase: string; wikiUrl: string; chatUrl: string; ownerUrl: string; ownerChatUrl: string; page: string; assembly: string }
 export interface OpenOptions { query?: string; chat?: boolean | string; returnFocus?: Element | null }
 
 type Load = 'idle' | 'loading' | 'ready' | 'error' | 'missing';
@@ -43,7 +44,7 @@ export function context(): Context {
   const page = path.length <= 200 && /^\/kiln\/[\w\-./%]*$/.test(path) ? path : '';
   return {
     site: rel ? 'api' : 'wiki', apiBase: rel ? new URL(rel.content || './', location.href).pathname : '/kiln/api/',
-    wikiUrl: '/kiln/palette/wiki.json', chatUrl: '/kiln/ai/chat', page, assembly: asm,
+    wikiUrl: '/kiln/palette/wiki.json', chatUrl: '/kiln/ai/chat', ownerUrl: '/hq/api/kiln-ai', ownerChatUrl: '/hq/api/kiln-ai/chat', page, assembly: asm,
   };
 }
 
@@ -110,6 +111,8 @@ class Palette extends HTMLElement {
   private stopBtn!: HTMLButtonElement;
   private count!: HTMLElement;
   private leftNote!: HTMLElement;
+  private modelNote!: HTMLElement;
+  private picker!: HTMLSelectElement;
   private foot!: HTMLElement;
 
   index = new SearchIndex();
@@ -134,6 +137,11 @@ class Palette extends HTMLElement {
 
   private turns: Turn[] = [];
   private status: Status | null = null;
+  // the model the last answer or the status named (the footer says it)
+  private model: ModelInfo | undefined;
+  // the owner's picker (ownerModels): null for everyone else; asked once a page, when the chat first opens
+  private owner: OwnerModels | null = null;
+  private ownerLoading: Promise<void> | null = null;
   private statusLoading: Promise<void> | null = null;
   /** questions left as the last answer or refusal said (it only goes down until the reset), over an older status reply */
   private known: { left: number; resets: string } | null = null;
@@ -168,6 +176,8 @@ class Palette extends HTMLElement {
     this.stopBtn = $('.kp-stop');
     this.count = $('.kp-count');
     this.leftNote = $('.kp-left');
+    this.modelNote = $('.kp-model-line');
+    this.picker = $('.kp-model');
     this.foot = $('.kp-foot');
     this.setCommands();
     this.turns = this.restoreChat();
@@ -197,7 +207,7 @@ class Palette extends HTMLElement {
     <div class="kp-chat-view" hidden>
       <div class="kp-bar">
         <button class="kp-btn kp-icon" type="button" data-back aria-label="Back to search">${icon('back')}</button>
-        <div class="kp-chat-title">${icon('spark')}<strong>Kiln AI</strong><span class="kp-chip">Beta</span></div>
+        <div class="kp-chat-title">${icon('spark')}<strong>Kiln AI</strong><span class="kp-chip">Beta</span><select class="kp-model" hidden aria-label="Model for your test questions (HQ owner only)"></select></div>
         <button class="kp-btn kp-new" type="button" data-new aria-label="New chat">${icon('plus')}<span>New chat</span></button>
         <button class="kp-btn kp-x" type="button" data-close aria-label="Close"><kbd>Esc</kbd>${icon('close')}</button>
       </div>
@@ -209,7 +219,7 @@ class Palette extends HTMLElement {
           <button class="kp-send" type="submit" aria-label="Send question" disabled>${icon('send')}</button>
           <button class="kp-stop" type="button" hidden>${icon('stop')}Stop</button>
         </div>
-        <p class="kp-note"><span>Kiln AI uses Z.ai's GLM via OpenRouter and answers from these docs only. It can be wrong. Don't share personal info. <a href="/kiln/privacy#kiln-ai">Privacy</a></span><span class="kp-left"></span></p>
+        <p class="kp-note"><span><span class="kp-model-line">${esc(modelLine(undefined))}</span> It answers from these docs only and can be wrong. Don't share personal info. <a href="/kiln/privacy#kiln-ai">Privacy</a></span><span class="kp-left"></span></p>
       </form>
     </div>
     <footer class="kp-foot" aria-hidden="true"></footer>
@@ -788,6 +798,7 @@ class Palette extends HTMLElement {
     this.renderLog();
     this.onCompose();
     void this.loadStatus();
+    void this.loadOwner();
     requestAnimationFrame(() => { this.log.scrollTop = this.log.scrollHeight; });
     this.ta.focus({ preventScroll: true });
   }
@@ -797,10 +808,40 @@ class Palette extends HTMLElement {
       // the count an answer gave holds until its own reset
       if (s && this.known && (!this.known.resets || Date.parse(s.resets) <= Date.parse(this.known.resets))) s.left = Math.min(s.left, this.known.left);
       if (s) this.status = s;
+      if (s?.model) this.setModel(s.model);
       this.renderLeft();
       if (this.view === 'chat' && !this.turns.length) this.renderLog();
       this.onCompose();
     }).finally(() => { setTimeout(() => { this.statusLoading = null; }, 60e3); }));
+  }
+
+  private setModel(m: ModelInfo | undefined): void {
+    if (!m) return;
+    this.model = m;
+    this.modelNote.textContent = modelLine(m);
+  }
+
+  // The owner's model picker: shown only when HQ answers with the owner's list (anyone else gets no picker, and the
+  // server refuses a model from anyone else anyway).
+  private loadOwner(): Promise<void> {
+    return (this.ownerLoading ??= ownerModels(this.ctx.ownerUrl).then((o) => {
+      this.owner = o && o.models.length ? o : null;
+      this.renderPicker();
+    }));
+  }
+
+  private renderPicker(): void {
+    const o = this.owner;
+    this.picker.hidden = !o;
+    if (!o) { this.picker.replaceChildren(); return; }
+    const was = this.picker.value || o.current;
+    this.picker.replaceChildren(...o.models.map((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      return opt;
+    }));
+    this.picker.value = o.models.some((m) => m.id === was) ? was : o.current;
   }
 
   private renderLeft(): void {
@@ -862,12 +903,15 @@ class Palette extends HTMLElement {
     this.log.setAttribute('aria-busy', 'true');
     this.announce('Kiln AI is answering');
     const index = this.turns.length - 1;
-    ask(this.ctx.chatUrl, { messages: [...history, { role: 'user', content: q }], ...(this.ctx.page && { page: this.ctx.page }) }, {
-      meta: ({ left, perDay }) => { this.known = { left, resets: this.status?.resets ?? '' }; if (this.status) Object.assign(this.status, { left, perDay }); else this.status = { enabled: true, left, perDay, resets: '', maxChars: 600, maxTurns: 10 }; this.renderLeft(); },
+    // the owner's test questions go through HQ with the picked model; everyone else's to the public endpoint
+    const owner = this.owner && !this.picker.hidden ? this.owner : null;
+    const body = { messages: [...history, { role: 'user' as const, content: q }], ...(this.ctx.page && { page: this.ctx.page }), ...(owner && { model: this.picker.value || owner.current }) };
+    ask(owner ? this.ctx.ownerChatUrl : this.ctx.chatUrl, body, {
+      meta: ({ left, perDay, model }) => { this.setModel(model); this.known = { left, resets: this.status?.resets ?? '' }; if (this.status) Object.assign(this.status, { left, perDay }); else this.status = { enabled: true, left, perDay, resets: '', maxChars: 600, maxTurns: 10 }; this.renderLeft(); },
       sources: (s) => { turn.sources = s.map((x) => ({ ...x, url: safeHref(x.url, location.origin) ?? '' })).filter((x) => x.url); this.paintTurn(index); },
       delta: (text) => { turn.a += text; turn.state = 'streaming'; this.paintTurn(index); },
       done: ({ finish, left }) => { turn.finish = finish; this.known = { left, resets: this.status?.resets ?? '' }; if (this.status) this.status.left = left; this.renderLeft(); },
-    }, controller.signal).then(() => {
+    }, controller.signal, owner ? { csrf: owner.csrf } : undefined).then(() => {
       turn.state = 'done';
       this.announce(`Kiln AI answered${turn.sources.length ? ` with ${turn.sources.length} sources` : ''}.`);
     }, (e: unknown) => {
@@ -879,7 +923,9 @@ class Palette extends HTMLElement {
         this.known = { left: 0, resets: err.resets || this.status?.resets || '' };
         if (this.status) Object.assign(this.status, { left: 0, ...(err.resets && { resets: err.resets }) });
       }
-      if (err.code === 'off' && this.status) this.status.enabled = false;
+      if (err.code === 'off' && this.status && !owner) this.status.enabled = false;
+      // HQ's sign-in ended: the picker goes, and the next question is a public one
+      if (err.code === 'owner') { this.owner = null; this.renderPicker(); }
       this.announce(err.message);
     }).finally(() => {
       if (this.controller === controller) this.controller = null;

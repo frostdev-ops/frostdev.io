@@ -146,6 +146,9 @@ test('a question puts Kiln AI first and streams a grounded answer with sources, 
   await expect(log.locator('.kp-card').first()).toHaveAttribute('href', /^\/kiln\//);
   await expect(log.locator('.kp-code pre')).toContainText('"recipes"');
   await expect(pal(page).locator('.kp-left')).toHaveText(/^\d+ of \d+ questions left today$/);
+  // the footer names the model the server says answers; no model picker for a visitor (only HQ's owner gets one)
+  await expect(pal(page).locator('.kp-model-line')).toHaveText('Kiln AI uses GLM-5.3 Flash from Z.ai via OpenRouter.');
+  await expect(pal(page).locator('.kp-model')).toBeHidden();
   if (!isMobile) {
     await log.locator('[data-copy-code]').first().click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('"format": 1');

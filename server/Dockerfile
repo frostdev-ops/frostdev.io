@@ -11,11 +11,17 @@
 # blocklist; it is public), CRUCIBLE_ADMIN_SECRET (HQ's Crucible view, the value in /etc/crucible.env) and optionally
 # CRUCIBLE_ADMIN_URL, and HQ_MEMBERS (accounts that see only some of HQ: docs/hq.md, Members). docs/looks-gallery.md and
 # docs/hq.md have the rest, including optional GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in that private env file.
+# HQ_OWNER_EMAILS: the owner's Google account(s), each also in ADMIN_EMAILS; only they see and may use HQ's Kiln AI
+# section (the public model and test questions). Unset, nobody does; other admins get a plain 404.
 # Kiln AI (server/docs-chat.mjs, docs/public-pages.md) uses the same OPENROUTER_API_KEY; all its settings are optional:
-# DOCS_CHAT (on), DOCS_CHAT_MODEL (z-ai/glm-5.3-flash; Z.ai's GLM only), DOCS_CHAT_EFFORT (low), DOCS_CHAT_PER_DAY (50),
+# DOCS_CHAT (on), DOCS_CHAT_PROVIDER (openrouter | cloudflare), DOCS_CHAT_MODEL (z-ai/glm-5.3-flash; on cloudflare
+# @cf/zai-org/glm-5.3-flash), DOCS_CHAT_MODELS (provider:model,…: the pinned list HQ shows first), CLOUDFLARE_AI_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID (Workers AI: an API token with Workers AI Read and Edit; without both Cloudflare is unavailable),
+# DOCS_CHAT_OPENROUTER_DAILY_USD (3), DOCS_CHAT_CLOUDFLARE_DAILY_USD (1), DOCS_CHAT_EFFORT (low), DOCS_CHAT_PER_DAY (50),
 # DOCS_CHAT_QUESTIONS_PER_DAY (1500), DOCS_CHAT_DAILY_USD (3), DOCS_CHAT_MAX_CHARS (600), DOCS_CHAT_MAX_TURNS (10),
 # DOCS_CHAT_HISTORY (6), DOCS_CHAT_MAX_TOKENS (1500), DOCS_CHAT_THINKING_TOKENS (8000), DOCS_CHAT_TIMEOUT (60000),
-# DOCS_CHAT_CONTEXT_CHARS (14000) and DOCS_SOURCE (https://frostdev.io, where it fetches the docs' corpus files).
+# DOCS_CHAT_CONTEXT_CHARS (14000) and DOCS_SOURCE (https://frostdev.io, where it fetches the docs' corpus files). The env's
+# provider and model are only the first default: the owner can change the public model in HQ (kept in the database).
 FROM node:24-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./

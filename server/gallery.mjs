@@ -28,10 +28,16 @@
 //                                               KILN_STATUS_DIR: the folder holding Kiln's status feed.json for HQ's
 //                                               Kiln Notices manager. CRUCIBLE_ADMIN_SECRET (as in /etc/crucible.env)
 //                                               and CRUCIBLE_ADMIN_URL (http://127.0.0.1:8792/admin): HQ's Crucible view.
-//                                               Kiln AI (server/docs-chat.mjs; all optional): DOCS_CHAT (on), DOCS_CHAT_MODEL
-//                                               (z-ai/glm-5.3-flash; Z.ai's GLM only), DOCS_CHAT_EFFORT (low),
-//                                               DOCS_CHAT_PER_DAY (50), DOCS_CHAT_QUESTIONS_PER_DAY (1500),
-//                                               DOCS_CHAT_DAILY_USD (3), DOCS_CHAT_MAX_CHARS (600), DOCS_CHAT_MAX_TURNS (10),
+//                                               HQ_OWNER_EMAILS: the owner's Google account(s), also in ADMIN_EMAILS: only
+//                                               they see HQ's Kiln AI section (unset: nobody does).
+//                                               Kiln AI (server/docs-chat.mjs; all optional): DOCS_CHAT (on),
+//                                               DOCS_CHAT_PROVIDER (openrouter | cloudflare), DOCS_CHAT_MODEL
+//                                               (z-ai/glm-5.3-flash; on cloudflare @cf/zai-org/glm-5.3-flash), DOCS_CHAT_MODELS
+//                                               (provider:model,…: the pinned list HQ shows first), CLOUDFLARE_AI_TOKEN and
+//                                               CLOUDFLARE_ACCOUNT_ID (Workers AI; CLOUDFLARE_AI_BASE, for tests only),
+//                                               DOCS_CHAT_OPENROUTER_DAILY_USD (3), DOCS_CHAT_CLOUDFLARE_DAILY_USD (1),
+//                                               DOCS_CHAT_EFFORT (low), DOCS_CHAT_PER_DAY (50), DOCS_CHAT_QUESTIONS_PER_DAY
+//                                               (1500), DOCS_CHAT_DAILY_USD (3), DOCS_CHAT_MAX_CHARS (600), DOCS_CHAT_MAX_TURNS (10),
 //                                               DOCS_CHAT_HISTORY (6), DOCS_CHAT_MAX_TOKENS (1500), DOCS_CHAT_THINKING_TOKENS
 //                                               (8000), DOCS_CHAT_TIMEOUT (60000 ms), DOCS_CHAT_CONTEXT_CHARS (14000),
 //                                               DOCS_SOURCE (https://frostdev.io).
@@ -60,8 +66,9 @@
 // It also takes the review requests of frostdev.io/security (POST /security/api/request, server/security-requests.mjs), which
 // HQ lists; their links are never fetched. And Glaze's diagnostic reports (POST /glaze/reports/api/submit and /delete,
 // server/glaze-reports.mjs), which HQ lists and the CLI above prints; a new one is mailed as its reference only.
-// And Kiln AI, the docs chat on the Kiln wiki and API reference (GET and POST /kiln/ai/chat, server/docs-chat.mjs): Z.ai's
-// GLM through OpenRouter answers from the public docs; only its daily counters are kept.
+// And Kiln AI, the docs chat on the Kiln wiki and API reference (GET and POST /kiln/ai/chat, server/docs-chat.mjs): a model
+// through OpenRouter or Cloudflare Workers AI (the owner picks it in HQ) answers from the public docs; only its daily
+// counters are kept.
 import crypto from 'node:crypto';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -76,7 +83,7 @@ import { galleryAdmin, adminFileType } from './gallery-admin.mjs';
 import { runnerEnv } from './hq-runner.mjs';
 import { securityRequests, SECURITY_PATH } from './security-requests.mjs';
 import { glazeReports, reportMail, REPORT_FILTERS, REPORT_ID, REPORTS_DELETE, REPORTS_SUBMIT } from './glaze-reports.mjs';
-import { docsChat as docsChatEndpoint, docsChatEnv, DOCS_CHAT_PATH } from './docs-chat.mjs';
+import { cloudflareEnv, docsChat as docsChatEndpoint, docsChatEnv, DOCS_CHAT_PATH } from './docs-chat.mjs';
 
 const L = await import(pathToFileURL(path.resolve('scripts/looks.mjs')).href);
 
@@ -563,7 +570,7 @@ export function gallery({
   googleClientId = '', googleClientSecret = '', adminEmails = '', hqMembers = '', hqWarn, googleFetch = fetch, statsDir = '',
   githubClientId = '', githubClientSecret = '', githubFetch = fetch, adminGithubAlias = '',
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, runnerConfig, runnerFetch,
-  kilnStatusDir = '', docsChat = {},
+  kilnStatusDir = '', docsChat = {}, cloudflareAi = {}, hqOwners = '',
 } = {}) {
   const db = new DatabaseSync(file);
   // Mod bundles are files next to the database (/data/mods in the image), named by their bundle hash; SQLite holds the rest.
@@ -1514,14 +1521,14 @@ export function gallery({
   const security = securityRequests({ db, now, clientKey });
   // Glaze's diagnostic reports: their own table, the same daily network key; a new one is mailed to the owner.
   const reports = glazeReports({ db, now, clientKey, mailOn: !!(mailUrl && mailFrom), onNew: () => mailPending() });
-  // Kiln AI: the gallery's OpenRouter key and quota table (its daily counters only), the same daily network key.
-  const kilnAi = docsChatEndpoint({ db, now, clientKey, apiKey, openrouter, siteOrigin, config: docsChat });
+  // Kiln AI: the gallery's OpenRouter key, Cloudflare's, and quota table (its daily counters only), the same daily network key.
+  const kilnAi = docsChatEndpoint({ db, now, clientKey, apiKey, openrouter, cloudflare: cloudflareAi, siteOrigin, config: docsChat });
   const admin = galleryAdmin({ db, siteOrigin, now, readJson, decide, decideMod, readMod: readStoredMod, readLookMedia: readMedia,
     permissionWords, limits, blocklist, live: () => live, googleClientId, googleClientSecret, adminEmails, hqMembers, warn: hqWarn, googleFetch,
     githubClientId, githubClientSecret, githubFetch, adminGithubAlias,
     statsDir, crucibleAdminUrl, crucibleAdminSecret, crucibleFetch, reviewsPerDay, modReviewsPerDay, mailOn: !!(mailUrl && mailFrom), curated: () => curated.length,
     publicModCount: () => new Set(publicMods().map((r) => r.id)).size, clientKey, security, reports, runnerConfig, runnerFetch,
-    kilnStatusDir,
+    kilnStatusDir, hqOwners, kilnAi,
   });
 
   const handle = async (req, res, url) => {
@@ -1687,7 +1694,7 @@ export const fromEnv = (env) => ({
   runnerConfig: runnerEnv(env),
   statsDir: env.STATS_DIR || '', kilnStatusDir: env.KILN_STATUS_DIR || '',
   crucibleAdminUrl: env.CRUCIBLE_ADMIN_URL || '', crucibleAdminSecret: env.CRUCIBLE_ADMIN_SECRET || '',
-  docsChat: docsChatEnv(env),
+  docsChat: docsChatEnv(env), cloudflareAi: cloudflareEnv(env), hqOwners: env.HQ_OWNER_EMAILS || '',
 });
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

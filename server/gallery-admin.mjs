@@ -9,7 +9,7 @@ import { runnerService } from './hq-runner.mjs';
 import { kilnStatusService } from './kiln-status.mjs';
 import { requestList } from './requests.mjs';
 import { CARD_ID, DECISIONS, NOTE_MAX, cleanNote, requestDecisions } from './request-decisions.mjs';
-import { allows, githubIdentity, hqAccess, memberStats, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
+import { allows, githubIdentity, hqAccess, memberStats, OWNER, sectionFor, sectionsOf, shellFor } from './hq-access.mjs';
 
 const ROOT = '/hq';
 // Where the dashboard was before HQ. Its addresses (bookmarks, review emails already sent) are sent on to HQ.
@@ -50,6 +50,7 @@ const ASSETS = {
   '/gallery.js': ['gallery.js', 'text/javascript; charset=utf-8'], '/crucible.js': ['crucible.js', 'text/javascript; charset=utf-8'], '/viewer.js': ['viewer.js', 'text/javascript; charset=utf-8'],
   '/security.js': ['security.js', 'text/javascript; charset=utf-8'], '/requests.js': ['requests.js', 'text/javascript; charset=utf-8'], '/reports.js': ['reports.js', 'text/javascript; charset=utf-8'],
   '/runner.js': ['runner.js', 'text/javascript; charset=utf-8'], '/notices.js': ['notices.js', 'text/javascript; charset=utf-8'],
+  '/kiln-ai.js': ['kiln-ai.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 // No secret, and the sign-in page needs them before there is a session.
@@ -160,10 +161,10 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
   githubClientId = '', githubClientSecret = '', githubFetch = fetch, adminGithubAlias = '',
   mailOn = false, curated = () => 0, publicModCount = () => 0,
   crucibleAdminUrl = '', crucibleAdminSecret = '', crucibleFetch = fetch, security = null, reports = null, warn, runnerConfig, runnerFetch,
-  kilnStatusDir = '' }) {
+  kilnStatusDir = '', hqOwners = '', kilnAi = null }) {
   const crucibleBase = String(crucibleAdminUrl || 'http://127.0.0.1:8792/admin').replace(/\/+$/, '');
   // Who may sign in and see what (hq-access.mjs): looked up from the configuration on every request, never kept in a session.
-  const access = hqAccess({ admins: adminEmails, members: hqMembers, adminGithubAlias, ...(warn && { warn }) });
+  const access = hqAccess({ admins: adminEmails, members: hqMembers, adminGithubAlias, owners: hqOwners, ...(warn && { warn }) });
   const githubOn = !!(githubClientId && githubClientSecret);
   const providers = {
     google: { cookie: FLOW, callback: CALLBACK, redirect: `${siteOrigin}${CALLBACK}`, clientId: googleClientId },
@@ -486,9 +487,32 @@ export function galleryAdmin({ db, siteOrigin, now, clientKey, readJson, decide,
     }
     // Every route below belongs to one section (hq-access.mjs, ROUTES); a route nobody mapped is the admins'. A member
     // is refused here, before any route looks at the request: hiding a link in the page is not the lock.
-    if (!allows(session.who, sectionFor(p))) {
+    const section = sectionFor(p);
+    if (!allows(session.who, section)) {
       if (p.startsWith('/api/runner/')) runner.audit(session.email, 'authorization refused');
+      // The owner's section (HQ_OWNER_EMAILS) answers another admin as a route that doesn't exist would, so they can't
+      // tell it is there; a member gets the 403 every route outside their sections gives.
+      if (section === OWNER && session.who.role === 'admin') return reply(res, 404, { error: 'Not found.' });
       return reply(res, 403, { error: 'Not available for your account.' });
+    }
+    // Kiln AI's settings and test questions (server/docs-chat.mjs): the owner's alone, checked just above.
+    if (section === OWNER && p.startsWith('/api/kiln-ai')) {
+      if (!kilnAi) return reply(res, 404, { error: 'Not found.' });
+      if (req.method === 'POST' && (req.headers.origin !== siteOrigin || req.headers['x-csrf-token'] !== session.csrf)) return reply(res, 403, { error: 'Request refused.' });
+      if (p === '/api/kiln-ai/chat' && req.method === 'POST') {
+        return kilnAi.handle(req, res, { readJson, send: (r, status, body, headers) => reply(r, status, body, undefined, headers), owner: true });
+      }
+      if (p === '/api/kiln-ai' && req.method === 'GET') return reply(res, 200, { ...kilnAi.owner.overview(), csrf: session.csrf });
+      if (p === '/api/kiln-ai/catalog' && req.method === 'GET') {
+        const cat = await kilnAi.owner.catalog(url.searchParams.get('provider') || '', url.searchParams.get('fresh') === '1');
+        return cat ? reply(res, 200, cat) : reply(res, 400, { error: 'Pick openrouter or cloudflare.' });
+      }
+      if (p === '/api/kiln-ai/model' && req.method === 'POST') {
+        const out = await kilnAi.owner.choose(await readJson(req, 1024));
+        return out.error ? reply(res, 400, out) : reply(res, 200, out);
+      }
+      if (p === '/api/kiln-ai/reset' && req.method === 'POST') return reply(res, 200, kilnAi.owner.reset());
+      return reply(res, 405, { error: 'Not allowed.' });
     }
     if (p.startsWith('/api/runner/')) return runner.handle(req, res, p.slice('/api/runner'.length), session, { readJson, reply, siteOrigin });
     if (p === '/api/crucible' || p.startsWith('/api/crucible/')) return crucible(req, res, p.slice('/api/crucible'.length), url, session);

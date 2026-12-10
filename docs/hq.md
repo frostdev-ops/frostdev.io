@@ -438,6 +438,17 @@ frostdev.io page views, Rimeward, and the data behind them. One thing inside Cru
 someone else's data; it is refused for a member and the form isn't shown. To let a member do it, move that one entry
 (`ROUTES`, `server/hq-access.mjs`) to `crucible`.
 
+### The owner's section
+
+One section is narrower than an admin: `owner` (`OWNER` in `server/hq-access.mjs`), HQ's **Kiln AI** page (`#kiln-ai`,
+`server/admin/kiln-ai.js`, `/hq/api/kiln-ai…`): the model that answers public Kiln AI questions and the owner's test
+questions (docs/public-pages.md, Kiln AI). Only the accounts in `HQ_OWNER_EMAILS` (Google emails, comma-separated, each
+also in `ADMIN_EMAILS`; never written in this repository) may use it. Unset, it is nobody's; an entry that isn't an admin
+grants nothing (a startup warning that doesn't name it). Another admin gets the same `404 Not found.` as a route that
+doesn't exist, and their page has no script, rail entry or view for it (the `<!--hq:owner-->` lines); a member gets the
+usual `403`; someone signed out `401`. `/api/me` lists `owner` among the owner's sections only. The shell (`app.js`)
+draws such a view from `HQExtraViews`, which only a section-gated script fills, so `app.js` itself never names it.
+
 ### The route table
 
 `server/hq-access.mjs` has `ROUTES`, one table the whole server consults before any route sees a request: the first entry

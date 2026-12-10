@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { groupHits, matchName, memberAnchor, normalize, SearchIndex, TIER } from './search.ts';
 import { isQuestion } from './question.ts';
 import { escapeHtml, highlight, renderMarkdown, safeHref } from './markdown.ts';
-import { ask, ChatError, SseParser } from './chat.ts';
+import { ask, ChatError, modelInfo, modelLine, OWNER_HINT, ownerModels, SseParser, status } from './chat.ts';
 
 // ---- a small index in the published formats ------------------------------------------------------------------------
 const WIKI = { v: 1, pages: [
@@ -271,6 +271,7 @@ test('ask(): posts the conversation without credentials and hands each event to 
   assert.equal(sent.init.credentials, 'omit');
   assert.deepEqual(JSON.parse(sent.init.body), { messages: [{ role: 'user', content: 'How do hooks work?' }], page: '/kiln/wiki/hooks' });
   assert.deepEqual(got.meta, { left: 4, perDay: 25 });
+  assert.equal(sent.init.headers['x-csrf-token'], undefined);
   assert.equal(got.sources.length, 1);
   assert.equal(got.deltas, 'Use hooks [1].');
   assert.deepEqual(got.done, { finish: 'stop', left: 4 });
@@ -296,4 +297,66 @@ test('ask(): a refusal, a stopped stream and a cut-off stream are ChatErrors wit
   ac.abort();
   const aborted = await withFetch(async (_, init) => { init.signal.throwIfAborted(); }, () => ask('/c', { messages: [] }, {}, ac.signal).catch((e) => e));
   assert.equal(aborted.name, 'AbortError');
+});
+
+test('the model that answers: the meta event and the status name it, and the footer says so in plain text', async () => {
+  const model = { name: 'Gemma 4 26B A4B', maker: 'Google', via: 'Cloudflare Workers AI' };
+  let meta;
+  await withFetch(async () => new Response(sse([['meta', { left: 3, perDay: 25, model: { ...model, extra: 'x' } }], ['done', { finish: 'stop', left: 3 }]]), { headers: { 'content-type': 'text/event-stream' } }),
+    () => ask('/c', { messages: [] }, { meta: (m) => { meta = m; } }));
+  assert.deepEqual(meta, { left: 3, perDay: 25, model });
+  assert.equal(modelLine(model), 'Kiln AI uses Gemma 4 26B A4B from Google via Cloudflare Workers AI.');
+  assert.equal(modelLine(undefined), 'Kiln AI answers with an AI model.');
+  // control characters go, long names are cut, and a model without a name or provider is no model
+  assert.deepEqual(modelInfo({ name: 'A\u0000B\nC', maker: 'M', via: 'OpenRouter' }), { name: 'ABC', maker: 'M', via: 'OpenRouter' });
+  assert.equal([...modelInfo({ name: 'x'.repeat(500), via: 'v' }).name].length, 80);
+  for (const bad of [null, 'GLM', {}, { name: 'x' }, { via: 'v' }, { name: 5, via: 'v' }]) assert.equal(modelInfo(bad), undefined);
+  const s = await withFetch(async () => Response.json({ enabled: true, left: 1, perDay: 2, resets: '', maxChars: 600, maxTurns: 10, model: { name: 'GLM-5.3 Flash', maker: 'Z.ai', via: 'OpenRouter' } }), () => status('/c'));
+  assert.deepEqual(s.model, { name: 'GLM-5.3 Flash', maker: 'Z.ai', via: 'OpenRouter' });
+});
+
+test('the owner\'s picker: shown only when HQ answers with the owner\'s list; test questions go through HQ with its cookie and token', async () => {
+  const overview = { csrf: 'tok', current: { id: 'openrouter:z-ai/glm-5.3-flash', provider: 'openrouter', name: 'GLM-5.3 Flash', maker: 'Z.ai', via: 'OpenRouter' },
+    envDefault: { id: 'openrouter:z-ai/glm-5.3-flash', provider: 'openrouter', name: 'GLM-5.3 Flash', maker: 'Z.ai', via: 'OpenRouter' },
+    pinned: [{ id: 'cloudflare:@cf/google/gemma-4-26b-a4b-it', provider: 'cloudflare', name: 'Gemma 4 26B A4B', maker: 'Google', via: 'Cloudflare Workers AI' }, { id: 5 }] };
+  let seen;
+  // without HQ's hint in this browser, nothing is asked at all
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  let asked = 0;
+  assert.equal(await withFetch(async () => { asked++; return Response.json(overview); }, () => ownerModels('/hq/api/kiln-ai')), null);
+  assert.equal(asked, 0);
+  store.set(OWNER_HINT, '1');
+  const o = await withFetch(async (url, init) => { seen = { url, init }; return Response.json(overview); }, () => ownerModels('/hq/api/kiln-ai'));
+  assert.equal(seen.url, '/hq/api/kiln-ai');
+  assert.equal(seen.init.credentials, 'same-origin');
+  assert.deepEqual(o, { csrf: 'tok', current: 'openrouter:z-ai/glm-5.3-flash', models: [
+    { id: 'openrouter:z-ai/glm-5.3-flash', label: 'GLM-5.3 Flash · OpenRouter (public)' }, { id: 'cloudflare:@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B A4B · Cloudflare' }] });
+  // everyone else: signed out (401), a member (403), another admin (404), HQ's sign-in page, or anything that isn't the list
+  for (const r of [() => Response.json({ error: 'Sign in to continue.' }, { status: 401 }), () => Response.json({ error: 'Not available for your account.' }, { status: 403 }),
+    () => Response.json({ error: 'Not found.' }, { status: 404 }), () => new Response('<html>', { headers: { 'content-type': 'text/html' } }), () => Response.json({ csrf: 'x' }),
+    () => { throw new TypeError('offline'); }]) {
+    store.set(OWNER_HINT, '1');
+    assert.equal(await withFetch(async () => r(), () => ownerModels('/hq/api/kiln-ai')), null);
+    // a refusal forgets the hint, so the next chat doesn't ask again
+    assert.equal(store.has(OWNER_HINT), false);
+  }
+  delete globalThis.localStorage;
+  // a test question: HQ's endpoint, the picked model, HQ's cookie and CSRF token
+  let sent;
+  await withFetch(async (url, init) => { sent = { url, init }; return new Response(sse([['done', { finish: 'stop', left: 1 }]]), { headers: { 'content-type': 'text/event-stream' } }); },
+    () => ask('/hq/api/kiln-ai/chat', { messages: [{ role: 'user', content: 'Q?' }], model: 'cloudflare:@cf/google/gemma-4-26b-a4b-it' }, {}, undefined, { csrf: 'tok' }));
+  assert.equal(sent.url, '/hq/api/kiln-ai/chat');
+  assert.equal(sent.init.credentials, 'same-origin');
+  assert.equal(sent.init.headers['x-csrf-token'], 'tok');
+  assert.equal(JSON.parse(sent.init.body).model, 'cloudflare:@cf/google/gemma-4-26b-a4b-it');
+  // HQ refusing it (the sign-in ended): an owner error, so the picker goes
+  for (const st of [401, 403, 404]) {
+    const e = await withFetch(async () => Response.json({ error: 'Sign in to continue.' }, { status: st }), () => ask('/hq/api/kiln-ai/chat', { messages: [] }, {}, undefined, { csrf: 'tok' }).catch((x) => x));
+    assert.equal(e.code, 'owner');
+  }
+  // Kiln AI's own refusals through HQ keep their words
+  const model = await withFetch(async () => Response.json({ error: 'model', message: 'That model is not on the list. Pick one from the list.' }, { status: 400 }),
+    () => ask('/hq/api/kiln-ai/chat', { messages: [] }, {}, undefined, { csrf: 'tok' }).catch((x) => x));
+  assert.equal(model.code, 'model');
 });

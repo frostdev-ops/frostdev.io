@@ -10,7 +10,7 @@ import { after, afterEach, before, test } from 'node:test';
 import { fromEnv, gallery } from './gallery.mjs';
 import {
   ANSWER_CHARS_PER_TOKEN, ASSISTANT_MAX, buildCorpus, buildMessages, checkChat, CORPUS_FILES, CORPUS_TTL, DOCS_CHAT_BODY_MAX, DOCS_CHAT_DEFAULTS, DOCS_CHAT_PATH,
-  docsChatEnv, estimateMicros, memberAnchor, retrieve, SOURCE_TEXT_MAX, SYSTEM_PROMPT, tokenize,
+  cloudflareEnv, CLOUDFLARE_PRICES, docsChatEnv, estimateMicros, parseModelId, SUGGESTED_MODELS, UNKNOWN_PRICE, validModel, memberAnchor, retrieve, SOURCE_TEXT_MAX, SYSTEM_PROMPT, tokenize,
 } from './docs-chat.mjs';
 
 const ORIGIN = 'https://frostdev.io';
@@ -144,7 +144,9 @@ const statusOf = async (ip, method = 'GET') => {
   const r = await fetch(`${base}${DOCS_CHAT_PATH}`, { method, headers: { 'x-real-ip': ip } });
   return { status: r.status, headers: r.headers, text: await r.text() };
 };
-const counts = () => Object.fromEntries(g.db.prepare("SELECT kind, SUM(n) n FROM quota WHERE kind LIKE 'kiln-ai%' GROUP BY kind").all().map((r) => [r.kind, r.n]));
+// questions from this network and everyone, and the day's spend; the per-provider spend and per-model answers: byKey
+const counts = () => Object.fromEntries(g.db.prepare("SELECT kind, SUM(n) n FROM quota WHERE kind IN ('kiln-ai', 'kiln-ai-all', 'kiln-ai-usd') GROUP BY kind").all().map((r) => [r.kind, r.n]));
+const byKey = (kind) => Object.fromEntries(g.db.prepare('SELECT key, SUM(n) n FROM quota WHERE kind = ? GROUP BY key').all(kind).map((r) => [r.key, r.n]));
 const named = (evs, name) => evs.filter((e) => e.event === name).map((e) => e.data);
 const convo = (n, { answer: a = 'An answer.' } = {}) => Array.from({ length: 2 * n - 1 }, (_, i) => (i % 2 ? { role: 'assistant', content: `${a} ${i}` } : { role: 'user', content: `Question ${i / 2 + 1} about kiln build?` }));
 // Read an SSE response until `until(text)`, then hand back the reader.
@@ -175,7 +177,7 @@ test('a question streams meta, the numbered sources, the answer in order, then d
   assert.equal(r.headers.get('set-cookie'), null);
   const evs = r.events.filter((e) => !e.ping);
   assert.deepEqual(evs.map((e) => e.event), ['meta', 'sources', 'delta', 'delta', 'delta', 'done']);
-  assert.deepEqual(evs[0].data, { left: 24, perDay: 25 });
+  assert.deepEqual(evs[0].data, { left: 24, perDay: 25, model: { name: 'GLM-5.3 Flash', maker: 'Z.ai', via: 'OpenRouter' } });
   const { sources } = evs[1].data;
   assert.deepEqual(sources[0], { n: 1, title: 'Build', page: 'Kiln.Build', url: '/kiln/api/api/Kiln.Build.html', kind: 'api' });
   sources.forEach((s, i) => { assert.equal(s.n, i + 1); assert.match(s.url, /^\/kiln\//); assert.ok(['wiki', 'guide', 'api'].includes(s.kind)); });
@@ -288,9 +290,10 @@ test('pings keep the stream open while waiting for the first token', async () =>
   assert.ok(!r.events.slice(firstDelta).some((e) => e.ping));
 });
 
-test('off: no key, DOCS_CHAT=off, or a model that is not z-ai/glm-… is refused before anything is sent or counted', async () => {
-  for (const over of [{ apiKey: '' }, { chat: { on: false } }, { chat: { model: 'openai/gpt-6-luna-pro' } }, { chat: { model: 'anthropic/claude-sonnet-5.5' } },
-    { chat: { model: 'z-ai/other' } }, { chat: { model: 'meta/z-ai/glm-x' } }]) {
+test('off: no key, DOCS_CHAT=off, or a model id that is not a valid one is refused before anything is sent or counted', async () => {
+  for (const over of [{ apiKey: '' }, { chat: { on: false } }, { chat: { model: 'not a model' } }, { chat: { model: 'meta/z-ai/glm-x' } },
+    { chat: { model: 'z-ai/glm-5.3-flash:free' } }, { chat: { model: '../z-ai/glm' } }, { chat: { model: '@cf/meta/llama-4-scout-17b-16e-instruct' } },
+    { chat: { provider: 'cloudflare', model: 'z-ai/glm-5.3-flash' }, cloudflareAi: { token: 't', account: 'a'.repeat(32) } }]) {
     await start(over);
     const r = await ask('How do I build the mod?');
     assert.equal(r.status, 503, JSON.stringify(over));
@@ -541,7 +544,7 @@ test('GET tells the visitor what is left today and counts nothing; HEAD too', as
   const first = await statusOf(ip);
   assert.equal(first.status, 200);
   assert.equal(first.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(JSON.parse(first.text), { enabled: true, left: 25, perDay: 25, resets: '2026-12-11T00:00:00.000Z', maxChars: 600, maxTurns: 10 });
+  assert.deepEqual(JSON.parse(first.text), { enabled: true, left: 25, perDay: 25, resets: '2026-12-11T00:00:00.000Z', maxChars: 600, maxTurns: 10, model: { name: 'GLM-5.3 Flash', maker: 'Z.ai', via: 'OpenRouter' } });
   assert.equal(JSON.parse((await statusOf(ip)).text).left, 25);
   assert.deepEqual(counts(), {});
   await ask('How do I build the mod?', { ip });
@@ -702,13 +705,21 @@ test('helpers: anchors, tokens, the conversation check, the messages and the est
 });
 
 test('env: DOCS_CHAT_* and DOCS_SOURCE with their defaults; fromEnv passes them to the gallery', () => {
-  assert.deepEqual(docsChatEnv({}), { on: true, model: 'z-ai/glm-5.3-flash', effort: 'low', perDay: 50, questionsPerDay: 1500, dailyUsd: 3,
-    maxChars: 600, maxTurns: 10, history: 6, maxTokens: 1500, thinkingTokens: 8000, timeout: 60000, contextChars: 14000, source: 'https://frostdev.io' });
+  assert.deepEqual(docsChatEnv({}), { on: true, provider: 'openrouter', model: 'z-ai/glm-5.3-flash', models: [], effort: 'low', perDay: 50, questionsPerDay: 1500, dailyUsd: 3,
+    providerUsd: { openrouter: 3, cloudflare: 1 }, maxChars: 600, maxTurns: 10, history: 6, maxTokens: 1500, thinkingTokens: 8000, timeout: 60000, contextChars: 14000, source: 'https://frostdev.io' });
   const set = docsChatEnv({ DOCS_CHAT: 'off', DOCS_CHAT_MODEL: 'z-ai/glm-5.3', DOCS_CHAT_EFFORT: 'High', DOCS_CHAT_PER_DAY: '10', DOCS_CHAT_QUESTIONS_PER_DAY: '100',
     DOCS_CHAT_DAILY_USD: '2.5', DOCS_CHAT_MAX_CHARS: '300', DOCS_CHAT_MAX_TURNS: '4', DOCS_CHAT_HISTORY: '0', DOCS_CHAT_MAX_TOKENS: '800', DOCS_CHAT_THINKING_TOKENS: '0', DOCS_CHAT_TIMEOUT: '200000',
-    DOCS_CHAT_CONTEXT_CHARS: '9000', DOCS_SOURCE: 'http://127.0.0.1:4321/ignored/path' });
-  assert.deepEqual(set, { on: false, model: 'z-ai/glm-5.3', effort: 'high', perDay: 10, questionsPerDay: 100, dailyUsd: 2.5, maxChars: 300, maxTurns: 4,
+    DOCS_CHAT_CONTEXT_CHARS: '9000', DOCS_SOURCE: 'http://127.0.0.1:4321/ignored/path', DOCS_CHAT_PROVIDER: ' Cloudflare ',
+    DOCS_CHAT_MODELS: ' openrouter:z-ai/glm-5.3-flash, cloudflare:@cf/google/gemma-4-26b-a4b-it ,,', DOCS_CHAT_OPENROUTER_DAILY_USD: '2', DOCS_CHAT_CLOUDFLARE_DAILY_USD: '0.5' });
+  assert.deepEqual(set, { on: false, provider: 'cloudflare', model: 'z-ai/glm-5.3', models: ['openrouter:z-ai/glm-5.3-flash', 'cloudflare:@cf/google/gemma-4-26b-a4b-it'], effort: 'high',
+    perDay: 10, questionsPerDay: 100, dailyUsd: 2.5, providerUsd: { openrouter: 2, cloudflare: 0.5 }, maxChars: 300, maxTurns: 4,
     history: 0, maxTokens: 800, thinkingTokens: 0, timeout: 85000, contextChars: 9000, source: 'http://127.0.0.1:4321' });
+  // on cloudflare without a model: Workers AI's copy of the same GLM; a provider that isn't one of the two: openrouter
+  assert.equal(docsChatEnv({ DOCS_CHAT_PROVIDER: 'cloudflare' }).model, '@cf/zai-org/glm-5.3-flash');
+  assert.equal(docsChatEnv({ DOCS_CHAT_PROVIDER: 'workers' }).provider, 'openrouter');
+  // a per-provider cap defaults to no more than the whole day's
+  assert.deepEqual(docsChatEnv({ DOCS_CHAT_DAILY_USD: '0.5' }).providerUsd, { openrouter: 0.5, cloudflare: 0.5 });
+  assert.deepEqual(cloudflareEnv({ CLOUDFLARE_AI_TOKEN: ' tok ', CLOUDFLARE_ACCOUNT_ID: 'abc' }), { token: 'tok', account: 'abc', base: undefined });
   const junk = docsChatEnv({ DOCS_CHAT_PER_DAY: 'lots', DOCS_CHAT_DAILY_USD: '-1', DOCS_CHAT_TIMEOUT: '0', DOCS_SOURCE: 'file:///etc', DOCS_CHAT_EFFORT: 'x y' });
   assert.equal(junk.perDay, 50);
   assert.equal(junk.dailyUsd, 3);

@@ -18,7 +18,11 @@
   // the sections of the signed-in account (GET /hq/api/me); an admin has them all and `admin`
   let sections = new Set();
   const can = (section) => section === 'any' || sections.has(section);
-  const viewAllowed = (view) => can(VIEW_SECTION[view] || 'admin');
+  // Views a section-gated script adds (kiln-ai.js: { title, nav, view(host, ctx), hide() }). The server sends such a script
+  // only to an account that may use its section, so a view listed here is one this account may use.
+  const extra = () => globalThis.HQExtraViews || {};
+  const isExtra = (view) => Object.hasOwn(extra(), view);
+  const viewAllowed = (view) => (isExtra(view) ? true : can(VIEW_SECTION[view] || 'admin'));
   // a count beside a name in the rail; a member's page has no rail entry for what they can't use
   const setCount = (id, text) => { const node = document.getElementById(id); if (node) node.textContent = text; };
   const cache = {};
@@ -510,15 +514,17 @@
     if (parts[0] === 'activity') return { view: 'activity', section: 'activity' };
     // the design's address for Crucible
     if (parts[0] === 'kiln' && parts[1] === 'crucible') { history.replaceState(null, '', '#crucible'); return { view: 'crucible' }; }
+    if (isExtra(parts[0])) return { view: parts[0] };
     return { view: VIEWS.includes(parts[0]) && !['gallery', 'reports'].includes(parts[0]) ? parts[0] : 'overview' };
   }
   const drawn = {};
   const views = { overview, kiln: kilnView, active: activeView, crucible: crucibleView, requests: requestsView, runner: (host) => globalThis.HQRunner.view(host, { csrf: () => csrf, toast, head }), notices: (host) => globalThis.HQNotices.view(host, { csrf: () => csrf, toast, head, onCount: noticesCount }), glaze: glazeView, site: siteView, security: securityView, reports: reportsView };
+  const draws = (view) => Object.hasOwn(views, view) || isExtra(view);
   async function refreshView(view) {
-    if (!Object.hasOwn(views, view) || !viewAllowed(view)) return;
+    if (!draws(view) || !viewAllowed(view)) return;
     const host = $(`view-${view}`);
     if (!drawn[view]) host.replaceChildren(el('p', { class: 'muted', text: 'Loading…' }));
-    try { await views[view](host); drawn[view] = true; }
+    try { await (isExtra(view) ? extra()[view].view(host, { csrf: () => csrf, toast, head }) : views[view](host)); drawn[view] = true; }
     catch (e) { host.replaceChildren(el('p', { class: 'warn', text: `Couldn’t draw this view: ${e.message}` })); }
   }
   // A bookmark or typed address to a view the account can't use: this, and nothing of that view is asked for or drawn.
@@ -532,12 +538,13 @@
     if (route.view !== 'runner') globalThis.HQRunner?.hide();
     if (route.view !== 'notices') globalThis.HQNotices?.hide();
     if (route.view !== 'reports') globalThis.HQReports?.hide();
+    for (const [name, v] of Object.entries(extra())) if (route.view !== name) v.hide?.();
     document.body.classList.remove('menu-open'); $('menu').setAttribute('aria-expanded', 'false');
     // a member's page has no node for a view they can't use
-    for (const v of [...VIEWS, 'denied']) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); if (node) node.hidden = (allowed ? route.view : 'denied') !== v; }
+    for (const v of [...VIEWS, ...Object.keys(extra()), 'denied']) { const node = v === 'activity' ? $('activity') : $(`view-${v}`); if (node) node.hidden = (allowed ? route.view : 'denied') !== v; }
     const current = route.view === 'gallery' ? route.section : route.view;
-    for (const [key, id] of Object.entries(NAV)) { const a = $(id); if (!a) continue; if (allowed && key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', runner: 'Runner', notices: 'Kiln notices', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', reports: 'Glaze reports', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[allowed ? current : 'denied'] || 'Not available'} · frostdev HQ`;
+    for (const [key, id] of [...Object.entries(NAV), ...Object.entries(extra()).map(([name, v]) => [name, v.nav])]) { const a = $(id); if (!a) continue; if (allowed && key === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    document.title = `${{ overview: 'Overview', kiln: 'Kiln downloads', active: 'Kiln active users', crucible: 'Crucible', requests: 'Kiln requests', runner: 'Runner', notices: 'Kiln notices', glaze: 'Glaze numbers', site: 'Page views', security: 'Security requests', reports: 'Glaze reports', activity: 'Activity', mods: 'Mods', looks: 'Looks' }[allowed ? current : 'denied'] || (allowed && extra()[current]?.title) || 'Not available'} · frostdev HQ`;
     gallery?.show(allowed && (route.view === 'gallery' || route.view === 'activity') ? route : null);
     if (!allowed) return denied();
     await refreshView(route.view);
@@ -578,7 +585,7 @@
     if (can('requests')) get('requests').catch(() => {});
     if (can('admin')) globalThis.HQNotices?.count({ onCount: noticesCount }).catch(() => {});
     // numbers are collected once an hour: look again every ten minutes while the tab is open
-    setInterval(() => { if (!document.hidden && Object.hasOwn(views, route.view)) { for (const k of Object.keys(cache)) delete cache[k]; refreshView(route.view); } }, 600e3);
+    setInterval(() => { if (!document.hidden && draws(route.view)) { for (const k of Object.keys(cache)) delete cache[k]; refreshView(route.view); } }, 600e3);
   }
   boot().catch((e) => { if (e.message !== 'Signed out.') { toast(e.message, true); $('view-overview').replaceChildren(el('p', { class: 'warn', text: `Couldn’t start HQ: ${e.message}` })); $('view-overview').hidden = false; } });
 })();

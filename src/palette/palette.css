@@ -171,6 +171,9 @@ kbd {
 .kp-chat-title strong { font: 560 1.05rem/1 var(--display); letter-spacing: -0.01em; }
 .kp-chat-title .kp-i { color: var(--accent); }
 .kp-chip { padding: 0.15rem 0.45rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font: 600 0.6rem/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; }
+/* the HQ owner's model picker (hidden for everyone else) */
+.kp-model { min-width: 0; max-width: 16rem; margin-left: 0.25rem; padding: 0.2rem 0.4rem; border: 1px solid var(--line, currentColor); border-radius: 0.4rem; background: transparent; color: var(--text2); font: 500 0.72rem/1.2 var(--sans); text-overflow: ellipsis; }
+.kp-model[hidden] { display: none; }
 .kp-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.3rem 1.5rem 1.6rem; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .kp-turn + .kp-turn { margin-top: 1.7rem; padding-top: 1.4rem; border-top: 1px dashed var(--soft); }
 .kp-ask { display: flex; justify-content: flex-end; margin-bottom: 1rem; }

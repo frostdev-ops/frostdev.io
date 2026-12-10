@@ -3,16 +3,25 @@
 // from those parts alone, streamed back as server-sent events with the numbered sources it was given.
 // The docs are public files of this site (the wiki's chunks and the API reference's palette index and corpus), fetched
 // from DOCS_SOURCE, kept in memory and refreshed every ten minutes; retrieval is an in-memory BM25 index over them, with
-// a strong preference for API types and members the question names exactly. The model is Z.ai's GLM (GLM-5.3 Flash)
-// through OpenRouter, pinned to Z.ai as the only provider (no fallbacks, never one that trains on the request): a model
-// id that isn't z-ai/glm-… is refused before anything is sent, and a streamed chunk from any other provider stops the
-// answer. /kiln/privacy#kiln-ai names OpenRouter and Z.ai, so keep the two in step.
+// a strong preference for API types and members the question names exactly.
+// The model: one of two providers, chosen by DOCS_CHAT_PROVIDER and DOCS_CHAT_MODEL, then by the owner in HQ (saved in
+// the gallery's database, so a change needs no redeploy; HQ's "reset" goes back to the env's choice).
+//   openrouter  OpenRouter, with data_collection "deny" (never an endpoint that trains on the request). A z-ai/… model is
+//               pinned to Z.ai as its only provider (no fallbacks); a streamed chunk from any other provider, or from
+//               another maker's model, stops the answer, and so does text before any chunk named its provider.
+//   cloudflare  Cloudflare Workers AI's OpenAI-compatible chat completions (CLOUDFLARE_AI_TOKEN, CLOUDFLARE_ACCOUNT_ID);
+//               without both it is unavailable (a line at start says so) and never the public default.
+// A model id is data: it is checked against the provider's grammar, then against the pinned list (DOCS_CHAT_MODELS and the
+// env default) or the provider's own catalog, and only ever goes in a JSON body, never in a URL. The palette shows which
+// model answers (the meta event and GET name it), and /kiln/privacy#kiln-ai describes both routes.
 // Privacy: nothing is stored but the daily counters in the gallery's quota table: questions per network (a keyed hash,
-// the key replaced every UTC day, as the gallery counts it), questions from everyone and the day's spend. No question,
-// answer, page, address or cookie is kept or logged; an error is logged as its kind or status code only. No cookie is
-// read or set, and no CORS header is ever sent.
-// Cost: each question reserves its worst case (prompt and the whole output budget at DOCS_CHAT_PRICE) against the daily
-// spend cap before the model is asked, and the reservation becomes the cost OpenRouter reports once the answer ends.
+// the key replaced every UTC day, as the gallery counts it), questions from everyone, the day's spend (all and per
+// provider) and answers per model. No question, answer, page, address or cookie is kept or logged; an error is logged as
+// its kind or status code only. /kiln/ai/chat reads and sets no cookie and sends no CORS header; the owner's test
+// questions come through HQ (/hq/api/kiln-ai/chat), behind HQ's own session.
+// Cost: each question reserves its worst case (prompt and the whole output budget at the model's price) against the day's
+// spend cap and its provider's before the model is asked; the reservation becomes the cost OpenRouter reports, or what
+// Cloudflare's reported tokens cost at the model's price, once the answer ends (it stays the estimate when neither comes).
 import crypto from 'node:crypto';
 
 export const DOCS_CHAT_PATH = '/kiln/ai/chat';
@@ -21,12 +30,13 @@ export const DOCS_CHAT_PATH = '/kiln/ai/chat';
 export const DOCS_CHAT_BODY_MAX = 64 * 1024;
 // Everything DOCS_CHAT_* sets (docsChatEnv), with its default.
 export const DOCS_CHAT_DEFAULTS = Object.freeze({
-  // OpenRouter's slug for Z.ai's GLM-5.3 Flash
-  on: true, model: 'z-ai/glm-5.3-flash', effort: 'low',
+  // the public default: OpenRouter's slug for Z.ai's GLM-5.3 Flash
+  on: true, provider: 'openrouter', model: 'z-ai/glm-5.3-flash', effort: 'low',
   // questions per UTC day: from one network (an IPv4 address or an IPv6 /64), and from everyone together
   perDay: 50, questionsPerDay: 1500,
-  // the day's spend cap for everyone, in US dollars (1500 typical questions cost about $2; DOCS_CHAT_PRICE)
-  dailyUsd: 3,
+  // the day's spend cap for everyone, in US dollars (1500 typical questions cost about $2; DOCS_CHAT_PRICE), and each
+  // provider's own share of it
+  dailyUsd: 3, providerUsd: Object.freeze({ openrouter: 3, cloudflare: 1 }),
   // a question's length in characters (code points), and questions in one conversation
   maxChars: 600, maxTurns: 10,
   // earlier messages sent along with a question (the newest ones), and the visible answer's token budget
@@ -54,11 +64,69 @@ export const ANSWER_CHARS_PER_TOKEN = 4;
 export const DOCS_CHAT_PRICE = Object.freeze({ input: 0.15, output: 0.5 });
 // Characters per token, for the reservation (low, so the estimate errs high).
 export const CHARS_PER_TOKEN = 3.5;
-// The only models Kiln AI uses: Z.ai's GLM.
-export const DOCS_CHAT_MODEL = /^z-ai\/glm-[\w.:-]+$/;
-// The only provider Kiln AI asks OpenRouter for (its slug), and whether a streamed chunk's provider name is that one.
-export const DOCS_CHAT_PROVIDER = 'z-ai';
-const fromProvider = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'zai';
+
+// ---- providers and models ------------------------------------------------------------------------------------------
+export const PROVIDERS = Object.freeze(['openrouter', 'cloudflare']);
+export const VIA = Object.freeze({ openrouter: 'OpenRouter', cloudflare: 'Cloudflare Workers AI' });
+// Z.ai's models on OpenRouter (z-ai/…): pinned to Z.ai (ZAI, its OpenRouter slug) as the only provider.
+export const ZAI = 'z-ai';
+const pinnedToZai = (provider, model) => provider === 'openrouter' && model.startsWith(`${ZAI}/`);
+const fromZai = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '') === 'zai';
+// Model ids, by provider: maker/model on OpenRouter (an optional :variant, but never :free, whose providers may keep the
+// request), @cf/maker/model on Workers AI. Neither may hold "..", a space, a query or another slash.
+export const OPENROUTER_MODEL = /^[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]{0,95}(?::[a-z0-9._-]{1,32})?$/i;
+export const CLOUDFLARE_MODEL = /^@cf\/[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._-]{0,95}$/i;
+/** Whether `model` is an id `provider` could serve (the grammar only; the allow-list or the catalog is the next check). */
+export const validModel = (provider, model) => typeof model === 'string' && !model.includes('..') && (provider === 'openrouter'
+  ? OPENROUTER_MODEL.test(model) && !/:free$/i.test(model) : provider === 'cloudflare' ? CLOUDFLARE_MODEL.test(model) : false);
+/** 'provider:model' → { provider, model }, or null when either part isn't valid. */
+export const parseModelId = (id) => {
+  if (typeof id !== 'string' || id.length > 200) return null;
+  const at = id.indexOf(':');
+  const provider = id.slice(0, at), model = id.slice(at + 1).trim();
+  return at > 0 && PROVIDERS.includes(provider) && validModel(provider, model) ? { provider, model } : null;
+};
+// Workers AI's prices in US dollars per million tokens (developers.cloudflare.com/workers-ai/platform/pricing, December
+// 2026: $0.011 per 1,000 neurons; each row is the page's neurons per million tokens at that rate). Used when the model
+// search API gives no price; a model in neither is reserved at UNKNOWN_PRICE. The 10,000 free neurons a day are ignored.
+export const CLOUDFLARE_PRICES = Object.freeze({
+  '@cf/zai-org/glm-5.3-flash': { input: 0.15, output: 0.5 },
+  '@cf/zai-org/glm-4.7-flash': { input: 0.06, output: 0.4 },
+  '@cf/google/gemma-4-26b-a4b-it': { input: 0.1, output: 0.3 },
+  '@cf/google/gemma-3-12b-it': { input: 0.345, output: 0.556 },
+  '@cf/meta/llama-4-scout-17b-16e-instruct': { input: 0.27, output: 0.85 },
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast': { input: 0.293, output: 2.253 },
+  '@cf/meta/llama-3.1-8b-instruct-fp8-fast': { input: 0.045, output: 0.384 },
+  '@cf/mistralai/mistral-small-3.1-24b-instruct': { input: 0.351, output: 0.555 },
+  '@cf/qwen/qwen3-30b-a3b-fp8': { input: 0.051, output: 0.335 },
+  '@cf/qwen/qwen3.8-27b': { input: 0.45, output: 3.2 },
+  '@cf/openai/gpt-oss-120b': { input: 0.35, output: 0.75 },
+  '@cf/openai/gpt-oss-20b': { input: 0.2, output: 0.3 },
+  '@cf/deepseek-ai/deepseek-v4.1-flash-1017': { input: 0.3, output: 1.2 },
+  '@cf/nvidia/nemotron-3-120b-a12b': { input: 0.5, output: 1.5 },
+  '@cf/moonshotai/kimi-k2.6': { input: 0.95, output: 4 },
+});
+const OPENROUTER_PRICES = Object.freeze({ 'z-ai/glm-5.3-flash': DOCS_CHAT_PRICE });
+// A model whose price neither the catalog nor the table above gives (or gives as zero): reserved as one of the dearest.
+export const UNKNOWN_PRICE = Object.freeze({ openrouter: Object.freeze({ input: 15, output: 75 }), cloudflare: Object.freeze({ input: 1.5, output: 7 }) });
+// Workers AI models that think and take reasoning_effort (the others are sent none).
+const CLOUDFLARE_THINKS = /^@cf\/(?:zai-org\/glm-|google\/gemma-4|openai\/gpt-oss|qwen\/qwen3|deepseek-ai\/deepseek-v4)/i;
+// The suggested pinned list for DOCS_CHAT_MODELS (docs/public-pages.md): the public default and four Workers AI models.
+export const SUGGESTED_MODELS = 'openrouter:z-ai/glm-5.3-flash,cloudflare:@cf/zai-org/glm-5.3-flash,cloudflare:@cf/google/gemma-4-26b-a4b-it,'
+  + 'cloudflare:@cf/meta/llama-4-scout-17b-16e-instruct,cloudflare:@cf/mistralai/mistral-small-3.1-24b-instruct';
+// Makers' names, by the first part of a model id (the palette says "<model> from <maker> via <provider>").
+const MAKERS = {
+  'z-ai': 'Z.ai', 'zai-org': 'Z.ai', meta: 'Meta', 'meta-llama': 'Meta', google: 'Google', mistralai: 'Mistral AI', mistral: 'Mistral AI', qwen: 'Qwen',
+  openai: 'OpenAI', anthropic: 'Anthropic', 'deepseek-ai': 'DeepSeek', deepseek: 'DeepSeek', moonshotai: 'Moonshot AI', nvidia: 'NVIDIA', 'x-ai': 'xAI',
+  'ibm-granite': 'IBM', microsoft: 'Microsoft', cohere: 'Cohere', amazon: 'Amazon',
+};
+const NAMES = {
+  'z-ai/glm-5.3-flash': 'GLM-5.3 Flash', '@cf/zai-org/glm-5.3-flash': 'GLM-5.3 Flash', '@cf/google/gemma-4-26b-a4b-it': 'Gemma 4 26B A4B',
+  '@cf/meta/llama-4-scout-17b-16e-instruct': 'Llama 4 Scout 17B', '@cf/mistralai/mistral-small-3.1-24b-instruct': 'Mistral Small 3.1 24B',
+};
+const label = (s, max = 80) => [...String(s).replace(/[^\P{C} ]/gu, '').trim()].slice(0, max).join('');
+const makerSlug = (provider, model) => (provider === 'cloudflare' ? model.split('/')[1] : model.split('/')[0]);
+const priceOk = (p) => !!p && Number.isFinite(p.input) && Number.isFinite(p.output) && p.input >= 0 && p.output >= 0 && p.input + p.output > 0;
 // A page of this site's Kiln docs the question was asked on; it only biases retrieval a little toward that page.
 export const DOCS_CHAT_PAGE = /^\/kiln\/[\w\-./#%]*$/;
 const PAGE_MAX = 200;
@@ -77,6 +145,8 @@ export const CORPUS_FILES = Object.freeze({
 export const CORPUS_MAX = 40 * 1024 * 1024;
 export const CORPUS_TTL = 10 * 60e3;
 const CORPUS_RETRY = 30e3;
+// The providers' model catalogs: kept an hour (a failed fetch is tried again after a minute), at most 8 MiB, 15 s to answer.
+const CATALOG_TTL = 3600e3, CATALOG_RETRY = 60e3, CATALOG_MAX = 8 * 1024 * 1024, CATALOG_TIMEOUT = 15e3;
 const CORPUS_TIMEOUT = 20e3;
 // One source's text, at most (cut at a word).
 export const SOURCE_TEXT_MAX = 1600;
@@ -132,6 +202,8 @@ const MESSAGES = {
   timeout: 'That answer took too long. Try again, maybe with a shorter question.',
   refused: "Kiln AI can't help with that one. Try asking about Kiln or modding Enshrouded with it.",
   provider: 'Kiln AI stopped this answer because it did not come from Z.ai. Try again in a moment.',
+  providerOther: 'Kiln AI stopped this answer because it did not come from the chosen model. Try again in a moment.',
+  model: 'That model is not on the list. Pick one from the list.',
 };
 
 /** DOCS_CHAT_* and DOCS_SOURCE → the config docsChat takes; anything unset or invalid keeps its default. */
@@ -141,15 +213,22 @@ export function docsChatEnv(env = {}) {
   const num = (v, def) => { const n = Number(v); return v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 ? n : def; };
   const flag = String(env.DOCS_CHAT ?? '').trim().toLowerCase();
   const effort = String(env.DOCS_CHAT_EFFORT ?? '').trim().toLowerCase();
+  const provider = String(env.DOCS_CHAT_PROVIDER ?? '').trim().toLowerCase();
   let source = d.source;
   try { if (env.DOCS_SOURCE) { const u = new URL(env.DOCS_SOURCE); if (/^https?:$/.test(u.protocol)) source = u.origin; } } catch { /* keep the default */ }
+  const dailyUsd = num(env.DOCS_CHAT_DAILY_USD, d.dailyUsd);
   return {
     on: !['off', '0', 'false', 'no'].includes(flag),
-    model: String(env.DOCS_CHAT_MODEL || '').trim() || d.model,
+    provider: PROVIDERS.includes(provider) ? provider : d.provider,
+    // checked when the endpoint starts (an invalid one switches Kiln AI off rather than pick another)
+    model: String(env.DOCS_CHAT_MODEL || '').trim() || (provider === 'cloudflare' ? '@cf/zai-org/glm-5.3-flash' : d.model),
+    // DOCS_CHAT_MODELS, as written: 'provider:model' entries, checked when the endpoint starts
+    models: String(env.DOCS_CHAT_MODELS || '').split(',').map((x) => x.trim()).filter(Boolean),
     effort: DOCS_CHAT_EFFORTS.includes(effort) ? effort : d.effort,
     perDay: int(env.DOCS_CHAT_PER_DAY, d.perDay),
     questionsPerDay: int(env.DOCS_CHAT_QUESTIONS_PER_DAY, d.questionsPerDay),
-    dailyUsd: num(env.DOCS_CHAT_DAILY_USD, d.dailyUsd),
+    dailyUsd,
+    providerUsd: { openrouter: num(env.DOCS_CHAT_OPENROUTER_DAILY_USD, Math.min(dailyUsd, d.providerUsd.openrouter)), cloudflare: num(env.DOCS_CHAT_CLOUDFLARE_DAILY_USD, Math.min(dailyUsd, d.providerUsd.cloudflare)) },
     maxChars: int(env.DOCS_CHAT_MAX_CHARS, d.maxChars),
     maxTurns: int(env.DOCS_CHAT_MAX_TURNS, d.maxTurns),
     history: int(env.DOCS_CHAT_HISTORY, d.history, 0),
@@ -161,6 +240,9 @@ export function docsChatEnv(env = {}) {
     source,
   };
 }
+
+/** Cloudflare's credentials from the env: { token, account, base } (base: CLOUDFLARE_AI_BASE, for tests only). */
+export const cloudflareEnv = (env = {}) => ({ token: String(env.CLOUDFLARE_AI_TOKEN || '').trim(), account: String(env.CLOUDFLARE_ACCOUNT_ID || '').trim(), base: env.CLOUDFLARE_AI_BASE || undefined });
 
 /**
  * A conversation as the browser sends it, checked: { value: { question, history, previous, page } } or
@@ -454,22 +536,151 @@ export const estimateMicros = (messages, maxTokens, price = DOCS_CHAT_PRICE) => 
 };
 
 /**
- * The endpoint. db: the gallery's DatabaseSync (its quota table holds the daily counts); clientKey(req): the visitor's
- * network as a keyed hash under today's key; apiKey and openrouter: the gallery's OpenRouter key and address;
- * config: docsChatEnv's answer (or part of it); fetchDocs: how the corpus files are fetched.
+ * The endpoint. db: the gallery's DatabaseSync (its quota table holds the daily counts, kiln_ai_model the owner's choice
+ * of public model); clientKey(req): the visitor's network as a keyed hash under today's key; apiKey and openrouter: the
+ * gallery's OpenRouter key and address; cloudflare: { token, account, base } (cloudflareEnv); config: docsChatEnv's answer
+ * (or part of it; prices: { 'provider:model': { input, output } } sets a model's price, for tests); fetchDocs: how the
+ * corpus files are fetched; log: where its few lines go (never a question, an answer, an address or an email).
  */
-export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', openrouter = 'https://openrouter.ai/api', siteOrigin = 'https://frostdev.io', config = {}, fetchDocs = fetch }) {
-  const c = { ...DOCS_CHAT_DEFAULTS, ...config };
-  const price = config.price || DOCS_CHAT_PRICE;
+export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', openrouter = 'https://openrouter.ai/api', cloudflare = {}, siteOrigin = 'https://frostdev.io', config = {}, fetchDocs = fetch, log = (m) => console.error(m) }) {
+  const c = { ...DOCS_CHAT_DEFAULTS, ...config, providerUsd: { ...DOCS_CHAT_DEFAULTS.providerUsd, ...config.providerUsd } };
   db.exec('CREATE TABLE IF NOT EXISTS quota (kind TEXT NOT NULL, key TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (kind, key, day));');
+  // the owner's choice of public model (HQ), with what was known of it then: one row, or none for the env's default
+  db.exec(`CREATE TABLE IF NOT EXISTS kiln_ai_model (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL, model TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '', maker TEXT NOT NULL DEFAULT '', price_in REAL, price_out REAL, priced TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);`);
   const q = Object.fromEntries(Object.entries({
     used: 'SELECT n FROM quota WHERE kind = ? AND key = ? AND day = ?',
+    rows: 'SELECT key, n FROM quota WHERE kind = ? AND day = ? ORDER BY key',
     add: 'INSERT INTO quota (kind, key, day, n) VALUES (?, ?, ?, ?) ON CONFLICT (kind, key, day) DO UPDATE SET n = MAX(0, n + excluded.n)',
-    oldCounts: "DELETE FROM quota WHERE kind IN ('kiln-ai', 'kiln-ai-all', 'kiln-ai-usd') AND day < ?",
+    oldCounts: "DELETE FROM quota WHERE kind IN ('kiln-ai', 'kiln-ai-all', 'kiln-ai-usd', 'kiln-ai-usd-provider', 'kiln-ai-model') AND day < ?",
+    getModel: 'SELECT * FROM kiln_ai_model WHERE id = 1',
+    putModel: `INSERT INTO kiln_ai_model (id, provider, model, name, maker, price_in, price_out, priced, at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET provider = excluded.provider, model = excluded.model, name = excluded.name, maker = excluded.maker,
+      price_in = excluded.price_in, price_out = excluded.price_out, priced = excluded.priced, at = excluded.at`,
+    delModel: 'DELETE FROM kiln_ai_model',
   }).map(([k, sql]) => [k, db.prepare(sql)]));
   const tx = (fn) => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const used = (kind, key, day) => q.used.get(kind, key, day)?.n || 0;
-  const enabled = () => !!(c.on && apiKey && DOCS_CHAT_MODEL.test(c.model));
+
+  // ---- providers and models -----------------------------------------------------------------------------------------
+  const cf = { token: String(cloudflare?.token || ''), account: String(cloudflare?.account || ''), base: String(cloudflare?.base || 'https://api.cloudflare.com').replace(/\/+$/, '') };
+  // the account id goes in Cloudflare's URLs: 32 hex digits or nothing
+  const available = { openrouter: !!apiKey, cloudflare: !!cf.token && /^[0-9a-f]{32}$/i.test(cf.account) };
+  const prices = config.prices || {};
+  // the providers' catalogs, fetched when HQ (or a test question to a model off the list) needs one, kept an hour
+  const catalogs = { openrouter: null, cloudflare: null }, loadingCatalog = { openrouter: null, cloudflare: null };
+  /** A model as Kiln AI uses and shows it. known: what the saved choice remembers ({ name, maker, price, priced }). */
+  const entry = (provider, model, known = {}) => {
+    const id = `${provider}:${model}`;
+    const cat = catalogs[provider]?.models.get(model);
+    const table = provider === 'cloudflare' ? CLOUDFLARE_PRICES[model] : OPENROUTER_PRICES[model];
+    const [price, priced] = [[prices[id], 'set'], [known.price, known.priced || 'catalog'], [cat?.price, 'catalog'], [table, 'table']].find(([p]) => priceOk(p))
+      || [UNKNOWN_PRICE[provider], 'estimate'];
+    const slug = makerSlug(provider, model);
+    return { id, provider, model, price: { input: price.input, output: price.output }, priced, via: VIA[provider],
+      name: label(known.name || NAMES[model] || cat?.name || model.split('/').pop()) || model, maker: label(known.maker || cat?.maker || MAKERS[slug.toLowerCase()] || slug) || slug };
+  };
+  const describe = (e) => (e ? { id: e.id, provider: e.provider, model: e.model, name: e.name, maker: e.maker, via: e.via, price: e.price, priced: e.priced } : null);
+  const shown = (e) => ({ name: e.name, maker: e.maker, via: e.via });
+  // The env's default. Cloudflare without credentials never becomes it: OpenRouter's default answers instead.
+  let envPair = null;
+  if (c.provider === 'cloudflare' && !available.cloudflare) {
+    log(`kiln-ai: DOCS_CHAT_PROVIDER is cloudflare, but CLOUDFLARE_AI_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing or invalid; the public default stays openrouter:${DOCS_CHAT_DEFAULTS.model}`);
+    envPair = ['openrouter', DOCS_CHAT_DEFAULTS.model];
+  } else if (validModel(c.provider, c.model)) envPair = [c.provider, c.model];
+  else log(`kiln-ai: DOCS_CHAT_MODEL is not a valid ${c.provider} model id, so Kiln AI is off`);
+  // DOCS_CHAT_MODELS: the pinned list (HQ shows it first; the owner's test questions may use any of it)
+  const pinned = [];
+  let skipped = 0, cfLeftOut = false;
+  for (const raw of Array.isArray(c.models) ? c.models : []) {
+    const p = parseModelId(raw);
+    if (!p) { skipped++; continue; }
+    if (!available[p.provider]) { cfLeftOut ||= p.provider === 'cloudflare'; continue; }
+    if (!pinned.some(([pr, m]) => pr === p.provider && m === p.model)) pinned.push([p.provider, p.model]);
+  }
+  if (skipped) log(`kiln-ai: DOCS_CHAT_MODELS: skipped ${skipped} ${skipped === 1 ? 'entry' : 'entries'} that ${skipped === 1 ? "isn't" : "aren't"} provider:model`);
+  if (cfLeftOut) log('kiln-ai: Cloudflare Workers AI is unavailable (CLOUDFLARE_AI_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing or invalid), so DOCS_CHAT_MODELS\' cloudflare models are left out');
+  const envEntry = () => (envPair && available[envPair[0]] ? entry(...envPair) : null);
+  // The owner's choice, if any and still usable; otherwise the env's default answers.
+  let saved = q.getModel.get() || null;
+  const savedEntry = () => (saved && available[saved.provider] && validModel(saved.provider, saved.model)
+    ? entry(saved.provider, saved.model, { name: saved.name, maker: saved.maker, price: { input: saved.price_in, output: saved.price_out }, priced: saved.priced }) : null);
+  if (saved && !savedEntry()) log('kiln-ai: the model chosen in HQ is unavailable now, so the env default answers');
+  const publicEntry = () => savedEntry() || envEntry();
+  const enabled = () => !!(c.on && publicEntry());
+  const listed = () => {
+    const out = [];
+    for (const e of [publicEntry(), envEntry(), ...pinned.map((p) => entry(...p))]) if (e && !out.some((x) => x.id === e.id)) out.push(e);
+    return out;
+  };
+
+  // ---- the catalogs ---------------------------------------------------------------------------------------------------
+  const getJson = async (url, headers) => {
+    const r = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(CATALOG_TIMEOUT) });
+    if (!r.ok) { await r.body?.cancel().catch(() => {}); throw new Error(`status ${r.status}`); }
+    const parts = [];
+    let size = 0;
+    for await (const part of r.body) { size += part.length; if (size > CATALOG_MAX) throw new Error('too big'); parts.push(part); }
+    return JSON.parse(Buffer.concat(parts).toString('utf8'));
+  };
+  const perMillion = (v) => { const n = Number(v) * 1e6; return Number.isFinite(n) ? Math.round(n * 1e4) / 1e4 : NaN; };
+  const loaders = {
+    // OpenRouter's public model list: prices are US dollars per token, as strings; names are "Maker: Model"
+    openrouter: async () => {
+      const j = await getJson(`${openrouter}/v1/models`, apiKey ? { authorization: `Bearer ${apiKey}` } : {});
+      const models = new Map();
+      for (const m of Array.isArray(j?.data) ? j.data : []) {
+        if (!isObject(m) || !validModel('openrouter', m.id)) continue;
+        const out = m.architecture?.output_modalities;
+        if (Array.isArray(out) && !out.includes('text')) continue;
+        const full = str(m.name) ? m.name : '', at = full.indexOf(': ');
+        const price = { input: perMillion(m.pricing?.prompt), output: perMillion(m.pricing?.completion) };
+        models.set(m.id, { name: label(at > 0 ? full.slice(at + 2) : full), maker: label(at > 0 ? full.slice(0, at) : ''), price: priceOk(price) ? price : null });
+      }
+      return models;
+    },
+    // Workers AI's model search, text generation only; a price property in US dollars per million tokens when it has one
+    cloudflare: async () => {
+      const models = new Map();
+      for (let page = 1; page <= 5; page++) {
+        const j = await getJson(`${cf.base}/client/v4/accounts/${cf.account}/ai/models/search?task=Text%20Generation&per_page=100&page=${page}`, { authorization: `Bearer ${cf.token}` });
+        const rows = Array.isArray(j?.result) ? j.result : Array.isArray(j?.data) ? j.data : [];
+        for (const m of rows) {
+          if (!isObject(m) || !validModel('cloudflare', m.name)) continue;
+          if (isObject(m.task) && str(m.task.name) && m.task.name !== 'Text Generation') continue;
+          const props = Array.isArray(m.properties) ? m.properties : [];
+          const value = (id) => props.find((x) => isObject(x) && x.property_id === id)?.value;
+          const rowsOf = Array.isArray(value('price')) ? value('price') : [];
+          const unit = (re) => { const r = rowsOf.find((x) => isObject(x) && str(x.unit) && re.test(x.unit) && /per\s*M\b/i.test(x.unit)); return r ? Number(r.price) : NaN; };
+          const price = { input: unit(/input/i), output: unit(/output/i) };
+          models.set(m.name, { name: '', maker: '', price: priceOk(price) ? price : null });
+        }
+        if (rows.length < 100) break;
+      }
+      return models;
+    },
+  };
+  /** A provider's catalog: { at, models: Map(model → { name, maker, price }), error }; a failed fetch keeps the last list. */
+  const catalog = (provider, fresh = false) => {
+    if (!available[provider]) return Promise.resolve({ at: 0, models: new Map(), error: 'This provider is not configured.' });
+    const have = catalogs[provider];
+    if (have && !fresh && now() - have.at < (have.error ? CATALOG_RETRY : CATALOG_TTL)) return Promise.resolve(have);
+    return (loadingCatalog[provider] ||= loaders[provider]().then(
+      (models) => (catalogs[provider] = { at: now(), models, error: '' }),
+      (e) => {
+        log(`kiln-ai: ${provider} catalog ${e.name === 'TimeoutError' ? 'timeout' : e instanceof SyntaxError ? 'json' : e.message}`);
+        return (catalogs[provider] = { at: now(), models: have?.models || new Map(), error: "The provider's catalog could not be loaded just now." });
+      },
+    ).finally(() => { loadingCatalog[provider] = null; }));
+  };
+  /** 'provider:model' → its entry when the pinned list or the provider's catalog has it, else null. */
+  const resolve = async (id) => {
+    const p = parseModelId(id);
+    if (!p || !available[p.provider]) return null;
+    const hit = listed().find((e) => e.id === `${p.provider}:${p.model}`);
+    if (hit) return hit;
+    return (await catalog(p.provider)).models.has(p.model) ? entry(p.provider, p.model) : null;
+  };
 
   // ---- the corpus: fetched, kept, refreshed once at a time; a failed fetch keeps the last good copy -----------------
   const files = { wiki: null, index: null, members: null, api: null }; // { etag, json }
@@ -529,12 +740,30 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
   };
 
   const status = (req) => {
-    const t = now();
-    return { enabled: enabled(), left: Math.max(0, c.perDay - used('kiln-ai', clientKey(req), today(t))), perDay: c.perDay, resets: nextReset(t), maxChars: c.maxChars, maxTurns: c.maxTurns };
+    const t = now(), e = c.on ? publicEntry() : null;
+    return { enabled: !!e, left: Math.max(0, c.perDay - used('kiln-ai', clientKey(req), today(t))), perDay: c.perDay, resets: nextReset(t), maxChars: c.maxChars, maxTurns: c.maxTurns, ...(e && { model: shown(e) }) };
   };
 
-  // ---- the answer: OpenRouter's stream relayed as events ---------------------------------------------------------
-  const answer = async (req, res, { key, day, reserved, left, messages, sources }) => {
+  // ---- the upstream request, by provider ---------------------------------------------------------------------------
+  const request = (e, messages) => {
+    const max_tokens = c.maxTokens + c.thinkingTokens;
+    if (e.provider === 'cloudflare') {
+      return { url: `${cf.base}/client/v4/accounts/${cf.account}/ai/v1/chat/completions`, key: cf.token, body: {
+        model: e.model, stream: true, stream_options: { include_usage: true }, max_tokens, messages, ...(CLOUDFLARE_THINKS.test(e.model) && { reasoning_effort: c.effort }),
+      } };
+    }
+    const zai = pinnedToZai(e.provider, e.model);
+    return { url: `${openrouter}/v1/chat/completions`, key: apiKey, body: {
+      model: e.model, stream: true, max_tokens, messages,
+      // Z.ai's models from Z.ai only; any other model from whichever of its providers keep nothing to train on
+      provider: zai ? { only: [ZAI], allow_fallbacks: false, data_collection: 'deny' } : { data_collection: 'deny' },
+      // OpenRouter's efforts stop at high for most models; GLM's own go to max
+      reasoning: { effort: zai || c.effort !== 'max' ? c.effort : 'high', exclude: true },
+    } };
+  };
+
+  // ---- the answer: the provider's stream relayed as events ---------------------------------------------------------
+  const answer = async (req, res, { key, day, reserved, left, messages, sources, model: e }) => {
     res.writeHead(200, {
       'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no',
       'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
@@ -542,7 +771,7 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     res.socket?.setNoDelay(true);
     const open = () => !res.writableEnded && !res.destroyed;
     const event = (name, data) => { if (open()) res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`); };
-    event('meta', { left, perDay: c.perDay });
+    event('meta', { left, perDay: c.perDay, model: shown(e) });
     event('sources', { sources: sources.map(({ n, title, page, url, kind }) => ({ n, title, page, url, kind })) });
     const gone = new AbortController();
     res.on('close', () => { if (!res.writableFinished) gone.abort(); });
@@ -551,49 +780,59 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     const quiet = () => { if (ping) { clearInterval(ping); ping = null; } };
     let streamed = false, finish = '', cost = null, failure = '', answered = false;
     // the visible answer so far, in characters, against its budget
-    let shown = 0;
+    let visible = 0;
     const room = c.maxTokens * ANSWER_CHARS_PER_TOKEN;
-    const payload = JSON.stringify({
-      model: c.model, stream: true, max_tokens: c.maxTokens + c.thinkingTokens, messages,
-      provider: { only: [DOCS_CHAT_PROVIDER], allow_fallbacks: false, data_collection: 'deny' },
-      reasoning: { effort: c.effort, exclude: true },
-    });
+    const { url, key: auth, body } = request(e, messages);
+    const payload = JSON.stringify(body);
+    const cloudflareModel = e.provider === 'cloudflare';
+    const zai = pinnedToZai(e.provider, e.model);
+    const maker = `${e.model.split('/')[0]}/`;
+    // Who served a chunk. OpenRouter names the provider and the model in each: the model must be the chosen maker's (a
+    // copy of it from another company counts as another model), and for Z.ai's models the provider must be Z.ai. Workers
+    // AI is itself the provider, asked directly.
+    const foreign = (chunk) => !cloudflareModel && ((str(chunk.model) && !chunk.model.startsWith(maker)) || (zai && str(chunk.provider) && !fromZai(chunk.provider)));
     // One attempt's stream → '' when it ended properly, or the failure: upstream, provider, or retry (a stream that
-    // dropped before any text; not tried again, since a stream OpenRouter has answered 200 may already be billed: Z.ai's
-    // thinking can't be cancelled, and the reservation covers one attempt only).
-    const relay = async (body, stop) => {
+    // dropped before any text; not tried again, since a stream the provider has answered 200 may already be billed: a
+    // model's thinking can't be cancelled, and the reservation covers one attempt only).
+    const relay = async (stream, stop) => {
       const dec = new TextDecoder();
       let buf = '', data = [], ended = false, failed = '', full = false;
-      // Whether a chunk has named Z.ai yet: no text is shown before one has (fail closed, so a stream that never says
-      // who served it is stopped too, not let through).
-      let named = false;
+      // Whether a chunk has named its provider yet: on OpenRouter no text is shown before one has (fail closed, so a stream
+      // that never says who served it is stopped too, not let through).
+      let named = cloudflareModel;
       const take = (raw) => {
         if (raw === '[DONE]') { ended = true; return ''; }
         let chunk;
         try { chunk = JSON.parse(raw); } catch { return 'upstream'; }
         if (!isObject(chunk)) return '';
-        if (chunk.error) return 'upstream';
-        if ((str(chunk.provider) && !fromProvider(chunk.provider)) || (str(chunk.model) && !chunk.model.startsWith(`${DOCS_CHAT_PROVIDER}/`))) return 'provider';
+        if (chunk.error || (Array.isArray(chunk.errors) && chunk.errors.length)) return 'upstream';
+        if (foreign(chunk)) return 'provider';
         if (str(chunk.provider)) named = true;
         const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : null;
-        const text = choice?.delta?.content;
-        if (str(text) && text && !named) { unnamed = true; return 'provider'; }
-        if (str(text) && text) {
+        // Workers AI's own stream format (/ai/run) puts the text in response; its OpenAI-compatible one in choices
+        const text = str(choice?.delta?.content) ? choice.delta.content : cloudflareModel && str(chunk.response) ? chunk.response : '';
+        if (text && !named) { unnamed = true; return 'provider'; }
+        if (text) {
           streamed = true;
           quiet();
-          const part = [...text].slice(0, Math.max(0, room - shown)).join('');
-          shown += [...text].length;
+          const part = [...text].slice(0, Math.max(0, room - visible)).join('');
+          visible += [...text].length;
           if (part) event('delta', { text: part });
           // the answer's budget is spent: it ends here, cut short, and the rest is not asked for
-          if (shown >= room) { finish = 'length'; full = true; ended = true; return ''; }
+          if (visible >= room) { finish = 'length'; full = true; ended = true; return ''; }
         }
         if (str(choice?.finish_reason) && !finish) finish = choice.finish_reason;
         if (finish === 'error') return 'upstream';
-        if (isObject(chunk.usage) && typeof chunk.usage.cost === 'number' && chunk.usage.cost >= 0) cost = chunk.usage.cost;
+        if (isObject(chunk.usage)) {
+          const u = chunk.usage;
+          if (!cloudflareModel && typeof u.cost === 'number' && u.cost >= 0) cost = u.cost;
+          // Workers AI reports tokens, not money: at the model's price
+          else if (cloudflareModel && [u.prompt_tokens, u.completion_tokens].every((n) => Number.isFinite(n) && n >= 0)) cost = (u.prompt_tokens * e.price.input + u.completion_tokens * e.price.output) / 1e6;
+        }
         return '';
       };
       try {
-        read: for await (const part of body) {
+        read: for await (const part of stream) {
           buf += dec.decode(part, { stream: true });
           if (buf.length > 1 << 20) { failed = 'upstream'; break; }
           let i;
@@ -607,8 +846,8 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
             // ': OPENROUTER PROCESSING' and other comments, event:, id:, retry: lines are not answers
           }
         }
-      } catch (e) {
-        if (deadline.aborted || gone.signal.aborted) throw e;
+      } catch (err) {
+        if (deadline.aborted || gone.signal.aborted) throw err;
         if (!failed) return streamed ? 'upstream' : 'retry';
       } finally { if (failed || full) stop.abort(); }
       if (failed) return failed;
@@ -618,46 +857,44 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     };
     let charged = true, unnamed = false;
     try {
-      // One more attempt only when OpenRouter never answered (a network error) or refused with 429 or 5xx, both before
+      // One more attempt only when the provider never answered (a network error) or refused with 429 or 5xx, both before
       // anything was billed.
       for (let attempt = 0; ; attempt++) {
         const stop = new AbortController();
         const signal = AbortSignal.any([deadline, gone.signal, stop.signal]);
         let r;
         try {
-          r = await fetch(`${openrouter}/v1/chat/completions`, {
-            method: 'POST', signal, headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: payload,
-          });
-        } catch (e) {
-          if (deadline.aborted || gone.signal.aborted) throw e;
+          r = await fetch(url, { method: 'POST', signal, headers: { authorization: `Bearer ${auth}`, 'content-type': 'application/json' }, body: payload });
+        } catch (err) {
+          if (deadline.aborted || gone.signal.aborted) throw err;
           if (attempt === 0) continue;
           failure = 'upstream'; charged = false;
-          console.error('kiln-ai: upstream network');
+          log('kiln-ai: upstream network');
           break;
         }
         if (!r.ok) {
           await r.body?.cancel().catch(() => {});
           if (attempt === 0 && (r.status === 429 || r.status >= 500)) continue;
           failure = 'upstream'; charged = false;
-          console.error(`kiln-ai: upstream ${r.status}`);
+          log(`kiln-ai: upstream ${r.status}`);
           break;
         }
         finish = ''; cost = null;
         const f = await relay(r.body, stop);
         if (f) {
           failure = f === 'retry' ? 'upstream' : f;
-          console.error(`kiln-ai: ${failure === 'provider' ? (unnamed ? 'provider not named' : 'provider not z-ai') : 'upstream stream'}`);
+          log(`kiln-ai: ${failure === 'provider' ? (unnamed ? 'provider not named' : 'provider not the chosen one') : 'upstream stream'}`);
         } else if (finish === 'refusal' || finish === 'content_filter') failure = 'refused';
         // ended without a word of answer (the thinking used the whole budget, say): an error; what it cost stays counted
-        else if (!streamed) { failure = 'upstream'; console.error(`kiln-ai: empty answer${finish === 'length' ? ' (length)' : ''}`); }
+        else if (!streamed) { failure = 'upstream'; log(`kiln-ai: empty answer${finish === 'length' ? ' (length)' : ''}`); }
         else answered = true;
         break;
       }
     } catch {
       if (gone.signal.aborted && !deadline.aborted) failure = 'gone';
-      else { failure = 'timeout'; console.error('kiln-ai: timeout'); }
+      else { failure = 'timeout'; log('kiln-ai: timeout'); }
     } finally { quiet(); }
-    // The reservation becomes the reported cost, or nothing when OpenRouter refused the request outright, or stays the
+    // The reservation becomes the reported cost, or nothing when the provider refused the request outright, or stays the
     // estimate when the cost is unknown. The question comes back only when nothing was answered and nothing was spent:
     // a failure that cost something (a timeout, a refusal, an empty answer) stays counted, or a network could make its
     // questions fail on purpose and spend everyone's budget past its own daily limit.
@@ -665,28 +902,41 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     const giveBack = !answered && !streamed && failure && failure !== 'gone' && spent === 0;
     tx(() => {
       q.add.run('kiln-ai-usd', '', day, spent - reserved);
+      q.add.run('kiln-ai-usd-provider', e.provider, day, spent - reserved);
+      // which model answered, as a count only
+      if (answered) q.add.run('kiln-ai-model', e.id, day, 1);
       if (giveBack) { q.add.run('kiln-ai', key, day, -1); q.add.run('kiln-ai-all', '', day, -1); }
     });
     if (!open()) return;
     if (answered) event('done', { finish: finish === 'length' ? 'length' : 'stop', left: Math.max(0, c.perDay - used('kiln-ai', key, day)) });
-    else event('error', { error: failure === 'gone' ? 'upstream' : failure, message: MESSAGES[failure] || MESSAGES.upstream });
+    else event('error', { error: failure === 'gone' ? 'upstream' : failure, message: failure === 'provider' && !zai ? MESSAGES.providerOther : MESSAGES[failure] || MESSAGES.upstream });
     res.end();
   };
 
-  /** GET, HEAD and POST DOCS_CHAT_PATH. send(res, status, body, headers) and readJson(req, max) are the gallery's. */
-  const handle = async (req, res, { readJson, send }) => {
+  /**
+   * GET, HEAD and POST DOCS_CHAT_PATH. send(res, status, body, headers) and readJson(req, max) are the gallery's. owner:
+   * true only from HQ's /hq/api/kiln-ai/chat once HQ has checked the owner's session; then body.model ('provider:model',
+   * from the pinned list or the provider's catalog) picks the model. Anyone else's body.model is ignored.
+   */
+  const handle = async (req, res, { readJson, send, owner = false }) => {
     const refuse = (status, error, message = MESSAGES[error], extra = {}, headers = {}) => send(res, status, { error, message, ...extra }, headers);
     if (req.method === 'GET' || req.method === 'HEAD') return send(res, 200, status(req));
     if (req.method !== 'POST') return refuse(405, 'method', MESSAGES.method, {}, { allow: 'GET, HEAD, POST' });
     if (req.headers.origin !== siteOrigin) return refuse(403, 'origin');
     let body;
-    try { body = await readJson(req, DOCS_CHAT_BODY_MAX); } catch (e) {
+    try { body = await readJson(req, DOCS_CHAT_BODY_MAX); } catch (err) {
       // the gallery's own refusals in Kiln AI's words; a 413 still closes the connection
-      const error = { 415: 'type', 413: 'size', 400: 'invalid', 503: 'busy' }[e.status];
-      if (!error) throw e;
-      throw Object.assign(new Error(error), { status: e.status, close: e.close, extra: { message: MESSAGES[error] } });
+      const error = { 415: 'type', 413: 'size', 400: 'invalid', 503: 'busy' }[err.status];
+      if (!error) throw err;
+      throw Object.assign(new Error(error), { status: err.status, close: err.close, extra: { message: MESSAGES[error] } });
     }
-    if (!enabled()) return refuse(503, 'off');
+    if (!enabled() && !(owner && c.on)) return refuse(503, 'off');
+    let model = publicEntry();
+    if (owner && body?.model !== undefined) {
+      model = str(body.model) ? await resolve(body.model) : null;
+      if (!model) return refuse(400, 'model');
+    }
+    if (!model) return refuse(503, 'off');
     const checked = checkChat(body, c);
     if (checked.error) return refuse(400, checked.error, checked.message);
     const key = clientKey(req);
@@ -696,24 +946,76 @@ export function docsChat({ db, now = () => Date.now(), clientKey, apiKey = '', o
     const { question, history, previous, page } = checked.value;
     const sources = retrieve(docs, question, { previous, page, sources: c.sources, contextChars: c.contextChars });
     const messages = buildMessages({ history, question, sources });
-    const reserved = estimateMicros(messages, c.maxTokens + c.thinkingTokens, price);
+    const reserved = estimateMicros(messages, c.maxTokens + c.thinkingTokens, model.price);
     const t = now(), day = today(t);
+    const cap = (usd) => Math.round(usd * 1e6);
     const admitted = tx(() => {
       const mine = used('kiln-ai', key, day);
       if (mine >= c.perDay) return { error: 'limit' };
-      if (used('kiln-ai-all', '', day) >= c.questionsPerDay || used('kiln-ai-usd', '', day) + reserved > Math.round(c.dailyUsd * 1e6)) return { error: 'busy' };
+      if (used('kiln-ai-all', '', day) >= c.questionsPerDay || used('kiln-ai-usd', '', day) + reserved > cap(c.dailyUsd)
+        || used('kiln-ai-usd-provider', model.provider, day) + reserved > cap(c.providerUsd[model.provider] ?? 0)) return { error: 'busy' };
       q.add.run('kiln-ai', key, day, 1);
       q.add.run('kiln-ai-all', '', day, 1);
       q.add.run('kiln-ai-usd', '', day, reserved);
+      q.add.run('kiln-ai-usd-provider', model.provider, day, reserved);
       return { left: c.perDay - mine - 1 };
     });
     if (admitted.error === 'limit') return refuse(429, 'limit', MESSAGES.limit, { resets: nextReset(t), left: 0 }, { 'retry-after': untilReset(t) });
     if (admitted.error) return refuse(503, 'busy', MESSAGES.busy, { resets: nextReset(t) }, { 'retry-after': untilReset(t) });
-    return answer(req, res, { key, day, reserved, left: admitted.left, messages, sources });
+    return answer(req, res, { key, day, reserved, left: admitted.left, messages, sources, model });
+  };
+
+  // ---- the owner's settings (HQ's Kiln AI section; HQ checks the owner before any of these is called) ---------------
+  const overview = () => {
+    const day = today(now()), current = publicEntry(), env = envEntry();
+    const rows = (kind) => q.rows.all(kind, day);
+    return {
+      on: c.on,
+      current: current && { ...describe(current), source: savedEntry() ? 'hq' : 'env', at: savedEntry() ? saved.at : null },
+      envDefault: describe(env),
+      pinned: pinned.map((p) => describe(entry(...p))),
+      providers: Object.fromEntries(PROVIDERS.map((p) => [p, { available: available[p], via: VIA[p], dailyUsd: c.providerUsd[p] ?? 0 }])),
+      dailyUsd: c.dailyUsd,
+      today: {
+        questions: used('kiln-ai-all', '', day), usd: used('kiln-ai-usd', '', day) / 1e6,
+        usdByProvider: Object.fromEntries(rows('kiln-ai-usd-provider').map((r) => [r.key, r.n / 1e6])),
+        answersByModel: Object.fromEntries(rows('kiln-ai-model').map((r) => [r.key, r.n])),
+      },
+    };
+  };
+  const owner = {
+    overview,
+    /** A provider's catalog, as HQ lists it: → { provider, at, error, models: [described] }, or null for no such provider. */
+    catalog: async (provider, fresh = false) => {
+      if (!PROVIDERS.includes(provider)) return null;
+      const cat = await catalog(provider, fresh);
+      return { provider, at: cat.at, error: cat.error, models: [...cat.models.keys()].sort().map((m) => describe(entry(provider, m))) };
+    },
+    /** Make { provider, model } the public model, now: → overview(), or { error } when it isn't usable. */
+    choose: async (body) => {
+      const provider = isObject(body) && str(body.provider) ? body.provider : '', model = isObject(body) && str(body.model) ? body.model : '';
+      if (!PROVIDERS.includes(provider)) return { error: 'Pick openrouter or cloudflare.' };
+      if (!available[provider]) return { error: `${VIA[provider]} is not configured on the server.` };
+      const e = validModel(provider, model) ? await resolve(`${provider}:${model}`) : null;
+      if (!e) return { error: "That model is not in the provider's catalog or the pinned list." };
+      q.putModel.run(e.provider, e.model, e.name, e.maker, e.price.input, e.price.output, e.priced, now());
+      saved = q.getModel.get();
+      log(`kiln-ai: the public model is now ${e.id} (set in HQ)`);
+      return overview();
+    },
+    /** Back to the env's default. */
+    reset: () => {
+      const had = !!saved;
+      q.delModel.run();
+      saved = null;
+      if (had) log(`kiln-ai: the public model is back to the env default${envPair ? ` ${envPair.join(':')}` : ''} (reset in HQ)`);
+      return overview();
+    },
   };
 
   return {
     handle,
+    owner,
     limits: { perDay: c.perDay, questionsPerDay: c.questionsPerDay, dailyUsd: c.dailyUsd },
     /** Housekeeping, with the gallery's (hourly): past days' counts and refilled burst buckets. */
     sweep: () => {

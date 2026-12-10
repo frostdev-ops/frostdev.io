@@ -103,9 +103,11 @@ the DocFX template's own search box hands off to it. Recently opened results sta
 
 **Kiln AI.** The docs chat in the Kiln pages' palette answers questions from the wiki and the API reference. Its
 endpoint is `/kiln/ai/chat` in the gallery server (`server/docs-chat.mjs`; nginx `location = /kiln/ai/chat`, no
-cookies, no access log, no buffering). `GET` answers `{ enabled, left, perDay, resets, maxChars, maxTurns }` for the
-visitor's network and counts nothing. `POST` takes `{ messages: [user, assistant, …, user], page }` as JSON from
-frostdev.io's Origin only and answers a server-sent event stream: `meta` (questions left), `sources` (the numbered
+cookies, no access log, no buffering). `GET` answers `{ enabled, left, perDay, resets, maxChars, maxTurns, model }` for
+the visitor's network and counts nothing (`model`: `{ name, maker, via }`, the palette's footer line "Kiln AI uses
+<name> from <maker> via <via>."). `POST` takes `{ messages: [user, assistant, …, user], page }` as JSON from
+frostdev.io's Origin only (any `model` in it is ignored) and answers a server-sent event stream: `meta` (questions left
+and the answering `model`), `sources` (the numbered
 docs given to the model, each a `/kiln/…` link), `delta` pieces of the answer, then `done` (or `error`). Refusals
 before the stream are JSON `{ error, message }`: `origin`, `invalid`, `turns`, `limit` (429), `slow` (429, five a
 minute from one network), `busy` (503, everyone's daily cap or spend), `off` (503) and `docs` (503).
@@ -115,19 +117,33 @@ minute from one network), `busy` (503, everyone's daily cap or spend), `off` (50
   `/kiln/api/palette-members.json` (members' declarations and summaries) and `/kiln/api/palette-corpus.json` (the API
   reference's types, guide sections and service pages). Retrieval is a BM25 index over them; a type or member the
   question names exactly comes first, with the named members' lines.
-- **The model** is Z.ai's GLM-5.3 Flash, through OpenRouter with the gallery's `OPENROUTER_API_KEY`, pinned to Z.ai
-  (`provider.only: ["z-ai"]`) with no fallbacks and `data_collection: "deny"` (OpenRouter lists Z.ai as not training
-  on requests; it may keep them under its own terms, and it serves the model from Singapore). A model id that isn't
-  `z-ai/glm-…` switches Kiln AI off, and an answer streamed by any other provider, or by one no chunk names before the
-  first text (fail closed), is stopped. It has no tools; the
+- **The model** is one of two providers' (the env sets the first default; the owner can change it in HQ, below):
+  - `openrouter`: OpenRouter with the gallery's `OPENROUTER_API_KEY` and `provider.data_collection: "deny"`. The default
+    is Z.ai's GLM-5.3 Flash (`z-ai/glm-5.3-flash`): any `z-ai/…` model is pinned to Z.ai (`provider.only: ["z-ai"]`, no
+    fallbacks; OpenRouter lists Z.ai as not training on requests; it may keep them under its own terms, and it serves
+    the model from Singapore). Every chunk's model must be the chosen maker's (`meta-llama/…` for a Llama), a `z-ai`
+    model's provider must be Z.ai, and text before any chunk names its provider stops the answer (fail closed).
+    `:free` variants are refused (their providers may keep requests).
+  - `cloudflare`: Workers AI's OpenAI-compatible `https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`
+    with `CLOUDFLARE_AI_TOKEN` as a bearer (an API token with **Workers AI Read** and **Workers AI Edit** on the account;
+    Read alone lists the models), `stream: true` and `stream_options.include_usage`. The model id is only ever in the
+    JSON body; the account id must be 32 hex digits. Without both settings Cloudflare is unavailable: a line at start
+    says so, its pinned models are left out, and if `DOCS_CHAT_PROVIDER=cloudflare` the public default stays
+    OpenRouter's. Thinking models (`zai-org/glm-…`, `gemma-4`, `gpt-oss`, `qwen3`, `deepseek-v4`) get
+    `reasoning_effort: DOCS_CHAT_EFFORT`.
+  - Model ids are data: `openrouter:maker/model[:variant]` or `cloudflare:@cf/maker/model`, no `..`, spaces, queries or
+    extra slashes, and then on the pinned list (`DOCS_CHAT_MODELS` and the env default) or in the provider's own
+    catalog. An env model id that fails the grammar switches Kiln AI off. It has no tools; the
   sources are marked as data, not instructions, and it may link only the sources' own addresses. GLM-5.3 Flash always
   thinks (OpenRouter lists its reasoning as mandatory, with the efforts low, high and max and no budget of its own),
   and its thinking counts toward `max_tokens`. So the request asks for the answer's budget plus thinking's own
   allowance at the low effort with the reasoning left out, and the server ends the visible answer itself at its budget
   (4 characters a token, `done` with `finish: length`).
 - **Settings** (all optional, in `/etc/glaze-gallery.env`): `DOCS_CHAT` (`on`; `off` switches it off),
-  `DOCS_CHAT_MODEL` (`z-ai/glm-5.3-flash`, OpenRouter's slug; Z.ai's GLM only), `DOCS_CHAT_EFFORT` (`low`; `high` or
-  `max`, never off),
+  `DOCS_CHAT_PROVIDER` (`openrouter` or `cloudflare`), `DOCS_CHAT_MODEL` (`z-ai/glm-5.3-flash`; on cloudflare
+  `@cf/zai-org/glm-5.3-flash`), `DOCS_CHAT_MODELS` (the pinned list, `provider:model,…`), `CLOUDFLARE_AI_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID`, `DOCS_CHAT_OPENROUTER_DAILY_USD` (3) and `DOCS_CHAT_CLOUDFLARE_DAILY_USD` (1; each at most
+  `DOCS_CHAT_DAILY_USD` unless set), `HQ_OWNER_EMAILS` (below), `DOCS_CHAT_EFFORT` (`low`; `high` or `max`, never off),
   `DOCS_CHAT_PER_DAY` (50 questions a UTC day per network: an IPv4 address or an IPv6 /64),
   `DOCS_CHAT_QUESTIONS_PER_DAY` (1500, everyone together), `DOCS_CHAT_DAILY_USD` (3, everyone's spend a day),
   `DOCS_CHAT_MAX_CHARS` (600 characters a question), `DOCS_CHAT_MAX_TURNS` (10 questions a conversation),
@@ -135,20 +151,44 @@ minute from one network), `busy` (503, everyone's daily cap or spend), `off` (50
   `DOCS_CHAT_MAX_TOKENS` (1500, the visible answer), `DOCS_CHAT_THINKING_TOKENS` (8000, thinking's allowance on top),
   `DOCS_CHAT_TIMEOUT` (60000 ms for a whole answer, at most 85000: nginx waits 90 s),
   `DOCS_CHAT_CONTEXT_CHARS` (14000 characters of sources, at most eight) and `DOCS_SOURCE` (`https://frostdev.io`).
-- **Cost**: each question reserves its worst case against the day's spend before the model is asked (the prompt at
-  3.5 characters a token and $0.15 per million, plus the whole output budget, answer and thinking, at $0.50 per
-  million: about $0.006 at the defaults; a typical answer costs about $0.001), and the reservation becomes the cost
-  OpenRouter reports when the answer ends. A question is given back only when nothing was answered and nothing was
+- **Suggested pinned list** (each Workers AI id checked against Cloudflare's catalog and price list, December 2026):
+  `DOCS_CHAT_MODELS=openrouter:z-ai/glm-5.3-flash,cloudflare:@cf/zai-org/glm-5.3-flash,cloudflare:@cf/google/gemma-4-26b-a4b-it,cloudflare:@cf/meta/llama-4-scout-17b-16e-instruct,cloudflare:@cf/mistralai/mistral-small-3.1-24b-instruct`
+  (the same GLM on both routes, Gemma 4 26B A4B, Llama 4 Scout 17B and Mistral Small 3.1 24B; `SUGGESTED_MODELS` in
+  `server/docs-chat.mjs`).
+- **Cost**: each question reserves its worst case against the day's spend and its provider's before the model is
+  asked: the prompt at 3.5 characters a token plus the whole output budget, answer and thinking, at the model's price
+  (GLM-5.3 Flash: $0.15 and $0.50 per million, about $0.006 at the defaults; a typical answer costs about $0.001).
+  The price comes from the owner's saved choice, the provider's catalog (OpenRouter's per-token prices, Workers AI's
+  `price` property), then the built-in table (`CLOUDFLARE_PRICES`: Workers AI's $0.011 per 1,000 neurons, per model,
+  December 2026; the 10,000 free neurons a day are ignored); a model with no price, or a zero one, is reserved as a dear
+  one (`UNKNOWN_PRICE`: $15/$75 per million on OpenRouter, $1.50/$7 on Workers AI). The reservation becomes the cost
+  OpenRouter reports, or Workers AI's reported tokens at the model's price, when the answer ends (the estimate stays
+  when neither comes). A question is given back only when nothing was answered and nothing was
   spent (OpenRouter refused it outright, or was unreachable); a timeout, a refusal, an empty answer or a dropped
   stream stays counted, so failures can't be used to go past a network's daily limit. Only a network error or a 429 or
-  5xx status before the stream starts is tried once more: Z.ai's streams can't be cancelled, so a started one may be
-  billed. A full day of 1500 typical questions is about $1.60, under the $3 cap.
+  5xx status before the stream starts is tried once more: a started stream can't be cancelled, so it may be billed.
+  A full day of 1500 typical questions is about $1.60, under the $3 cap.
+- **The owner's settings in HQ** (`#kiln-ai`, `server/admin/kiln-ai.js`): only for `HQ_OWNER_EMAILS` (Google accounts,
+  each also in `ADMIN_EMAILS`; unset, nobody). The section is `owner` in `server/hq-access.mjs`: another admin gets the
+  plain 404 of a route that doesn't exist (and a page without its script, rail entry or view), a member the usual 403,
+  someone signed out 401. It shows the model answering now (env default, or chosen in HQ and when), today's questions,
+  spend per provider against its cap and answers per model, and changes the public model: a provider, then one of its
+  models (the pinned list first, then the provider's live catalog: OpenRouter's `/api/v1/models`, Workers AI's
+  `/ai/models/search?task=Text Generation`, kept an hour). Saving answers public questions with it at once and keeps it
+  in the gallery's `kiln_ai_model` table (with its name, maker and price), so a restart keeps it; "Reset to the env
+  default" deletes it. Each change logs one line naming the model (never the email). Endpoints (HQ session, and Origin
+  plus `x-csrf-token` for POST): `GET /hq/api/kiln-ai` (the overview), `GET /hq/api/kiln-ai/catalog?provider=`, `POST
+  /hq/api/kiln-ai/model` `{ provider, model }`, `POST /hq/api/kiln-ai/reset`, and `POST /hq/api/kiln-ai/chat` (the
+  owner's test questions, `{ messages, page, model }` with any pinned or catalog model; nginx's
+  `location = /hq/api/kiln-ai/chat` streams it with HQ's cookie). The palette asks `GET /hq/api/kiln-ai` once when the
+  chat opens: the owner gets a model picker in the chat's title bar, everyone else nothing.
 - **Privacy**: nothing is stored but the day's counters in the gallery's `quota` table (questions per network as a
-  keyed hash whose key changes daily, questions from everyone, the day's spend), deleted by the hourly sweep after the
-  day ends. nginx keeps no access or error log for `/kiln/ai/chat` and holds the body in memory only. No
+  keyed hash whose key changes daily, questions from everyone, the day's spend in all and per provider, answers per
+  model), deleted by the hourly sweep after the day ends. nginx keeps no access or error log for `/kiln/ai/chat` and holds the body in memory only. No
   question, answer, page, address or cookie is kept or logged; an error is logged as its kind or status code only.
-  `/kiln/privacy#kiln-ai` tells visitors this (and that questions go to OpenRouter and on to Z.ai): keep it true, and
-  change it before Kiln AI uses another model or provider.
+  `/kiln/privacy#kiln-ai` tells visitors this, and that questions go to the chosen model either through OpenRouter to
+  a provider of it or to Cloudflare Workers AI, with the chat naming the model: keep it true, and change it before
+  Kiln AI uses a third route.
 
 **Kiln on Discord.** `/kiln/discord`, `/kiln/privacy` and `/kiln/terms` belong to the Kiln app on Discord (the bot in
 the Kiln Discord server, named KilnBot until November 2026) and to the Kiln Launcher's optional Discord features. They

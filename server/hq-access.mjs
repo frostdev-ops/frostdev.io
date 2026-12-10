@@ -2,6 +2,9 @@
 //
 //   ADMIN_EMAILS  a comma-separated list of Google accounts; an admin sees and does everything.
 //   HQ_MEMBERS    `email=section,section;github:<numeric-id>=section`: a member sees only the listed sections.
+//   HQ_OWNER_EMAILS  a comma-separated list of Google accounts, each also in ADMIN_EMAILS: the owner's own section
+//                 (`owner`: Kiln AI's model settings). Being an admin is not enough; unset, the section is nobody's. Its
+//                 routes answer another admin with the ordinary 404 of a route that doesn't exist.
 //
 // An email in both lists is an admin. Emails and section names compare case-insensitively and trimmed. A section name
 // that isn't in SECTIONS is a startup warning and grants nothing (`admin` is not a section a member can be given).
@@ -23,6 +26,8 @@ export const SECTIONS = Object.freeze({
 export const ADMIN = 'admin';
 /** Open to any signed-in account (the page itself, sign-out, who am I, the shared scripts). */
 export const ANY = 'any';
+/** The owner's alone (HQ_OWNER_EMAILS): not even another admin may use it, or learn that it exists. */
+export const OWNER = 'owner';
 
 // path: matched against the request path with /hq cut off. sample: paths that match it (the test hits each one).
 export const ROUTES = Object.freeze([
@@ -51,6 +56,8 @@ export const ROUTES = Object.freeze([
   { section: ADMIN, path: /^\/api\/live$/, sample: ['/api/live'], what: 'the running review agents' },
   { section: ADMIN, path: /^\/api\/audit$/, sample: ['/api/audit?before=20'], what: 'older audit log pages' },
   { section: ADMIN, path: /^\/api\/(?:looks|mods)\//, sample: ['/api/looks/c-0000000001', '/api/looks/c-0000000001/approve', `/api/mods/${'a'.repeat(16)}/${'b'.repeat(43)}`, `/api/mods/${'a'.repeat(16)}/${'b'.repeat(43)}/decline`], what: 'Looks and mods: records and decisions' },
+  { section: OWNER, path: /^\/(?:kiln-ai\.js|api\/kiln-ai(?:\/(?:catalog|model|reset|chat))?)$/, sample: ['/kiln-ai.js', '/api/kiln-ai', '/api/kiln-ai/catalog?provider=openrouter', '/api/kiln-ai/model', '/api/kiln-ai/reset', '/api/kiln-ai/chat'],
+    what: 'Kiln AI: the public model (provider, model, the catalogs) and test questions to any listed model' },
   { section: ADMIN, path: /^\/(?:files|bundles)\//, sample: ['/files/looks/c-0000000001', `/files/mods/${'a'.repeat(16)}/${'b'.repeat(43)}`, `/bundles/mods/${'a'.repeat(16)}/${'b'.repeat(43)}`], what: 'submitted files and bundles' },
 ]);
 
@@ -126,19 +133,23 @@ const parseAdminGithubAlias = (text, admins, members, warn) => {
  * the text first shows up, and again only if it changes.
  * lookup(account key: Google email or github:<id>) → { role: 'admin', sections } | { role: 'member', sections } | null.
  */
-export function hqAccess({ admins = '', members = '', adminGithubAlias = '', warn = (m) => console.warn(`gallery: ${m}`) } = {}) {
+export function hqAccess({ admins = '', members = '', adminGithubAlias = '', owners = '', warn = (m) => console.warn(`gallery: ${m}`) } = {}) {
   const read = (v) => (typeof v === 'function' ? v() : v);
-  let seen = null, adminSet = new Set(), memberMap = new Map(), alias = null;
+  let seen = null, adminSet = new Set(), memberMap = new Map(), alias = null, ownerSet = new Set();
   const current = () => {
-    const a = String(read(admins) ?? ''), m = String(read(members) ?? ''), g = String(read(adminGithubAlias) ?? '');
-    if (seen?.a !== a || seen?.m !== m || seen?.g !== g) {
-      seen = { a, m, g };
+    const a = String(read(admins) ?? ''), m = String(read(members) ?? ''), g = String(read(adminGithubAlias) ?? ''), o = String(read(owners) ?? '');
+    if (seen?.a !== a || seen?.m !== m || seen?.g !== g || seen?.o !== o) {
+      seen = { a, m, g, o };
       adminSet = parseAdmins(a);
       memberMap = parseMembers(m, warn);
       alias = parseAdminGithubAlias(g, adminSet, m, warn);
       for (const email of memberMap.keys()) if (adminSet.has(email)) warn(`HQ_MEMBERS: ${email} is also in ADMIN_EMAILS, so counts as an admin; its member entry changes nothing.`);
+      // an owner is an admin too; an entry that isn't one grants nothing (not named here: the owner's address stays out of logs)
+      const listed = parseAdmins(o);
+      ownerSet = new Set([...listed].filter((e) => adminSet.has(e)));
+      if (ownerSet.size < listed.size) warn('HQ_OWNER_EMAILS: an entry is not in ADMIN_EMAILS, so it grants nothing.');
     }
-    return { adminSet, memberMap, alias };
+    return { adminSet, memberMap, alias, ownerSet };
   };
   current();
   return {
@@ -150,20 +161,22 @@ export function hqAccess({ admins = '', members = '', adminGithubAlias = '', war
       return alias?.actor === actor ? alias.email : null;
     },
     lookup(email) {
-      const { adminSet: a, memberMap: m } = current();
+      const { adminSet: a, memberMap: m, ownerSet: o } = current();
       const e = identity(email);
       if (!e) return null;
-      if (a.has(e)) return { role: 'admin', sections: ALL };
+      if (a.has(e)) return { role: 'admin', sections: ALL, owner: o.has(e) };
       return m.has(e) ? { role: 'member', sections: m.get(e) } : null;
     },
   };
 }
 
-/** Whether `who` (a lookup result) may use something in `section`. Admins may use everything; `admin` is theirs alone. */
-export const allows = (who, section) => !!who && (who.role === 'admin' || section === ANY || (section !== ADMIN && who.sections.has(section)));
+/** Whether `who` (a lookup result) may use something in `section`. Admins may use everything but `owner`, which is the
+ * owner's alone (HQ_OWNER_EMAILS); `admin` is the admins'. */
+export const allows = (who, section) => !!who && (section === OWNER ? who.role === 'admin' && who.owner === true
+  : who.role === 'admin' || section === ANY || (section !== ADMIN && who.sections.has(section)));
 
-/** The sections of a lookup result, as /api/me tells the page. */
-export const sectionsOf = (who) => [...(who?.sections ?? NONE)];
+/** The sections of a lookup result, as /api/me tells the page (`owner` only to the owner). */
+export const sectionsOf = (who) => [...(who?.sections ?? NONE), ...(who?.role === 'admin' && who.owner === true ? [OWNER] : [])];
 
 /**
  * The HQ page for an account. In index.html a line that ends with `<!--hq:NAME-->` belongs to section NAME, and so do the
