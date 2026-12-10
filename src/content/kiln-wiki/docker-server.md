@@ -2,11 +2,11 @@
 title: "Docker dedicated server"
 nav: "Docker server"
 description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
-status: "pending"
+status: "works"
 updated: "2026-12-09"
 ---
 
-> **Status:** built and covered by automated unit tests for lifecycle supervision, coordinated update gating, mod/config/modpack sync, Kilnwarden setup, and atomic backups. It has not yet been tested end-to-end in a live multiplayer session.
+> **Status:** live-tested end-to-end on Linux with Enshrouded dedicated server build `27235125`, Kiln `0.2.0-dev.32.33`, `/dev/ntsync`, and opt-in Kilnwarden `0.3.1` (non-root `PUID=1000`, SteamCMD bootstrap, `starting -> healthy` UDP `A2S_INFO`, Kilnwarden HTTPS `200`, atomic `savegame/` + `kiln/data/` backup and offline restore, and clean `SIGTERM` exit `0`). Report any host-specific quirks or multi-player issues in Discord or GitHub.
 
 Run a Kiln-modded Enshrouded dedicated server in Docker with coordinated SteamCMD and Kiln updates, safe mod and config syncing, atomic backups, and opt-in Kilnwarden.
 
@@ -284,7 +284,7 @@ All wrapper commands drop privileges to `PUID:PGID` automatically and talk to th
 ### Graceful shutdown, crash handling, and `HEALTHCHECK`
 
 - **Graceful shutdown:** sending `SIGTERM` (`docker stop` or `docker compose down`) tells the manager to acquire a maintenance lock, run `kilnctl stop` (flushing the world save within `STOP_TIMEOUT`, default `90`s), and take a shutdown backup if `BACKUP_ON_STOP=true`. `stop_grace_period: 120s` in `compose.yml` leaves headroom for both steps.
-- **Healthcheck:** Docker runs `kiln-healthcheck` every 30s (`--interval=30s --timeout=10s --start-period=180s --retries=3`). It reports healthy immediately during active updates, backups, or shutdown (`maintenance.lock`), and otherwise checks `kilnctl status` plus a UDP `A2S_INFO` query on `QUERY_PORT` (controlled by `HEALTHCHECK_QUERY=true`, `HEALTHCHECK_TIMEOUT=3`, and optional `HEALTHCHECK_QUERY_HOST`).
+- **Healthcheck:** Docker runs `kiln-healthcheck` every 30s (`--interval=30s --timeout=10s --start-period=180s --retries=3`). It stays `starting` during initial first-boot setup, reports healthy during mid-run updates, backups, or graceful shutdown (`maintenance.lock`), and otherwise checks `kilnctl status` plus a UDP `A2S_INFO` query on `QUERY_PORT` (controlled by `HEALTHCHECK_QUERY=true`, `HEALTHCHECK_TIMEOUT=3`, and optional `HEALTHCHECK_QUERY_HOST`).
 - **Restarts and policy refusals:** `AUTO_RESTART=true`, `RESTART_ON_EXIT=true`, and `MAX_CRASH_RESTARTS=10` restart unexpected exits with exponential backoff up to 60s. If `kilnctl run` exits `1`, `2`, or `3` (a Kiln startup policy refusal such as a broken required boot mod, NPC roster overflow, or content build failure), the container halts instead of loop-restarting so you can fix the mod list. See [When Kiln stops the start](/kiln/wiki/dedicated-servers#when-kiln-stops-the-start).
 
 ### Enabling `/dev/ntsync` on Linux 6.14+
