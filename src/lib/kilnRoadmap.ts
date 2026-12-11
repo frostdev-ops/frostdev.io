@@ -47,9 +47,9 @@ export interface RoadmapRelease {
   version: string;
   /** The short name used on the page: dev.27. */
   short: string;
-  /** The anchor: dev-27 (dev-29-18 for a patch). */
+  /** The anchor: dev-27 (dev-29-18 for a patch, dev-32-36-1 for a patch's hotfix). */
   id: string;
-  /** A minor patch of a dev release (0.2.0-dev.29.18), shown smaller than a release. */
+  /** A minor patch of a dev release (0.2.0-dev.29.18, or its hotfix 0.2.0-dev.32.36.1), shown smaller than a release. */
   patch: boolean;
   /** The release a patch belongs to, as on the page: dev.29. */
   patchOf?: string;
@@ -136,8 +136,8 @@ function realDate(date: string | undefined) {
   return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === date;
 }
 function short(version: string) {
-  const match = /^\d+\.\d+\.\d+-(dev\.\d+(?:\.\d+)?)$/.exec(version) ?? /^(\d+\.\d+\.\d+)$/.exec(version);
-  if (!match) fail(`"${version}" is not a Kiln version (0.2.0-dev.N, a patch 0.2.0-dev.N.M, or N.N.N)`);
+  const match = /^\d+\.\d+\.\d+-(dev\.\d+(?:\.\d+){0,2})$/.exec(version) ?? /^(\d+\.\d+\.\d+)$/.exec(version);
+  if (!match) fail(`"${version}" is not a Kiln version (0.2.0-dev.N, a patch 0.2.0-dev.N.M or its hotfix 0.2.0-dev.N.M.K, or N.N.N)`);
   return match[1];
 }
 function release(raw: RawRelease, status: ReleaseStatus, where: string): RoadmapRelease {
@@ -152,14 +152,14 @@ function release(raw: RawRelease, status: ReleaseStatus, where: string): Roadmap
     );
   if (!Array.isArray(raw.features) || raw.features.length === 0) fail(`${version} lists no features`);
   const name = short(version);
-  const isPatch = /^dev\.\d+\.\d+$/.test(name);
-  if (isPatch !== (raw.patch === true)) fail(`${version}: "patch": true goes with a patch version (0.2.0-dev.N.M) and only there`);
+  const isPatch = /^dev\.\d+(?:\.\d+){1,2}$/.test(name);
+  if (isPatch !== (raw.patch === true)) fail(`${version}: "patch": true goes with a patch version (0.2.0-dev.N.M or 0.2.0-dev.N.M.K) and only there`);
   return {
     version,
     short: name,
     id: name.replaceAll('.', '-'),
     patch: isPatch,
-    patchOf: isPatch ? name.replace(/\.\d+$/, '') : undefined,
+    patchOf: isPatch ? /^dev\.\d+/.exec(name)![0] : undefined,
     status,
     date: status === 'released' ? date : undefined,
     title: text(raw.title, `${version} title`),
