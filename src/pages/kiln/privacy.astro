@@ -36,7 +36,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     <p><strong>What we keep.</strong> In the server, the app keeps no database about you. The launcher's features keep the few records listed <a href="#keeps">below</a>. When you ask for help or report a bug, files you attach (report files, logs, screenshots) are downloaded to the Kiln team's own computer. We use them to find the cause, to compare later reports and to check that a fix works. Your Discord name and what you reported also go into the team's working notes, so we can tell you when it is fixed. There is no fixed deletion time today: these are kept until we delete them or you <a href="#choices">ask us to</a>.</p>
     <p><strong>Public write-ups.</strong> A fix can lead to a note in Kiln's release notes or an issue in Kiln's public GitHub repository. Those describe the problem. They name you only when you agreed to be credited.</p>
     <p id="ai"><strong>AI assistants.</strong> The Kiln team works with AI assistants. They read new messages in the server's public channels and every post in the support and bug report forums, and they read the files you attach for support and the reports the launcher sends to the Kiln team. They also write replies and post them through the Kiln app, often without a person reading each reply first. A person on the Kiln team decides anything out of the ordinary.</p>
-    <p>The assistants run on AI models from Anthropic. So the text of those messages and the contents of those files are sent to Anthropic for this purpose, under <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a>. If we start using another provider's models for this, we will name it here first.</p>
+    <p>The assistants run on AI models from Anthropic and OpenAI. So the text of those messages and the contents of those files are sent to Anthropic or OpenAI for this purpose, under <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> or <a href="https://openai.com/policies/privacy-policy/">OpenAI's privacy policy</a>. If we start using another provider's models for this, we will name it here first.</p>
     <p>A separate bot in the server, Wallu, answers questions from Kiln's documentation when a message starts with its name. Wallu is run by its own provider under its own privacy policy.</p>
 
     <h2 id="launcher">Discord features in the Kiln Launcher</h2>
@@ -134,7 +134,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
 
     <h2 id="uploads">Files you upload for support</h2>
     <p>When the Kiln team asks for it, you may get a one-time link to upload a file for support, such as a zip of your game saves, on <code>frostdev.io/kiln/upload/</code>. The link works for a limited time and only for the files it was made for.</p>
-    <p><strong>Who sees it.</strong> The file goes to frostdev.io's own server and is stored privately: it is never shown publicly and the upload page can't download it back. The Kiln team and its AI assistants (which run on AI models from Anthropic, as described under <a href="#ai">AI assistants</a> above) open it to find the problem, and the team may load a save in the game to test it.</p>
+    <p><strong>Who sees it.</strong> The file goes to frostdev.io's own server and is stored privately: it is never shown publicly and the upload page can't download it back. The Kiln team and its AI assistants (which run on AI models from Anthropic and OpenAI, as described under <a href="#ai">AI assistants</a> above) open it to find the problem, and the team may load a save in the game to test it.</p>
     <p><strong>What is kept, and for how long.</strong> The file, the name and size it was uploaded with, and when. frostdev.io writes no access log for uploads and keeps no IP address (it counts uploads per network address in memory only, to limit how fast they come). The copy on frostdev.io is deleted automatically after 30 days. You can ask for it to be deleted sooner, together with any copy the team made on its own computer to look into the problem: write to <a href="mailto:admin@frostdev.io">admin@frostdev.io</a> or message the Kiln team in the server.</p>
 
     <h2 id="others">Who else is involved</h2>
@@ -144,7 +144,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
       <li><strong>Cloudflare R2</strong> stores Crucible's pack files, Blueprint files and images, as described under <a href="#crucible">Crucible</a> above.</li>
       <li><strong>GitHub</strong>, when you open an issue in Kiln's repository yourself.</li>
       <li><strong>Let's Encrypt</strong> and Cloudflare's DNS, for <a href="#kilnwarden">Kilnwarden</a>'s hosted access.</li>
-      <li><strong>Anthropic</strong> and <strong>Wallu</strong>, as described under <a href="#ai">AI assistants</a> above.</li>
+      <li><strong>Anthropic</strong>, <strong>OpenAI</strong> and <strong>Wallu</strong>, as described under <a href="#ai">AI assistants</a> above.</li>
       <li><strong>OpenRouter</strong> and <strong>Z.ai</strong> answer questions asked of <a href="#kiln-ai">Kiln AI</a> in the wiki and API reference, as described above.</li>
     </ul>
 
