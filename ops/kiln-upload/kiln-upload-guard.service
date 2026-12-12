@@ -1,0 +1,6 @@
+[Unit]
+Description=Close the Kiln support upload link once its upload is done or too large
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kiln-upload-guard

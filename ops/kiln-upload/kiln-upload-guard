@@ -1,0 +1,21 @@
+#!/bin/sh
+# Closes the "mel-textures" upload link once an upload has finished (a *.manifest.json exists) or the folder
+# passes 5 GiB, by removing the link's open window from /etc/nginx/conf.d/kiln-upload.conf. Runs every minute.
+set -u
+D=/opt/frostdev-uploads/mel-textures
+C=/etc/nginx/conf.d/kiln-upload.conf
+grep -q '"~^2026-12-1' "$C" || exit 0
+size=$(du -sb "$D" | cut -f1)
+done_file=$(find "$D" -maxdepth 1 -name '*.manifest.json' -print -quit)
+if [ -n "$done_file" ] || [ "$size" -gt 5368709120 ]; then
+  ts=$(date -u +%Y%m%d-%H%M%S)
+  cp -a "$C" "$C.bak-$ts"
+  sed -i '/"~^2026-12-1/d' "$C"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+    logger -t kiln-upload-guard "closed mel-textures link (manifest=${done_file:-none} size=$size)"
+  else
+    cp -a "$C.bak-$ts" "$C"
+    logger -t kiln-upload-guard "nginx -t failed; link left as it was"
+  fi
+fi
