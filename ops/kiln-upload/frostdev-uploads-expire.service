@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete Kiln support uploads older than 30 days
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/find /opt/frostdev-uploads -mindepth 2 -type f -mtime +30 -delete
