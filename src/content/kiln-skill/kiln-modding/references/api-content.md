@@ -65,6 +65,15 @@ game's UI configuration and texts are read, on a dedicated server, and for a cat
 Row `content.item_labels`. Item fields a search reads (perks, buff amounts, ammunition, placed template) are typed
 `items` registry fields; never read `ItemInfo` by offset. Page `docs/kiln/services/content.md` "Category and rarity
 labels".
+dev.32.37+ (mod API 0.2.56) **item groups:** `ItemInfo.Group` / `Content.ItemGroup(ItemInfo, language = null)` give the
+heading the game's crafting menus put over an item ("Blocks — Luminescent", "Essentials — Unassorted") as an `ItemGroup`
+(`Tab` and `Set` `GameLabel`s, `DisplayName` "Tab — Set" never null, `Place` a `CraftingGroupRef` usable as
+`RecipeDefinition.MenuGroup`, `Reason`). `Content.ItemGroups(ItemId, language = null)` lists every menu place (an item can
+be in several workshops' menus; `ItemGroup` is the first in the game's configuration order, the player's own menu first).
+An item no menu lists, a dedicated server (no menus there) or a read in progress gives Kiln's fallback: `Place` null, the
+category word over "Unassorted", and the reason. Mods' `MenuGroup` recipes count; a mod recipe without one counts where
+kiln.content puts it (its base recipe's subcategory, else its cloned item's). Any thread, never waits. Row
+`content.item_labels`. Page `docs/kiln/services/content.md` "Item groups".
 dev.29+ **buff clones:** room for 4,096 for all mods together (1,024 before); `Content.Buffs.GetBudget()` says what is
 left. `Content.Buffs.Define(clone, new DefinitionRegistrationOptions(...))` answers Registered, AcceptedNextStart or
 Refused with a reason instead of throwing; `GetRegistration(id)` reads it later. Define many buffs in a data pack or
@@ -91,6 +100,31 @@ dev.27+: `await Abilities.RemoveBuff(target, buffGuid | GameBuffs.Ids.X)` → `B
 `Ok` false with a reason when the entity did not have it), then `BuffRemovedEvent`. `Abilities.BuffsOf(entity)` →
 `EntityBuff` (`Id`, `Slot`, `Remaining`, `Level`); the game keeps buffs on the server, so a joined client gets an empty
 list. Capabilities `abilities.buffs` (pending while no server world runs), `abilities.buff_list`.
+dev.32.37+ (buffs, docs/kiln/services/abilities.md "Buffs: ids, events, cleanse and immunity"): `BuffId` names a buff
+three ways (implicit from a `uint` id / `GameBuffs.Ids.X` and from a GUID, implicit to `uint`, so every `uint` buff API takes
+it; `BuffId.Parse("game:buff_5ac4f364" | "0x5ac4f364")`; never-null `DisplayName`; `switch (id.Value)` for `GameBuffs.Ids` cases); `EntityBuff.Buff`/`IsIn(BuffSlots)`,
+`PlayerBuff.Buff`/`IsIn`. Immunity in one line: `Abilities.GrantImmunity(player.Entity, GameBuffs.Ids.Hemotoxin_5ac4f364)`
+or `GrantImmunityForAll(id)` -> `BuffImmunity` (Dispose; ends with the mod, the target, the world): the game's applyBuff
+refuses it (Before attachment on `0x91f30b26`), and a buff that comes another way (food, potion, a timed follow-up, ground,
+weather: applyBuffCore directly) or was there is taken off through the game's removeBuff a step later (seen gained, then ended); `IsImmune`, `ImmunitiesInForce`. Cleanse: `await Abilities.RemoveBuffs(target,
+BuffSlots.Debuff)` -> one `BuffRemoveResult` per buff. Events from any source: `BuffGainedEvent` (Target, Buff, Slot,
+Remaining, Level, BuffEntity) and `BuffEndedEvent` (Reason Expired / Removed / TargetGone, Mod), players always, other
+entities with `Abilities.WatchBuffs(entity)`; a per-step slot diff, no allocation on a quiet step. Change a debuff instead:
+the `buffs` registry (`Duration`, `Stacking`, `Magnitude`: Shroud Fatigue `game:buff_51098401` is -240 s; Hemotoxin
+`game:buff_5ac4f364` has no amount, 99 h, keep).
+Buff tags (dev.32.37): `BuffTag` (`Poison`, `Fire`, `Frost`, `Slow`, `Bleed`, `Shroud`, `Stun`, `Wet`, or `new BuffTag("mine")`;
+never-null `DisplayName`), `BuffTags.Of(buff)`/`Has`/`Tagged`/`Known`/`Add(buff, tag)`, `EntityBuff.Tags`/`Has(tag)`. Kiln's
+table comes from the game's data (tools/bufftags: attributes a buff lowers, the name a family shares; buff records carry no
+damage type); a buff it misses gets its game name's tags. Cleanse by kind: `await Abilities.RemoveBuffsTagged(target,
+BuffTag.Poison)` (debuff slots by default). The next N hits of a buff's holder: `Abilities.OnHitDealtWhile(buff, h => ...,
+new HitDealtOptions { Hits = 3, Attacks = AttackCategories.Melee, Consume = true })` -> `BuffHitDealt` (Holder, Target, Hit,
+Count, Last); game hits and Kiln spells' delivery hits only (not `Combat.Damage`, not blocks' triggered effects, statuses or
+abilities; `CountKilnHits = true` for those too), per
+application, one per creature hit (a weak spot's two damage events are one hit: `EntityDamagedEvent.RootTarget`). Heals
+received while a buff is on: `Abilities.AddHealingReceivedWhile(buff, 0.25)`; per entity `Combat.AddHealingReceived(entity,
+share)`, `Combat.HealingReceivedOf(entity)` (not regeneration); Kiln's mod attribute `Attributes.HealingReceived`
+(`kiln:healing-received`, granted by `Stat.HealingReceived` in statuses, perks, talents, affixes). Page:
+docs/kiln/services/abilities.md "Buff tags".
 dev.32.17+: `Harvesting.Hit(entity, player)` → `HarvestResult` (`Status`: Ok, NotHarvestable, NotLoaded, WrongSide,
 Unavailable, NotAPlayer; `Target`, `Planted`, `Resource`): one harvesting hit on a plant, bush, tree, rock or ore vein (or a
 planted crop's current stage, found by Kiln) credited to a player, with the game's own drops; `Harvesting.TargetOf(entity)`
@@ -104,6 +138,16 @@ Sequences enter them: a weapon's `Moves` or a cast's `Animation` names them ([bl
 `All`, `GuidOf(mod, name)`, `IdOf(guid)`; `Define(state)` is refused in this release. The player graph's key cannot be
 overridden (`Assets.Override`/`Register` throw). Page: `docs/kiln/modding/animations.md` "Player states". A Kiln impact has no used item: give it
 its own `Damage1` config or it hits for 0.
+dev.32.37+: **explosions at a position.** `await Explosions.Explode(pos, new ExplosionSpec { Radius, Damage, Owner, Targets,
+HitsOwner, PushBack, Reaction, NoiseRange, Debuff, DebuffDuration, Look, ExactRadius, Terrain })` → `ExplosionResult`
+(`Exploded`, `Path`, `Entity`, `Carrier`, `HitRadius`, `DisplayName`, `Terrain`, `Refusal`, `Reason`). By default the
+game's own `Explosion_*` of the `ExplosionLook` (Tnt, Barrel, BombCrate, Fireball, IceBolt, Meteor, Mine, None) closest in
+size does the hits within its own radius (`Explosions.CarrierFor(look, r)`); `ExactRadius` (or `HitsOwner`, `Look = None`)
+hits exactly `Radius` with Kiln's program and the look only shows. `Damage` is always written (default 150 explosion + 40
+fire), in points, not factors; no falloff, no line of sight. `Terrain = new TerrainBlast(r, TerrainStrength.Tnt)` digs a crater (zones over the
+sphere, `Build.Load` first, `Keep`; an all-0 strength is an `ArgumentException`). Radius ≤ `Explosions.MaxRadius` (8; 16 with `AllowLargeRadius`); per mod and step 16
+explosions and 8 craters start, the rest wait (256, then `TerrainRefusal.Budget`). Vanilla clients see it. Server, tick
+thread. Page `docs/kiln/services/abilities.md` "Explosions"; the ground alone: `Terrain.Damage` ([gameplay.md](gameplay.md#terrain-overlays-kilnterrain-dev28)).
 
 **Impact natives in the same step (dev.29+; server only; not confirmed in a real game).** `Abilities.Natives.RegisterSync(name, argc, handler)`
 answers inside the program's call (the older `Register` suspends the program for one step). `Abilities.Natives.Attach(program, native,
@@ -114,8 +158,22 @@ stage, handler)` runs Before, Instead or After one vanilla native's calls in one
 first, with parameters bound by name (`self`, `target`, `attacker`, `caster`, `position`, `attackMod`, `damage`), so an
 extra hit can change its own `attackMod` (KL340 for a parameter that binds to nothing). Inside a native,
 `NativeContext.TryRead<T>` / `TryWrite<T>` reach components the program declares, on any entity; `NativeContext.Post`
-defers to the tick. All mods share 19 free native registry entries. Handlers must not block. Sample `FrostMark`; page
+defers to the tick. No limit per mod (dev.32.37+: Kiln natives take no key of the game's 128-key registry; Kiln routes
+programs' calls through `kiln.Route<argc>`, 3936 natives for all mods, 21 argument counts; `Abilities.Natives.Usage`).
+Before dev.32.37 all mods shared 21 keys. Handlers must not block. Sample `FrostMark`; page
 `docs/kiln/modding/impact.md`; test kit `kiln.ImpactNatives`.
+
+**Impact instances (dev.32.37+; server world, tick thread; kiln#116).** `Abilities.Impacts.Pool` (`ImpactPool`: `Live`,
+`UsedBytes`, `CapacityBytes`, `UsedPercent`), `Live()` / `Live(guid)` / `Orphaned()` / `Get(id)` → `ImpactInstanceInfo`
+(`Program`, `Template`, `DisplayName`, `Self`, `Root` the attacker or caster, `Target`, `Fate` Owned / Ending / Orphaned,
+`Reason` EntityGone / ImpactGone / Replaced, `Age`). `Track(programOrTemplateGuid)` → `ImpactTracker` (events `Orphaned`,
+`Released`; the mod's, gone when it unloads), `ImpactOrphanedEvent` once per orphan. End an orphan whose entity is
+gone with `Abilities.Impacts.Release(id)` / `info.Release()` → `ImpactReleaseResult` (Released, AlreadyEnding, Owned,
+EntityAlive, NotSetUp, NotFound; an instance whose entity lives is never ended: end the entity): Kiln calls the game's
+own end path (`impact/ScheduleEnd`) in its next Pre and the pool drops after the game's next step;
+`ImpactReleasedEvent`. A track's own clean-up: `Abilities.Impacts.AutoRelease(guid, TimeSpan.FromSeconds(30))`. `WatchPressure(75)` → `ImpactPoolPressureEvent`. Capabilities
+`impact.pool`, `impact.end`. kiln.json `impacts.orphanCleanup` (off) stays the admin's switch for every program. Test kit
+`KilnHarness.Impacts`. Page: `docs/kiln/services/abilities.md` "Impact instances".
 
 ## Assets
 `assets/assets.json` entries `icon`, `texture`, `resource`, `blob`; loaded at boot. Icons and textures are client

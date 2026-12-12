@@ -1,4 +1,10 @@
-# Blocks (Kiln.Blocks): core
+# Blocks (Kiln.Blocks): core, part 1 of 2
+
+## AbsorbBlock `0.2.56` — An absorb shield (temporary health) on a status: `Absorbs = new AbsorbBlock { Amount = 50, OnAbsorb = [Effects.Burn] }`, in JSON...
+- `Amount { get; init; } -> int` — The health points it absorbs in all, 1 or more.
+- `Color { get; init; } -> string?` — The colour of what is left of the pool on its holder's health bars (its own HUD bar and the over-head bars others...
+- `OnAbsorb { get; init; } -> IReadOnlyList<EffectRef>?` — Runs on whoever dealt a hit the shield absorbed part of: a thorns, a hit back.
+- `Types { get; init; } -> IReadOnlyList<DamageType>?` — The damage it absorbs: null, every type; else only the share of a hit of these types (the game's own split of the hit).
 
 ## AreaAffects — Whom an area, a cone, a beam, a zone or a chain reaches, judged from the caster by the game's own enemy and friend checks.
 enum: Enemies, Friends
@@ -143,6 +149,8 @@ enum: PendingContent, Applied, Refused, Removed
 - `static MovesStatus(BlockHandle<WeaponBlock> weapon) -> MoveApplicationResult` `0.2.3` — Where a weapon's moves with follow-ups are: waiting for the game's data, applied, refused (and why), or removed with...
 - `static RegisterKind<T>(BlockKindDescriptor descriptor, IBlockKind<T> compiler) -> BlockKindResult` `0.2.3` — Registers a block kind as the calling mod's: a record of the mod's own (`T`) and the pure compiler that turns it...
 - `static Report() -> IReadOnlyDictionary<string, (IReadOnlyList<string> Blocks, IReadOnlyList<string> Errors)>` — The mods with blocks, each with its block names and the errors of its data files.
+- `static StatusOn(EntityId entity, BlockHandle status) -> StatusHold?` `0.2.56` — What Kiln keeps for `entity`'s `status` while it runs: what is left of its shield, whether a stun holds it (a HUD...
+- `static UseGroundAim(string name) -> bool` `0.2.57` — Enables `ZoneBlock.GroundAim` for one spell or ability in the calling mod's `blocks/*.json` for this load.
 - `static Warnings(string? mod = null) -> IReadOnlyList<string>` — What is not wrong but may not be what was meant: a block renamed without `Was`.
 
 ## BlockUi `0.2.17` — UI blocks at run time: a window's state (`WindowBlock.State`), a mod's own data for tables and trees (`Bindings`), the live game values windows show, and commands run...
@@ -193,9 +201,13 @@ enum: PendingContent, Applied, Refused, Removed
 ## BuiltInBlockProductKind `0.2.3` — The built-in blocks a kind may make.
 enum: Item, Weapon, Spell, Status, Effect
 
+## CastAim `0.2.56` — How a spell is aimed (`CastBlock.Aim`).
+enum: View, Ground
+
 ## CastAnimation — A cast animation with its timing.
 - `CastAnimation(string Key, string Sequence, double ChargeSeconds)`
 - `Animation { get; init; } -> MoveAnimation?` — The state the cast plays, as `MoveBlock.Animation` takes it: the full-body cast state when the motion has one, else...
+- `static readonly Channel -> CastAnimation` `0.2.56` — The held channel (Shroud Beam's): what a `CastBlock.Channel` plays, and only it.
 - `ChargeSeconds { get; init; } -> double` — The charge time the spell's tooltip shows, in seconds.
 - `static readonly FastBolt -> CastAnimation` — The quick bolt from the staff (Ice Bolt's).
 - `HitAt { get; init; } -> double?` — Seconds into the cast the spell leaves the staff, as `CastBlock.ReleaseAt` (give one of them, or the same number).
@@ -204,12 +216,20 @@ enum: Item, Weapon, Spell, Status, Effect
 - `Sequence { get; init; } -> string` — The game's own cast sequence it plays, by name.
 
 ## CastBlock — How a spell is cast.
+- `Aim { get; init; } -> CastAim?` `0.2.56` — How the player aims it (a spell only).
+- `AimRadius { get; init; } -> float?` `0.2.56` — With `CastBlock.Aim` = ground: the ring's radius in metres (more than 0, at most 50).
+- `AimRange { get; init; } -> float?` `0.2.56` — With `CastBlock.Aim` = ground: how far the ring reaches, in metres (more than 0, at most 200; the game's cursor...
 - `Animation { get; init; } -> CastAnimation?` — The motion.
+- `Channel { get; init; } -> ChannelBlock?` `0.2.56` — Hold to cast: the spell plays the game's channel motion (`CastAnimation.Channel`), its delivery lasts for as long as...
 - `Charges { get; init; } -> int?` — How many a cast takes of the spell's stack, or of an ability's item.
+- `ChargeSeconds { get; init; } -> double?` `0.2.56` — A spell's charge time in seconds (its tooltip's Charge Time, the time the staff charges before it casts).
 - `ManaCost { get; init; } -> int` — Mana one cast takes.
 - `ReleaseAt { get; init; } -> double?` — Seconds into the animation the spell leaves the staff (cost, sound and effects move with it).
 - `StaminaCost { get; init; } -> int` — Stamina one cast takes.
 - `Vfx { get; init; } -> VfxRef?` — A VFX on the caster's hand, when the animation has its own: it takes that one's place and moment.
+
+## ChannelBlock `0.2.56` — A held cast (`CastBlock.Channel`): the game's own channel, as its Shroud Beam's.
+- `ManaPerSecond { get; init; } -> int` — Mana each second the cast is held, 0 or more.
 
 ## ClientsLevel — What a mod asks of players' games, lowest first: nothing, Kiln (definitions by the content sync), the mod itself (its own assets).
 enum: None, Kiln, Mod
@@ -241,28 +261,62 @@ enum: None, Kiln, Mod
 - `Pierce { get; init; } -> float` — Piercing damage.
 - `Poison { get; init; } -> float` — Poison damage.
 - `Shroud { get; init; } -> float` — Shroud damage.
-- `Stone { get; init; } -> int` — Damage to stone, the game's own `stoneDamage` in the hit's damage distribution.
+- `Stone { get; init; } -> int` — Damage to stone, the game's own `stoneDamage` in the hit's damage distribution: it hurts terrain, rocks and...
 - `Total { get; } -> float` — The kinds that hurt, added up.
 - `Wood { get; init; } -> int` — Damage to wood, the game's own `woodDamage` in the hit's damage distribution.
 
+## DigBlock `0.2.56` — A dig (`EffectBlock.Dig`): the ground at the effect's place is blasted out once, the way a bomb's crater is, by the game's own terraforming (its hardness rules, drops...
+- `Along { get; init; } -> bool` — True: a bore into the surface: from the place on, along the line from the caster's chest through it, blasts at most...
+- `Depth { get; init; } -> float` — With `DigBlock.Along`: how far past the place the bore reaches, in metres (0 to 32, default 4; at most 7...
+- `Keep { get; init; } -> bool` — True (the default): the crater stays after a restart outside a base, as a player's digging does.
+- `const MaxBlasts = 8 -> int` — The most blasts one `DigBlock.Along` dig makes (a mod starts 8 a server step).
+- `const MaxNaturalRadius = 4 -> float` — The largest `DigBlock.Radius` with `DigBlock.Natural` (its per-cell provenance read).
+- `Natural { get; init; } -> bool` — True: natural ground only, as the shipped world has it.
+- `Radius { get; init; } -> float` — Metres, 0.25 to 8.
+- `Sight { get; init; } -> LineOfSight?` — Null (the default, JSON `"off"`): no check.
+- `Strength { get; init; } -> DigStrength` — How hard it digs.
+
+## DigStrength `0.2.56` — How hard a `DigBlock` digs: the game's own blasts (`TerrainStrength`'s presets).
+enum: Meteor, Soft, Tnt, TntT3, TntT4, Mine, Barrel
+
 ## EffectBlock — What happens.
+- `AimRange { get; init; } -> float?` `0.2.56` — With `EffectBlock.At` = `PlaceAt.Aim` or `EffectBlock.Teleport` to the aim: how far the caster's view reaches, in...
 - `Applies { get; init; } -> StatusApply?` — A status put on the target.
 - `Area { get; init; } -> AreaBlock?` — Everything around the place the effect happens gets `AreaBlock.Effects`.
+- `At { get; init; } -> PlaceAt` `0.2.56` — Where the effect's place is: where it happens (`PlaceAt.Here`, the default), or the point the caster aims at...
 - `Casts { get; init; } -> AbilityRef?` — An ability the target casts, as if from code: its costs and cooldown apply, and a cast that is refused does nothing.
 - `Chance { get; init; } -> double?` — 0..1: the whole effect happens this often.
+- `Cleanses { get; init; } -> IReadOnlyList<BuffTag>?` `0.2.56` — Every debuff of these kinds taken off the target (`BuffTag`: `"poison"`, `"fire"`, `"frost"`, `"slow"`, `"bleed"`...
 - `Damage { get; init; } -> DamageBlock?` — Damage to the target.
+- `Dig { get; init; } -> DigBlock?` `0.2.56` — The ground at the effect's place is dug out, the way a bomb's crater is (the game's terraforming), owned by the...
 - `Flinch { get; init; } -> Flinch` — How the target flinches.
+- `Gives { get; init; } -> GiveBlock?` `0.2.56` — Items given to the target (with `EffectBlock.On` = caster, the caster)...
 - `Heal { get; init; } -> int?` — Health given to the target.
 - `Knockback { get; init; } -> Knockback` — How far the hit pushes the target.
+- `Leech { get; init; } -> LeechBlock?` `0.2.56` — The caster gets back shares of the damage the hit that triggered this effect actually dealt (after armour, what the...
 - `On { get; init; } -> EffectOn` — Who it is for: what the trigger gives it (what was hit, who has the status), or the caster, whoever wields the...
+- `OnFail { get; init; } -> IReadOnlyList<EffectRef>?` `0.2.56` — Effects that run when this effect could not happen (since 0.2.0-dev.32.37): its `EffectBlock.Teleport` was refused...
 - `Removes { get; init; } -> IReadOnlyList<StatusRef>?` — Statuses taken off the target: blocks of a mod, or `GameBuffs` constants.
 - `Restores { get; init; } -> RestoreBlock?` — Mana, stamina and health given to the target.
 - `Run { get; init; } -> NativeRef?` `0.2.4` — A mod's `[ImpactNative]` method, called first, in the effect's own program, the moment the effect happens...
 - `Screen { get; init; } -> ScreenRef?` — A full-screen effect for the target, when it is a player, or for the players near the place.
 - `Sound { get; init; } -> SoundRef?` — A sound at the target or the place, for everyone near it who has Kiln.
 - `Spawns { get; init; } -> TemplateRef?` — Spawned at the target, or at the place: a `GameTemplates` constant or a template's GUID.
+- `Teleport { get; init; } -> TeleportBlock?` `0.2.56` — The target (with `EffectBlock.On` = caster, the caster) is moved: to the caster's aim, or to the effect's place, by...
 - `Then { get; init; } -> IReadOnlyList<EffectRef>?` — More effects, run after this one on the same target.
 - `Vfx { get; init; } -> VfxRef?` — A VFX at the target or the place.
+
+## EffectFailedEvent `0.2.56` — An effect of a mod's blocks did not happen (since 0.2.0-dev.32.37): a `TeleportBlock` or a sighted `DigBlock` was refused, or an effect at the caster's aim that has...
+- `Blink { get; } -> BlinkResult?` — A teleport's checks and the game's teleport (`BlinkResult`); null for the rest.
+- `Block { get; } -> string` — The block the effect is in, as "kind name" (`"spell blink"`).
+- `Caster { get; } -> EntityId` — Who cast it (the effect's caster); `EntityId.None` when the server did not learn it.
+- `Failure { get; } -> EffectFailure` — Why it did not happen.
+- `Mod { get; } -> string` — The mod whose block it is.
+- `Reason { get; } -> string` — Why, in words.
+- `Target { get; } -> EntityId` — What it was for: the teleported target, or for a dig and an aim with no target, the caster.
+
+## EffectFailure `0.2.56` — Why an effect did not happen (`EffectFailedEvent`, `EffectBlock.OnFail`).
+enum: NoAim, Blocked, NoGround, OutOfBounds, NotKnown, NotMoved
 
 ## EffectOn — Who an `EffectBlock` is for.
 enum: Target, Caster
@@ -274,8 +328,70 @@ enum: Target, Caster
 - `Inline { get; } -> EffectBlock?` — The effect itself, when the reference was made from a block or a handle.
 - `Name { get; } -> string?` — The effect's name: `mod:name` when made from a handle.
 
+## EternalCast `0.2.56` — An eternal twin's cast numbers (`EternalSpell.Cast`), each its own or the spell's times a factor.
+- `ChargeSeconds { get; init; } -> EternalValue?` — Its charge time in seconds (the tooltip's Charge Time).
+- `ManaCost { get; init; } -> EternalValue?` — Mana one cast takes (whole, rounded).
+- `StaminaCost { get; init; } -> EternalValue?` — Stamina one cast takes (whole, rounded).
+
+## EternalDamage `0.2.56` — An eternal twin's damage (`EternalSpell.Damage`): one of `EternalDamage.Kinds`, `EternalDamage.Amount` and `EternalDamage.Mul`.
+- `Amount { get; init; } -> double?` — The spell's main damage at this amount, in the same kinds and shares.
+- `static implicit operator EternalDamage(DamageBlock kinds) -> EternalDamage` — Its own main damage.
+- `static implicit operator EternalDamage(double amount) -> EternalDamage` — The spell's main damage at this amount.
+- `Kinds { get; init; } -> DamageBlock?` — Its own main damage, kinds and amounts, at its own level (the staff's power adds to it as to the spell's).
+- `Mul { get; init; } -> double?` — The spell's damage times this factor (more than 0): its main damage, and every other hit of its delivery, flat ones...
+- `static Times(double factor) -> EternalDamage` — The spell's damage times `factor`: every hit of its delivery.
+
+## EternalRecipe `0.2.56` — How an eternal twin is crafted (`EternalSpell.Recipe`): by default the game's rule for its eternals, 20 of the spell at the spell's recipe's station.
+- `Comfort { get; init; } -> int?` — The comfort level it asks of whoever makes it.
+- `Extra { get; init; } -> IDictionary<ItemRef, int>?` — More items on top of `EternalRecipe.Needs` (or of the default 20 of the spell): `{ ["Material_T4_Shroud_Liquid"] = 5 }`.
+- `Makes { get; init; } -> int` — How many one craft gives.
+- `Needs { get; init; } -> IDictionary<ItemRef, int>?` — Item and count, in place of the default (20 of the spell).
+- `Seconds { get; init; } -> double?` — Seconds at a timed station.
+- `Sheltered { get; init; } -> bool?` — A player crafts it only under a roof.
+- `Station { get; init; } -> StationRef?` — Where it is crafted.
+
+## EternalSpell `0.2.56` — The eternal twin of a `SpellBlock`: the game's eternal spells are never used up, have an item of their own (rolled attributes, rarity upgrades and perks stay with...
+- `Bonus { get; init; } -> IDictionary<EquipBonus, double>?` — What having it selected adds, as `SpellBlock.Bonus`.
+- `Cast { get; init; } -> EternalCast?` — Its cast's numbers: mana, charge time, stamina, each its own or the spell's times a factor.
+- `Damage { get; init; } -> EternalDamage?` — Its damage: its own main damage (a `DamageBlock`, at its own level), the spell's main damage at another amount (a...
+- `const DefaultStarter = "Ammo_T7_Spell_Fire_Ball_lvl45_Eternal" -> string` — The eternal a twin starts from when it names none: the Fireball's (a projectile spell with an item of its own).
+- `Delivery { get; init; } -> IDictionary<string, EternalValue>?` — The numbers of its delivery, by the delivery's field name, each its own or the spell's times a factor: a zone's...
+- `Description { get; init; } -> string?` — What it does, as players read it.
+- `Level { get; init; } -> int?` — Its one item level.
+- `Like { get; init; } -> string?` — The game's eternal spell it starts from, by item name or GUID (it brings the item of its own and the flags of an...
+- `ManaCost { get; init; } -> int?` — Mana one cast takes.
+- `Name { get; init; } -> string?` — Its name as players read it.
+- `OnCast { get; init; } -> IReadOnlyList<EffectRef>?` — More effects on the caster as it leaves the staff, after the spell's `SpellBlock.OnCast`.
+- `OnHit { get; init; } -> IReadOnlyList<EffectRef>?` — More effects on each one its delivery reaches, after the spell's: a projectile's `ProjectileBlock.OnHit`, or the...
+- `OnImpact { get; init; } -> IReadOnlyList<EffectRef>?` — More effects where its projectile stops, after the spell's `ProjectileBlock.OnImpact`.
+- `OnStart { get; init; } -> IReadOnlyList<EffectRef>?` — More effects at its zone's first hit, after the spell's `ZoneBlock.OnStart`.
+- `Perks { get; init; } -> IReadOnlyList<PerkRef>?` — Its enhancements (5 at most): a game perk, a `PerkBlock` of this mod, `none`.
+- `Rarity { get; init; } -> Rarity` — Its rarity.
+- `Recipe { get; init; } -> EternalRecipe?` — How it is crafted.
+- `const RecipeCount = 20 -> int` — How many of the spell the default recipe takes, as the game's eternal recipes do.
+
+## EternalValue `0.2.56` — A number an eternal twin changes (`EternalSpell.Cast`, `EternalSpell.Delivery`): its own value (a number, in C# and JSON), or the spell's times a factor...
+- `static implicit operator EternalValue(double value) -> EternalValue` — A value of its own.
+- `Mul { get; init; } -> double?` — The spell's value times this factor (more than 0).
+- `static Times(double factor) -> EternalValue` — The spell's value times `factor`.
+- `Value { get; init; } -> double?` — Its own value.
+
 ## Flinch — How hard a hit makes its target flinch: the game's hit reaction, by its number.
-enum: None, VeryLight, Light, Medium, Heavy
+enum: None, VeryLight, Light, Medium, Heavy, Boss `0.2.56`, LongStun `0.2.56`, TrapStun `0.2.56`, ThrowIntoAir `0.2.56`
+
+## GameDelivery `0.2.56` — A spell's delivery that is the game's own: the projectile, beam or meteor of the game spell the spell is `SpellBlock.Like`, with its own hit (its damage kinds from...
+- `static readonly Keep -> GameDelivery` — The one value: keep the game spell's delivery.
+
+## GiveBlock `0.2.56` — Items an effect gives (`EffectBlock.Gives`): to the target, or with `EffectBlock.On` = caster to the caster.
+- `Count { get; init; } -> int` — How many, 1 to 65535.
+- `Item { get; init; } -> string` — The item: an item block of this mod by name, `"other-mod:name"`, or one of the game's items by its name...
+
+## HitsDealtBlock `0.2.56` — A status's trigger on the hits its holder deals (`StatusBlock.OnHitDealt`): "the next 3 melee hits set the target on fire".
+- `Attacks { get; init; } -> AttackCategories` — Only hits of these kinds count: `AttackCategories.Melee`, `Melee | Magic`; in JSON `"melee"` or `"melee, magic"`.
+- `Consume { get; init; } -> bool` — True: the status ends with its last hit (the game's buffs have no stacks: it goes whole).
+- `CountKilnHits { get; init; } -> bool` — True: Kiln's own hits count too (`Combat.Damage` hits, and the hits of building-block triggered effects, statuses...
+- `Effects { get; init; } -> IReadOnlyList<EffectRef>` — What happens to what was hit.
+- `Hits { get; init; } -> int?` — How many hits each application gives (at least 1).
 
 ## IBlock — Something `Blocks.Define` takes: a spell, a weapon, a status, an effect.
 
@@ -304,274 +420,3 @@ enum: None, VeryLight, Light, Medium, Heavy
 
 ## Knockback — How far a hit pushes its target: the game's push-back strength, by its number.
 enum: None, Small, Normal, Big, VeryBig, VerySmall, PullSmall, PullNormal
-
-## ProjectileBlock — A projectile: it flies, and where it stops `ProjectileBlock.OnImpact` happens.
-- `Gravity { get; init; } -> float` — 0 flies straight, 1 falls like a thrown stone.
-- `Homing { get; init; } -> HomingBlock?` — It turns toward what it was aimed at.
-- `Look { get; init; } -> ProjectileLook` — What the projectile and its impact look and sound like.
-- `OnHit { get; init; } -> IReadOnlyList<EffectRef>?` — What happens to the creature it strikes, if it struck one.
-- `OnImpact { get; init; } -> IReadOnlyList<EffectRef>?` — What happens at the place it stops.
-- `Pierce { get; init; } -> int` — How many creatures it flies through, each struck once (`ProjectileBlock.OnHit` on each), before the next one stops it.
-- `Range { get; init; } -> float` — Metres before it fizzles.
-- `Speed { get; init; } -> float` — Metres per second.
-- `Tweak { get; init; } -> FieldValues` — Game fields this block does not cover, set on the template it flies as...
-- `Vfx { get; init; } -> VfxRef?` — A VFX on the projectile while it flies, in place of the `ProjectileBlock.Look`'s.
-
-## ProjectileLook — What a projectile and its impact look and sound like.
-- `ProjectileLook(string Key, string Projectile, string Impact, string HandItem)`
-- `static readonly Fireball -> ProjectileLook` — The Fireball staff spell's projectile, impact and hand item.
-- `HandItem { get; init; } -> string` — The game's own spell item that shows in the hand, by name.
-- `static readonly IceBolt -> ProjectileLook` — The Ice Bolt staff spell's projectile, impact and hand item.
-- `Impact { get; init; } -> string` — The game's own template that plays where it stops, by name.
-- `Key { get; init; } -> string` — The name JSON gives this look (`"ice-bolt"`, `"fireball"`).
-- `Projectile { get; init; } -> string` — The game's own projectile template it flies as, by name.
-
-## `ResolvedBlock<T>` `0.2.3` — What a `BlockRef` stands for: the identity of the block, copied.
-- `GameName { get; init; } -> string` — The debug name the block has in the game: what `Content.Items.Get`, `Items.Give` and data packs take.
-- `Guid { get; init; } -> Guid` — The GUID of what the block became in the game.
-- `Id { get; init; } -> uint` — The game's id of it (FNV-1a of the GUID).
-- `KindId { get; init; } -> string` — The block's kind: `kiln:item` for a built-in, `provider-mod:kind` for an external one.
-- `ModId { get; init; } -> string` — The id of the mod that defined the block.
-- `Name { get; init; } -> string` — The block's name in that mod.
-
-## ResourceListAppend `0.2.7` — Values a resource patch adds to the end of a list (`ResourcePatchBlock.Append`).
-- `AboveLast { get; init; } -> bool` — Only a value greater than the list's last (the last one added counts) is added: a sorted list stays sorted, and...
-- `Values { get; init; } -> List<ResourceValue>` — The values, in order: numbers, bools or enum members' names (a change such as `ResourceValue.Times` is refused...
-
-## ResourceListRemove `0.2.34` — Which elements a resource patch takes out of a list (`ResourcePatchBlock.Remove`): by their members' values, or by value.
-- `Values { get; init; } -> List<ResourceValue>?` — In a list of numbers, bools or enum members: an element equal to one of these is taken out.
-- `Where { get; init; } -> Dictionary<string, ResourceValue>?` — Member name to value: an element whose members all have these values is taken out (a list of structs, or of...
-
-## ResourceListReplace `0.2.9` — The values a list holds after a resource patch (`ResourcePatchBlock.Replace`).
-- `Values { get; init; } -> List<ResourceValue>` — The values, in order: numbers, bools or enum members' names (a change such as `ResourceValue.Times` is refused).
-
-## ResourcePatchBlock `0.2.3` — Fields of one game resource, set before the game reads it.
-- `AddComponents { get; init; } -> List<string>?` `0.2.7` — Components of the game's types a template gets (by type name, `"PickupItemZone"`), zeroed; one it has already stays...
-- `Append { get; init; } -> Dictionary<string, ResourceListAppend>?` `0.2.7` — List path to values added at its end: a list of numbers, bools or enum members...
-- `Clear { get; init; } -> List<string>?` `0.2.9` — List paths made empty, any element type (`"noBuildZones"`, `"resetPlayersOutOfBounds.playableAreas"`).
-- `CopyComponents { get; init; } -> Dictionary<string, Guid>?` `0.2.9` — Component type name to the GUID of another template it is copied from, whole: its data with its lists, strings and...
-- `Part { get; init; } -> int` — The part index; 0 for nearly every type.
-- `Personal { get; init; } -> bool` `0.2.35` — Declares every effect of this document client-local.
-- `Remove { get; init; } -> Dictionary<string, ResourceListRemove>?` `0.2.34` — List path to the elements taken out of it: those whose members have the values of `ResourceListRemove.Where` (a list...
-- `RemoveComponents { get; init; } -> List<string>?` `0.2.7` — A template's components to take out, by type name (`"SpawnTime"`); one the template hasn't got is skipped.
-- `Replace { get; init; } -> Dictionary<string, ResourceListReplace>?` `0.2.9` — List path to the values it holds afterwards, exactly: a list of numbers, bools or enum members, as long as the...
-- `Resource { get; init; } -> Guid` — The resource's GUID.
-- `Set { get; init; } -> Dictionary<string, ResourceValue>` — Member path to value.
-- `Type { get; init; } -> string` — The resource's qualified type name, as `keen::BalancingTable`.
-
-## ResourceValue `0.2.3` — What a resource patch writes into one field: a plain value, or a change of the game's own value (times `ResourceValue.Mul`, plus `ResourceValue.Add`, then held...
-- `Add { get; init; } -> double?` — Then this is added.
-- `static AtLeast(double min) -> ResourceValue` — The game's value, but at least `min`.
-- `static AtMost(double max) -> ResourceValue` — The game's value, but at most `max`.
-- `Equals(ResourceValue other) -> bool`
-- `static implicit operator ResourceValue(bool value) -> ResourceValue` — The member is set to `value`.
-- `static implicit operator ResourceValue(double value) -> ResourceValue` — The member is set to `value`.
-- `static implicit operator ResourceValue(int value) -> ResourceValue` — The member is set to `value`.
-- `static implicit operator ResourceValue(long value) -> ResourceValue` — The member is set to `value`.
-- `static implicit operator ResourceValue(string name) -> ResourceValue` — The member, an enum, is set to the member named `name`.
-- `LowerOnly { get; init; } -> bool` — The result is never above the game's value.
-- `Max { get; init; } -> double?` — The result is at most this.
-- `Min { get; init; } -> double?` — The result is at least this.
-- `Mul { get; init; } -> double?` — The game's value is multiplied by this first.
-- `static operator !=(ResourceValue left, ResourceValue right) -> bool`
-- `static operator ==(ResourceValue left, ResourceValue right) -> bool`
-- `static Plus(double amount) -> ResourceValue` — The game's value plus `amount`.
-- `RaiseOnly { get; init; } -> bool` — The result is never below the game's value.
-- `static Times(double factor) -> ResourceValue` — The game's value times `factor`.
-- `Value { get; init; } -> object?` — The plain value: a number, a bool, or an enum member's name.
-
-## Restore — Shorthands for `RestoreBlock`.
-- `static Health(int n) -> RestoreBlock` — A `RestoreBlock` of `n` health.
-- `static Mana(int n) -> RestoreBlock` — A `RestoreBlock` of `n` mana.
-- `static Stamina(int n) -> RestoreBlock` — A `RestoreBlock` of `n` stamina.
-
-## RestoreBlock — Mana, stamina and health given back.
-- `Health { get; init; } -> int` — Health given back.
-- `Mana { get; init; } -> int` — Mana given back.
-- `static operator +(RestoreBlock a, RestoreBlock b) -> RestoreBlock` — Adds two restores kind by kind.
-- `Stamina { get; init; } -> int` — Stamina given back.
-
-## SoundBlock — A sound of the mod's own: one or more clips (a cue that picks one at random each time), how loud, and how far it carries.
-- `Clips { get; init; } -> IReadOnlyList<string>` — Audio files in the mod's folder (WAV, FLAC, Ogg Vorbis, MP3): `["audio/frost_hum.wav"]`.
-- `Loop { get; init; } -> bool?` — It plays until stopped, as a station's running sound or an ambience.
-- `Normalize { get; init; } -> double?` — Its sources' level, as the cook sets it: the active RMS in dBFS (the game's effects sit near -23).
-- `PitchRandomness { get; init; } -> double?` — 0..1: how much each play's pitch varies.
-- `Range { get; init; } -> double[]?` — Metres `[min, max]`: full volume within min, silent beyond max.
-- `Scene { get; init; } -> string?` — The player's volume slider it follows: `Sfx`, `Music`, `Ui` or `Voice`.
-- `Volume { get; init; } -> double?` — 0..1, the cue's volume.
-
-## SoundRef — A sound: a `SoundBlock` or a cue of this mod's cook recipe by name, `"other-mod:name"`, or a cue's GUID (`GameSounds.Guids`).
-- `SoundRef()`
-- `SoundRef(string Value)`
-- `static implicit operator SoundRef(BlockHandle<SoundBlock> sound) -> SoundRef` — A `SoundBlock` of this mod, by its handle.
-- `static implicit operator SoundRef(Guid guid) -> SoundRef` — A sound by a cue's GUID.
-- `static implicit operator SoundRef(string value) -> SoundRef` — A sound by name: a cue of this mod's cook recipe, `"other-mod:name"`, or a cue's GUID as text.
-- `Value { get; init; } -> string` — A cue's name or `"other-mod:name"`, or a cue's GUID as text.
-
-## SpellBlock — A staff spell: an item in the stack per charge.
-- `Cast { get; init; } -> CastBlock` — How it is cast: animation, timing, costs.
-- `Delivery { get; init; } -> IDeliveryBlock` — How it gets there, and what it does when it does.
-- `Description { get; init; } -> string?` — What the spell does, as players read it on its item.
-- `Level { get; init; } -> int` — The spell's item level.
-- `MaxCharges { get; init; } -> int` — Charges in one stack.
-- `Name { get; init; } -> string` — The spell's name, as players read it on its item.
-- `OnCast { get; init; } -> IReadOnlyList<EffectRef>?` — What happens to the caster the moment it leaves the staff.
-- `Recipe { get; init; } -> RecipeBlock?` — How it is crafted.
-- `Tweak { get; init; } -> FieldValues` — Game fields this block does not cover, set on the item it makes: `Tweak = { { GameFields.Items.MaxStackSize, 5 } }`.
-- `Was { get; init; } -> string?` — The name this block had before a rename.
-
-## Stat — A stat of a character.
-- `Stat(string Key, Guid Attribute, bool Whole = false, bool Subtract = false)`
-- `Attribute { get; init; } -> Guid` — The GUID of the game's attribute it changes.
-- `static readonly Block -> Stat` — Block, in whole points.
-- `static readonly Constitution -> Stat` — The constitution attribute, in whole points.
-- `static readonly CritChance -> Stat` — Critical hit chance, as a share: 0.1 is 10% more.
-- `static readonly CritDamage -> Stat` — Critical hit damage, as a share: 0.1 is 10% more.
-- `static readonly Dexterity -> Stat` — The dexterity attribute, in whole points.
-- `static readonly Endurance -> Stat` — The endurance attribute, in whole points.
-- `static readonly Healing -> Stat` — Healing, as a share: 0.1 is 10% more.
-- `static readonly HealthRegen -> Stat` — Health regeneration, in whole points.
-- `static readonly Intelligence -> Stat` — The intelligence attribute, in whole points.
-- `Key { get; init; } -> string` — The name JSON gives this stat (`"max-health"`).
-- `static readonly MagicalArmor -> Stat` — Magical armour, in whole points.
-- `static readonly MagicDamage -> Stat` — Magic damage, as a share: 0.1 is 10% more.
-- `static readonly ManaRegen -> Stat` — Mana regeneration, in whole points.
-- `static readonly MaxHealth -> Stat` — Maximum health, in whole points.
-- `static readonly MaxMana -> Stat` — Maximum mana, in whole points.
-- `static readonly MaxOxygen -> Stat` — Maximum oxygen, in whole points.
-- `static readonly MaxStamina -> Stat` — Maximum stamina, in whole points.
-- `static readonly MeleeDamage -> Stat` — Melee damage, as a share: 0.1 is 10% more.
-- `static readonly MoveSpeed -> Stat` — Movement speed, as a share: 0.1 is 10% more, -0.5 is half.
-- `static readonly Parry -> Stat` — Parry, as a share: 0.1 is 10% more.
-- `static readonly PhysicalArmor -> Stat` — Physical armour, in whole points.
-- `static readonly RangedDamage -> Stat` — Ranged damage, as a share: 0.1 is 10% more.
-- `static readonly ResistBlunt -> Stat` — Resistance to blunt damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistCut -> Stat` — Resistance to cut damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistFire -> Stat` — Resistance to fire damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistIce -> Stat` — Resistance to ice damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistLightning -> Stat` — Resistance to lightning damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistMagical -> Stat` — Resistance to magical damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistPhysical -> Stat` — Resistance to physical damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistPierce -> Stat` — Resistance to pierce damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistPoison -> Stat` — Resistance to poison damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ResistShroud -> Stat` — Resistance to shroud damage: the share of it taken away (0.25 takes a quarter less, -0.25 a quarter more).
-- `static readonly ShroudTime -> Stat` — Shroud time, in whole points.
-- `static readonly Spirit -> Stat` — The spirit attribute, in whole points.
-- `static readonly SprintSpeed -> Stat` — Sprint speed, as a share: 0.1 is 10% more.
-- `static readonly StaminaRegen -> Stat` — Stamina regeneration, in whole points.
-- `static readonly StaminaUseClimb -> Stat` — Stamina used for climbing, as a share: -0.1 is 10% less.
-- `static readonly StaminaUseGlide -> Stat` — Stamina used for gliding, as a share: -0.1 is 10% less.
-- `static readonly StaminaUseSprint -> Stat` — Stamina used for sprinting, as a share: -0.1 is 10% less.
-- `static readonly Strength -> Stat` — The strength attribute, in whole points.
-- `Subtract { get; init; } -> bool` — True: the game applies a modifier as a subtraction, as the resistances do (0.25 takes a quarter of that damage away).
-- `Whole { get; init; } -> bool` — True: whole points (strength, maximum health, armour), so a modifier takes whole numbers.
-
-## StatusApply — A status to apply: the status, and optionally for how long.
-- `static implicit operator StatusApply(BlockHandle<StatusBlock> status) -> StatusApply` — The status that `Blocks.Define` returned, for its own `StatusBlock.Seconds`.
-- `static implicit operator StatusApply(StatusBlock status) -> StatusApply` — The status, written inline, for its own `StatusBlock.Seconds`.
-- `static implicit operator StatusApply(StatusRef status) -> StatusApply` — The status, for its own `StatusBlock.Seconds`.
-- `static implicit operator StatusApply(string status) -> StatusApply` — A status by block name, for its own `StatusBlock.Seconds`.
-- `Seconds { get; init; } -> double?` — Seconds.
-- `Status { get; init; } -> StatusRef` — The status to put on.
-
-## StatusBlock — A buff or debuff: its own block, made of effects.
-- `Description { get; init; } -> string?` — What the status does, as players read it.
-- `Icon { get; init; } -> string?` — The icon, when it is not the look's: a `GameBuffs` constant, whose icon it takes, or a PNG in the mod's folder...
-- `Kind { get; init; } -> StatusKind` — Whether it is a buff or a debuff: the slot it takes in the buff bar, and the look it gets when `StatusBlock.Look`...
-- `Look { get; init; } -> StatusLook?` — What it looks like: its icon and body effect.
-- `Modifies { get; init; } -> IDictionary<Stat, double>` — Stats changed on whoever has it, for as long as they have it: `Modifies = { [Stat.MoveSpeed] = -0.5 }` is half speed.
-- `Name { get; init; } -> string` — The status's name, as players read it in the buff bar.
-- `OnApply { get; init; } -> IReadOnlyList<EffectRef>?` — Runs on whoever has it when it starts.
-- `OnExpire { get; init; } -> IReadOnlyList<EffectRef>?` — Runs on whoever has it when it ends.
-- `OnTick { get; init; } -> IReadOnlyList<EffectRef>?` — Runs on whoever has it every `StatusBlock.TickEvery` seconds.
-- `Refreshes { get; init; } -> bool` — Applied again while it runs: the timer starts over (true), or the new one replaces the old (false).
-- `Screen { get; init; } -> ScreenRef?` — A full-screen effect on the screen of the player who has it, from when it starts until it ends, then by its fade out.
-- `Seconds { get; init; } -> double` — Seconds it lasts unless whoever applies it says otherwise.
-- `TickEvery { get; init; } -> double` — Seconds between runs of `StatusBlock.OnTick`.
-- `Tweak { get; init; } -> FieldValues` — Game fields this block does not cover, set on the buff it makes: `Tweak = { { GameFields.Buffs.HideInUi, true } }`.
-- `Vfx { get; init; } -> VfxRef?` — A VFX on whoever has it, for as long as they have it.
-- `Was { get; init; } -> string?` — The name this block had before a rename.
-- `While { get; init; } -> PlayerStateRef?` — A player has it for as long as they are in this state: any of the game's, `PlayerStateId.Gliding`, in JSON a name...
-
-## StatusKind — Whether a status is a buff or a debuff.
-enum: Debuff, Buff
-
-## StatusLook — What a status looks like.
-- `StatusLook(string Key, string Starter)`
-- `Body { get; init; } -> VfxRef?` — What shows on the body, when the starter's own isn't it: a game VFX on a slot.
-- `static readonly Fire -> StatusLook` — The game's Burning on enemies: its flame icon, and the flames the game puts on the chest of what burns.
-- `static readonly Frost -> StatusLook` — The frost slow's icon (a snail) and body effect.
-- `Key { get; init; } -> string` — The name JSON gives this look.
-- `static readonly Poison -> StatusLook` — The poison icon and body effect.
-- `Starter { get; init; } -> string` — The game's own status it is made from, by name or `0x` id: it supplies the icon and body effect.
-
-## StatusRef — A status: inline, from `Blocks.Define`, or by name.
-- `static implicit operator StatusRef(BlockHandle<StatusBlock> handle) -> StatusRef` — The status that `Blocks.Define` returned: the reference keeps the block and its `mod:name`.
-- `static implicit operator StatusRef(StatusBlock block) -> StatusRef` — A status written in place.
-- `static implicit operator StatusRef(string name) -> StatusRef` — A status by name: a block of this mod, or `"other-mod:name"` for another mod's.
-- `Inline { get; } -> StatusBlock?` — The status itself, when the reference was made from a block or a handle.
-- `Name { get; } -> string?` — The status's name: `mod:name` when made from a handle.
-
-## TemplateRef — Something to spawn: a `GameTemplates` constant, or a template's GUID.
-- `TemplateRef()`
-- `TemplateRef(string Value)`
-- `static implicit operator TemplateRef(Guid guid) -> TemplateRef` — A template by its GUID.
-- `static implicit operator TemplateRef(string value) -> TemplateRef` — A template by name: a `GameTemplates` constant, or a template's GUID as text.
-- `Value { get; init; } -> string` — A `GameTemplates` constant, or a template's GUID as text.
-
-## UiCommandCode `0.2.17` — Why a request to the server ended as it did.
-enum: None, PermissionDenied, ParseFailure, CanceledByCommandEvent, QueueFull, RateLimited, ExpiredBeforeStart, CanceledBeforeStart, TooLateToCancel, AssociationChanged, HandlerFailure, RunningTimeout, ReplayExpired, ProtocolConflict, UnknownRequest, CanceledBeforeSend, CanceledAfterStart, TimedOutUnknown
-
-## UiCommandCompletedEvent `0.2.17` — A wait of `BlockUi.ExecuteOnServer` (or of a block's server command) ended: exactly one per request.
-- `Result { get; } -> UiCommandResult` — What the wait ended with (the same result its task returned).
-
-## UiCommandOutcome `0.2.17` — Whether a command ran, as far as this game can know.
-enum: NotSent, NotStarted, Completed, Unknown
-
-## UiCommandResult `0.2.17` — A request's outcome or state.
-- `UiCommandResult(bool Ok, string? Reason, IReadOnlyList<string> Output, ulong RequestId, string Nonce, UiCommandState State, UiCommandOutcome Outcome, UiCommandCode Code, bool Truncated)`
-- `Code { get; init; } -> UiCommandCode` — Why it ended as it did.
-- `Nonce { get; init; } -> string` — The connection's challenge the request was sent under (for `BlockUi.CommandStatus`).
-- `Ok { get; init; } -> bool` — The command ran and succeeded.
-- `Outcome { get; init; } -> UiCommandOutcome` — Whether it ran, as far as this game can know.
-- `Output { get; init; } -> IReadOnlyList<string>` — What the command answered, at most 16 lines and 4096 bytes.
-- `Reason { get; init; } -> string?` — Why not, in plain words (the command's own error text where it gave one); null when `Ok`.
-- `RequestId { get; init; } -> ulong` — The request's id on its connection; 0 when nothing was sent.
-- `State { get; init; } -> UiCommandState` — Where the request stands.
-- `Truncated { get; init; } -> bool` — The server cut `Output` to fit.
-
-## UiCommandState `0.2.17` — Where a request to the server stands.
-enum: Queued, Started, RunningOverBudget, Final
-
-## UiCommandStatusChangedEvent `0.2.17` — News of a request from the server: it was queued, started, ran over its budget, or ended (also after its wait ended: a late final answer).
-- `Nonce { get; } -> string` — The connection's challenge the request was sent under.
-- `RequestId { get; } -> ulong` — The request's id.
-- `Result { get; } -> UiCommandResult?` — The final result once `UiCommandStatusChangedEvent.State` is `UiCommandState.Final`; null before.
-- `State { get; } -> UiCommandState` — Its state now.
-
-## UiCommandTarget `0.2.17` — Where a command of a button or a key runs (`UiAction.CommandTarget`).
-enum: Local, Server
-
-## UiWorldSnapshotChangedEvent `0.2.17` — A new publication of live game values (`BlockUi.ReadWorld`) is there.
-- `NewSnapshot { get; } -> UiWorldSnapshot` — The new publication.
-- `OldPublication { get; } -> ulong` — The publication this subscriber's feed saw before (0 for the first one).
-
-## VfxRef — A VFX and where it shows: the slot on every field that shows one (`EffectBlock.Vfx`, `CastBlock.Vfx`, `ProjectileBlock.Vfx`, `StatusBlock.Vfx`, `AreaBlock.Vfx`, an...
-- `VfxRef(string name)` — A VFX by name: a `VfxBlock` of this mod, `"other-mod:name"` for another mod's, or `"game:name"` for one of the...
-- `Attach { get; init; } -> bool` — Follows the slot while it plays (true), or stays where it started (false).
-- `static Game(string name) -> VfxRef` — One of the game's VFX, by its catalog name (`GameVfx`).
-- `static implicit operator VfxRef(BlockHandle handle) -> VfxRef` — The VFX block that `Blocks.Define` returned, by its `mod:name`.
-- `static implicit operator VfxRef(string name) -> VfxRef` — A VFX by name, as `Kiln.VfxRef` takes it.
-- `Name { get; init; } -> string` — The block's name, `"mod:name"`, or `"game:name"`.
-- `Offset { get; init; } -> Vector3` — Metres from the slot, in the slot's own axes.
-- `Parameters { get; init; } -> Dictionary<string, VfxValue>?` — Named parameters.
-- `Seconds { get; init; } -> double?` — On an effect, how long it plays.
-- `Slot { get; init; } -> VfxSlot?` — Where on the body it shows, where there is a body.
-
-## VfxSlot — A place on a body: the game's attachment slots.
-enum: Root, Head, Chest, LeftHand, RightHand, Feet, Weapon
-
-## VillagerCombatBlock `0.2.30` — Which of the game's villagers can fight in this start: their templates get a combat body before the game starts (the enemy brain of a tuning premade, health, hit...
-- `Brain { get; init; } -> string` — The tuning premade his enemy brain comes from (`AIs`): `"companion"` (the default: the game's own player-ally...
-- `Styles { get; init; } -> IReadOnlyList<VillagerFightStyle>` — The move sets his graph gets (kiln.playeranim's villager merge); a fight order picks one of them.
-- `Villagers { get; init; } -> IReadOnlyList<string>` — The villagers, by creatures registry id: `"game:"` and the template's name in lower case...

@@ -28,6 +28,13 @@ world, `Apply` reads the cells first (`Adopted`, `NeedsAdoption` with `TerrainAp
 `InstalledWithoutProof`). All mods share 4,096 written and 32,768 read cells a step. Removing a mod leaves its ground.
 `Build.WriteIfUnchanged` writes only if the cells are still what you read. Page `docs/kiln/services/terrain.md`; sample
 `OreVein`.
+dev.32.37+: `await Terrain.Damage(center, radius, TerrainStrength.Barrel, new TerrainDamageOptions { Owner, Edit,
+RespectKilnZones, Keep })` → `TerrainDamageResult` (`Ran`, `Refusal`: None, KilnZone, GamePermission, NotLoaded, Budget,
+Failed; `ZoneId`, `Confirmed`): one blast of the game's own terraforming (hardness, drops, replication as a bomb's). A
+player `Owner` obeys that player's base rights; unowned digs through bases but no Kiln zone lets it in. Craters outside
+bases regrow at restart unless `Keep`. Kiln's zones (`Gameplay.Protect`, `RuleZones` `NoTerraforming`) now also stop
+explosions and creatures' terrain damage, over the whole sphere (`Gameplay.Unowned`, `Gameplay.IsDeniedInSphere(actor,
+center, radius, action, out zone)`). Page `docs/kiln/services/terrain.md` "Terrain damage".
 
 ## Creature control (Kiln.CreatureControl, dev.28+)
 `CreatureControl.Acquire(body, role, CreatureControl.NewRequestId())` takes a lease: the game's AI is off while it
@@ -80,6 +87,16 @@ Wiki [stations](https://frostdev.io/kiln/wiki/stations); page `docs/kiln/service
   game's counts (dev.29.19 to 30.7 they counted outputs). Their hooks go in only once the server's craft-stock snapshot
   is on; the server checks every press again. Not yet seen in a real game.
 - dev.29.14+: an automated station's craft fires `ItemCraftedEvent` once, at its end.
+- dev.32.37+ (mod API 0.2.56): a station cycle's time, as mechanism (no Kiln per-base speed: build it). `StationInfo.TimeLeft`
+  (the game's own time left, a moved or reloaded cycle too), `Stations.SetTimeLeft(station, left)` (tick thread, async
+  `StationResult`; the cycle ends `left` from now; one write of `recipeStart` / `recipePauseDuration` as Stop/Select write,
+  so the game ends it, vanilla clients' station screens show the time left and the save keeps it; Refused with no cycle),
+  `StationCycleStartedEvent` (`Station`, `Recipe`, `Base`, `TimeLeft`; one step after the game's start). Per-base speed
+  recipe: on the event, `SetTimeLeft(e.Station, e.TimeLeft / factor)`; on top of the world's `factoryProductionSpeedFactor`
+  (never change the setting for this). Row `stations.time_left`. Crops in soil: a mod moves a crop root's
+  `DynamicGrowth.nextLevelTime` once per stage itself (`World.Find("DynamicGrowth")`, `Bases.Of`, `World.WriteAt` with
+  `"writes": ["DynamicGrowth"]`; docs/kiln/services/stations.md "Crop growth per base: on the existing API").
+  `StationKind.Loom` (`"loom"`) since dev.32.37.
 - dev.30.6+: `Crafting.AddSource(player, container, options)` makes a player's crafts (and dye tinting) pay from a linked
   container in any base: [api-items.md](api-items.md#crafting-from-linked-containers-306-mod-api-0215). Since 0.2.0-dev.32.30,
   `CraftSourceOptions.Gems` (`Crafting.GemSourcesCapability`, `crafting.gem_sources`) also includes linked chests in wilds/base

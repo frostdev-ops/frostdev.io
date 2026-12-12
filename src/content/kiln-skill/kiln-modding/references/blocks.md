@@ -5,6 +5,14 @@ stable after release. Fields take inline blocks, handles, names in this mod, or 
 `kiln lint` and `kiln blocks show <name>` expose errors and the lowered result. These additions require dev.20+ (dev.19
 lacks them); later additions are marked with their build.
 
+**When handles are there (dev.32.37+).** `Blocks.Find(name)` in `OnLoad` finds the mod's own code blocks and compiles the asked
+`blocks/*.json` block on the spot (the data files of the mods loaded before it first, so a dependency's blocks it names are
+there); every loaded mod's data files are compiled before the first `Content.OnReady` handler. Off
+the tick thread (`SpellEvents`, `Combat.OnRelease`, impact natives) `Find` reads lock-free, compiles nothing and has no calling
+mod: pass the mod id, or better, keep the handles/ids in fields from `OnLoad`. A miss there is logged once, not silent.
+A perk's tooltip number is its `Value` only (no guess from `Modifies`/chance; lint KL342 warns). docs/kiln/modding/blocks.md
+"When a mod's blocks are there".
+
 ## Items, loot and templates
 
 `LootTableBlock` / `lootTables` define weighted entries for rewards, container `DefaultLoot` and creature drops.
@@ -14,6 +22,22 @@ When updating dev.19 C# code, an item's `Loot.Tables` entries are now `DropPlace
 `cosmetic`, `building-material`, `ability-blocks`, `quest` scaffold block projects. `kiln new ui MyUi --set blocks=true`
 selects UI blocks. Consult `kiln new --list` for the installed template's options. Clone templates remain useful only when
 blocks do not express the required field.
+
+**Spells (dev.32.37; docs/kiln/modding/spells.md):** `Spells.Define(name, SpellBlock)` = `Blocks.Define` with a `SpellHandle`
+(its `Eternal` names the twin's item). `SpellBlock.Like = "<game spell item>"` starts from a game spell (cast, delivery, hand look,
+rows kept); `Delivery = GameDelivery.Keep` (JSON `{ "type": "game" }`) keeps its projectile/beam/meteor, `Damage` its kinds; a
+Kiln delivery is launched from its cast. `Rarity`, `Perks` (as a weapon's), `Bonus` (`EquipBonus`), `Cast.ChargeSeconds`.
+`Eternal = new EternalSpell { Level, ManaCost, Damage, Rarity (legendary), Perks, Bonus, Recipe, Like }` makes `<name>-eternal`
+(stack 1, an item of its own, from `Ammo_T7_Spell_Fire_Ball_lvl45_Eternal` or `Eternal.Like`; required when the spell keeps a
+game cast or delivery; default recipe 20 of the spell). Overrides (spells.md "Eternal overrides"): `Damage` (`DamageBlock`, an amount,
+or `EternalDamage.Times(1.5)` = JSON `{ "mul": 1.5 }`: every hit), `Cast = new EternalCast { ManaCost, ChargeSeconds, StaminaCost }`,
+`Delivery = new Dictionary<string, EternalValue> { ["radius"] = EternalValue.Times(1.5), ["seconds"] = 8 }` (any number of the
+delivery by field name, nested by path `moves.speed`), extra `OnCast`/`OnHit`/`OnImpact`/`OnStart` appended to the spell's. A
+changed delivery (or a spell with `cast.charges` above 1) is the twin's own (`<name>-eternal` templates/programs; the spell's main hit stays the main hit); otherwise shared. The twin inherits `Count`/`Spread`.
+`Recipe = new EternalRecipe { Needs, Extra, Station, Makes, ... }`: the spell's own block name in `needs`/`extra` is its item
+(JSON `"eternal": { "recipe": { "extra": { "Material_X": 5 } } }` = the default 20 of the spell plus 5). Lint KL315: a block's own
+`recipe` needing the block itself. A `Bonus` names the game's equipment impact (the staff's): it applies
+while a staff is in use with the spell selected (game spells name none; lab-proven). No cooldown field: cancel `SpellEvents.OnCastStart`.
 
 **Weapon moves (dev.26+; no player has seen a move):** `WeaponBlock.Moves` (`WeaponMoves`): `Primary`
 and `Heavy` take one `MoveBlock` or a chain (`[first, second]`); `HeavyAir`, `DodgeAttack`, `JumpAttack`, `PlungeAttack`,
@@ -31,8 +55,78 @@ real game. Clips can be reworked at cook time:
 `"from"` with `trim`, `reverse`, `speed`, `mirror`, `blend`, `offset` in `cook.json`. Lab-checked on a dedicated server
 only. Page: `docs/kiln/modding/item-blocks.md` "Moves"; sample `mods/samples/WeaponMoves`; `kiln new item-blocks`.
 
+**Gear bonuses and weapon numbers (0.2.0-dev.32.37+).** `EquipBonus` has all 117 configs the game's equipment program turns
+into attributes (`EquipBonus.Values`, `Find("crit-chance-melee")`, `DisplayName`, `Attributes`): `ArmorStats.Bonus` and now
+`WeaponStats.Bonus` (held weapons apply them too); a config the starter lacks is added, and the tooltip row follows where the game
+has one. Units: `Whole` = points/seconds/milliseconds, else a share (0.05 = 5%). `SprintSpeed` is a share of the base 8 m/s and now
+moves the real speed (it wrote only the row before). One-line `WeaponStats` fields, each with its row: `Overcharge` (share; wands roll
+it per hit, Kiln wand attacks too; melee ignores it), `DrawTime` (bows) or `ChargeTime` (staffs; one number, give one), `FireTime`,
+`ArrowSpeed` (m/s; row = share above 75), `ParryPower`, `AttackSpeed` (multiplier via `ActionSpeed.SetItem`; row = class seconds /
+it), `ExtraArrows` (bows; free extra arrows through Combat.OnRelease on the server, Multishot row). Wands: `WandMoves.Spread` (2 shots of half damage)
+and `WandAttack.Multishot` (n per shot, damage split, Multishot row); a wand block without `Overcharge` has none. Vanilla items: the
+items registry's fields (`stage.Items[id].Overcharge = 0.4`). Page: `docs/kiln/modding/item-blocks.md` "Bonuses", "Weapon numbers".
+
 **Effects and tools.** dev.29+: `EffectBlock.Run` (JSON `"run"`) calls an `[ImpactNative]` first, in the same step
 ([api-content.md](api-content.md#abilities)); server only. dev.28+: `ToolBlock.WearPerDebit`.
+dev.32.37+ effect parts (generic, server side):
+- `At = PlaceAt.Aim` (JSON `"at": "aim"`, `AimRange` default 50) puts the effect's place at the caster's aim: `Area`,
+  `Spawns`, `Vfx`, `Sound`, `Dig` and a teleport to `Place` move there. `ZoneBlock.At` and `SummonBlock.At` do the
+  same for a zone or a summon. With no aim, it stays where it happens; with `OnFail` set (and always for a dig or a
+  teleport to the place) the effect fails instead.
+- `Teleport = new TeleportBlock { To = TeleportTo.Aim | Place | Respawn | Point, Point = new WorldPosition(x, y, z), Sight = LineOfSight.Voxels | Doors | null, StopShort,
+  FindGround = GroundSearch.Below | Game | Off, MaxGroundOffset = 10 }` moves the target (`On = Caster`: the caster)
+  after Kiln's checks (`Blink`, Kiln.Queries), then the game's teleport. A blink is `{ "on": "caster", "teleport": {} }`.
+  The aim is the client's camera (a modified client can aim through walls): keep `sight` on; `"doors"` also stops at
+  closed doors, gates and hatches (nothing else: not props or creatures). Default footing `below`: straight down at most 10 m through the sight check,
+  refused with none (aiming over a cliff or at the sky is refused); `"game"` = the old ~10 m search, never refused. It
+  FAILS CLOSED: an unread way (ray budget, not loaded), no footing, no aim, a refused or timed-out game teleport do not
+  move it and run `OnFail`.
+- `OnFail = [effects]` (JSON `"onFail"`) runs on the server when the effect could not happen (teleport refused, sighted
+  dig blocked, no aim), on the teleport's target (else the caster) with the same caster: a refund is
+  `"onFail": [{ "on": "caster", "restores": { "mana": 20 } }]` (the cast's own cost hook can't: the teleport is decided
+  steps after payment). C#: `EffectFailedEvent` (`Failure`, `Reason`, `Blink`). `ZoneBlock`/`SummonBlock` with `At =
+  Aim` have their own `OnFail` (no aim: the delivery ends). C# blink: `await Blink.To(player, at, new BlinkOptions { ...
+  })` → `BlinkResult` (`Ok`, `Refusal`, `Reason`); `Queries.LineOfSightBetween(from, to, LineOfSight.Doors)` gives
+  `BlockedAt`.
+- `Leech = new LeechBlock { Health = 0.25f }` is the game's leech perk: a share of what the triggering hit dealt. It
+  works only in an `OnHit`/`OnKill` of a weapon, armour, perk or talent (in a spell: lint KL341). For a spell's own
+  hits, give the caster a perk with the leech (since dev.32.37 a perk's/weapon's/talent's `OnHit`, `OnKill` and leech run on
+  every hit of a Kiln spell's or Kiln weapon's delivery, zone ticks included; triggered effects, statuses and abilities stay
+  marked `AttackCategories.Other` and never re-trigger: blocks.md "Spell hits and triggers"), or `EntityDamagedEvent` +
+  `Abilities.CauseOf(e).Item` + `Combat.Heal` (blocks.md "Leech from code").
+- `Teleport = new TeleportBlock { To = TeleportTo.Respawn }` is a recall: the player goes to their respawn point.
+- `Teleport = new TeleportBlock { To = TeleportTo.Point, Point = new WorldPosition(x, y, z), Sight = null }` (JSON
+  `"teleport": { "to": { "x": 120.5, "y": 42, "z": -310 }, "sight": "off" }`) moves the target to a fixed world point with a
+  blink's checks (footing, onFail): a portal, e.g. two zones whose on-enter effect teleports to the other's end.
+- `Gives = new GiveBlock { Item, Count }` gives items to the target (`On = Caster`: the caster). What does not fit
+  drops at their feet (`Items.GiveOrDrop`).
+- `Dig = new DigBlock { Radius, Strength = DigStrength.Meteor, Along, Depth = 4, Natural, Keep, Sight }` blasts the
+  ground, owned by the caster (zones and build rights apply). It cannot raise ground. `Along` bores from the place into
+  the surface (`Depth` m, blasts at most a radius apart, at most 8; a mod starts 8 blasts/step, more wait). `Natural` skips any blast reaching a
+  player-placed (or unknown-origin) voxel and stops a bore there, radius <= 4; "player-placed" = differs from the
+  shipped world (`Build.BlockAt` provenance), so ruins and refilled natural ground count as natural. `Sight` (default off; `"voxels"`/`"doors"`) refuses a dig
+  behind a wall (`OnFail`). A dig at the aim with no aim fails, never digs at the caster.
+- Damage `stone` (also `wood`, `metal`) hurts terrain and structures only, not creatures: earth spells that hurt
+  creatures deal `blunt`. `ExplosionSpec.DebuffId = GameBuffs.Ids.X` names a game buff by id (no GUID needed).
+- Page: `docs/kiln/modding/blocks.md` "Effects".
+
+**Stats (`Modifies`, `AffixBlock.Stat`).** dev.32.37+: any of the game's 307 attributes, not only the premades:
+`[Stat.Of(GameAttributes.Movement_SwimRun)] = 1.0` (kind from the attribute: whole points for integers, a share otherwise,
+subtracted for DamageSusceptibility; `Stat.Of(id, StatKind.Points)` picks one). JSON: a premade's key, a `GameAttributes`
+name (`"Movement_SwimRun"`, `":points"` picks the kind), `"0x..."`, or a mod attribute `"mod:name"` (`":base"`, `":multiplier"`, `":adder"`; the schema takes it since the teleport-blink lane). New premades: `ManaCost`, `*RegenDelay` (ms),
+`SpellChargeTime`, `DrawTime`, `CritChanceMelee`/`Ranged`/`Magic`, `CritDamageBonus`, `Stagger` (+ per kind), weapon-class
+damage (`BowDamage`...), `DamageVs*` per enemy family, `SkillshotDamage`, `ParryPower`. `Stat.SprintSpeed` adds m/s and
+`Stat.Parry` a flat base (both obsolete; `SprintSpeedMetersPerSecond`, `ParryBase`). ManaRechargeMod does nothing on
+players. `stat.DisplayChange(v)` writes a change in its attribute's unit ("+0.8 m/s", "-0.2 s", "+10%"). Page:
+`docs/kiln/services/attributes.md`.
+dev.32.37 statuses: `OnHitDealt = new HitsDealtBlock { Hits = 3, Attacks = AttackCategories.Melee, Consume = true, Effects =
+[...] }` (JSON `"onHitDealt": { "hits": 3, "attacks": "melee", "consume": true, "effects": [...] }`; effects on what the holder
+hit, once per creature; a Kiln spell's delivery hits count as game hits; `CountKilnHits = true` counts Kiln's own hits too:
+`Combat.Damage` and triggered effects', statuses' and abilities' hits), `Tags = [BuffTag.Frost]` (`"tags"`),
+`Stat.HealingReceived` (`"healing-received"`: heals received, Kiln's mod attribute `kiln:healing-received`, so perks,
+talents and affixes grant it too);
+effects: `Cleanses = [BuffTag.Poison]` (`"cleanses"`: every debuff of that kind); a block file's `"buffTags": { "0x741a5d15":
+["poison"] }` tags other buffs. Page: docs/kiln/modding/blocks.md "Statuses".
 
 **Block kinds of your own (dev.28+).** `Blocks.RegisterKind` adds a kind other mods write in C# or `blocks/*.json`;
 Kiln lowers it into items, weapons, spells, statuses and effects. A plan waits as `PendingContent` until content is
@@ -102,3 +196,76 @@ tables or tabs: use `Ui.Window` / `Ui.Screen` for those.
 Unloading removes windows, menus, HUD and keys and drops pending commands/config writes. Do not keep old handles across
 reload. Rebinding persists under `<mod>:<name>`; use `was` when renaming a key. Real rendering, clicks, gamepad input and
 joined-server actions need a client check. Wiki: [UI blocks](https://frostdev.io/kiln/wiki/ui-blocks).
+
+## Spell deliveries (0.2.0-dev.32.37)
+
+- **Ground ring** (dev.32.37+). For spells, `Cast.Aim = CastAim.Ground` (JSON `"cast": { "aim": "ground" }`, optional
+  `aimRadius`, `aimRange`) shows the game’s Pillar of Flames ring while the staff aims. By default, `at: "aim"`,
+  teleport `to: "aim"` and `Players.AimPoint` use the accepted ring (`AimTargetKind.Reticle`) unless a creature in front
+  takes priority (`AimTargetKind.Entity`, at its feet). See `docs/kiln/modding/spells.md` under “Aiming at the ground”.
+- **Stationary zones on the floor** (dev.32.38+). Set `At = PlaceAt.Aim` and `GroundAim = true` on `ZoneBlock`
+  (JSON `"at": "aim", "groundAim": true` in `delivery`). This ignores intervening creatures and players. Omit `Moves`
+  and leave `FollowsCaster` off. The server checks the aim and projected floor against `AimRange` plus 2 m from
+  the caster’s chest. A direct `OnCast` effect at the aim with the same range shares that point. Missing, unloaded
+  or out-of-range ground skips the zone before `OnCast`, VFX carriers, hits or `OnStart`. Optional `OnFail` runs
+  on the caster. There is no `Ahead` fallback.
+- **JSON shared with dev.32.37.** Omit `groundAim` entirely, even when false. On dev.32.38+, call
+  `Blocks.UseGroundAim("moonbeam")` first in each `OnLoad`, before `Blocks.Find` or a definition can compile
+  the block. Use the exact local name of your own pending JSON spell or ability. For one assembly that also
+  runs on dev.32.37, see the reflection example in `docs/kiln/modding/blocks.md` under “Supporting both dev.32.37
+  and dev.32.38”.
+- **Held spell**: `SpellBlock.Cast.Channel = new ChannelBlock { ManaPerSecond = 16 }` + a `BeamBlock`. The game's channel
+  motion and Shroud Beam item; the beam is the game's follow-beam (camera aim, stops at the first wall, VFX to its end, lives
+  while held), hitting what it touches once every `TickEvery`. Mana is paid twice a second (half each). Only spells, only
+  beams; no `ManaCost`/`ReleaseAt`/`Seconds` with it. Docs: docs/kiln/modding/blocks.md "Held spells".
+- **Zones**: `Shape = AreaShape.Line` (`Length`, `Width`) or `AreaShape.Ring` (`Radius`, `Inner`); `FollowsCaster = true`
+  (aura); `Moves = new ZoneMotion { Speed, Toward = ZoneToward.Forward | NearestEnemy, SeekRange }`; `OnStart` (first hit's
+  burst before `Effects`). `ZoneToward.Aim` (+ `AimRange`) drifts toward the caster's aim point (kiln.AimPoint). Circle
+  and ring need `Radius`. Moving zones pass through walls/ground; `Forward` keeps its height; a line is level (±Width/2).
+  `FollowsCaster` with `Moves` or `At = Aim` is an error. Its `Vfx` follows the shape: a line shows a copy every `VfxSpacing`
+  m (default its `Width`), a ring around its middle circle (one drawn at its radius when the game VFX has `radius`), at most
+  16; `Vfx = ... with { Loop = true, Seconds = 1 }` replays a short VFX every Seconds until the zone ends (zones only; a game VFX
+  needs Seconds; elsewhere an error).
+  A game VFX with a `duration` parameter follows `VfxRef.Seconds` (by GUID, or by name with tint/size/parameters set).
+- **Cones**: the `Vfx` faces the aim from the hand; `VfxAhead` (m along the aim) moves it out: needed for an area VFX (a storm)
+  unless the catalog knows it has a `radius` (then the middle, at the cone's half-width, by default).
+- **Chains**: `Targets = DeliveryTargets.Enemy | Ally | AllyOrSelf | Self | Any` (replaces `Affects`); `Jumps = 0` = one
+  target, `AllyOrSelf` falls back on the caster.
+- **Summons**: `Side = Faction.PlayerAlly` (allied summon of any template; JSON `"side": "playerAlly"`); `Style = new
+  SummonStyle { Scale, Vfx, Tweak }` summons a copy of the template with its own look (a `Scale` adds a `ScaleComponent`
+  where the template has none: the game's totems). They go with their caster (`DespawnWith = SummonDespawn.Caster`, the
+  default: death, leave, mod unload, world end; `Never` = they stay); `Max = 3` caps them per caster with `OnMax =
+  SummonOverflow.ReplaceOldest` (default) or `Refuse` (that cast summons none); `Seconds` is their lifetime. JSON
+  `"despawnWith": "never"`, `"max": 3`, `"onMax": "refuse"`. C#: `Summons.Count(caster, "<mod>:<block>")`. `NoLoot`
+  (default true for `PlayerAlly` summons): no XP and no loot from killing them (else a caster farms their own summons).
+
+## Status shields, controls, invisibility (0.2.0-dev.32.37+)
+
+`StatusBlock.Absorbs` (`"absorbs": { "amount": 50, "types": ["fire"], "onAbsorb": [ ... ] }`) is a shield: hits on the
+holder come out of the pool first (damage after armour; `types` = only that share; `onAbsorb` runs on the attacker, the
+holder is the caster). The pool fills when the status starts; `"refreshes": false` refills it on every cast. Runs at
+`EventPriority.Lowest` (after other mods' hit changes); several shields go in start order; death/leave/unload drops the pool.
+The pool left shows on the holder's health bars (own HUD bar + over-head bars, every Kiln client): `"color": "#rrggbb"`
+on `absorbs` (default `Ui.ShieldBars.DefaultColor`, pale ice blue); shields of one holder sum, colour of the largest. Own
+shield logic in C#: `Ui.ShieldBars.Set(entity, amount, color)` (display only; on a server it goes to every Kiln client).
+`StatusBlock.Controls`: `"root"` = move-speed -1 (no `move-speed` in `modifies` then); `"stun"` = the game's long stun +
+a Kiln.CreatureControl hold on a creature (PetStay base role: never taken from a pet/mount/other holder; stuns share one hold),
+root on a player (no player input lock yet). With a stun: `"stunImmune": "boss" | "elite"` (elites and bosses; the game marks
+elites only by "Elite" in a creature template's name: `CreatureRanks.IsElite`, fix it with `CreatureRanks.AddElite("Enemy_X_*")` /
+`AddNotElite`) takes the status off them at once; `"stunDiminish": { "window": 15, "factor": 0.5 }`
+makes each stun within the window last factor x the one before (Kiln takes the status off early). `Flinch.LongStun`, `TrapStun`,
+`ThrowIntoAir`, `Boss` on an effect are the game's hit reactions (no damage = a stun that hurts nothing).
+Stats: `modifies` acts on NPC holders too (where their kind has the attribute group); `healing` is healing done;
+negative `resist-*` = more damage taken; fall damage = C# `EntityFallEvent.Damage`. Docs: `docs/kiln/modding/blocks.md`
+"Statuses".
+`"invisible": true` uses `Players.SetInvisible` to hide a player even on their own client. Their body, armour, weapons,
+back items, attached effects and sounds disappear. Kiln clients also hide copies attached by mods.
+Add `"shelter": true` for `Combat.Shelter` to stop enemies targeting and hitting the player. `"breakOnAction": true`
+takes the status off when the holder attacks/casts/uses an item or special ability or deals a hit (not the applying action;
+`onExpire` runs). All end with the status, death, leave, mod unload. Name plate still shows (not hidden yet).
+
+## Multishot (0.2.0-dev.32.37)
+
+`ProjectileBlock.Count` (1..255) + `Spread` (degrees between extras, default 5) on a staff spell, a wand attack or an arrow:
+the game's own shot through `Combat.OnRelease`, extras free. Abilities and creature attacks: error (Kiln spawns those).
+Kiln's handler runs first (priority int.MaxValue): the block's count is the base, mods' handlers add to it.

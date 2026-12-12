@@ -14,6 +14,13 @@ Signatures are the common ones; the XML docs and the generated API reference ([d
   `ItemsReceivedEvent.SourceOrigin == Mod` with `SourceMod` your id when the identity check succeeds (api-items.md).
   `NoTrack` keeps its shipped SpawnTime and needs a generation captured at creation; without that proof the origin stays
   `Unknown`. Guide: `docs/kiln/services/spawn.md` (Who made an entity).
+- Summons (dev.32.37+, Kiln.Abilities, server): `Summons.Track(summon, caster, new SummonOptions { Group, DespawnWith =
+  SummonDespawn.Caster|Never, Lifetime })` makes Kiln take it away when the caster dies or leaves, the mod unloads, the
+  world ends or the lifetime is over; `Summons.MakeRoom(caster, group, max, incoming, SummonOverflow.ReplaceOldest|Refuse)`
+  is a per-caster cap; `Count`, `Of` (oldest first), `OwnerOf`, `Release`, `Despawn`. A summon that dies is forgotten (no
+  longer counted). A SummonBlock's summons are in
+  group `"<mod>:<block>"`. A summon a mod spawns itself can also carry the game's own link, `DespawnLink`
+  `{parentEntityId, despawnOnDeath}`, through `SpawnOptions.Components`. Guide: `docs/kiln/services/abilities.md` "Summons".
 - World: positions are `WorldPosition` in metres; teleport and entity reads (`Teleport.To` moves without the game's travel spell or cast animation: play a show first if wanted); dev.27+ `World.Query` gives entity sets.
   Writes: [below](#tracked-world-writes-dev27). dev.28+ voxel rays, ground, line of sight, paths (Kiln.Queries), terrain
   overlays (Kiln.Terrain) and `World.SetTransformScale`: [gameplay.md](gameplay.md). Reads from a Kiln task:
@@ -63,7 +70,8 @@ Signatures are the common ones; the XML docs and the generated API reference ([d
   protection zones (`Gameplay.Protect`).
 
 ## Damage and attack speed (dev.31.30+, dev.32.9)
-Kiln.Combat. Server or host only; read the page `docs/kiln/services/combat.md` ("Damage calculation", "Action speed") and
+Kiln.Combat. Server or host only; read the page `docs/kiln/services/combat.md` ("Damage calculation", "Usage costs and
+regeneration rate", "Action speed") and
 `docs/kiln/modding/action-speed.md` for the long text.
 
 **The parts of a hit (mod API 0.2.37).** `Combat.OnDamageCalculated((ref DamageCalculation hit) => ...)` runs once for every hit
@@ -85,6 +93,10 @@ Combat.OnDamageCalculated((ref DamageCalculation hit) =>
   the part a crit multiplies), `Hit` (plus every percent bonus), `PreTarget`, `Susceptible`, `Final` (after armour). Scalars and
   flags: `CritChance`, `CritFactor`, `GameCrit`, `GameAmount`, `HitAmount`, `IsHealing`, `IsBlocked`, `TargetImmune`, `IsBackstab`,
   `IsVisceral`, `Attacker`, `Target`; `TargetFactor(type)`, `Bonus(type)`, `BackstabBonus(type)`.
+- **The item it came from (since 0.2.0-dev.32.37):** `hit.Weapon` and `hit.Ammunition` (`ItemId`, 0 when unknown) and `hit.Source`
+  (the swing's impact, the projectile, the explosion): a swing names its weapon, an arrow its bow and arrow, a spell (and its
+  explosion) its staff and spell, a wand shot its wand; creatures, traps and items-less impacts read 0. The game's own record of the
+  item that made the hit (an arrow keeps its bow after a weapon swap). `if (hit.Weapon == myBow) hit.Amount = (int)(hit.Amount * 1.2f);`
 - **Write:** `hit.Amount` (positive health points) and `hit.Crit`. Both start as the game made them; change nothing and the game's
   result stands byte for byte. A target the game makes immune takes 0 whatever `Amount` says. The vectors stay the game's.
 - **Several mods** chain by priority; each sees what the one before left in `Amount` and `Crit`. A handler that throws is skipped for
@@ -96,8 +108,101 @@ Combat.OnDamageCalculated((ref DamageCalculation hit) =>
   type. Since 0.2.37 every landed damage tick raises `EntityHurtEvent` (before, only a zone spell's first tick did). A hurt handler
   that cancels the hit has the last word. Sample `CritMultiplies`.
 
+**Projectile count and spread (`Combat.OnRelease`, dev.32.37).** `Combat.OnRelease((ref ReleaseEvent e) => ...)` runs once for
+every spawn event of a shot that fires (a bow's arrow, each Multi Shot event that rolled, a wand's bolt, a staff's spell, a thrown
+item), after the game rolled its count, on the server or host. Ask `Capabilities.Is("combat.release")` first: off, it throws
+`KilnUnavailableException`. Returns an `IDisposable` (ends at unload; `priority`: higher runs first).
+```csharp
+// this bow fires two more arrows with every shot, 8 degrees apart (the shot's own arrow, not the Multi Shot ones)
+Combat.OnRelease((ref ReleaseEvent e) =>
+{
+    if (e.Weapon != myBow || !e.IsOwnProjectile || e.IsSkillGated) return;
+    e.Count += 2;
+    e.Spread = 8f;
+});
+```
+- **Read:** `Shooter`, `Weapon` (the held bow/wand/staff or the thrown item), `Ammo` (arrow, spell; none for a wand), `ShotItem`
+  (`Ammo`, else `Weapon`), `SequenceId` / `IsSequence(guid)`, `EventIndex` (`SpawnEntityEvent#k` of the sequence part; -1 unknown),
+  `RequiredSkill` / `IsSkillGated` (the Multi Shot events need a skill; the shot's own arrow does not), `Chance`, `IsOwnProjectile`,
+  `IsProjectile`, `EventConsumes`, `GameCount`.
+- **Write:** `Count` (0 = none; safety limit 0..255, the game event's 8-bit range), `Spread` (degrees between extras, default 5;
+  extra j turns +1, -1, +2, -2 ... x Spread about the shot's up axis, modulo 360; not finite = 0; the game's own projectiles keep the
+  aim), `Consume` (default false: extras are free; true spends one each through the game's removal only where the event consumes,
+  and an extra with no arrow left does not fire), `Direction` (`Vector3?`, null = the game's aim; every projectile of the event
+  points along it, no roll, extras fan out from it), `SpeedScale` (launch velocity factor, default 1; not finite = 1), `Refund`
+  (default false; true with `Count` 0 skips the shooter's cost payments of the same step: mana, stamina, a consumed charge). A
+  per-weapon value or a mod attribute ("extra arrows") is one line in the handler.
+- **Thread and side:** the handler runs on the server world's worker thread (keep it short, no tick-thread API); registering needs the
+  tick thread. Extras are server entities: every client sees them, vanilla too. A joined client keeps the handler and never calls it;
+  a host's client world keeps the game's count. Not seen: events whose skill/chance failed, melee and area SpawnImpact events,
+  what a projectile's program spawns. Page: `docs/kiln/services/combat.md` ("Releases: projectile count and spread").
+
+**Spell lifecycle (`SpellEvents`, dev.32.37).** Four cancellable events for staff spells (not wands: a wand's bolt is the wand's
+own attack, no spell item), synchronous on the server's job thread; subscribe in `OnLoad` on every side (a client's menu
+`OnLoad` is accepted: the links go in at a hosted world's first step, since dev.32.37); each `On*` returns an
+`IDisposable` (`priority`: higher first). Handlers may run on several job threads at once: keep shared state thread-safe.
+Check `SpellEvents.Status` (`CastPhases`, `ProjectileReleases`, `ImpactReleases`, `Impacts`, `Refunds`); a part that is off
+throws `KilnUnavailableException`. The events are stack records: raising one allocates nothing.
+```csharp
+SpellEvents.OnCastStart((ref SpellCastStartEvent e) => { if (OnCooldown(e.Caster)) e.Cancel(); else e.ChargeTime /= 2; });
+SpellEvents.OnCastReady((ref SpellCastReadyEvent e) => { if (e.Charged < TimeSpan.FromSeconds(3)) e.Cancel(); }); // hold longer
+SpellEvents.OnCast((ref SpellCastEvent e) => { if (e.Kind == SpellReleaseKind.Projectile) e.Count = 3; });         // a fan of three
+SpellEvents.OnCast((ref SpellCastEvent e) => { e.SpeedScale = 2f; e.Direction = Vector3.UnitY; });                // up, twice as fast
+SpellEvents.OnImpact((ref SpellImpactEvent e) => { if (e.Kind == SpellImpactKind.Hit && e.Target.IsPlayer) e.Cancel(); });
+```
+- **Start** (`SpellCastStartEvent`): the charge begins, nothing spent. `Caster`, `Staff`, `Spell`, `SpellName`, `IsChanneling`,
+  `IsRepeat`, `ChargeTime`/`FireTime` (settable), `Aim`. `Cancel()` = the game's own "cannot cast" (staff back to aiming, or
+  holstered when not aiming; no sequence, no mana), asked again every step while held.
+- **Ready** (`SpellCastReadyEvent`): charged, about to fire. `Charged`, `ChargeTime`. `Cancel()` holds the charge this step;
+  `Abort()` ends the cast (nothing released or spent). Kiln never blocks the way out of a charge (button let go, staff put away).
+- **Release** (`SpellCastEvent`): each release event (bolt 1, meteor 10, channel 1 per tick). `Kind` (`Projectile`, `Entity`,
+  `Impact`), `SequenceId`, `EventIndex`, `Program`/`SpawnMode` (impacts), settable `Count`/`Spread`/`Direction`/`SpeedScale`
+  (projectiles and entities; an `Impact` appears where its program aims) and `Refund`; runs after every `Combat.OnRelease`
+  handler, `IsNpc`. `Cancel()` = nothing launched, and with `Refund` (default true) the cast's costs of that step (mana, the
+  spell's charge) are not paid; a channel's later ticks still pay (cancel start or ready to stop one). A beam's length is data.
+- **Impact** (`SpellImpactEvent`): each `Hit`/`Heal`/`Buff` on a creature and each `Landed` world touch, before the game applies
+  it; many per cast (explosions, beams every 0.25 s, zones). `Target`, `Position`, `Normal`, `Damage`, `AttackCategoryMask`,
+  `Buff`, `Delivery`, `ProgramId`, `SpellName`/`StaffName`. `Cancel()` = that impact ignored (no damage, buff, follow-up
+  debuff; a world touch passes through for the step and ends that step's collision loop); `Apply()` runs it now and returns
+  `SpellImpactOutcome(Ran, Landed, Blocked)`. Damage taken and kills: later in the
+  step, `EntityDamagedEvent`/`EntityDiedEvent` with `Abilities.CauseOf(e).Item` = the spell. **One impact per creature per
+  hit**: a weak spot touched with its body in one step is one impact, `Target` = the creature, `Part`/`IsWeakSpot` = the weak
+  spot; `OnImpact(h, eachPart: true)` also sees the other parts (`IsRepeat`), with the first's cancel standing for them.
+- **Creatures** raise `OnCast` with a spell item and `OnImpact` for spell items' and Magic hits (`IsNpc`); never start/ready.
+  The caster's own client predicted start and ready and follows the server. Page: `docs/kiln/modding/spell-events.md`.
+**Costs and regeneration (dev.32.37).** Two generic hooks for a mod's own stats (attunement, vigor) or any rule:
+`Combat.OnCost((ref CostEvent e) => ...)` changes a usage cost and `Combat.OnRegen((ref RegenEvent e) => ...)` a regeneration
+rate. Both return an `IDisposable` (they also end at unload; `priority`: higher runs first); ask `Capabilities.Is("combat.cost")`
+/ `Capabilities.Is("combat.regen_rate")` first: off, they throw `KilnUnavailableException`.
+```csharp
+Combat.OnCost((ref CostEvent e) =>
+{
+    if (e.Resource == CostResource.Mana) e.Amount = (int)(e.Amount * (1 - Attunement(e.Entity)));  // your own stat
+});
+Combat.OnRegen((ref RegenEvent e) =>
+{
+    if (e.Pool == RegenPool.Mana) e.Rate *= 1 + Vigor(e.Entity);
+});
+```
+- **`CostEvent`:** `Entity` (`EntityId.None` when Kiln cannot tell), `Resource` (`CostResource`: `Stamina`, `Mana`, `Fuel`,
+  `FuelCharges`, `SpecialAbility`, `Other` + `ConfigId`; `.DisplayName`), `IsPayment`, `HasItem` / `Item` (the cost item, only on a
+  payment no check came before), `GameAmount` (ManaCostMod included), `Amount` (get/set, whole points; no limit: 0 = free, negative
+  = refund).
+- **One answer:** the handlers decide the can-afford check; the payment of the same cost within 5 s takes that answer without
+  asking again (a chance roll or a changed stat cannot charge more or less than was checked). Key per-item rules on the entity's held
+  item (the check has no `Item`). The server pays; a client with the mod checks with your number, a vanilla client with the game's
+  (a cheaper cost then works there only once the game's own cost is affordable). Ship the mod to clients when that matters.
+- **`RegenEvent`:** `Entity`, `Pool` (`RegenPool`: `Health`, `Stamina`, `Mana`, `BodyHeat`; `.DisplayName`), `GameRate` (points per
+  second now, ramp included), `Rate` (get/set; 0 stops, NaN = the game's; below 0 is 0: the ramp only fills), `DeltaSeconds`. Not called during the
+  recharge delay or for a pool with no Recharge. Server-decided; pools replicate to every client. Health: `EntityHealEvent`
+  (`HealCause.Regeneration`) still reports and may cancel the points the new rate makes.
+- **Thread:** the game's job worker of the pool's or the payer's program, every step and every entity (creatures too): keep it short,
+  block nothing, post tick-thread work. Registering needs the tick thread. Not seen: stamina drained by sprint/glide/climb/swim,
+  oxygen, fog resistance.
+
 **Attack and action speed (`ActionSpeed`, dev.31.30+, mod API 0.2.28).** One multiplier per player and `ActionKind` (`Melee`, `Bow`,
-`Tool`): `ActionSpeed.SetDefault(kind, m)` (every player), `Set(player, kind, m)`, `Clear`, `Get(player, kind)` (the effective value
+`Tool`, and since 0.2.0-dev.32.37 `Staff` and `Wand`: cast speed, set apart from each other and from `Bow`; a mod's "haste" is
+`ActionSpeed.Set(player, ActionKind.Staff, 1 + haste)` plus the same for `Wand`; `Status.CastTiming` says it works): `ActionSpeed.SetDefault(kind, m)` (every player), `Set(player, kind, m)`, `Clear`, `Get(player, kind)` (the effective value
 of every mod, on any side). 1.0 is the game's timing; the range is 0.5 to 10 (`Min`, `Max`; anything else throws
 `ArgumentOutOfRangeException`). Each mod keeps its own values and Kiln multiplies them. Only the server or host sets them, on the tick
 thread; Kiln sends the values to joined Kiln clients. Ask `ActionSpeed.Available` and read `ActionSpeed.Status.Reason`; capabilities
@@ -109,6 +214,10 @@ thread; Kiln sends the values to joined Kiln clients. Ask `ActionSpeed.Available
   `WeaponCategoryOf(item)`. A category multiplies the kind's value. Name a `WeaponCategory` by the game's own name
   (`new WeaponCategory("OneHandSword")`, also `GreatSword`, `Dagger`, `RangedBow`, ...; list them with `WeaponCategories`; case does not
   matter; a name the game lacks changes nothing and kiln.log says so once). Set one in `OnLoad`: it applies once the categories are known.
+- **Per item (mod API 0.2.56):** `SetItem(item, m)` / `ClearItem(item)` (every player), `GetItem(item)` (every mod's value times the
+  items registry's `attackSpeed` factor), `GetEffectiveForItem(player, kind, item)` (kind x category x item, clamped). Per-weapon
+  attack speed: `SetItem` changes the timing only; the item's "Attack Speed" tooltip row follows the items registry's `attackSpeed`
+  (Kiln.Blocks `WeaponStats.AttackSpeed`), which sets the same factor. No per-player item values.
 - **The game's speed skills** (Heavy Hitter, Swift Blades) are earlier combo hand-overs per weapon, not multipliers, so a copy made
   with `ActionSpeed` gets close, not equal. `ActionSpeed.GameComboSpeedOf(player, weapon)` returns a `GameComboSpeed?` (a sealed class:
   `Factor`, `Combo`, `DefaultCombo`, `Links`, `DefaultLinks`, `SkillNames`, `SkillNodes`) with what the player's own nodes do to that
@@ -120,6 +229,50 @@ thread; Kiln sends the values to joined Kiln clients. Ask `ActionSpeed.Available
 `SetHostile(a, b)`, `ClearGroup`, `IsHostile`; direct hits only, and the game's armour, reactions and `EntityHurtEvent` apply.
 `Combat.Shelter(player)` (dev.32.1, mod API 0.2.34) makes a player no one's target until the handle is disposed; `Combat.IsSheltered`
 asks. Kiln provides the mechanism, where it applies is your mod's choice.
+
+## Mods' own attributes (dev.32.37)
+
+Full guide: `docs/kiln/services/attributes.md` ("Mods' own attributes"). Kiln.Combat, namespace `Kiln`.
+
+```csharp
+var echo = Attributes.Define("spell-echo", new() { DisplayName = "Spell Echo", Format = AttributeFormat.Percent, Max = 1 });
+var ring = Blocks.Define("echo-ring", new PerkBlock { Name = "Echoing", Value = "15%", Modifies = { [Stat.Of(echo)] = 0.15 } });
+Combat.OnDamageCalculated((ref DamageCalculation h) => { if (Random.Shared.NextDouble() < echo.Get(h.Attacker)) h.Amount *= 2; });
+```
+
+- **Define once at load**; the key is `<mod id>:<name>` (`"mymod:spell-echo"`), the ids are attribute ids like the game's
+  (FNV-1a of a GUID made from the key), the same everywhere. `ModAttribute` converts to `AttributeId`; its `DisplayName` is
+  never null.
+- **Shape**: `Value = clamp(Base x Multiplier + Adder, Min, Max)`; Base starts at `Default`, Multiplier at 1. A grant of the
+  attribute adds to the Adder; `Stat.Of(attr, ModAttributeSlot.Base)` / `.Multiplier` pick a slot.
+- **Grants are the game's**: `Modifies = { [Stat.Of(attr)] = v }` in a perk, status, talent or affix;
+  JSON names it by key, also in a data file read before the code defines it (the ids come from the key; an undefined key is
+  logged once). Game data names it by `attr.Guid` (generic attribute perk `937e39f4`). Taking a grant back is exact (fixed
+  point: equip/unequip never drifts). Nothing is saved: grants re-apply on load; `attr.Add/Set` from code (server tick) last
+  while the entity is in the world.
+- **Item bonuses are data on the item, any item** (since 0.2.0-dev.32.37): a data pack names it by the attribute's key,
+  `{"registry": "items", "select": {"id": "game:weapon_t1_1h_sword_01"}, "field": "configs.mymod:spell-echo", "op": {"add": 0.1}}`
+  (`:base` / `:multiplier` for a slot; resolved at load, before the defining mod runs too; the id's hex `configs.0x<attr.Id>`
+  is the same key); in C# `stage.Items["game:weapon_t1_1h_sword_01"].Bonus(EquipBonus.Of(attr), 0.1)` (sets) or
+  `.AddBonus(...)` (adds: two mods stack); a gear block's `Bonus = { [EquipBonus.Of(attr)] = v }` (weapons, wands, armour;
+  JSON `"bonus": { "mymod:spell-echo": 0.15 }`). No program: kiln.combat sums the bonuses of the items in the game's 11
+  equipment impact slots (in hand, shield, five armour pieces, two rings, the arrows/spell the weapon in hand takes; not
+  broken, not disabled by a two-handed weapon, no backpack, glider or cosmetic) and sets them exactly, one step after the
+  game; death, respawn, joins, unload, revert and hot reload re-derive them. Fixed point inside; `ItemBonuses` reads 0.1 as
+  0.1. `Attributes.ItemBonuses(itemId)` / `Attributes.BonusItems(entity)` read them; Kiln clients show "+15% Spell Echo" in
+  any item's tooltip, as the server has it and names it. An attribute id that is also a game config id (rare) is refused in
+  `items.configs` and logged at define: rename it. Off (logged) on a build whose `Equipment` layout Kiln does not know.
+- **Reload / unload**: `Define` again keeps ids and values (new Default/Min/Max/formula apply to every value at once); when
+  the mod unloads its attributes leave `Attributes.Mods` and the panel and lose their formula, values stay.
+- **Reads**: `attr.Get(entity)` any thread, never waits, also inside combat hooks. Joined client: players' values the server
+  sent on `kiln:attributes`; vanilla clients see nothing, effects still run on the server.
+- **Formula**: `Formula = (in AttributeFormulaInput i) => i.Value + 0.01 * i.Get(otherAttr)`, about 5 times a second on the
+  server, clamped; must not throw or allocate.
+- **Effects** are yours, in Kiln's hooks: `Combat.OnDamageCalculated` (with the weapon), `Combat.OnRelease` (projectiles),
+  `Combat.OnCost` (mana/stamina), `Combat.OnRegen`, `ActionSpeed` (`ActionKind.Staff`, `Wand`, `Bow`) from a
+  `ModAttributeChangedEvent` handler.
+- **Limits**: 256 mod attributes, 4096 entities with values at once; not a `Scaled*ImpactConfig` source nor `applyDamage`'s
+  `damageScaleAttribute`; the game's Attributes screen cannot show it (the Kiln panel beside the character screen does).
 
 ## Summon ownership, hit cause, and unheld combat events (dev.32.30+)
 All APIs below run on the **server and local co-op host only** (`[ServerOnly]` / server simulation). Joined clients do not run

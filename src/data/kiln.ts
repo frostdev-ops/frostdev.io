@@ -150,6 +150,7 @@ export const kilnSkillFiles = [
   { path: 'references/api.md', about: 'The mod API by area, with the thread each part runs on.' },
   { path: 'references/api-contract.md', about: 'The error rule, threads, the mod class, and which KilnServices entry a type needs.' },
   { path: 'references/api-events.md', about: 'Events and filters, configs, commands, chat, players, kicks and bans, player rules.' },
+  { path: 'references/api-server-characters.md', about: 'Server characters, starting profiles, saved progress and resets.' },
   { path: 'references/api-items.md', about: 'Items, data on one item, recipes, crafting from linked chests, exact costs with receipts.' },
   { path: 'references/api-gear.md', about: 'Rarity, enhancements and upgrades, a type\'s numbers, gear rules.' },
   { path: 'references/api-content.md', about: 'Content and game data, creatures and variants, abilities, assets.' },
@@ -179,4 +180,4 @@ export const kilnSkillFiles = [
 ] as const;
 
 /** Fixed timestamp for the skill zip, so the same files build the same bytes. Update with the mirror. */
-export const kilnSkillUpdated = '2026-12-10';
+export const kilnSkillUpdated = '2026-12-12';

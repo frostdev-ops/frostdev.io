@@ -211,6 +211,24 @@ enum: Apply, Update, End
 - `Scale { get; init; } -> float` — Widget scale multiplier.
 - `ScreenPosition { get; init; } -> Vector2` — Screen position in swapchain pixels.
 
+## TestKit.FakeFocusFull `0.2.56` — One notification the scripted game sent in `HarnessSpecialAbility.Step`.
+- `FakeFocusFull(EntityId Entity, TestKit.FakeFocusWorld World, bool Fired, int Value)`
+- `Entity { get; init; } -> EntityId` — The entity.
+- `Fired { get; init; } -> bool` — True when a fire request made the test pass.
+- `Value { get; init; } -> int` — The game's value (unchanged by a fire).
+- `World { get; init; } -> TestKit.FakeFocusWorld` — Where.
+
+## TestKit.FakeFocusStep `0.2.56` — One run of the game's focus test in `HarnessSpecialAbility.Step`.
+- `FakeFocusStep(EntityId Entity, TestKit.FakeFocusWorld World, int Previous, int Value, int Max)`
+- `Entity { get; init; } -> EntityId` — The entity.
+- `Max { get; init; } -> int` — The max.
+- `Previous { get; init; } -> int` — Focus at the start of the step.
+- `Value { get; init; } -> int` — Focus after the step's gains.
+- `World { get; init; } -> TestKit.FakeFocusWorld` — Where the update runs.
+
+## TestKit.FakeFocusWorld `0.2.56` — The world a scripted focus update runs in (`FakeFocusStep`).
+enum: Server, Prediction
+
 ## TestKit.FakeGameNativeCall `0.2.4` — The call a game native answers in the fake (valid only while its handler runs).
 - `ArgCount { get; } -> int` — The values the ECALL pops.
 - `Bytes(int index) -> Span<byte>` — Argument `index`'s variable (empty for a literal or one not connected).
@@ -278,6 +296,9 @@ enum: Queued, Held, Applied, Dropped
 - `Step { get; init; } -> ulong` — The harness step.
 - `Value { get; init; } -> byte` — What it pushed.
 
+## TestKit.FakeImpactOrphan `0.2.56` — Why the test orphans a fake impact instance (`HarnessImpacts.Orphan`): the values of `KILN_IMPACT_ORPHAN_*` and of Kiln.Abilities' `ImpactOrphanReason`.
+enum: EntityGone, ImpactGone, Replaced
+
 ## TestKit.FakeImpactResult `0.2.4` — What an ECALL answered (`HarnessImpactNatives.Call`).
 - `Arg<T>(int index) -> T` — Argument `index`'s value after the call.
 - `Bytes(int index) -> ReadOnlySpan<byte>` — Argument `index`'s variable after the call (empty for a literal or one not connected).
@@ -321,6 +342,16 @@ enum: Queued, Held, Applied, Dropped
 - `Requested { get; } -> int` — How many were asked for.
 - `Status { get; } -> ItemsStatus` — The result's status.
 - `Step { get; } -> ulong` — The step whose start ran the transaction (the step after the request).
+
+## TestKit.FakeNativeContext `0.2.56` — A `NativeContext` with fields the test sets, for calling an `[ImpactNative]` method directly in a unit test, with no harness and no game...
+- `FakeNativeContext(EntityId self = default(EntityId), uint impactId = 0, uint program = 0, uint site = 0)` — A context with these fields (each can be changed later).
+- `Context { get; } -> NativeContext` — The context an `[ImpactNative]` method takes as its first parameter (`in NativeContext ctx`).
+- `Dispose() -> void` — Frees the record the context reads.
+- `ImpactId { get; set; } -> uint` — The program instance's id.
+- `Owner { get; set; } -> ModContext?` — The mod whose scheduler `NativeContext.Post` uses (a harness's mod: `ModHandle.Context`); null: a post is dropped.
+- `Program { get; set; } -> uint` — The calling program's id (FNV-1a-32 of its GUID).
+- `Self { get; set; } -> EntityId` — The instance's own entity.
+- `Site { get; set; } -> uint` — The ECALL's call-site id.
 
 ## TestKit.FakeOutline `0.2.13` — An outline request as the kit's kiln.render holds it (`HarnessOutlines`).
 - `FakeOutline(EntityId Entity, Color Color, bool Pulse, int Priority, TimeSpan? Duration, OutlineState State, OutlineReason Reason, int Group, bool ColorShared, string Owner)`
@@ -384,6 +415,15 @@ enum: GameFirst, ModsFirst, Off
 - `Slot { get; } -> int` — The game's player slot (0..15), the lowest one free at the join.
 - `SteamId { get; } -> ulong` — SteamID64 (the one given to `HarnessPlayers.Join`, or a made-up one).
 - `UserGroupId { get; } -> uint` — The game's raw user-group id (0: unknown).
+
+## TestKit.FakePlayerBar `0.2.56` — One bar the scripted HUD draws in `HarnessUiPlayerBars.Frame`.
+- `Bar { get; init; } -> PlayerBar` — Which bar.
+- `CanvasPosition { get; init; } -> Vector2` — The bar's top-left corner in canvas units.
+- `CanvasSize { get; init; } -> Vector2` — The bar's size in canvas units.
+- `GameTickSpacing { get; init; } -> float` — The game's own tick spacing in value units (the mana bar's spell cost; 0 = none).
+- `Max { get; init; } -> int` — The max drawn.
+- `PixelsPerUnit { get; init; } -> float` — Window pixels per canvas unit (the frame's scale); the viewport origin is (0, 0).
+- `Value { get; init; } -> int` — The value drawn.
 
 ## TestKit.FakeProgramLists `0.2.4` — A fake program's descriptor lists: the game's component names (`"Fuel"`), singletons with their namespace.
 - `AnyOf { get; init; } -> IReadOnlyList<string>` — any_of.
@@ -552,17 +592,3 @@ enum: Entity, Item, Destroy, Cleanup
 - `ServerEntity { get; init; } -> uint` `0.2.54` — The server's entity of the item (0: none), as the game proves it for the detail view of an item in the local...
 - `SlotIndex { get; init; } -> byte` — The slot's index on its page; valid with flag 4.
 - `UnitsPerCharge { get; init; } -> uint` — The detail view's divisor for fuel (at least 1; default 1).
-
-## TestKit.FakeVisualsCall `0.2.51` — One call recorded by the fake `kiln.visuals` service.
-- `FakeVisualsCall()`
-- `FakeVisualsCall(ulong Step, TestKit.FakeVisualsCallKind Kind, ulong Owner, EntityId Entity, VisualSlot? Slot, VisualOverride? Override, bool LocalPreview)`
-- `Entity { get; init; } -> EntityId` — Target entity id, or `EntityId.None` for owner-wide clears.
-- `Kind { get; init; } -> TestKit.FakeVisualsCallKind` — Which native operation was called.
-- `LocalPreview { get; init; } -> bool` — True when the call targeted the client-only local preview layer.
-- `Override { get; init; } -> VisualOverride?` — Override payload for set operations, or null for clear operations.
-- `Owner { get; init; } -> ulong` — Native owner id of the caller.
-- `Slot { get; init; } -> VisualSlot?` — Target visual slot, or null for entity-wide or owner-wide clears.
-- `Step { get; init; } -> ulong` — Harness step when the call was made.
-
-## TestKit.FakeVisualsCallKind `0.2.51` — Which native `kiln.visuals` call was recorded by `HarnessVisuals`.
-enum: Set, SetBatch, ClearSlot, ClearEntity, ClearOwner

@@ -1,9 +1,9 @@
-# Native ABI rows (mod API 0.2.55): part 4 of 4
+# Native ABI rows (mod API 0.2.57): part 4 of 4
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
 
 ## services/kiln_ui.h — service `kiln.ui`, `kiln.ui.tick`, `kiln.craftmenu`
-### KilnUiApi — 1136 bytes
+### KilnUiApi — 1144 bytes
 - kiln_ui.h `KilnUiApi.status` @8
 - kiln_ui.h `KilnUiApi.subscribe_frame` @16
 - kiln_ui.h `KilnUiApi.subscribe_key` @24
@@ -145,6 +145,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui.h `KilnUiApi.draw_scope_begin` @1112 `0.2.45` — Additive size-guarded tail (0.2.0-dev.32.17; check header.size >= offsetof(KilnUiApi, draw_scope_end) +...
 - kiln_ui.h `KilnUiApi.draw_scope_end` @1120 `0.2.45`
 - kiln_ui.h `KilnUiApi.is_window_hovered` @1128 `0.2.50` — Additive size-guarded tail (0.2.0-dev.32.28; check header.size >= offsetof(KilnUiApi, is_window_hovered) +...
+- kiln_ui.h `KilnUiApi.mod_keys_blocked` @1136 `0.2.57` — Any thread.
 ### KilnUiTickApi — 32 bytes
 - kiln_ui.h `KilnUiTickApi.subscribe` @8
 - kiln_ui.h `KilnUiTickApi.unsubscribe` @16
@@ -176,7 +177,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_chest.h `KilnUiChestApi.unsubscribe` @16 `0.2.17`
 
 ## services/kiln_ui_chrome.h — service `kiln.ui.chrome`
-### KilnUiChromeApi — 64 bytes
+### KilnUiChromeApi — 80 bytes
 - kiln_ui_chrome.h `KilnUiChromeApi.begin` @8 `0.2.35` — begin: begins an ImGui window in the game look's frame at the scale of the look in effect (push...
 - kiln_ui_chrome.h `KilnUiChromeApi.end` @16 `0.2.35` — end: the frame over the window, then ImGui's End.
 - kiln_ui_chrome.h `KilnUiChromeApi.toasts` @24 `0.2.35` — toasts: draws this frame's notices ('list' oldest first) at their places, newest nearest the place's edge...
@@ -184,6 +185,8 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_chrome.h `KilnUiChromeApi.set_options` @40 `0.2.35` — set_options: the player's choices (KilnUiChromeOptions).
 - kiln_ui_chrome.h `KilnUiChromeApi.scale_here` @48 `0.2.35` — scale_here: pixels per UI unit of the look in effect here (inside a frame callback: the look pushed now...
 - kiln_ui_chrome.h `KilnUiChromeApi.push_classic` @56 `0.2.35` — push_classic: as kiln.ui's push_style, but KILN_UI_STYLE_GAME is the game look as it was before...
+- kiln_ui_chrome.h `KilnUiChromeApi.toasts_avoiding` @64 `0.2.57` — Optional v1 suffix.
+- kiln_ui_chrome.h `KilnUiChromeApi.hud_layout` @72 `0.2.57` — As hud, measuring this frame's group and optionally placing it.
 
 ## services/kiln_ui_confirm.h — service `kiln.ui.confirm`
 ### KilnUiConfirmApi — 32 bytes
@@ -242,13 +245,26 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_hudline.h `KilnUiHudLineApi.post_line` @16 `0.2.32` — A line shown 'tenths' tenths of a second (10..300) from its first draw.
 - kiln_ui_hudline.h `KilnUiHudLineApi.post_banner` @24 `0.2.32` — A banner (one line: a '\n' becomes a space).
 
+## services/kiln_ui_hudpanels.h — service `kiln.ui.hudpanels`
+### KilnUiHudPanelsApi — 40 bytes
+- kiln_ui_hudpanels.h `KilnUiHudPanelsApi.register_panel` @8 `0.2.57` — Any thread.
+- kiln_ui_hudpanels.h `KilnUiHudPanelsApi.set_visible` @16 `0.2.57` — Any thread.
+- kiln_ui_hudpanels.h `KilnUiHudPanelsApi.read` @24 `0.2.57` — Only in this owner's kiln.ui frame callback.
+- kiln_ui_hudpanels.h `KilnUiHudPanelsApi.release` @32 `0.2.57` — Any thread.
+
 ## services/kiln_ui_input.h — service `kiln.ui.input`
-### KilnUiInputApi — 48 bytes
+### KilnUiInputApi — 96 bytes
 - kiln_ui_input.h `KilnUiInputApi.subscribe_owned` @8 `0.2.22` — fn(input) for every new press of 'sources' (KILN_UI_OWN_*), and the repeats, release and end of the...
 - kiln_ui_input.h `KilnUiInputApi.unsubscribe` @16 `0.2.22` — Ends a subscription (KILN_OK: a call in flight has ended; from inside a kiln.ui callback it may answer...
 - kiln_ui_input.h `KilnUiInputApi.disown` @24 `0.2.22` — Gives up the subscription's press of 'vk' on 'controller' (vk 0: every press it owns) without a callback...
 - kiln_ui_input.h `KilnUiInputApi.owns` @32 `0.2.22` — The subscription owns the press of 'vk' on 'controller' now.
 - kiln_ui_input.h `KilnUiInputApi.pad_state` @40 `0.2.22` — Controller 0..3 as the game's last poll read it (above; set out->size first).
+- kiln_ui_input.h `KilnUiInputApi.rumble_play` @48 `0.2.56` — since 0.2.0-dev.32.37 (mod API 0.2.56): rumble (above); check header.size ---- Starts an effect; *out its...
+- kiln_ui_input.h `KilnUiInputApi.rumble_stop` @56 `0.2.56` — Ends an effect at once (the motors follow the other effects on its controller, or stop).
+- kiln_ui_input.h `KilnUiInputApi.rumble_stop_owner` @64 `0.2.56` — Ends every effect of 'owner'; returns how many.
+- kiln_ui_input.h `KilnUiInputApi.rumble_state` @72 `0.2.56` — Controller 0..3's motors (set out->size first).
+- kiln_ui_input.h `KilnUiInputApi.set_game_rumble` @80 `0.2.56` — The player's "Controller rumble" setting: on (1) or off (0), and its strength 0..2 (1: as the game's...
+- kiln_ui_input.h `KilnUiInputApi.game_rumble` @88 `0.2.56` — The setting: 1 on, 0 off (the default: Enshrouded has rumble off on PC); *strength (may be NULL) its strength.
 
 ## services/kiln_ui_inventory.h — service `kiln.ui.inventory`
 ### KilnUiInventoryApi — 48 bytes
@@ -261,6 +277,18 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 ## services/kiln_ui_item_detail.h — service `kiln.ui.item_detail`
 ### KilnUiItemDetailApi — 16 bytes
 - kiln_ui_item_detail.h `KilnUiItemDetailApi.copy` @8 `0.2.14` — Any thread.
+
+## services/kiln_ui_playerbars.h — service `kiln.ui.playerbars`
+### KilnUiPlayerBarsApi — 80 bytes
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.prepare` @8 `0.2.56` — Checks the sigdb feature ui.player_bars and installs the hooks on first use; status is filled either way.
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.copy` @16 `0.2.56` — Copies the four bars, indexed by KILN_UI_PLAYERBAR_* (capacity rows at most); out_frame may be NULL.
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_tick_spacing` @24 `0.2.56` — spacing >= 0 and finite, in the bar's value units; 0 = no ticks (also: finer than max / MAX_TICKS at draw...
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.clear_tick_spacing` @32 `0.2.56` — Drops this owner's spacing for the bar (the next most recent owner's, or the game's, applies).
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.get_tick_spacing` @40 `0.2.56` — The spacing set by a mod (*out_set 1) or 0 with *out_set 0.
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.focus_full_cue` @48 `0.2.56` — Queues the HUD's own focus-full event for the next UI frame.
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_own_shield` @56 `0.2.56` — The shield on the local player's own HUD health bar, health points (0 or less = none), colour 0xRRGGBBAA.
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_shield` @64 `0.2.56` — The shield on an entity's over-head bar, health points (0 or less = none), colour 0xRRGGBBAA.
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.clear_shields` @72 `0.2.56` — Drops every over-head shield and the own bar's (a world change).
 
 ## services/kiln_ui_screenrows.h — service `kiln.ui.screenrows`
 ### KilnUiScreenRowsApi — 32 bytes
@@ -506,7 +534,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_world_budget.h `KilnWorldBudgetApi.program_reservation` @16 `0.2.4` — Since dev.29: immutable boot declaration for (mod id, key), independent of any live world or binding.
 
 ## services/kiln_worldtables.h — service `kiln.worldtables`
-### KilnWorldTablesApi — 176 bytes
+### KilnWorldTablesApi — 184 bytes
 - kiln_worldtables.h `KilnWorldTablesApi.state` @8 — KILN_WT_*
 - kiln_worldtables.h `KilnWorldTablesApi.table_hash` @16 — What client and server have to agree on: materials, crafting props and optional custom pools/bindings.
 - kiln_worldtables.h `KilnWorldTablesApi.material_count` @24 — Every material in the tables: the building materials, then the terrain ones (cell_id \< 128), live ones...
@@ -528,3 +556,4 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_worldtables.h `KilnWorldTablesApi.pool_budget` @152 `0.2.4`
 - kiln_worldtables.h `KilnWorldTablesApi.define_pool_result` @160 `0.2.4` — Same writer document as define_json, with one buildingMaterialPools entry named by name.
 - kiln_worldtables.h `KilnWorldTablesApi.pool_registration` @168 `0.2.4` — owner=0 is a pure any-thread query.
+- kiln_worldtables.h `KilnWorldTablesApi.defined_count` @176 `0.2.56` — 0.2.0-dev.32.37 append (check header.size through this member).

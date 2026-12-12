@@ -1,6 +1,36 @@
-# Native ABI rows (mod API 0.2.55): part 2 of 4
+# Native ABI rows (mod API 0.2.57): part 2 of 4
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
+
+## services/kiln_eml_archive.h — service `kiln.eml.archive`
+### KilnEmlArchiveApiV1 — 152 bytes
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.acquire` @8 `0.2.12` — Four-slot OFFSETS remain 8/16/24/32 (40-byte extent), NOT old call ABI.
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.identity` @16 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.resource_json` @24 `0.2.12` — kiln.boot query grammar (boot_service.cpp:210-251): resource:\<lowercase canonical GUID>/\<8 hex qualified...
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.release` @32 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.registry_metadata` @40 `0.2.12` — since sfi -- immutable read subset. limit=0: header only (types=[]). first/limit are ordered registry...
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.find_resource` @48 `0.2.12` — since sfi -- find/read include finalized staged entries in this generation; list is reference-catalog...
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.list_resources` @56 `0.2.12` — capacity/required in ELEMENTS; fixed sizeof(KilnAssetKey) stride.
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.read_resource` @64 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.content_read_range` @72 `0.2.12` — Game-reference contents only, never new staged content or arbitrary files.
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.list_contents` @80 `0.2.12` — Entire reference-catalog suffix from first, capacity/required in ELEMENTS, fixed sizeof(KilnContentHash)...
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.value_decode` @88 `0.2.12` — since sfi -- stateless neutral-tree codecs; registry is an issued view.
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.value_encode` @96 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.loaded_field` @104 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.attribute_catalog` @112 `0.2.12` — since sfi -- immutable metadata/calculation over caller-owned scalar bits. selector_json has its OWN...
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.attribute_resolve` @120 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.attribute_evaluate` @128 `0.2.12`
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.error_copy` @136 `0.2.12` — since sfi -- pure immutable error transport, never IO/codec replay.
+- kiln_eml_archive.h `KilnEmlArchiveApiV1.error_release` @144 `0.2.12`
+
+## services/kiln_eml_startup.h
+### KilnEmlStartupApiV1 — 56 bytes
+- kiln_eml_startup.h `KilnEmlStartupApiV1.attach` @8 `0.2.12`
+- kiln_eml_startup.h `KilnEmlStartupApiV1.witness_wait` @16 `0.2.12`
+- kiln_eml_startup.h `KilnEmlStartupApiV1.witness_recheck` @24 `0.2.12`
+- kiln_eml_startup.h `KilnEmlStartupApiV1.native_terminal` @32 `0.2.12`
+- kiln_eml_startup.h `KilnEmlStartupApiV1.outcome` @40 `0.2.12`
+- kiln_eml_startup.h `KilnEmlStartupApiV1.published_identity` @48 `0.2.12`
 
 ## services/kiln_eml_values.h — service `kiln.eml.values`
 ### KilnEmlValuesApiV1 — 144 bytes
@@ -54,7 +84,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_gamedata.h `KilnGamedataApi.buff_registration` @152 `0.2.4` — The answer for registration_id now (what became of the definition since: registered, superseded by a later...
 
 ## services/kiln_gameplay.h — service `kiln.gameplay`
-### KilnGameplayApi — 152 bytes
+### KilnGameplayApi — 160 bytes
 - kiln_gameplay.h `KilnGameplayApi.subscribe` @8 — kinds_mask: bit (1 \<\< KILN_GAMEPLAY_*).
 - kiln_gameplay.h `KilnGameplayApi.unsubscribe` @16
 - kiln_gameplay.h `KilnGameplayApi.zone_add` @24 — Zones. *out_id never 0.
@@ -73,6 +103,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_gameplay.h `KilnGameplayApi.request_build` @128 `0.2.4` — First-use build interest, AnyThread.
 - kiln_gameplay.h `KilnGameplayApi.request_hooks` @136 `0.2.4` — AnyThread.
 - kiln_gameplay.h `KilnGameplayApi.zone_denies_sphere` @144 `0.2.44` — --- added later in v1 (since 0.2.0-dev.32.16): check header.size --- Would 'action' (one...
+- kiln_gameplay.h `KilnGameplayApi.terraform_exempt` @152 `0.2.56` — --- added later in v1 (since 0.2.0-dev.32.37): check header.size --- Kiln's zones do not refuse the...
 
 ## services/kiln_gameplay_hammer.h — service `kiln.gameplay.hammer`
 ### KilnGameplayHammerApi — 40 bytes
@@ -231,7 +262,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_item_costs.h `KilnItemCostsApi.import_settled` @48 `0.2.54` — A world's saved list comes back: it replaces every entry this owner restored before (count 0: none is kept).
 
 ## services/kiln_items.h — service `kiln.items`
-### KilnItemsApi — 408 bytes
+### KilnItemsApi — 424 bytes
 - kiln_items.h `KilnItemsApi.give` @8 — Queues a give / take. *out_ticket (optional) = the request's ticket (never 0).
 - kiln_items.h `KilnItemsApi.take` @16
 - kiln_items.h `KilnItemsApi.cancel` @24 — Drops a request's callback (the transaction may still run if it already started).
@@ -282,9 +313,11 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_items.h `KilnItemsApi.give_equip` @384 `0.2.15` — Since 0.2.0-dev.30.6; appended at 384, table end 392.
 - kiln_items.h `KilnItemsApi.gear_scale_by` @392 `0.2.33` — since 0.2.0-dev.32 (check header.size): gear_scale with the caller's owner (the Gate, lane G8): the scales...
 - kiln_items.h `KilnItemsApi.read_marked` @400 `0.2.40` — since 0.2.0-dev.32.12 (check header.size: a table without it ends at 400): read() with the move mark of...
+- kiln_items.h `KilnItemsApi.perk_slots_read` @408 `0.2.57` — Since 0.2.0-dev.32.38, still v9.
+- kiln_items.h `KilnItemsApi.perk_slots_write` @416 `0.2.57`
 
 ## services/kiln_items_client.h — service `kiln.items.client`
-### KilnItemsClientApi — 96 bytes
+### KilnItemsClientApi — 104 bytes
 - kiln_items_client.h `KilnItemsClientApi.status` @8 `0.2.41` — Any thread.
 - kiln_items_client.h `KilnItemsClientApi.read` @16 `0.2.41` — The reads: the client world's thread.
 - kiln_items_client.h `KilnItemsClientApi.find_inventories` @24 `0.2.41`
@@ -296,6 +329,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_items_client.h `KilnItemsClientApi.status2` @72 `0.2.52` — v2, since 0.2.0-dev.32.33 (check header.size >= sizeof(KilnItemsClientApi) before reading): equips ----...
 - kiln_items_client.h `KilnItemsClientApi.submit_equip` @80 `0.2.52` — The equips: any thread; none waits for the game.
 - kiln_items_client.h `KilnItemsClientApi.equip_status` @88 `0.2.52` — A copy of one of the caller's equips; UNKNOWN for a move id, another owner's id, or one no longer kept.
+- kiln_items_client.h `KilnItemsClientApi.storage_cells` @96 `0.2.56` — v3, since 0.2.0-dev.32.37 (check header.size >= sizeof(KilnItemsClientApi) before reading) ---- Replaces...
 
 ## services/kiln_items_inventory_kinds.h — service `kiln.items.inventory_kinds`
 ### KilnItemsInventoryKindsApi — 16 bytes
@@ -521,19 +555,3 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_pacing.h `KilnPacingApi.arm` @24 `0.2.0` — Which places deliver now (KILN_PACING_LOOP_WAIT | MESSAGE_WAIT | SERVER_WAIT).
 - kiln_pacing.h `KilnPacingApi.cap_task_workers` @32 `0.2.0` — Caps the worker threads each task group starts with (0: leave a group).
 - kiln_pacing.h `KilnPacingApi.status` @40 `0.2.0`
-
-## services/kiln_pets.h — service `kiln.pets`
-### KilnPetsApi — 112 bytes
-- kiln_pets.h `KilnPetsApi.bind` @8 `0.2.33` — A guard row for a body the owner bound in kiln.creature_control.
-- kiln_pets.h `KilnPetsApi.activate` @16 `0.2.33` — A staging row becomes a pet's guarded body (its final lease is Active).
-- kiln_pets.h `KilnPetsApi.inspect_body` @24 `0.2.33` — The row now.
-- kiln_pets.h `KilnPetsApi.collect_dirty` @32 `0.2.33` — Up to 'capacity' rows with DownPending or ProtectionLost, oldest latch first; *needs_rescan = 1 when more...
-- kiln_pets.h `KilnPetsApi.retire_binding` @40 `0.2.33` — The owner destroyed the body: its row goes (the broker keeps its root denied for the world epoch).
-- kiln_pets.h `KilnPetsApi.death_policy` @48 `0.2.33` — kiln.decisions' native death guard: KILN_DEATH_GUARD_SKIP (1) for a guarded body (latching DownPending...
-- kiln_pets.h `KilnPetsApi.hit_policy` @56 `0.2.33` — The pet target rule for one hit: KILN_PET_HIT_DENY (1) denies the whole hit before ApplyHit (no health...
-- kiln_pets.h `KilnPetsApi.involved` @64 `0.2.33` — 1 when the entity is a guarded pet body of this world epoch (kiln.combat asks before it reads anything).
-- kiln_pets.h `KilnPetsApi.set_owner_entity` @72 `0.2.33` — The owner's player entity changed (a login): owner heals and hostile pairs follow it.
-- kiln_pets.h `KilnPetsApi.set_hostile` @80 `0.2.33` — Declares (on 1) or ends (on 0) a consensual hostility between two player entities, for pets of the...
-- kiln_pets.h `KilnPetsApi.withdraw` @88 `0.2.33` — Two-phase protection loss, phase 1: every row is marked ProtectionLost at once (and stays guarded); new...
-- kiln_pets.h `KilnPetsApi.state_publish` @96 `0.2.33` — since 0.2.0-dev.32 round 3, the Gate (appended; check header.size >= offsetof(KilnPetsApi, state_noted) +...
-- kiln_pets.h `KilnPetsApi.state_noted` @104 `0.2.33`

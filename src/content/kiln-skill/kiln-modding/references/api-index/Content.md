@@ -20,6 +20,8 @@
 - `static Gear(string item) -> GearStats?` `0.2.12` — The typed gear values of an item type (a debug name, `"0x..."` id or GUID), in the game's tooltip numbers; null when...
 - `const GearCapability = "content.gear" -> string` `0.2.12` — The capability of `Content.Gear` and the data packs' "gear" section.
 - `static ItemData { get; } -> GameDataRegistry` — Items through kiln.gamedata (config values, lists): `impactValues.ManaCost`, `sequences[0].triggeredBy`.
+- `static ItemGroup(ItemInfo item, string? language = null) -> ItemGroup` `0.2.56` — The heading the game's crafting menus put over `item` ("Blocks - Luminescent"; `ItemInfo.Group` is this in the...
+- `static ItemGroups(ItemId item, string? language = null) -> IReadOnlyList<ItemGroup>` `0.2.56` — Every place the game's crafting menus list `item`, as the menus head it ("Blocks - Luminescent", "Essentials -...
 - `const ItemLabelsCapability = "content.item_labels" -> string` `0.2.40` — The capability row of `Content.CategoryLabel` and `Content.RarityLabel`: available on a game client whose...
 - `static Items { get; } -> ContentRegistry` — Items (`keen::ItemInfo`): id = ItemId, name = debug name (`Material_T1_Wood_Logs`).
 - `static LoadTextsAsync(string? language, CancellationToken cancellationToken = default(CancellationToken)) -> Task<GameTextTable>` `0.2.22` — Reads one language's texts (see `Content.TryGetTexts` for `language`) and completes with the table, on a worker...
@@ -740,6 +742,19 @@ enum: Cut, Pierce, Blunt, Fire, Ice, Shroud, Lightning, Poison, Healing, Wood, S
 - `Table { get; init; } -> string` — The table's GUID, or a glob over table GUIDs; or `like:<item>`: every table that drops that item (the new stack goes...
 - `Weight { get; init; } -> double` — Weight in a selector group (one stack of the group is picked by weight).
 
+## ItemGroup `0.2.56` — The heading the game's crafting menus put over an item, two levels: the tab (`ItemGroup.Tab`, "Blocks") and the subcategory in it (`ItemGroup.Set`, "Luminescent")...
+- `ItemGroup(GameLabel Tab, GameLabel Set, CraftingGroupRef? Place, string Reason)`
+- `DisplayName { get; } -> string` — The heading as the game's menu writes it, `"Tab - Subcategory"` ("Blocks - Luminescent"), never null or empty.
+- `DisplayNameSource { get; } -> DisplayNameSource` — `DisplayNameSource.Game` when both labels are the game's texts, else `DisplayNameSource.Derived`.
+- `Place { get; init; } -> CraftingGroupRef?` — The menu, tab and subcategory that list the item (usable as a `RecipeDefinition.MenuGroup`), or null for Kiln's...
+- `Reason { get; init; } -> string` — Why this is Kiln's fallback ("" for a place in a menu): a dedicated server, the menu being read, no menu lists the item.
+- `Set { get; init; } -> GameLabel` — The subcategory ("Storage", "Luminescent"; "Unassorted" for a tab's first list, which the game heads so).
+- `Tab { get; init; } -> GameLabel` — The tab ("Essentials", "Blocks"): the game's label of the menu's tab, or the item's category word in a fallback.
+
+## ItemGroupsApi `0.2.56` — `ItemInfo.Group`: `Content.ItemGroup` in the player's language.
+Extension members (C# 14): call them on the receiver (`ItemInfo.X`), not on `ItemGroupsApi`.
+- `ItemInfo.Group { get; } -> ItemGroup`
+
 ## ItemLoot — Random loot of a new item: rolled where `ItemLoot.Like` is (its rarities, label groups, stack sizes), with this item's own stack sizes when given.
 - `Like { get; init; } -> string?` — The game item whose loot entry is copied (null: the definition's base).
 - `StackMax { get; init; } -> int?` — The most items of a rolled stack; null: the copied entry's.
@@ -873,6 +888,10 @@ enum: Always, LikeBase
 - `static GetPlain(Guid tag) -> string?` — As `Texts.GetPlain`, for a LocaTag's GUID.
 - `static GetPlain(string tag) -> string?` — As `Texts.GetPlain`, for a tag given as `"0x..."`, a GUID or a decimal id.
 - `static GetPlain(uint tag) -> string?` — As `Texts.Get` with the game's markup tags (`<b>`, `<lorename>`, ...) removed.
+- `static Of(Guid tag, string? language = null) -> string?` `0.2.56` — As `Texts.Of`, for a LocaTag reference (a GUID: `ItemInfo.name`).
+- `static Of(uint locaId, string? language = null) -> string?` `0.2.56` — The text a loca tag shows in `language` (a key: `"en"`, `"de"`, `"pt-BR"`; null: the game's text language on a...
+- `static Own(Guid tag, string? language = null) -> string?` `0.2.56` — As `Texts.Own`, for a LocaTag reference (a GUID).
+- `static Own(uint locaId, string? language = null) -> string?` `0.2.56` — Kiln's own text of a loca tag alone, in `language` (picked as the game's UI picks it: that key, its primary...
 - `static Preload() -> Task<bool>` — Loads the table on a background thread; completes with whether there is one.
 - `static Status { get; } -> TextsStatus` — What is loaded, or why not (this loads the table on the first call).
 - `static TagOf(Guid tag) -> uint` — The tag id of a LocaTag reference: FNV-1a-32 of the GUID's 16 bytes in the game's order (.NET's `Guid.ToByteArray`).

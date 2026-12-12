@@ -34,6 +34,21 @@ Both ways need `"side": "both"`, `"clients": "mod"`. Comments allowed, trailing 
 ```
 - `gameTree`: drawn by the game, paid with its points. Put nodes in the file: on a dedicated server `GameTree.Define` counts from the
   next start (dev.27+: Kiln.Sdk bakes them into the mod at build, so they count from the first). `maxLevel` 0 to 7. Nodes past the game's caps are kept by Kiln (up to 4096), outside the character save.
+- **Edit the game's own nodes in place (dev.32.37, kiln#236).** `"gameTree": {"edits": [{"node": "0x81d8b64f", "position": [3047, 4256],
+  "links": ["0xd9c5f716"], "maxLevel": 3, "cost": 2}, {"node": "0xbb3cba58", "hidden": true}]}`, or C#
+  `GameTree.Edit(0x81d8b64f, n => { n.Position = (3047, 4256); n.Links = [0xd9c5f716]; n.MaxLevel = 3; n.Cost = 2; })`,
+  `GameTree.Hide(0x…)`, `GameTree.Edits` (state, `Error`, `Notes`). Fields: `position`/`move`, `cost`, `maxLevel`, `type` (never Root),
+  `class`, `like` (another node's effect), `program`, `configs`, `scales`, `refs` (GUID configs), `attribute` (Strength… or a GUID) +
+  `amount`, texts, `icon`/`iconFile`, `unlocksAbility` (null: none), `links` (replace), `addLinks`, `removeLinks`, `hidden`. The game's
+  SKILLS page draws the edited tree; saves stay valid both ways (a level above the maxLevel of the tree loaded now is cut, a node no
+  root reaches any more is taken out at the join, points back; also after the mod is removed). Mods apply in id order, a later field
+  wins; one mod's link operations don't depend on its call order. Edit a node in one place: a code edit of a node the mod's own
+  `skills/*.json` edits is refused. Hidden or added native nodes make the server refuse clients without Kiln by itself, and a Kiln
+  client whose tree differs from the server's is refused at the join (declare `clients: "mod"` anyway). A cost raise can still
+  over-budget a save: the game's free full reset.
+- **A mod section on the SKILLS page:** a node with `"entry": true` (and a `position`) needs no link and starts the mod's own region of
+  the game's canvas; it and what hangs on it are shadow nodes (paid with skill points, unlearned and reset at the Flame Altar, saved
+  with the character). `attribute`/`amount` make a node an attribute node without `like`. Not a separate tab (not available).
 - `trees`: Kiln's own screen. Points: `{"start", "perLevel"}`, `{"share": 0.5}`, `TalentPoints.Custom`. `col`/`row` 0 to 31, levels to
   99. `requires`, `requireAll`, `pointsSpent`, `level`.
 - Effects: `{"attribute", "amount"}`, `{"gameNode": "0x…"}`, `{"program", "configs"}`, `{"buff", "refresh"}`, `{"ability"}`,
@@ -203,3 +218,13 @@ Npcs.Topics(npc).Set(new NpcTopic("feed", "Here, have some bread.") // rows afte
 - C#: `SoundId.Named(Context, "boom")`, `Sound.Play2D/PlayAt/PlayOn/PlayMusic/Stop/SetVolume`,
   `Voiceover.Play(VoiceoverId.Named(Context, "hello"), speaker)`, `Voiceover.Narrate`. Any thread. Server calls relay to Kiln clients.
 - `Sound.Replace` isn't any-thread: call it from `Client.Post` or mod code.
+- The game's vibration sounds (dev.32.37+, mod API 0.2.56, client only): Enshrouded vibrates a pad by sending some sounds
+  (412 of 7,019 containers) to a "gamepad vibration" output PC never creates. `Audio.OnGamepadVibration(e => PadRumble.Play(
+  e.Controller, 0.5f * e.Intensity, 0.2f * e.Intensity, TimeSpan.FromMilliseconds(150), fade: true))` returns an
+  `IDisposable` (ends at unload). `GamepadVibrationEvent`: `Sound` (Guid), `DisplayName` (clip name, else the GUID text),
+  `Intensity` (1 for most, up to 10), `Duration` (Zero = unknown), `Positional`/`Position`/`MinDistance`/`MaxDistance`,
+  `ExtraRumble`, `Controller` (= `PadRumble.ActiveController`), `Listener` (the local player's position at the last client
+  step, null in the menu: distance = `Listener` to `Position`). No container GUID or emitter entity (not available there).
+  Runs inside the game's sound call (expected: main thread): decide at once, no waiting (`PadRumble.Play` never waits). `Audio.GamepadVibrationAvailable`. The player's "Controller rumble" setting already maps these for
+  everyone (off by default); while it is on, a mod's effects mix with Kiln's (each motor at the stronger; `PadRumble.GameRumble`).
+  Docs: `docs/kiln/services/audio.md`.

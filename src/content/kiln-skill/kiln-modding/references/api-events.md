@@ -18,15 +18,24 @@ deals: test `e.Target == creature` for the hits it takes. A filtered hit handler
 held for it. `Events.On<T>(handler, default)` no longer compiles (priority or filter?): write `EventPriority.Normal`.
 Priorities `Highest, High, Normal, Low, Lowest, Monitor`. `CancelableEvent.Cancel()`, `ResultEvent` (`Allow`,
 `Deny`). Build your own events only when `Events.HasSubscribers<T>()`. Each service page lists its events with
-thread, cancel meaning and writable fields: read it before relying on one. Some player-facing events are built but not yet
+thread, cancel meaning and writable fields: read it before relying on one. Bus events run on the tick thread (Pre);
+synchronous hooks (`SpellEvents.*`, `Combat.OnRelease`/`OnCost`/`OnRegen`/`OnDamageCalculated`, `Abilities.OnDamage`,
+`[ImpactNative]`, `Content.OnRoll`) run on game job threads: per-thread table in docs/kiln/events.md ("Which thread runs a handler"). Some player-facing events are built but not yet
 confirmed with a real player. dev.29+ events a mod can refuse (`EntityDyingEvent`, `ItemPickingUpEvent`,
 `PlayerEquippingEvent`) and component watches: [gameplay.md](gameplay.md). Since 0.2.0-dev.32.30, subscribing only to
 `EntityDamagedEvent` captures `ImpactId`, `ProgramId`, `DamageByType`, and `OwnerPlayer` without enabling `kiln.combat`'s
-1-step hit hold, and `EntitySpawnedByOwnerEvent` (`Kiln.Spawn`, `[ServerOnly]`) fires for engine-spawned summons/totems
+1-step hit hold (since 0.2.0-dev.32.37 also `AttackCategory`/`Attacks`: `AttackCategories` Melee, Ranged, Magic, Tool,
+Other, Area, SkillShot, as on `EntityHurtEvent`; and `RootTarget`: a weak spot with health reports twice, the weak spot and
+the creature, so count hits by `ImpactId` + `RootTarget`, or skip `IsWeakSpot` events: since 0.2.0-dev.32.37 true on the weak spot's own), and `EntitySpawnedByOwnerEvent` (`Kiln.Spawn`, `[ServerOnly]`) fires for engine-spawned summons/totems
 with `OwnerPlayer` and `Spawner` resolved. All `Kiln.Combat` events and `EntitySpawnedByOwnerEvent` run on the server /
 co-op host only; joined clients receive none of them (use `Kiln.Network`, `Ui.DamageNumbers`, `Ui.Values`, or
 `Gems.EnableClientDamageAttribution`). `GemDamageEvent` fires on the server / co-op host and on subscribed joined Kiln
 clients over `kiln:gemdmg`.
+Since 0.2.0-dev.32.37 (kiln#244), `EntityDropsEvent.LootLevel` / `LootNode` / `LootTier` (with `LootTiers`) set what a death
+container fills with while `Filled` is false (most enemy containers fill when first opened; the event comes before that open):
+the item level of its drop-table items, and the loot node, or by number the tier group, of its drop table that drops (the game
+gives it the creature's level and the area's node: the area picks the tier). Per creature: `Creatures.Of(e).Loot.Level` / `.Node` / `.Tier` (layers, applied
+through that event; settable from an `EntityDeathEvent` handler). Details: `services/combat.md` "What a container fills with".
 
 ## Configs
 ```csharp
@@ -52,6 +61,12 @@ dev.29.19+ `KilnLanguage` (Kiln.Api, any thread) for a mod whose pages should re
 `Current` (a lower-case tag, `"zh-cn"`), `Setting` (`ui.language`: `"auto"` or the tag), `OverlayInEnglish` (Kiln's overlay
 cannot draw that script yet: show English too), event `Changed` (on the thread that changed it; keep it short; dropped at
 unload). `Context.Locale.GetIn(KilnLanguage.OverlayInEnglish ? "en" : KilnLanguage.Current, key)`.
+**dev.32.37+ (API 0.2.56) server-locked settings:** a server owner can lock ANY entry of ANY config, client configs too
+(`kiln/config/locked-settings.json`: `lockAll`, `lock`, `unlock`; docs/kiln/server-locked-settings.md). On the client a
+locked entry is like a synced one: `IsFromServer(path)` true, `TrySet` refused, values in memory only (the file keeps the
+player's; back on leave or after a crash). A mod with its own settings UI must check `IsFromServer` and show "set by the
+server" instead of a switch. `[Personal("why")]` on an entry/section/class = a hint to the admin that it is the player's
+own choice (`ConfigEntry.Personal`); it never stops a lock. Do not build your own "push my settings to clients" channel.
 
 ## Commands and permissions
 ```csharp
@@ -103,15 +118,37 @@ login); `PlayerBannedEvent`, `PlayerUnbannedEvent`. Capabilities `players.kick`,
 comes once per connection when it names its player (`Name`, `SteamId`, `HasKiln`): set `Reason` and `Cancel()` to
 refuse it. A player with Kiln reads the reason; one without gets the game's own "could not join".
 
-Player state (any of 350 states from the game's own enums, `docs/kiln/modding/player-states.md`): `player.Is(PlayerStateId.Soaked)`, `player.IsGliding`, `IsSwimming`, `IsAttacking`..., `player.Snapshot()` (`Health`, `Mana`, `Stamina`, `ShroudTimeLeft`, `Action`, `Active`), `player.Equipment`, `player.Buffs`. Live on the tick thread. Events: `PlayerStateChangedEvent` (any state), `PlayerActionEvent` (any action sequence, `Cancel` stops it), `PlayerConsumeEvent` (`e.Item == GameItems.Food_...`, `Cancel`: item stays), `PlayerConsumedEvent`, `PlayerClientActionEvent` (any client command), `PlayerJumpEvent`, `PlayerGlideEvent`, `PlayerEquipmentChangedEvent`, `PlayerHotbarChangedEvent`. Check the dated wiki status for player-facing verification.
+Player state (any of 350 states from the game's own enums, `docs/kiln/modding/player-states.md`): `player.Is(PlayerStateId.Soaked)`, `player.IsGliding`, `IsSwimming`, `IsAttacking`..., `player.Snapshot()` (`Health`, `Mana`, `Stamina`, `ShroudTimeLeft`, `Action`, `Active`), `player.Equipment`, `player.Buffs`. Live on the tick thread. Events: `PlayerStateChangedEvent` (any state), `PlayerActionEvent` (any action sequence, `Cancel` stops it), `PlayerConsumeEvent` (`e.Item == GameItems.Food_...`, `Cancel`: item stays), `PlayerConsumedEvent`, `PlayerClientActionEvent` (any client command), `PlayerJumpEvent`, `PlayerGlideEvent`, `PlayerEquipmentChangedEvent`, `PlayerHotbarChangedEvent`. Buffs of any entity (dev.32.37+): `BuffGainedEvent` / `BuffEndedEvent` (`Reason`: Expired, Removed, TargetGone), players always, others via `Abilities.WatchBuffs(entity)`. Check the dated wiki status for player-facing verification.
 dev.27+: `PlayerStates.AimOf(player)` → `PlayerAim?` (`Origin`, `Direction`, `At(metres)`; null before the player's game
 sent a camera; capability `players.aim`). It is the camera, behind the character: a "what does the player look at"
 ray starts at `Origin`.
+dev.32.37+: `Players.AimPoint(player, maxRange = 50)` → `AimTarget?` (`Position`, `Kind` Surface/Ground/Air/Reticle/Entity,
+`OnGround`, `Distance`, `YawDegrees`, `Entity`, `EntityHit`, `EntityFeet`). It is the first creature, other player or voxel
+surface on the view ray (starting where it passes the chest), else the ground below the ray's end. On a creature
+(`Kind = Entity`) the point is where the ray met its body, or its feet while a ground-aimed spell is in hand; a ground
+ring behind a creature gives way to it. Null means not known now. It costs 1-2 of the step's 64 shared rays;
+server, tick thread. Impact programs get the same point from the native `kiln.AimPoint(entity, range?, out
+WorldTransform, out float3?)`, which answers 0 when there is no aim. Pages: `docs/kiln/services/player-state.md`
+"Aim point", `abilities.md` "kiln.AimPoint".
+
+Since dev.32.38 (API 0.2.57), use `Players.GroundAimPoint(player, maxRange = 50)` for placement on the server
+tick thread. It keeps the server-accepted spell ring even behind a creature, otherwise uses the same voxel ray
+and downward check. No entity is selected. Handle null or `Air` and check footing before a teleport.
+
+dev.32.37+: `Players.RespawnPointOf(player)` → `RespawnPoint?` (`Kind` StartLocation/SavePoint/Base, `SceneId`,
+`SpawnPoint` entity, `Position`, `IsDefault`, `DisplayName`). It is read from the player record's respawn scene id;
+recall with `Teleport.ToSpawnPoint(player, p.SpawnPoint)`. Also `Items.GiveOrDrop(target, item, count)`: the rest
+drops at the target's feet. `Queries.VoxelLineOfSightBetween(from, to)` is line of sight between two points;
+`Obstruction` is the first voxel surface on the way.
 
 ## Player rules and NoClip (Kiln.Rules)
 `Rules.Apply(player | RuleScope, new PlayerRules { ... }, duration)` → a `RuleSet` (`Update(rules)`, dispose to end);
 `Rules.Of(player)` reads what counts now (dev.27+ also right after `Update`). Rules of several sets combine; a player's
 `Water` rule refills containers every step (see [tracked world writes](api-world.md#tracked-world-writes-dev27)).
+dev.32.38+ **Levitate**. Set `FlightPose = FlightPose.Levitate` on that player's `PlayerRules` (JSON
+`"flightPose": "Levitate"`) for relaxed, upright character flight without swimming or starting a staff charge.
+The pose grants no flight. Use it with an allowed `CharacterFlight` or NoClip. Both the server and the flier's
+game need `rules.flight_levitate` and the flight and pose hooks. An older flier keeps the default `Superman` pose.
 dev.27+ **NoClip** (one real game: switched on and off; death, teleport and other players' view not tried):
 `PlayerRules.NoClip = true` in a rule set, or Kiln's own switch `NoClip.Set(player, on)` → `NoClipResult` (`Ok`, `On`,
 `Reason`). `NoClip.Of(player)` (`On`, `Active`, `LastFree`, `Restoring`), `NoClip.Available`, capability

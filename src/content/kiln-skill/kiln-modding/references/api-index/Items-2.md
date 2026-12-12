@@ -1,8 +1,5 @@
 # Items (Kiln.Items): part 2 of 2
 
-## ItemMoveCause — How Kiln learned that a followed item moved (`ItemMovedEvent.Cause`).
-enum: Transaction, Transfer, Observed
-
 ## ItemMovedEvent — A followed item moved: another holder or another slot.
 - `Cause { get; } -> ItemMoveCause` — How Kiln learned it.
 - `From { get; } -> ItemLocation` — Where it was when Kiln saw it last.
@@ -46,6 +43,7 @@ enum: Common, Uncommon, Rare, Epic, Legendary
 - `static Give(EntityId target, string item, int count = 1, Gear? gear = null, GiveOptions options = GiveOptions.None) -> Task<ItemsResult>` — Give by name or id (see `Items.Lookup`); an unknown name completes with `ItemsStatus.UnknownItem`.
 - `static GiveEquip(EntityId player, ItemId item, int count, EquipmentSlot slot, GiveEquipOptions? options = null) -> Task<EquipResult>` `0.2.15` — Creates one stack straight into an empty or occupied equipment slot, atomically.
 - `static GiveEquipAvailable { get; } -> bool` `0.2.15` — Whether give-and-equip can run in this server session.
+- `static GiveOrDrop(EntityId target, ItemId item, int count = 1, Gear? gear = null, GiveOptions options = GiveOptions.None) -> Task<GiveOrDropResult>` `0.2.56` — Gives `count` x `item` to `target` as `Items.Give` does; what does not fit (a full inventory) drops at the target's...
 - `static GiveRecipeResult(EntityId target, uint recipeId, int count = 1, GiveOptions options = GiveOptions.None) -> Task<ItemsResult>` — Creates the outputs of a recipe in `target`'s inventory through the game's own recipe result function, exactly as...
 - `static Held(EntityId player) -> ItemInstanceRef` — The item in `player`'s hand: what the running action uses, else the selected action-bar slot (as the game picks it).
 - `static InPlaceEquipsAvailable { get; } -> bool` `0.2.51` — True when `Items.Equip` accepts `EquipOptions.InPlace` right now: `items.equip` is running and this runtime resolved...
@@ -60,6 +58,7 @@ enum: Common, Uncommon, Rare, Epic, Legendary
 - `static MovesAvailable { get; } -> bool` — True when moves work right now (capability `items.move`, and the kiln_items program runs in the server world)...
 - `static MovesWithinAvailable { get; } -> bool` `0.2.39` — True when `Items.MoveWithin` works right now: moves work (capability `items.move`, and the kiln_items program runs...
 - `static MoveWithin(EntityId owner, InventorySlot expected, InventorySlot destination, int count, MoveOptions options = MoveOptions.None) -> Task<MoveResult>` `0.2.39` — Moves `count` items from one slot of an owner's inventories to another slot of the same owner, as a player's drag...
+- `static PerkWriteAvailable { get; } -> bool` `0.2.57` — True when gear reads, the dedicated server's perk effects, the perk registry and item data are ready.
 - `static PickupMovesAvailable { get; } -> bool` `0.2.39` — True when `MoveOptions.AsPickup` works right now: moves work (`Items.MovesAvailable`) and this runtime's kiln.items...
 - `static PlanSet(EntityId player, EquipmentSet set) -> EquipmentSetPlanResult` `0.2.4` — Checks `set` against a snapshot of `player`'s inventory taken now and returns the plan: the game's equip and unequip...
 - `static PowerAvailable { get; } -> bool` `0.2.12` — True when `Items.SetPower` can act (capability `items.gear.power`).
@@ -73,6 +72,7 @@ enum: Common, Uncommon, Rare, Epic, Legendary
 - `static ResultPeekAvailable { get; } -> bool` — The runtime can observe inventory commits before their next-step callbacks.
 - `static ScopeOf(EntityId player) -> EquipmentSetScope?` `0.2.34` — The scope of `player`'s session now (this process, this server world, this life of the player), for an `GearLayout`...
 - `static Search(string text, int max = 25) -> IReadOnlyList<ItemInfo>` — Items whose debug or display name contains `text` (ignoring case).
+- `static SelectedCell(EntityId player, EquipmentSlot slot) -> SlotId` `0.2.56` — The inventory slot an equipment slot of `player` selects now: the page and index of what the game uses for it, for a...
 - `static SetArmor(ItemInstanceRef item, double scale) -> GearValuesResult` `0.2.12` — Multiplies the armour one worn item adds to its wearer (its type's armour at its level and that of its unlocked...
 - `static SetContainerName(EntityId entity, string name) -> Task<bool>` `0.2.13` — Renames a container the way a player's Rename button does, through the game's own rename on the server: the name...
 - `static SetDurabilityMax(ItemInstanceRef item, int? max, GearWriteOptions? options = null) -> Task<GearResult>` `0.2.12` — Sets one item's max durability in place, keeping its current durability at the same share (a half-worn item stays...
@@ -268,6 +268,7 @@ enum: None, DryRun, Equipped, ActionBar, Silent, AsPickup `0.2.39`
 - `PerkSlot(int Index, bool Available, bool Unlocked, bool TypeHasSlot)`
 - `Available { get; init; } -> bool` — The item has this slot now (its rarity reaches it): the player can unlock it at the workbench.
 - `Index { get; init; } -> int` — 0 to 4: the slot of the rarity with this value (0 Common ..
+- `IsOverridden { get; init; } -> bool` `0.2.57` — True when this copy has its own perk or explicitly suppresses the type's perk in this slot.
 - `TypeHasSlot { get; init; } -> bool` — The item's type has a perk up to this slot (the slot is at or below the type's last filled perk slot; a rare gap...
 - `Unlocked { get; init; } -> bool` — The slot is unlocked: its perk acts, and it counts one level.
 
@@ -378,7 +379,7 @@ enum: None, Waiting, Ready, Parked, Locked
 - `PlayerStorageStatus(PlayerStorageState State, bool Paired, PlayerStorageSource Source, int Stacks, int Parked, int Quarantined, long Revision)`
 - `Paired { get; init; } -> bool` — The restored copy was saved together with exactly the character the player brought (the safe case); false: Kiln took...
 - `Parked { get; init; } -> int` — Records of this key waiting parked.
-- `Quarantined { get; init; } -> int` — Records of this key Kiln could not use (an unknown item, a bad count or slot); kept, never deleted.
+- `Quarantined { get; init; } -> int` — Records of this key Kiln could not use (a bad count, slot or encoding); kept, never deleted.
 - `Restored { get; } -> bool` — The storage is restored and takes items.
 - `Revision { get; init; } -> long` — The restored copy's revision.
 - `Source { get; init; } -> PlayerStorageSource` — The copy it was restored from.

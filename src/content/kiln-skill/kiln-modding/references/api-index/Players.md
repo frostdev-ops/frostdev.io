@@ -1,5 +1,63 @@
 # Players (Kiln.Players)
 
+## AimTarget `0.2.56` — The point a player aims at for combat (`Players.AimPoint`) or placement (`Players.GroundAimPoint`).
+- `AimTarget(WorldPosition Position, AimTargetKind Kind, double Distance, PlayerAim Aim, WorldPosition From)`
+- `Aim { get; init; } -> PlayerAim` — The camera the point was found from (`PlayerStates.AimOf`).
+- `DisplayName { get; } -> string` — The point in words, never null or empty: what it is and how far, e.g. "Surface, 12.1 m away".
+- `Distance { get; init; } -> double` — Metres from the player's chest (1.5 m above where the player stands) to `Position`.
+- `Entity { get; init; } -> EntityId` — The creature or other player selected by `Players.AimPoint` for a body hit or a ring on that body.
+- `EntityFeet { get; init; } -> WorldPosition?` — Where `AimTarget.Entity` stands (its origin: its feet, or for a flying creature its body); null without one.
+- `EntityHit { get; init; } -> WorldPosition?` — Where the view ray met `AimTarget.Entity`'s body (its hit shape, about); null without one.
+- `From { get; init; } -> WorldPosition` — The player's chest: where the ray was measured from.
+- `Kind { get; init; } -> AimTargetKind` — The aim is on a surface, the ground, a ground ring or an entity, or ends in the air.
+- `OnGround { get; } -> bool` — True when the point is on something: a surface the ray met, the ground below its end, the ground ring or a creature...
+- `Position { get; init; } -> WorldPosition` — The point, in world metres.
+- `YawDegrees { get; } -> float` — The heading from the player to the point, in degrees about +Y (0 = +Z, 90 = +X, 0..360), counted as...
+
+## AimTargetKind `0.2.56` — What `Players.AimPoint` or `Players.GroundAimPoint` found along a player's view.
+enum: Surface, Ground, Air, Reticle, Entity
+
+## AttributeRow `0.2.56` — One row of the game's Attributes screen (`PlayerAttributeSheet`).
+- `AttributeRow()`
+- `AttributeRow(string Key, string Label, double Value, AttributeFormat Format, AttributeId Attribute, string Field, AttributeTab Tab, bool IsKnown)`
+- `Attribute { get; init; } -> AttributeId` — The attribute behind the row; `AttributeId.None` for a row the screen computes.
+- `DisplayValue { get; } -> string` — The value as the screen shows it ("+25%", "0.5 s", "4:00 min", "8 m/s"); "?" when not known.
+- `Field { get; init; } -> string` — The keen::ecs::NetworkPlayerAttributes field it comes from; "" for a row that is not in it.
+- `Format { get; init; } -> AttributeFormat` — How the screen shows it.
+- `IsKnown { get; init; } -> bool` — False when the row could not be read here: a field this game build lacks, or Block on a joined client (Block is not...
+- `Key { get; init; } -> string` — The row's name in `PlayerAttributeSheet` ("CritChanceMelee").
+- `Label { get; init; } -> string` — The name players see, never null or empty: the attribute's display name (the game's screen label, in its text...
+- `Tab { get; init; } -> AttributeTab` — The screen's tab.
+- `Value { get; init; } -> double` — The number: the screen's value in game units (points, a factor, seconds, m/s); NaN when `IsKnown` is false.
+
+## AttributeTab `0.2.56` — The tabs of the game's Attributes screen, and where a `AttributeRow` sits.
+enum: Overview, Basics, Damage, Protection, Other
+
+## AttributeValue `0.2.56` — One attribute of an entity as the game holds it now (`AttributeValues.Read`, `Player.Attribute`).
+- `AttributeValue()`
+- `AttributeValue(AttributeId Attribute, double Value, AttributeValueType Type, uint Bits, AttributeId Group, int Slot)`
+- `Attribute { get; init; } -> AttributeId` — The attribute.
+- `Bits { get; init; } -> uint` — The slot's four bytes as the game holds them.
+- `DisplayValue { get; } -> string` — The value as the game's Attributes screen shows it ("+25%", "0.5 s", "8 m/s"; `AttributeId.DisplayValue`).
+- `Group { get; init; } -> AttributeId` — The attribute's group root (its component's rootId).
+- `Slot { get; init; } -> int` — Its slot in the group's component.
+- `Type { get; init; } -> AttributeValueType` — How the game stores it.
+- `Value { get; init; } -> double` — The value: the slot after the game's formulas, so gear, skills, buffs and the Flame level are in it.
+
+## AttributeValues `0.2.56` — Any of the game's attributes (`GameAttributes`, all 307) of any entity, players and creatures alike, read through the game's own attribute registry: the effective...
+- `static Available { get; } -> bool` — True when reads work here now: kiln.attributes is loaded and a server world has read the game's attribute groups...
+- `static Read(EntityId entity, AttributeId attribute) -> AttributeValue?` — One attribute of an entity now; null when the entity does not carry the attribute's group (a creature without mana...
+- `static ReadMany(EntityId entity, ReadOnlySpan<AttributeId> attributes) -> AttributeValue?[]` — Several attributes of one entity in one call: one entry per id, null where `AttributeValues.Read` would give null or...
+- `static ReadMany(EntityId entity, ReadOnlySpan<AttributeId> attributes, Span<AttributeValue?> into) -> int` — `AttributeValues.ReadMany` into `into`: entry i for attribute i, null where it could not be read.
+- `static Status { get; } -> AttributeValuesStatus` — What kiln.attributes says about itself.
+
+## AttributeValuesStatus `0.2.56` — What kiln.attributes says about itself (`AttributeValues.Status`).
+- `AttributeValuesStatus(bool Ready, int Groups, int Attributes, string Detail)`
+- `Attributes { get; init; } -> int` — Attributes in them (307 on game build 27234833).
+- `Detail { get; init; } -> string` — Why not ready; "" when ready.
+- `Groups { get; init; } -> int` — Attribute groups read from the game.
+- `Ready { get; init; } -> bool` — Reads work: the game's attribute groups were read and its registry answers.
+
 ## BanEntry `0.2.2` — One entry of Kiln's ban list.
 - `BanEntry(ulong SteamId, ulong AccountId, string Name, string Reason, string By, DateTimeOffset Since, DateTimeOffset? Until)`
 - `AccountId { get; init; } -> ulong` — The game's account id (the player record's, what `Player.AccountId` says); 0 when unknown.
@@ -46,6 +104,8 @@ enum: Server, Prediction
 ## Player — A player as kiln.players saw them at the last server-world step.
 - `AccountId { get; init; } -> ulong` — The game's account id for the player; 0 when unknown.
 - `Aim { get; } -> PlayerAim?` `0.2.2` — Where the player's camera is and where it looks (`PlayerStates.AimOf`); null before the player's client sent a camera.
+- `Attribute(AttributeId attribute) -> AttributeValue?` `0.2.56` — One of the game's attributes of this player now, after the game's formulas: gear, skills, buffs, food and the Flame...
+- `Attributes() -> PlayerAttributeSheet?` `0.2.56` — Everything the game's Attributes screen shows for this player (`PlayerAttributeSheet`): the left panel and the...
 - `Buffs { get; } -> IReadOnlyList<PlayerBuff>` — The buffs on the player.
 - `Can(PlayerPermissions p) -> bool` — True when the player's user group has every right in `p` (see `Player.PermissionsKnown`).
 - `CharacterId { get; } -> Guid` — The game's id of the character this player plays (`keen::CharacterId`: a GUID in the header of `character<N>.ksd`...
@@ -149,17 +209,145 @@ enum: Server, Prediction
 - `Source { get; init; } -> PlayerStateOrigin` — Server: read in the server world (any player); ClientPrediction: a joined client's own player.
 - `YawDegrees { get; } -> float` — The look direction's heading about +Y in degrees, 0..360 (0 = +Z, 90 = +X), counted as `EntityTransform.YawDegrees`...
 
+## PlayerAttributeSheet `0.2.56` — Everything the game's Attributes screen shows for a player, at one moment (`Player.Attributes`): every row of the left panel and of the Basics, Damage and Protection...
+- `BackstabDamage { get; } -> AttributeRow` — Backstab damage, a factor.
+- `Block { get; } -> AttributeRow` — Block: the Block attribute (what gear and perks add) on the server and a host; not known on a joined client.
+- `BluntArmor { get; } -> AttributeRow` — Extra armour against blunt damage.
+- `BluntDamage { get; } -> AttributeRow` — Blunt damage, a factor.
+- `BluntResistance { get; } -> AttributeRow` — Blunt resistance: damage taken as a factor.
+- `BodyHeat { get; } -> AttributeRow` — Body heat.
+- `BodyHeatMax { get; } -> AttributeRow` — Maximum body heat.
+- `BodyHeatRegen { get; } -> AttributeRow` — Body heat regeneration, per second.
+- `BodyHeatRegenDelay { get; } -> AttributeRow` — Body heat regeneration delay, in milliseconds.
+- `BowDamage { get; } -> AttributeRow` — Bow damage, a factor.
+- `Comfort { get; } -> AttributeRow` — The comfort level (rested duration bonus).
+- `Constitution { get; } -> AttributeRow` — Constitution: personal points plus the Flame blessing.
+- `CritChance { get; } -> AttributeRow` — Critical strike chance with any weapon (capped at 75%).
+- `CritChanceMagic { get; } -> AttributeRow` — Extra critical strike chance with wands and staves.
+- `CritChanceMelee { get; } -> AttributeRow` — Extra critical strike chance with melee weapons.
+- `CritChanceRanged { get; } -> AttributeRow` — Extra critical strike chance with bows.
+- `CritDamage { get; } -> AttributeRow` — Critical strike damage (1.5 shows "150%").
+- `CuttingArmor { get; } -> AttributeRow` — Extra armour against cutting damage.
+- `CuttingDamage { get; } -> AttributeRow` — Cutting damage, a factor.
+- `CuttingResistance { get; } -> AttributeRow` — Cutting resistance: damage taken as a factor.
+- `DaggerDamage { get; } -> AttributeRow` — Dagger damage, a factor.
+- `Damage { get; } -> AttributeRow` — The general damage factor (DamageMod; no row of its own on the screen).
+- `DamageVsAncients { get; } -> AttributeRow` — Damage against the Ancients, a factor (sent, but the screen has no row for it).
+- `DamageVsDrak { get; } -> AttributeRow` — Damage against the Drak, a factor.
+- `DamageVsFell { get; } -> AttributeRow` — Damage against the Fell, a factor.
+- `DamageVsFlying { get; } -> AttributeRow` — Damage against flying enemies, a factor.
+- `DamageVsHollow { get; } -> AttributeRow` — Damage against the Hollow, a factor.
+- `DamageVsMagical { get; } -> AttributeRow` — Damage against magical enemies, a factor.
+- `DamageVsMelee { get; } -> AttributeRow` — Damage against melee enemies, a factor.
+- `DamageVsRanged { get; } -> AttributeRow` — Damage against ranged enemies, a factor.
+- `DamageVsScavenger { get; } -> AttributeRow` — Damage against Scavengers, a factor.
+- `DamageVsVukah { get; } -> AttributeRow` — Damage against the Vukah, a factor.
+- `DamageVsWildlife { get; } -> AttributeRow` — Damage against wildlife, a factor.
+- `Dexterity { get; } -> AttributeRow` — Dexterity: personal points plus the Flame blessing.
+- `Endurance { get; } -> AttributeRow` — Endurance: personal points plus the Flame blessing.
+- `Experience { get; } -> AttributeRow` — Experience toward the next level.
+- `ExperienceRequired { get; } -> AttributeRow` — Experience the next level needs.
+- `Field(string name) -> double?` — Any field of keen::ecs::NetworkPlayerAttributes by the game's name (`"healthReg"`...
+- `FieldNames { get; } -> IEnumerable<string>` — The names of the component's fields on this build (118 on game build 27234833).
+- `FireArmor { get; } -> AttributeRow` — Extra armour against fire.
+- `FireDamage { get; } -> AttributeRow` — Fire damage, a factor.
+- `FireResistance { get; } -> AttributeRow` — Fire resistance: damage taken as a factor.
+- `FrostBuildUp { get; } -> AttributeRow` — Frost build-up, how close hypothermia is (0 to 1; 1 is hypothermia): `1 - bodyHeat / bodyHeatMax`, computed the way...
+- `FrostResistance { get; } -> AttributeRow` — Frost resistance.
+- `FrostResistanceDuration { get; } -> AttributeRow` — Frost Resistance Duration: the seconds of cold left before hypothermia, computed as the game's screen computes it...
+- `GreatswordDamage { get; } -> AttributeRow` — Greatsword damage, a factor.
+- `Healing { get; } -> AttributeRow` — Healing, a factor.
+- `Health { get; } -> AttributeRow` — Health.
+- `HealthMax { get; } -> AttributeRow` — Maximum health.
+- `HealthRegen { get; } -> AttributeRow` — Health regeneration: points every 5 seconds (Health_Recharge x HealthRechargeMod).
+- `HealthRegenDelay { get; } -> AttributeRow` — Health regeneration delay, in milliseconds.
+- `IceArmor { get; } -> AttributeRow` — Extra armour against ice.
+- `IceDamage { get; } -> AttributeRow` — Ice damage, a factor.
+- `IceResistance { get; } -> AttributeRow` — Ice resistance: damage taken as a factor.
+- `Intelligence { get; } -> AttributeRow` — Intelligence: personal points plus the Flame blessing.
+- `Level { get; } -> AttributeRow` — The level.
+- `LifeLeech { get; } -> AttributeRow` — Life leech chance: the screen has the row's text, but the game never fills the field (always 0).
+- `MagicalArmor { get; } -> AttributeRow` — Magical armour (points x the magical armour multiplier).
+- `MagicalBlowthrough { get; } -> AttributeRow` — The share of magical damage that goes through armour.
+- `MagicalResistance { get; } -> AttributeRow` — Magical resistance: damage taken as a factor.
+- `MagicDamage { get; } -> AttributeRow` — Magic damage, a factor.
+- `Mana { get; } -> AttributeRow` — Mana.
+- `ManaCost { get; } -> AttributeRow` — Mana cost, a factor (0.9 shows "-10%").
+- `ManaLeech { get; } -> AttributeRow` — Mana leech chance: never filled by the game (always 0).
+- `ManaMax { get; } -> AttributeRow` — Maximum mana.
+- `ManaRegen { get; } -> AttributeRow` — Mana regeneration: points every 5 seconds (Mana_Recharge; ManaRechargeMod is not on players, so it counts as 1).
+- `ManaRegenDelay { get; } -> AttributeRow` — Mana regeneration delay, in milliseconds.
+- `MeleeDamage { get; } -> AttributeRow` — Melee damage, a factor (1.25 shows "+25%").
+- `MercilessDamage { get; } -> AttributeRow` — Merciless attack damage, a factor.
+- `NormalSpeed { get; } -> AttributeRow` — Normal (running) speed, metres per second.
+- `OneHandedDamage { get; } -> AttributeRow` — One-handed melee damage, a factor.
+- `Origin { get; } -> PlayerStateOrigin` — Where it was read: `PlayerStateOrigin.Server` (a dedicated server or a host: the server's own component) or...
+- `Oxygen { get; } -> AttributeRow` — Oxygen left, in seconds.
+- `OxygenMax { get; } -> AttributeRow` — Maximum oxygen, in seconds.
+- `OxygenMaxReduction { get; } -> AttributeRow` — What lowers the maximum oxygen, in seconds.
+- `ParryPower { get; } -> AttributeRow` — Parry power.
+- `PassageLevel { get; } -> AttributeRow` — Passage Level, the level of the Shroud the player can enter: the world's Flame level (the screen shows the Mother...
+- `PhysicalArmor { get; } -> AttributeRow` — Physical armour (points x the physical armour multiplier).
+- `PhysicalBlowthrough { get; } -> AttributeRow` — The share of physical damage that goes through armour.
+- `PhysicalResistance { get; } -> AttributeRow` — Physical resistance: damage taken as a factor (0.8 shows "20%").
+- `PiercingArmor { get; } -> AttributeRow` — Extra armour against piercing damage.
+- `PiercingDamage { get; } -> AttributeRow` — Piercing damage, a factor.
+- `PiercingResistance { get; } -> AttributeRow` — Piercing resistance: damage taken as a factor.
+- `Player { get; } -> EntityId` — The player.
+- `PoisonResistance { get; } -> AttributeRow` — Poison resistance: damage taken as a factor.
+- `RangedDamage { get; } -> AttributeRow` — Ranged and dagger damage, a factor.
+- `ReviveDuration { get; } -> AttributeRow` — How long reviving an ally takes, in seconds.
+- `ReviveHealing { get; } -> AttributeRow` — The share of health a revived ally gets.
+- `ReviveState { get; } -> AttributeRow` — The revive state (the game's ReviveState value; PlayerStateId.Revive* name them).
+- `ReviveTime { get; } -> AttributeRow` — How long the running revive takes, in seconds.
+- `ReviveTimeLeft { get; } -> AttributeRow` — How long the running revive has left, in seconds.
+- `Row(AttributeId attribute) -> AttributeRow?` — The row of an attribute the screen shows (`sheet.Row(GameAttributes.CritChance_Adder_Melee)`); null when no row...
+- `Row(string key) -> AttributeRow?` — A row by its key (a property's name: "CritChanceMelee"), any case; null for no such row.
+- `Rows { get; } -> IReadOnlyList<AttributeRow>` — Every row, in the screen's order (tab by tab; `AttributeTab.Other` last).
+- `RowsOf(AttributeTab tab) -> IEnumerable<AttributeRow>` — The rows of one tab, in the screen's order.
+- `ShockArmor { get; } -> AttributeRow` — Extra armour against shock.
+- `ShockDamage { get; } -> AttributeRow` — Shock damage, a factor.
+- `ShockResistance { get; } -> AttributeRow` — Shock resistance: damage taken as a factor.
+- `ShroudArmor { get; } -> AttributeRow` — Extra armour against the Shroud.
+- `ShroudDamage { get; } -> AttributeRow` — Shroud damage, a factor.
+- `ShroudResistance { get; } -> AttributeRow` — Shroud resistance: damage taken as a factor.
+- `ShroudTime { get; } -> AttributeRow` — Time left in the Shroud, in seconds (the game's FogResistance).
+- `ShroudTimeMax { get; } -> AttributeRow` — The longest time in the Shroud, in seconds.
+- `ShroudTimeReduction { get; } -> AttributeRow` — What lowers the longest time in the Shroud, in seconds.
+- `SkillshotDamage { get; } -> AttributeRow` — Skillshot damage, a factor.
+- `SneakDamage { get; } -> AttributeRow` — Sneak attack damage, a factor.
+- `SneakSpeed { get; } -> AttributeRow` — Sneak speed, metres per second.
+- `SpecialAbility { get; } -> AttributeRow` — The special ability's charge.
+- `SpecialAbilityMax { get; } -> AttributeRow` — The special ability's full charge.
+- `Spirit { get; } -> AttributeRow` — Spirit: personal points plus the Flame blessing.
+- `SprintSpeed { get; } -> AttributeRow` — Sprint speed, metres per second.
+- `StaffDamage { get; } -> AttributeRow` — Staff damage, a factor.
+- `Stamina { get; } -> AttributeRow` — Stamina.
+- `StaminaLeech { get; } -> AttributeRow` — Stamina leech chance: never filled by the game (always 0).
+- `StaminaMax { get; } -> AttributeRow` — Maximum stamina.
+- `StaminaRegen { get; } -> AttributeRow` — Stamina regeneration: points every 5 seconds (Stamina_Recharge x StaminaRechargeMod).
+- `StaminaRegenDelay { get; } -> AttributeRow` — Stamina regeneration delay, in milliseconds.
+- `Strength { get; } -> AttributeRow` — Strength: personal points plus the Flame blessing.
+- `SwimSpeed { get; } -> AttributeRow` — Swim speed, metres per second.
+- `ThrowingDamage { get; } -> AttributeRow` — Throwing damage, a factor.
+- `TwoHandedDamage { get; } -> AttributeRow` — Two-handed melee damage, a factor.
+- `UnarmedDamage { get; } -> AttributeRow` — Unarmed damage, a factor.
+- `WandDamage { get; } -> AttributeRow` — Wand damage, a factor.
+- `WetDurationReduction { get; } -> AttributeRow` — Wet duration reduction, in seconds.
+
 ## PlayerBannedEvent `0.2.2` — An entry was added to Kiln's ban list (`Bans.Add`).
 - `Ban { get; } -> BanEntry` — The new entry.
 
 ## PlayerBuff — A buff on a player, or one an item gives.
 - `PlayerBuff(uint Id, string Slot, TimeSpan? Remaining = null, int Level = 0)`
+- `Buff { get; } -> BuffId` `0.2.56` — The buff as a typed handle (`BuffId`: its `BuffId.DisplayName`, the same id as `PlayerBuff.Id`).
 - `DisplayName { get; } -> string` `0.2.32` — The name players see for the buff, never null or empty (since 0.2.0-dev.31.35): the game's text of its name (in the...
 - `DisplayNameIn(string? language) -> string` `0.2.32` — The buff's name in `language` ("de-de"; null or "" for the game's text language), as `PlayerBuff.DisplayName`: a...
 - `DisplayNameSource { get; } -> DisplayNameSource` `0.2.32` — Where `PlayerBuff.DisplayName` comes from.
 - `Id { get; init; } -> uint` — The game's BuffTypeId (`GameBuffs.Ids.X`).
 - `Is(string idText) -> bool` — True for this id, given as a number or as a `GameBuffs.X` constant ("0x..").
 - `Is(uint id) -> bool` — True for this id.
+- `IsIn(BuffSlots slots) -> bool` `0.2.56` — True when the buff sits in one of `slots` (`IsIn(BuffSlots.Debuff)`).
 - `Level { get; init; } -> int` — Its level, when known.
 - `Remaining { get; init; } -> TimeSpan?` — Time left, when known (only on a buff that is on a player).
 - `Slot { get; init; } -> string` — The game's BuffSlotType name: "Food", "Buff", "Debuff", "Rested", "TerrainDebuff".
@@ -346,23 +534,30 @@ enum: None, KickBan, AccessInventories, EditBase, EditWorld, ExtendBase, Receive
 - `What { get; } -> string` — `Experience` or `SkillPoints`.
 
 ## Players — Who is on the server (kiln.players).
+- `static AimPoint(EntityId player, double maxRange = 50) -> AimTarget?` `0.2.56` — Where `player` aims, including the ground ring and creatures or other players in the way.
 - `static All { get; } -> IReadOnlyList<Player>` — Players in game, in slot order.
 - `static Available { get; } -> bool` — True when kiln.players is loaded and works on this game build (capability `kiln.players`).
 - `static CharacterName(EntityId player) -> string?` `0.2.47` — The custom character name sent by this player's game, read now from the server's string table, not their platform name.
 - `static Connected { get; } -> IReadOnlyList<Player>` — Every connection: joining, in game and leaving.
 - `static Count { get; } -> int` — How many players are in game.
+- `const DefaultAimRange = 50 -> double` `0.2.56` — The default reach of `Players.AimPoint` and `Players.GroundAimPoint`, in metres.
 - `static Find(EntityId entity) -> Player?` — The player with this entity id (any state), or null.
 - `static Find(string name) -> Player?` — The player with this name, or null.
 - `static FindBySteamId(ulong steamId) -> Player?` — The player with this SteamID64, or null.
 - `static FindPerson(PlayerRef person) -> Player?` `0.2.2` — The person `person` as a player in game now (their current session, whatever slot it has), or null while they are...
+- `static GroundAimPoint(EntityId player, double maxRange = 50) -> AimTarget?` `0.2.57` — Where a player aims for placement, ignoring creatures and other players.
 - `static InGameplayAvailable { get; } -> bool` `0.2.45` — True when kiln.players reads each in-game player's ready flag (`Player.IsInGameplay`): the capability row...
+- `static IsInvisible(EntityId player) -> bool` `0.2.56` — The player is held invisible now (`Players.SetInvisible` of any mod, or a status).
 - `static IsPlayer(EntityId entity) -> bool` — True if the entity is a player in game.
 - `static Joined -> Action<Player>` — A player logged in (their entity exists).
 - `static JoinedOrPresent -> Action<Player>` `0.2.30` — Every player in game, once: first those already in game when you subscribe (a hot reload, a mod that starts late, a...
 - `static Kick(PlayerRef player, string reason) -> Task<KickResult>` `0.2.2` — Kicks a player who is in game: Kiln sends a Kiln client the reason (its overlay shows it), then the game's login...
 - `static Left -> Action<Player>` — A player left (disconnect, kick, shutdown).
+- `const MaxAimRange = 200 -> double` `0.2.56` — The longest reach accepted by `Players.AimPoint` and `Players.GroundAimPoint`, in metres.
 - `static OnJumpSelecting(JumpSelectingHandler handler) -> IDisposable` `0.2.35` — Changes a candidate jump type before the caller consumes it.
 - `static PositionOf(EntityId entity) -> WorldPosition?` — The player's position now (tick thread) or at the last step (other threads); null if the entity is not a player in...
+- `static RespawnPointOf(EntityId player) -> RespawnPoint?` `0.2.56` — Where `player` respawns (since 0.2.0-dev.32.37): the respawn point the game keeps for the character (a Flame Altar...
+- `static SetInvisible(EntityId player, bool invisible) -> void` `0.2.56` — Makes `player` invisible to everyone, or visible again (since 0.2.0-dev.32.37): the game's own invisibility, so...
 - `static Source { get; } -> PlayerSource` — Where the data comes from on this build.
 
 ## Players.Diagnostics — Diagnostics and testing: status, raw records, the log tracker.
@@ -615,6 +810,18 @@ enum: SetLevel, AddExperience, SetExperience, GiveSkillPoints, Unlock, Lock, Res
 - `Submitted { get; init; } -> ulong` — Requests submitted so far.
 - `TreeNodes { get; init; } -> int` — How many nodes the skill tree has.
 - `World { get; init; } -> bool` — The server world's singletons were found.
+
+## RespawnKind `0.2.56` — What kind of respawn point a player has (the game's `keen::ecs::PlayerSpawnType`, mapped by name).
+enum: StartLocation, SavePoint, Base, NoRespawn
+
+## RespawnPoint `0.2.56` — Where a player respawns (`Players.RespawnPointOf`).
+- `RespawnPoint(RespawnKind Kind, uint SceneId, EntityId SpawnPoint, WorldPosition Position)`
+- `DisplayName { get; } -> string` — The respawn point's kind in words, never null or empty: "Start location", "Save point", "Base", "No respawn".
+- `IsDefault { get; } -> bool` — True when the player has no respawn point of their own and returns to the start location.
+- `Kind { get; init; } -> RespawnKind` — The spawn point's kind, as the game marks it.
+- `Position { get; init; } -> WorldPosition` — Where the spawn point stands.
+- `SceneId { get; init; } -> uint` — The respawn point's scene id as the player record holds it (0: none set, the start location).
+- `SpawnPoint { get; init; } -> EntityId` — The spawn point entity (it has the game's `PlayerSpawnPoint`): `Teleport.ToSpawnPoint` lands on its pads as a...
 
 ## SkillBuildCheck `0.2.39` — What `Progression.CheckBuild` found: the build can be restored (`SkillBuildCheck.Ok`, with an `SkillBuildCheck.Order`), or the first reason it cannot.
 - `SkillBuildCheck(EntityId Player, SkillBuildProblem Problem, uint Node, int Level, int CurrentLevel, int MaxLevel, int PointsNeeded, int PointsHave, IReadOnlyList<uint> Order, string Reason)`

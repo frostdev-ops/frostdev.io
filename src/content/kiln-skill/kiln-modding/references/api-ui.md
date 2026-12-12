@@ -128,6 +128,25 @@ missing catalog; `Preload` loads ahead of time. dev.21+: while another thread lo
 `Texts.Get` returns `null` at once instead of waiting; `Texts.Status` says "still loading". Catalogs contain game data and
 must not ship in a mod.
 
+## Mod HUD panels (dev.32.38+, mod API 0.2.57)
+
+Client, `Kiln.Ui`. See `docs/kiln/ui.md` under "Mod HUD panels" for separate panel and editor examples.
+
+- For a HUD you draw yourself, register `Hud.Panel(id, new HudPanelOptions { Width = 180, Height = 40 })`
+  in `OnLoad`. Keep the handle and the id stable. Set `panel.Visible` when content changes, check
+  `panel.IsVisible` in `RenderFrameEvent` and draw at `panel.Rect` in pixels. Multiply local sizes by
+  `panel.Scale` once. `HudPanelUnits.Canvas1080` uses viewport height / 1080 on both axes, including offsets.
+  The default `UiPixels` follows UI scale. The panel works without an editor. Registration requests no frames.
+  Supply `Preview` for hidden or conditional content during arrangement. Draw it on `UiLayer.Background` using
+  the handle's geometry even though `IsVisible` is false. Kiln calls it as its owner before editor screens.
+- An editor mod opens its own screen, obtains the single `Hud.BeginArrangement()` session if available and
+  edits fresh `Hud.Panels` snapshots. `MoveTo` uses the top left in pixels, `Resize` an absolute multiplier.
+  The session's `Reset` stages defaults. `Apply` saves per profile in `_hud-layout.json` with a deferred write.
+  `Cancel` or disposal drops the draft. Dispose in the editor mod's screen close callback.
+- A `LineGroup` snapshot represents all `Hud.Show` and `HudLineBlock` lines at one original anchor across mods.
+  During arrangement Kiln measures a label-sized rectangle for covered or empty groups without drawing a
+  label or calling covered providers. EMF's Lua lines and the game's own HUD are separate.
+
 ## Mod windows in the game's look and UiKit (dev.32.2+, UiKit dev.32.9+)
 Kiln.Ui, client. Experimental (`KILNX033`): opt in once with `<NoWarn>$(NoWarn);KILNX033</NoWarn>`; names, tokens and widget options
 can still change. A mod built with this kit asks for mod API 0.2.35 (the widget set) or 0.2.37 (`UiKit`), so an older Kiln refuses to
@@ -135,7 +154,10 @@ load it instead of failing at the first call. Pages: `docs/kiln/modding/game-loo
 `docs/kiln/modding/mod-icons.md`; `docs/kiln/kiln-menu.md` shows players the menu. Not yet seen in a real game with a mod's own page.
 - **The window.** A `Ui.Window` or `Ui.Screen` of a mod built for 0.2.35 or later gets the game's frame, a title row with a close
   button, a solid reading surface, the world dimmed and blurred behind it (`UiWindowOptions.Backdrop = false` keeps it sharp,
-  `TitleBar = false` drops the title row) and the player's UI scale. Plain ImGui drawn inside takes the look's colours and font:
+  `TitleBar = false` drops the title row) and the player's UI scale. dev.32.37+: the title row shows the mod's own icon
+  (`UiWindowOptions.TitleMark` / `UiScreenOptions.TitleMark`, KILNX033, default `UiTitleMark.OwnerIcon`; Kiln's mark when the
+  mod has no icon; a default change, no rebuild needed); `TitleMark = UiTitleMark.KilnMark` keeps Kiln's mark, `UiTitleMark.Of(image)` or a `UiImage` shows any
+  image while it lives (Kiln does not own it), `UiTitleMark.Of(ModIcons.Of(id))` another mod's picture. Plain ImGui drawn inside takes the look's colours and font:
   `ui.TokenLook()`. Leave `Style` at `UiStyle.Player` and define no theme: a custom `UiThemeSpec` takes the frame away. A screen's
   width and height are capped at the display since 0.2.37, so a 1560 x 860 page still fits at the largest Kiln size.
 - **The pieces.** Sizes are UI units (pixels at 1920 x 1080, times `ui.Scale`). `UiGameLook` gives the tokens (`UiToken`, `UiMetric`),
@@ -232,6 +254,25 @@ Kiln.Ui (dev.32.34+), client only; not yet seen in a running game. Page: `docs/k
   `Alpha`, `Scale`, `Health`, `MaxHealth`, `Level`, `Kind`, `IsHiddenByMod`, `IsHiddenByGame`, `IsVisible`, `IsHostile`,
   `IsClamped`, `DisplayName`), recorded before suppression skips drawing. Native: `kiln.ui.enemybars` v1.
 
+## The player's own HUD bars
+Kiln.Ui (dev.32.37+), client only; not yet seen in a running game. Page: `docs/kiln/services/player-bars.md`.
+- **Where each bar is.** `Ui.PlayerBars.TryGet(PlayerBar.Focus, out var a)` / `CopyAll(span)` (value structs, no
+  allocation) give `PlayerBarAnchor`: `CanvasPosition`/`CanvasSize`, `ScreenPosition`/`ScreenSize` (window pixels when
+  `HasScreenRect`), `IsVisible` (drawn in the latest UI frame), `WasSeen`, `Value`, `Max`, `Frame`, `DisplayName`. Bars:
+  `Health`, `Mana`, `Stamina`, `Focus`. Capability `ui.player_bars`.
+- **Tick marks.** `Ui.PlayerBars.SetTickSpacing(bar, spacing)` draws the game's own ticks every `spacing` value units
+  (0 = none; more than 512 ticks on the bar = none); per mod, most recent wins, cleared on unload; written only while the
+  game draws the bar. Natively only mana has ticks, and there are no major ticks.
+  `ClearTickSpacing`, `GetTickSpacing`; anchors report `TickSpacing` and the game's `GameTickSpacing` (mana: spell cost).
+- **HUD focus-full sound.** `Ui.PlayerBars.PlayFocusFullCue()` (capability `ui.focus_full_cue`) posts the HUD's own
+  focus-full event (the sound only); presentation only. The bar's full pulse follows its value: no call triggers it.
+- **Weapon glow and sound when focus fills.** `Abilities.SpecialAbility` (Kiln.Abilities): `SpecialAbilityFullEvent`,
+  `CopyRecent(span, ref cursor)`, `FireLocal()` (client: the local player) and `Fire(entity, world)`; makes the game's own
+  test pass, changes no game state. Capability `abilities.special_full`. Page: `docs/kiln/services/special-ability.md`.
+  A mod composes "ready at my cost" from these: focus crossing the cost (`PlayerBarAnchor.Value` or `CombatChangedEvent`)
+  + `FireLocal()` + `PlayFocusFullCue()` (recipe: player-bars.md "A ready cue at your own cost").
+  Native: `kiln.ui.playerbars` v1, `kiln.special_ability` v1; gameFunctions tap `abilities.specialAbilityUpdate.chargeCheck`.
+
 ## The game's inventory slots, item detail and outlines (dev.30+)
 Kiln.Ui, client only. Everything here happens in one player's game: the server and other players see nothing unless your mod
 sends a message (`Network`). A click is a wish, never authority: send the item's id to your server half and check there. Page
@@ -292,6 +333,16 @@ Ui.Tooltip.AddValues(myItem, (in UiValueContext c, in UiItemView v) => UiTooltip
 - **Controller keys** (30.5): `KeyBindings.Register("fav.mark", "Pad:LS", ...)`. Names `Pad:A` `B` `X` `Y` `LB` `RB` `LT`
   `RT` `LS` `RS` `Start` `Back` `Up` `Down` `Left` `Right`, and combinations with a shoulder or trigger held (`Pad:LB+A`).
   They never mix with Ctrl, Shift or Alt; an older Kiln's `KeyChord.TryParse` says false. `KeyChord.IsPad`.
+- **Controller rumble** (dev.32.37+, mod API 0.2.56, Kiln.Ui, client only; not yet tried in a real game): `PadRumble.Play(
+  PadRumble.ActiveController, low: 0.8f, high: 0.3f, TimeSpan.FromMilliseconds(250), fade: true)` returns a `RumbleHandle`
+  (default = refused or not available; `IsValid`). `low` = the heavy left motor, `high` = the light right one, 0..1 (clamped);
+  `TimeSpan.Zero` plays until `PadRumble.Stop(handle)` (not with `fade`). `ActiveController` (-1) = the controller the player
+  last moved; else 0..3. Effects on one controller mix (each motor at the strongest); `StopAll()` ends this mod's; they end at
+  unload. `PadRumble.State(c)` (`Low`, `High`, `Effects`, `LastResult`, `Sets`), `Available`, `GameRumble` (the player's
+  "Controller rumble" setting, read only; it does not gate your effects). XInput only: an Xbox pad, or a PlayStation pad with
+  Steam Input on (shown to the game as an Xbox pad); a DirectInput pad gets nothing (`State(c).LastResult` 1167). Calls never
+  wait for the pad (writes on Kiln's thread); motors pause while the game is not in front, stop on exit and on a crash. The game's own vibration sounds:
+  `Audio.OnGamepadVibration` (Kiln.Audio, `quests-talents-sounds.md`). Docs: `docs/kiln/ui.md` "Controller rumble".
 - **Outlines** (30.3+): `Ui.World.Outline(entity, new OutlineOptions { Color, Pulse, Priority, Duration, ThroughWalls = true })`
   lights an entity's model with the game's highlight and returns a `WorldOutline` to dispose. `ThroughWalls` (30.5, row
   `ui.world_outline.through_walls`, `Ui.World.ThroughWallsAvailable`) adds Kiln's own silhouette that shows through walls;

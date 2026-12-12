@@ -14,7 +14,8 @@ upgrades: [api-gear.md](api-gear.md). Signatures are the common ones; the XML do
   language, also on a joined client. It is null for an id Kiln knows no name of: since dev.32.9 that includes the 244 items whose
   only name is a debug name (character looks, test items; Kiln's lists write a look "Part: Style"). Use `ItemInfo.DisplayName`
   (never null; `DisplayNameSource` says where the name came from) or `InventorySlot.DisplayName` when you need a string
-  (`docs/kiln/modding/display-names.md`).
+  (`docs/kiln/modding/display-names.md`). dev.32.37+: `ItemInfo.Group` is the game's crafting-menu heading of the item
+  ("Essentials — Storage"; Kiln.Content, see [api-content.md](api-content.md) "item groups").
 
 ## Inventory transfers (dev.20+)
 `await Items.Move(from, slot, to, count: 0)`, `MoveAll(from, to)`, `QuickStack(from, to)` keep the same gear entity and its
@@ -90,7 +91,10 @@ what moved where or why not. `EquipOptions.DryRun` asks without changing anythin
 Since 0.2.0-dev.32.30 (#186), pass `EquipOptions.InPlace` (guard `Items.InPlaceEquipsAvailable`) to select a `Generic`-kind
 item (`Arrow`, `Spell`, `FishingBait`, `RangedWeapon`) directly in an owned player-storage slot or Generic player slot without
 consuming backpack slots; `PlayerStorageAmmoOptions.InPlace` enables the same mode for HUD storage picks (mutually exclusive
-with `PlayerStorageAmmoOptions.Activate`). Capability `items.equip`. Sample `Loadouts`.
+with `PlayerStorageAmmoOptions.Activate`). Capability `items.equip`. Sample `Loadouts`. Since 0.2.0-dev.32.37 such a spell or
+arrow charges and draws on the player's game as from the backpack, and `Items.SelectedCell(player, EquipmentSlot.Arrow)`
+(capability `items.instances`) names the selected slot (compare with `storage.Slot(player, i)`; plain stacks have no
+`IsEquipped` mark); `Items.CaptureSet` names it too.
 
 dev.30.6+ (mod API 0.2.15) **give straight into equipment:** `await Items.GiveEquip(player, item, count, EquipmentSlot.Ring1,
 new GiveEquipOptions { Replaced = Replaced.Take })` creates one stack in an empty or
@@ -155,7 +159,9 @@ var r = blades.Roll(Items.Held(player));             // later, on one item (Item
 ```
 - `Affixes.Roll(item, pool)`, `Add`, `Set`, `Remove`, `Clear`, `Of(item)`, `Active(wearer)`, `Find`, `FindPool`; on a
   client `Affixes.Synced(item)`. Ids are `"mod:name"`. `AffixesChangedEvent`, `AffixesAppliedEvent`. Capability
-  `blocks.affixes`. All 39 game stats.
+  `blocks.affixes`. Every `Stat` premade, and since dev.32.37 any of the game's 307 attributes:
+  `Stat = Stat.Of(GameAttributes.CritChance_Adder_Melee)` (JSON `"stat": "CritChance_Adder_Melee"`;
+  `docs/kiln/services/attributes.md`).
 - They act while the item is in hand or worn, never in the backpack. At most 8 rolls per item act; a value is at most
   1,000,000 either way. A pool that can never reach its `Min` is refused at definition. An affix or pool cannot share its
   name with another kind of block in its mod (`BlockError`).

@@ -20,6 +20,7 @@ exact costs of [api-items.md](api-items.md#exact-costs-and-receipts-dev32), bake
 |---|---|
 | Start a project | `first-mod`, `dev-kit` |
 | Make a spell, a status, an effect, an item or a weapon | `blocks`, `new-items` |
+| A spell like a game spell, an eternal spell, a spell's registry links (`items.placedTemplate`, `ability`, `debuff`) | `modding/spells.md` |
 | Make a prop, a station that works on its own (a forge, a drying rack), comfort | `world-blocks` |
 | A cosmetic, a hat, a cape: a model worn on the body | `blocks`, `models` |
 | The `kiln` command | `cli` |
@@ -122,6 +123,7 @@ Core services and the mod lifecycle (pages in the repository's `docs/kiln/`):
 | The game's knowledge (quest steps, NPC rescues, dialogue heard): read, grant, revoke, watch; the vanilla journal; the client veto | `services/knowledge.md` |
 | World progress: flame, spires, shrines, bosses and quests | `services/world-progress.md` |
 | Gameplay events, interaction kinds and protection zones | `services/gameplay.md` |
+| Server characters, fresh starts and profiles | `services/server-characters.md`, [api-server-characters.md](api-server-characters.md), wiki `server-characters` |
 | Per-character mod data and what travels with a character | `services/character-data.md` |
 | The local player's crosshair hit | `services/client-crosshair.md` |
 | Native service contracts: spells and creatures, surfaces, VFX and screen effects | `services/gamedata.md`, `services/surfaces.md`, `services/vfx.md`, `services/vfx-cook.md`, `services/screen.md` |
@@ -254,6 +256,8 @@ dev.31.30+ (pages in the repository's `docs/kiln/`):
 | dev.32.15+: rows on the game's own screens (`Ui.GameScreenRows`: value rows with a next value, action rows; the Flame Altar's pages) | `services/game-screen-rows.md`; [api-ui.md](api-ui.md#rows-on-the-games-own-screens-dev3215) |
 | Floating damage numbers (`Ui.DamageNumbers`: change text/colour, hide globally or per hit, read `Live` positions and age) | `services/damage-numbers.md`; [api-ui.md](api-ui.md#floating-damage-numbers) |
 | Enemy health bars & badges (`Ui.EnemyBars`: hide globally or per enemy, read live `ScreenPosition` / `CanvasPosition` anchors) | `services/enemy-bars.md`; [api-ui.md](api-ui.md#enemy-health-bars) |
+| The player's own HUD bars (`Ui.PlayerBars`: where health, mana, stamina and focus are drawn, tick spacing, the HUD's focus-full cue) | `services/player-bars.md`; [api-ui.md](api-ui.md#the-players-own-hud-bars) |
+| The game's "special ability full" notification (`Abilities.SpecialAbility`: observe, fire; weapon glow and sound) | `services/special-ability.md`; [api-ui.md](api-ui.md#the-players-own-hud-bars) |
 | Notices on a player's screen, places and place-change events | `services/notices.md`, `services/places.md` |
 | Villager combat, bodies and moves | `services/villager-combat.md`, `services/villager-bodies.md`, `services/villager-moves.md` |
 | Names for players (`DisplayName`, dev.31.35+) | `modding/display-names.md` |
@@ -280,6 +284,7 @@ dev.32 and its patches (pages in the repository's `docs/kiln/`; mod API 0.2.33 i
 | Running-world state through the Gate | `services/worldstate.md` |
 | dev.32.2+: personal map pins, saved with the character | `services/pins.md` |
 | dev.32.2+: mod windows in the game's look, tokens, UI scale, text styles, game art, controller glyphs, the widget set (`ActionButton`, `ValueSlider`, `UiScrollList`, ...), settings forms and action buttons in the Kiln menu (KILNX033) | `modding/game-look-ui.md`; mod icons `modding/mod-icons.md`; the player's menu `kiln-menu.md` |
+| dev.32.37+: your mod's icon (or Kiln's mark, or any image) in a game-look window's title row: `UiWindowOptions.TitleMark`, `UiScreenOptions.TitleMark`, `UiTitleMark` (KILNX033) | `modding/game-look-ui.md` |
 | dev.32.9+: a mod window that looks exactly like Kiln's pages: `UiKit` (book and inspector split, `BookHead`, `InspectorTop`, `Divider`, `Pair`, `Hit`, `Tile`, `EmptyState`), `ModIcons.Image`, `UiGameArt.Image` (KILNX033) | `modding/ui-kit.md` |
 | dev.32.9+: change a hit's damage (`Combat.OnDamageCalculated`, `DamageCalculation`, `DamageByType`) | `services/combat.md` "Damage calculation"; sample CritMultiplies |
 | dev.32.9+: attack speed per weapon category and the game's combo hand-overs (`GameComboSpeed`) | `modding/action-speed.md`, `services/combat.md`; sample WeaponSpeeds |
@@ -292,6 +297,7 @@ dev.32 and its patches (pages in the repository's `docs/kiln/`; mod API 0.2.33 i
 | dev.32.30+: gem damage attribution (`GemDamageEvent`, `Gems.Attribute`, `Gems.AttributeHit`, `Gems.EnableClientDamageAttribution`, `kiln:gemdmg`) | `services/gems.md`; [gameplay.md](gameplay.md#gems-and-the-shroud-forge-kilnabilities-dev2911) |
 | dev.32.30+: linked-chest Shroud Forge & Flame Altar costs (`CraftSourceOptions.Gems`, `CraftSourceOptions.Altar`) and in-place equips from storage (`EquipOptions.InPlace`, `Items.InPlaceEquipsAvailable`) | `services/stations.md`, `services/gems-forge.md`, `services/items.md`, `services/player-storage.md`; [api-items.md](api-items.md#crafting-from-linked-containers-306-mod-api-0215) |
 | dev.32.30+: cloned crop drop tables (`Drops.AddLike` + clearing copied vanilla entries at `GameStart`), forward template clone refs, `copyComponents` and `growArrays` (`GameDataClone`, `GameDataArrayGrow`) | `modding/registries/drops.md`, `services/gamedata.md`; [data-packs.md](data-packs.md#new-items-and-recipes-add) |
+| dev.32.37+: death loot level and tier (`EntityDropsEvent.LootLevel`, `LootNode`, `LootTier`, `LootTiers`, `Filled`; `CreatureRef.Loot.Level`, `.Node`, `.Tier`): a creature's death container takes the area's tier group (and the creature's level) unless set | `services/combat.md` "What a container fills with", `services/creatures.md`; [api-events.md](api-events.md) |
 | Capability rows and the reason an API is unavailable | `services/caps.md` |
 
 dev.32+ samples: PetsSample, TamingSample, HungryCrafter, RegistryEdits, SpellRegistry, MapActionsSample.
