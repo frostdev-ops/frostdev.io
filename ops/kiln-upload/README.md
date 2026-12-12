@@ -29,3 +29,8 @@ own open-window variable from a `map $time_iso8601` in `kiln-upload.http.conf`),
 compare the size with the manifest.
 
 The privacy promise is `/kiln/privacy#uploads`: keep it true when changing anything here.
+
+**Auto-close guard** (`kiln-upload-guard` → `/usr/local/sbin/`, plus its `.service`/`.timer` in `/etc/systemd/system/`,
+every minute): once the link's folder holds a `*.manifest.json` (an upload finished) or passes 5 GiB, it removes the
+link's open window from `conf.d/kiln-upload.conf` (backup first, `nginx -t`, reload), so the link answers 410. Added
+because the first link was posted in a public support thread. Reopen: restore the newest `conf.d/kiln-upload.conf.bak-*`.
