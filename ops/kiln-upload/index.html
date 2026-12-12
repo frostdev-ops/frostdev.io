@@ -7,34 +7,127 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Send a file to the Kiln team</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #14110f; color: #efe6dc;
-         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { width: min(560px, 92vw); padding: 32px; background: #1e1916; border: 1px solid #3a2f28; border-radius: 14px; }
-  h1 { margin: 0 0 6px; font-size: 1.4rem; color: #ff9a4d; }
-  p { margin: 8px 0; color: #cdbfb2; }
-  #drop { margin: 20px 0; padding: 34px 16px; border: 2px dashed #5a4638; border-radius: 12px; text-align: center; cursor: pointer; }
-  #drop.over { border-color: #ff9a4d; background: #261f1a; }
-  #drop strong { color: #efe6dc; }
-  input[type=file] { display: none; }
-  .bar { height: 12px; background: #2c241f; border-radius: 6px; overflow: hidden; display: none; }
-  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #ff7a2f, #ffb070); transition: width .2s; }
-  #status { min-height: 1.5em; margin-top: 10px; }
-  .ok { color: #9be39b; font-weight: 600; }
-  .err { color: #ff8a80; }
-  small { color: #8f8177; }
+  :root {
+    color-scheme: dark;
+    --bg0: #0f0d0c; --bg1: #171413; --bg2: #1f1b19; --bg3: #2a2421;
+    --line: #3a312c; --line-strong: #4d413a;
+    --text0: #f4ece6; --text1: #cdbfb5; --text2: #94857a;
+    --ember: #ff6a1a; --ember-300: #ffa56b; --ember-400: #ff8540; --gold: #f9c74f;
+    --ok: #7cc47f; --err: #ff8a80;
+    --display: ui-serif, "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+    background: radial-gradient(900px 500px at 50% -10%, rgb(255 106 26 / 0.10), transparent 70%), var(--bg0);
+    color: var(--text1); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    width: min(520px, 100%); padding: 32px; background: var(--bg1);
+    border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  header svg { width: 40px; height: 40px; flex: none; }
+  .eyebrow { margin: 0; color: var(--text2); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  h1 { margin: 2px 0 0; color: var(--text0); font: 560 1.5rem/1.2 var(--display); letter-spacing: -0.02em; }
+  .lead { margin: 0 0 20px; }
+
+  #drop {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 30px 20px; border: 1.5px dashed var(--line-strong); border-radius: 14px;
+    background: var(--bg2); text-align: center; cursor: pointer;
+    transition: border-color .15s, background-color .15s, opacity .15s;
+  }
+  #drop:hover, #drop.over { border-color: var(--ember-400); background: #241e1b; }
+  #drop:focus-within { outline: 2px solid var(--ember-400); outline-offset: 3px; }
+  #drop .icon { width: 44px; height: 44px; padding: 10px; border-radius: 12px; background: rgb(255 133 64 / 0.12); color: var(--ember-300); }
+  #drop .btn {
+    display: inline-block; padding: 8px 18px; border-radius: 999px; background: var(--ember-400);
+    color: #1a0f08; font-weight: 650; font-size: 0.95rem;
+  }
+  #drop .hint { color: var(--text2); font-size: 0.85rem; }
+  #drop.disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+  #drop.busy { display: none; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .file { display: none; margin-top: 4px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); }
+  .file.show { display: block; }
+  .file-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .file-name { color: var(--text0); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-meta { color: var(--text2); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 8px; margin-top: 12px; background: var(--bg3); border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--ember), var(--ember-300)); transition: width .25s; }
+  .file.done .bar > div { background: var(--ok); }
+
+  #status { min-height: 1.4em; margin-top: 12px; font-size: 0.92rem; }
+  #status:empty { display: none; }
+  #status.err { padding: 10px 12px; border: 1px solid rgb(255 138 128 / 0.35); border-radius: 10px; background: rgb(255 138 128 / 0.08); color: var(--err); }
+  #status.ok { color: var(--ok); font-weight: 600; }
+
+  .done-panel { display: none; text-align: center; padding: 10px 0 4px; }
+  .done-panel svg { width: 52px; height: 52px; color: var(--ok); }
+  .done-panel h2 { margin: 8px 0 4px; color: var(--text0); font: 560 1.25rem/1.25 var(--display); }
+  .done-panel p { margin: 0; }
+  main.finished .done-panel { display: block; }
+  main.finished .lead, main.finished details { display: none; }
+
+  details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; color: var(--text0); font-weight: 600; font-size: 0.92rem; }
+  summary::marker { color: var(--ember-300); }
+  ol { margin: 10px 0 0; padding-left: 1.3em; }
+  ol li { margin: 6px 0; }
+  ol b { color: var(--text0); font-weight: 600; }
+
+  footer { margin-top: 18px; color: var(--text2); font-size: 0.8rem; }
+  a { color: var(--ember-300); }
 </style>
 </head>
 <body>
-<main>
-  <h1>Send a file to the Kiln team</h1>
-  <p>Zip your save folder, then pick the zip here or drop it on the box. Keep this page open until it says it's done.</p>
-  <label id="drop" for="file"><strong>Choose a file</strong><br><small>or drag it here (up to 3 GB)</small></label>
+<main id="card">
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ff6a1a" d="M8 56V30C8 16.745 18.745 6 32 6S56 16.745 56 30V56H44V30C44 23.373 38.627 18 32 18S20 23.373 20 30V56Z"/><path fill="#f9c74f" d="M32 34L40 44L32 52L24 44Z"/></svg>
+    <div>
+      <p class="eyebrow">Kiln support</p>
+      <h1>Send a file to the Kiln team</h1>
+    </div>
+  </header>
+
+  <p class="lead">Pick your zip below, or drop it on the box. Keep this page open until it says it's done.</p>
+
+  <label id="drop" for="file">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <span class="btn">Choose a file</span>
+    <span class="hint">or drag it here · up to 3 GB</span>
+  </label>
   <input id="file" type="file">
-  <div class="bar" id="bar"><div id="fill"></div></div>
-  <div id="status"></div>
-  <p><small>The file is stored privately for the Kiln team and deleted after 30 days.
-     <a href="/kiln/privacy#uploads" style="color:#ff9a4d">Privacy</a></small></p>
+
+  <div class="file" id="filebox">
+    <div class="file-row">
+      <span class="file-name" id="fname"></span>
+      <span class="file-meta" id="fmeta"></span>
+    </div>
+    <div class="bar" id="bar"><div id="fill"></div></div>
+  </div>
+
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <div class="done-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.5 2.5L16 9.5"/></svg>
+    <h2>Uploaded, thank you!</h2>
+    <p>The Kiln team has your file. You can close this page now.</p>
+  </div>
+
+  <details>
+    <summary>How to zip your save folder</summary>
+    <ol>
+      <li>Close Enshrouded and let Steam finish syncing.</li>
+      <li>In the Kiln launcher, open <b>Saves</b> and click <b>Open saves folder</b>.</li>
+      <li>Go up one folder, right-click the folder you just left, and choose <b>Send to → Compressed (zipped) folder</b>.</li>
+      <li>Pick that zip here.</li>
+    </ol>
+  </details>
+
+  <footer>Your file is stored privately for the Kiln team and deleted after 30 days. <a href="/kiln/privacy#uploads">Privacy</a></footer>
 </main>
 <script>
 (() => {
@@ -42,8 +135,13 @@
   const token = (location.hash || '').slice(1).replace(/[^A-Za-z0-9_-]/g, '');
   const $ = (id) => document.getElementById(id);
   const status = (text, cls) => { const s = $('status'); s.textContent = text; s.className = cls || ''; };
+  const mb = (n) => n >= 1024 * 1024 * 1024 ? (n / 1024 / 1024 / 1024).toFixed(2) + ' GB' : (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
   let busy = false;
-  if (token.length < 32) { status("This link is missing its key. Please use the exact link you were sent.", 'err'); }
+  if (token.length < 32) {
+    status("This link is missing its key. Please use the exact link you were sent.", 'err');
+    $('drop').classList.add('disabled');
+    $('file').disabled = true;
+  }
 
   function put(url, body, onProgress, ctype) {
     return new Promise((resolve) => {
@@ -60,44 +158,68 @@
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  function progress(sent, total) {
+    const pct = total ? Math.min(100, 100 * sent / total) : 100;
+    $('fill').style.width = pct.toFixed(1) + '%';
+    $('fmeta').textContent = mb(sent) + ' of ' + mb(total) + ' · ' + Math.floor(pct) + '%';
+  }
+  function stop(text) {
+    status(text, 'err');
+    $('drop').classList.remove('busy');
+    busy = false;
+  }
+
   async function upload(file) {
     if (busy) return;
     if (token.length < 32) return;
     if (file.size > MAX) { status("That file is bigger than 3 GB. Please tell us on Discord.", 'err'); return; }
     busy = true;
+    $('card').classList.remove('finished');
+    $('filebox').classList.remove('done');
+    $('drop').classList.add('busy');
+    $('filebox').classList.add('show');
+    $('fname').textContent = file.name;
+    progress(0, file.size);
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z');
     const safe = file.name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '').slice(0, 80) || 'upload';
     const base = stamp + '-' + safe;
     const parts = Math.max(1, Math.ceil(file.size / CHUNK));
     const dir = '/kiln/upload/put/' + token + '/';
-    $('bar').style.display = 'block';
     let done = 0;
     for (let i = 0; i < parts; i++) {
       const blob = file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK), 'application/octet-stream');
       const url = dir + base + '.part' + String(i + 1).padStart(4, '0');
       let ok = false;
       for (let attempt = 1; attempt <= 6 && !ok; attempt++) {
-        status('Uploading part ' + (i + 1) + ' of ' + parts + (attempt > 1 ? ' (retry ' + (attempt - 1) + ')' : '') + '…');
-        const code = await put(url, blob, (n) => { $('fill').style.width = (100 * (done + n) / file.size).toFixed(1) + '%'; });
+        status(parts > 1 ? 'Uploading part ' + (i + 1) + ' of ' + parts + (attempt > 1 ? ' (retry ' + (attempt - 1) + ')' : '') + '…'
+                         : 'Uploading' + (attempt > 1 ? ' (retry ' + (attempt - 1) + ')' : '') + '…');
+        const code = await put(url, blob, (n) => progress(done + n, file.size));
         if (code === 201 || code === 204) { ok = true; break; }
-        if (code === 404 || code === 403) { status("This link isn't valid any more. Please ask us for a new one.", 'err'); busy = false; return; }
-        if (code === 410) { status("This link has expired. Please ask us for a new one.", 'err'); busy = false; return; }
-        if (code === 413) { status("The server refused that part as too big. Please tell us on Discord.", 'err'); busy = false; return; }
+        if (code === 404 || code === 403) { stop("This link isn't valid any more. Please ask us for a new one."); return; }
+        if (code === 410) { stop("This link has expired. Please ask us for a new one."); return; }
+        if (code === 413) { stop("The server refused that part as too big. Please tell us on Discord."); return; }
         await wait(Math.min(30000, 2000 * attempt));
       }
-      if (!ok) { status("The upload stopped (connection problem). Pick the same file again to retry.", 'err'); busy = false; return; }
+      if (!ok) { stop("The upload stopped (connection problem). Pick the same file again to retry."); return; }
       done += blob.size;
-      $('fill').style.width = (100 * done / file.size).toFixed(1) + '%';
+      progress(done, file.size);
     }
+    status('Finishing up…');
     const manifest = JSON.stringify({ name: file.name, size: file.size, parts, chunk: CHUNK,
                                       lastModified: file.lastModified, finished: new Date().toISOString() });
     const code = await put(dir + base + '.manifest.json', new Blob([manifest], { type: 'application/json' }), null, 'application/json');
-    if (code === 201 || code === 204) status('Uploaded, thank you! You can close this page now.', 'ok');
-    else status("Almost: the last step failed. Pick the same file again to retry.", 'err');
-    busy = false;
+    if (code === 201 || code === 204) {
+      status('');
+      $('filebox').classList.add('done');
+      $('fmeta').textContent = mb(file.size) + ' · done';
+      $('card').classList.add('finished');
+      busy = false;
+    } else {
+      stop("Almost: the last step failed. Pick the same file again to retry.");
+    }
   }
 
-  $('file').addEventListener('change', (e) => { if (e.target.files[0]) upload(e.target.files[0]); });
+  $('file').addEventListener('change', (e) => { if (e.target.files[0]) upload(e.target.files[0]); e.target.value = ''; });
   const drop = $('drop');
   ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
