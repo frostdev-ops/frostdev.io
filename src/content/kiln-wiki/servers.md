@@ -11,6 +11,8 @@ updated: "2026-12-09"
 > [Docker dedicated server](/kiln/wiki/docker-server). The launcher is on the
 > [download page](/kiln/download); the [server pack](/kiln/download/server) and `kilnctl` are there too.
 
+Want everyone to start at level 1 and keep their progress on this server? See [Server characters](/kiln/wiki/server-characters).
+
 ## Kinds of server
 
 The launcher's **Servers** page runs four kinds:

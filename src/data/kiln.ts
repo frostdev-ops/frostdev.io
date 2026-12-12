@@ -6,7 +6,7 @@ export const kilnSource = 'https://github.com/frostdev-ops/kiln';
 export const kilnWikiSections = [
   { id: 'players', title: 'Players', pages: ['install', 'profiles', 'kiln-menu', 'launcher-notices', 'backups', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
   { id: 'crucible', title: 'Crucible modpacks', pages: ['crucible-share', 'crucible-install', 'pack-studio', 'crucible-website'] },
-  { id: 'servers', title: 'Server admins', pages: ['dedicated-servers', 'docker-server', 'servers', 'permissions', 'admin-pages'] },
+  { id: 'servers', title: 'Server admins', pages: ['dedicated-servers', 'docker-server', 'servers', 'server-characters', 'permissions', 'admin-pages'] },
   { id: 'modding', title: 'Modding', pages: ['first-mod', 'code-mods', 'chat', 'hooks', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'packages', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
   {
     id: 'gameplay',
@@ -104,6 +104,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'impact': ['Kiln.Abilities'],
   'inventory': ['Kiln.Items'],
   'player-storage': ['Kiln.Items'],
+  'server-characters': ['Kiln.Saves'],
   'loot-rules': ['Kiln.Registry'],
   'mod-values': ['Kiln.ModValues', 'Kiln.Saves'],
   'model-physics': ['Kiln.Blocks'],
