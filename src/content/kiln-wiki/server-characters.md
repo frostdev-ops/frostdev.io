@@ -2,7 +2,7 @@
 title: "Server characters"
 nav: "Server characters"
 description: "Give everyone a fresh start on your Enshrouded server and let them keep what they earn there."
-status: "pending"
+status: "works"
 updated: "2026-12-12"
 ---
 
@@ -11,6 +11,8 @@ updated: "2026-12-12"
 1. Stop the [dedicated server](/kiln/wiki/dedicated-servers) and back up the world and its Kiln data.
 2. In the launcher, open your server and choose **Players → Server characters**. Turn on **Use server characters**, choose **fresh** and **Keep progress between visits**, then select **Save settings**.
 3. Start the server. Check `kiln/logs/kiln.log` for the server character status before players join. If Kiln reports an unsupported game build, use a supported server version.
+
+**Tell players to back up older saves before joining.** Kiln returns the character the game uploads. Enshrouded can upgrade an old save and remove outdated knowledge before it uploads anything. For an older character, make a backup, then load and save it once locally with the current game. The game also updates the last played time.
 
 If you manage the server by hand, save these settings in `kiln/config/server-characters.json` at step 2. Kiln includes the `fresh` profile.
 
@@ -45,7 +47,7 @@ Connect to a running server with Kiln Admin to see its roster, last save times a
 
 ## Personal quests and shared quests
 
-A fresh character has no personal quest progress. If the world has already completed a shared objective, the game can still show it as complete. **Resetting a character never resets the world.**
+A fresh character has no personal quest progress. If the world has already completed a shared objective, the game can still show it as complete. **Resetting a character never resets the world.** The game can still show a previously tracked title as undiscovered. Check the active and completed lists to see which quests the player has actually started or finished.
 
 The separate admin command `world-quests reset` clears shared quest progress for everyone. Back up the world first. Use `chars list` to see the server's characters and `chars reset <player> quests` to reapply just one player's quest rule on their next join.
 
