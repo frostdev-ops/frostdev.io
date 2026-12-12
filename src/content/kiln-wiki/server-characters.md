@@ -21,6 +21,8 @@ updated: "2026-12-12"
 }
 ```
 
+**Joining with a brand-new character?** Play it in a local world and save it once first. The server needs a complete character save to return to the game.
+
 On their first visit, players keep their appearance and start at level 1 with an empty personal journal, no learned skills, and empty bags and equipment. They start at the world's starting point with fresh player knowledge, buffs and carried mod data.
 
 Suppose a player joins with a level 25 character, earns two levels on your server and leaves. Back in their own world they're level 25. On your server they're level 3, even after you restart it. Editing their local save won't give that server character more levels or items.
@@ -29,7 +31,7 @@ Suppose a player joins with a level 25 character, earns two levels on your serve
 
 **Server characters are off by default.** With the feature off, players use their own characters as usual. Turning it off leaves the server copies in place. Back up the world's Kiln data along with the game save when moving your server.
 
-- **One character per slot or per account.** With `"key": "character"`, each different character a player brings has its own progress. Choose `"account"` to give all characters on that account a single shared character on this world.
+- **One record per character or per account.** With `"key": "character"`, each different character a player brings has its own progress. Choose `"account"` to give all characters on that account a single shared character on this world.
 - **A fresh start every visit.** For an arena, change `"mode"` to `"everyJoin"`. That reapplies the profile on every join. With `"persist"`, changes to a profile affect future creations. Existing characters keep progressing.
 - **A custom start.** Put a named profile in `kiln/config/character-profiles/` and choose its name under `profile.default`. Each part can keep what the player brought, reset to a new character's starting value, or use a value you set. Only choose **keep** for parts you trust players to supply. A player can edit those parts before the first visit.
 
@@ -37,7 +39,7 @@ Suppose a player joins with a level 25 character, earns two levels on your serve
 
 A fresh character has no personal quest progress. If the world has already completed a shared objective, the game can still show it as complete. **Resetting a character never resets the world.**
 
-The separate admin command `world-quests reset` clears shared quest progress for everyone. Back up the world first. Use `chars list` to see the server's characters and `chars reset <player> quests` to reapply just one player's quest rule.
+The separate admin command `world-quests reset` clears shared quest progress for everyone. Back up the world first. Use `chars list` to see the server's characters and `chars reset <player> quests` to reapply just one player's quest rule on their next join.
 
 ## What stays on the player's computer
 
