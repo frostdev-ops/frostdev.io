@@ -14,7 +14,7 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
   path="/kiln/privacy"
 >
   <article class="product-page reading-page">
-    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-10">December 10, 2026</time></p>
+    <p class="article-meta"><a href="/kiln">Kiln</a> · Updated <time datetime="2026-12-12">December 12, 2026</time></p>
     <h1>Kiln on Discord: privacy.</h1>
     <p>This page covers what Frostdev runs for Kiln: the <strong>Kiln app on Discord</strong> (the bot in the <a href={invite}>Kiln Discord server</a>, named KilnBot until November 2026), the <strong>Discord features of the Kiln Launcher</strong>, <a href="#launcher-sends">what the Kiln Launcher sends to frostdev.io</a> on its own (the status feed, the update check and the game-start count), <a href="#kilnwarden">Kilnwarden's hosted access and Discord sign-in</a>, and <a href="#kiln-ai">Kiln AI</a>, the question box of the Kiln wiki and API reference. Discord itself handles your account and your messages under <a href="https://discord.com/privacy">Discord's privacy policy</a>. This website has its own <a href="/privacy">privacy page</a>.</p>
 
@@ -131,6 +131,11 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
     <p><strong>Through OpenRouter</strong>, the request is handled under <a href="https://openrouter.ai/privacy">OpenRouter's privacy policy</a> and that of the provider it reaches. Kiln AI asks OpenRouter only for providers that don't train on what they are sent, and stops an answer that comes from a model other than the one chosen. For Z.ai's GLM, the usual model, it asks for Z.ai only and stops an answer that comes from anyone else: Z.ai is based in Singapore and runs the model there; OpenRouter lists it as not training on these requests, though it may keep them for a time under its own terms (<a href="https://docs.z.ai/legal-agreement/privacy-policy">Z.ai's privacy policy</a>).</p>
     <p><strong>Through Cloudflare Workers AI</strong>, the request goes from frostdev.io's server to Cloudflare, which runs the model on its own network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Cloudflare says it does not use what is sent to Workers AI to train models, and does not keep it once the answer is done.</p>
     <p>This covers Kiln AI on the website only. The AI assistants in the Kiln Discord server are separate, as described under <a href="#ai">AI assistants</a> above.</p>
+
+    <h2 id="uploads">Files you upload for support</h2>
+    <p>When the Kiln team asks for it, you may get a one-time link to upload a file for support, such as a zip of your game saves, on <code>frostdev.io/kiln/upload/</code>. The link works for a limited time and only for the files it was made for.</p>
+    <p><strong>Who sees it.</strong> The file goes to frostdev.io's own server and is stored privately: it is never shown publicly and the upload page can't download it back. The Kiln team and its AI assistants (which run on AI models from Anthropic, as described under <a href="#ai">AI assistants</a> above) open it to find the problem, and the team may load a save in the game to test it.</p>
+    <p><strong>What is kept, and for how long.</strong> The file, the name and size it was uploaded with, and when. frostdev.io writes no access log for uploads and keeps no IP address (it counts uploads per network address in memory only, to limit how fast they come). The copy on frostdev.io is deleted automatically after 30 days. You can ask for it to be deleted sooner, together with any copy the team made on its own computer to look into the problem: write to <a href="mailto:admin@frostdev.io">admin@frostdev.io</a> or message the Kiln team in the server.</p>
 
     <h2 id="others">Who else is involved</h2>
     <ul>
