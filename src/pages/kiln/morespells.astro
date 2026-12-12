@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import spells from '../../data/moreSpells.json';
+import '../../styles/more-spells.css';
+const art = '/projects/kiln/morespells';
+const home = 'https://frostdev.io/kiln/morespells';
+const support = 'https://discord.com/channels/1568454645683195976/1570878082993365042';
+const invite = 'https://discord.com/channels/1568454645683195976/1570838823892689046';
+const title = 'More Spells · An Enshrouded playtest by Frostdev';
+const description = 'Explore 66 staff spells and their Eternal forms. Join the More Spells playtest for Enshrouded, try a spell and tell us what happened.';
+const schools = [...new Set(spells.map(s => s.school))].sort();
+const tiers = ['I','II','III','IV','V','VI','VII'];
+const levels = ['1–11','12–14','15–20','21–27','28–36','37–45','46+'];
+const highlights = ['fire-breath', 'ice-beam', 'magic-missile', 'blink', 'hold-person', 'blade-barrier', 'greater-invisibility', 'conjure-animals', 'drain-life'];
+const rank = (key: string) => highlights.includes(key) ? highlights.indexOf(key) : 99;
+const book = [...spells].sort((a,b) => rank(a.key)-rank(b.key) || a.tier-b.tier || a.name.localeCompare(b.name));
+const report = `More Spells 0.1.0-preview.1
+Spell and version (charges or Eternal)
+Kiln version, platform and solo / host / guest
+Other mods
+Steps to reproduce
+Expected result
+What happened and how often
+Screenshot, clip or support report if available`;
+---
+<BaseLayout title={title} description={description}>
+  <Fragment slot="head">
+    <link rel="canonical" href={home} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:title" content="More Spells · Enshrouded playtest" />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={home} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={'https://frostdev.io'+art+'/social.png'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href={art+'/hero.webp'} />
+  </Fragment>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12l5-5m-5 5-5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="angle" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h2"/></symbol>
+    <symbol id="infinity" viewBox="0 0 24 24"><path d="M12 12c-3-4-4-5-6-5a5 5 0 0 0 0 10c4 0 8-10 12-10a5 5 0 0 1 0 10c-2 0-3-1-6-5Z"/></symbol>
+  </svg>
+  <a class="skip" href="#spellbook">Skip to spellbook</a>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="/kiln"><img src="/projects/kiln/kiln-lockup.svg" width="88" height="26" alt="Kiln" /></a>
+      <nav aria-label="Playtest">
+        <a href="#spellbook">Spellbook</a><a href="#testing">Testing guide</a>
+        <a href={support} class="feedback" target="_blank" rel="noopener">Give feedback <svg><use href="#external"/></svg></a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="scene" aria-hidden="true">
+        <img class="mural" src={art+'/hero.webp'} width="1672" height="941" fetchpriority="high" alt="" />
+        <canvas></canvas>
+      </div>
+      <div class="wrap hero-inner">
+        <div class="eyebrow"><span class="spark"></span> Enshrouded mod <b>✦</b> Playtest 01</div>
+        <h1 id="page-title">More <em>Spells</em></h1>
+        <p>Wield 66 new staff spells in Embervale. Find charges in treasure, craft more at the Alchemist and turn your favourites into Eternal spells.</p>
+        <div class="actions">
+          <a id="get-build" class="button gold" href={invite}><svg><use href="#external"/></svg><span>Get the test build</span></a>
+          <a class="button outline" href="#testing"><svg><use href="#book"/></svg>Testing guide</a>
+        </div>
+        <p class="version"><span class="lamp"></span>v0.1.0-preview.1 <span>·</span> Requires <a href="/kiln/download">Kiln 0.2.0-dev.32.37+</a></p>
+      </div>
+      <button id="motion" hidden aria-label="Pause magical effects" title="Pause magical effects"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      <div class="divider" aria-hidden="true"><i></i><span>✦</span><i></i></div>
+    </section>
+
+    <section class="wrap library" id="spellbook" aria-labelledby="book-title">
+      <div class="book-head">
+        <h2 id="book-title">Spellbook <small id="counter" aria-live="polite">66 spells</small></h2>
+        <div class="tools">
+          <label class="finder"><svg><use href="#search"/></svg><input type="search" id="query" placeholder="Search spells…" aria-label="Search spells and effects" autocomplete="off" /><kbd>/</kbd></label>
+          <label class="pick"><select aria-label="Spell school" id="school"><option value="">All schools</option>{schools.map(s=><option>{s}</option>)}</select><svg><use href="#angle"/></svg></label>
+        </div>
+      </div>
+      <div class="filters">
+        <div class="tiers" role="group" aria-label="Spell tier">
+          <button data-tier="0" aria-pressed="true">All tiers</button>
+          {tiers.map((t,i)=><button data-tier={i+1} aria-label={'Tier '+(i+1)} title={'Loot level '+levels[i]} aria-pressed="false">{t}</button>)}
+        </div>
+        <div class="forms" role="group" aria-label="Spell form">
+          <button data-form="base" aria-pressed="true"><svg><use href="#star"/></svg>Charges</button>
+          <button data-form="eternal" aria-pressed="false"><svg><use href="#infinity"/></svg>Eternal</button>
+        </div>
+      </div>
+      <noscript>The complete spellbook is below. For the test build, open the invitation in the Kiln Discord.</noscript>
+      <ul class="cards" id="cards">
+      {book.map((s,i) => (
+        <li class="card" id={'spell-'+s.key} data-school={s.school} data-level={s.tier} data-key={s.key}>
+          <details>
+            <summary>
+              <span class="identity">
+                <span class="seal"><i aria-hidden="true"></i>
+                  <img alt="" width="90" height="90" src={art+'/'+s.key+'.webp'} loading={i<6?'eager':'lazy'}/>
+                </span>
+                <span class="name">
+                  <span class="meta">{s.school} <span>✦</span> Tier {tiers[s.tier-1]}</span>
+                  <strong>{s.name}</strong>
+                </span>
+                <svg class="go"><use href="#arrow"/></svg>
+              </span>
+              <span class="effect basic">{s.effect}</span>
+              <span class="effect special"><b>{s.perk}.</b> {s.bonus}</span>
+            </summary>
+            <div class="inside">
+              <div class="both"><h3>Intended effect</h3><p>{s.effect}</p>
+                <h3>Eternal · {s.perk}</h3><p>{s.bonus}</p>
+                <p class="mana">Mana cost <b>{s.mana}</b> <span>·</span> Eternal <b>{s.eterMana}</b></p>
+              </div>
+              <div class="try"><h3>What to test</h3><p>{s.check}</p></div>
+              <h3>Where to find it</h3>
+              <p>Loot level {levels[s.tier-1]} · Treasure chests and mage sarcophagi{s.caster ? ', plus mages, banshees and necromancers' : ''}.</p>
+              <h3>At the Alchemist</h3>
+              <p><b>{s.key==='goodberry'?4:20} charges</b> · {s.recipe}</p><p><b>One Eternal</b> · {s.eternal}</p>
+              <div class="code">In game <code>/spells {s.name}</code></div>
+            </div>
+          </details>
+        </li>
+      ))}
+      </ul>
+      <div id="empty" hidden><p>No spells match those filters.</p><button class="link" id="reset">Clear filters</button></div>
+      <div class="more"><button id="more" class="button outline" hidden>Show more spells <svg><use href="#angle"/></svg></button></div>
+    </section>
+
+    <section id="testing" aria-labelledby="test-title">
+      <div class="wrap guide">
+        <div class="guide-intro">
+          <div class="eyebrow"><span class="spark"></span> Playtest 01</div>
+          <h2 id="test-title">Testing guide</h2>
+          <p>Pick one spell you know well, or let us pick one for you. A single clear report helps, even when everything works.</p>
+          <button id="surprise" class="button outline" hidden><svg><use href="#star"/></svg>Pick a spell for me</button>
+        </div>
+        <ol>
+          <li><h3>Start with a test world</h3>
+            <p>Use a spare character and world or back up your saves. Earthquake, Shape Earth and Disintegrate can change terrain. Close Enshrouded before installing.</p></li>
+          <li><h3>Install the preview</h3>
+            <p>Get the <a id="zip-link" href={invite}>preview ZIP from #mod-dev</a>. Drop it onto the <a href="/kiln/download">Kiln Launcher</a> or choose <b>Add mods</b>. Check that More Spells is enabled on Play. Use Kiln 0.2.0-dev.32.37 or newer. For co-op, the host or server and every player need the same preview.</p></li>
+          <li><h3>Find charges and equip a staff</h3>
+            <p>Try <code>/spells T1</code> in chat. Craft at the Alchemist or look for bonus charges in wooden (10%), silver (25%) and gold (40%) treasure chests. Spend ectoplasm on a mage sarcophagus in the Hollow Halls for a guaranteed roll if space allows. Opening the same chest again should give no extra roll.</p>
+            <p>Enemy casters can drop a smaller selection. Ordinary mages and banshees have a 25% chance, elite banshees and necromancers 50%. Use <code>/spells Hold Person</code> or another spell name to check both recipes.</p></li>
+          <li><h3>Compare both forms</h3>
+            <p>Open a spell in the <a href="#spellbook">spellbook</a> for its test. Watch aim, damage, mana, charge use, duration and visuals. Try a second cast and swap spells. Have a friend compare what they see as a guest.</p>
+            <p>Bring 20 matching charges and the listed materials to the Alchemist for the Eternal. It still costs mana and should never run out. Keep it selected to check its signature perk. A stun can stop a creature completely, while a rooted player can still act.</p></li>
+          <li><h3>Share what happened</h3><p>In <a href={support}>#support</a>, choose <b>New Post</b>, select <b>Mods</b> and put “More Spells” and the spell name in the title. Include the steps, expected effect and actual result. Attach a short clip for visual issues. Check any logs for private details before sharing.</p>
+            <div class="actions"><a href={support} class="button gold">Open #support <svg><use href="#external"/></svg></a><button class="button outline" data-copy="report"><svg><use href="#copy"/></svg>Copy report template</button></div>
+            <details class="template"><summary>Report template</summary><pre id="report">{report}</pre></details>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-name">
+    <article>
+      <button class="close" aria-label="Close spell"><svg><use href="#close"/></svg></button>
+      <div id="chosen"></div>
+      <div class="detail-buttons">
+        <button class="button outline" data-copy="spell"><svg><use href="#copy"/></svg>Copy spell link</button>
+        <button class="button gold" id="next">Next spell <svg><use href="#arrow"/></svg></button>
+      </div>
+    </article>
+  </dialog>
+  <footer class="wrap">
+    <div><a href="/kiln">Kiln</a> · <a href="/">Frostdev</a> · <a href="/kiln/wiki/install">Installation help</a> · <a href="#page-title">Back to top ↑</a></div>
+    <p>More Spells is an unofficial mod for Enshrouded, a trademark of Keen Games GmbH. Some spell names and ideas are adapted from the <a href="https://dnd.wizards.com/resources/systems-reference-document">System Reference Document 5.1</a> by Wizards of the Coast LLC, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  </footer>
+  <script>
+    import '../../lib/moreSpells';
+    import '../../lib/spellLight';
+  </script>
+</BaseLayout>
