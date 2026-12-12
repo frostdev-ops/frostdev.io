@@ -9,8 +9,10 @@ updated: "2026-12-12"
 ## Turn it on with fresh
 
 1. Stop the [dedicated server](/kiln/wiki/dedicated-servers) and back up the world and its Kiln data.
-2. Save the following as `kiln/config/server-characters.json` on the server. Kiln includes the `fresh` profile.
+2. In the launcher, open your server and choose **Players → Server characters**. Turn on **Use server characters**, choose **fresh** and **Keep progress between visits**, then select **Save settings**.
 3. Start the server. Check `kiln/logs/kiln.log` for the server character status before players join. If Kiln reports an unsupported game build, use a supported server version.
+
+If you manage the server by hand, save these settings in `kiln/config/server-characters.json` at step 2. Kiln includes the `fresh` profile.
 
 ```json
 {
@@ -34,6 +36,12 @@ Suppose a player joins with a level 25 character, earns two levels on your serve
 - **One record per character or per account.** With `"key": "character"`, each different character a player brings has its own progress. Choose `"account"` to give all characters on that account a single shared character on this world.
 - **A fresh start every visit.** For an arena, change `"mode"` to `"everyJoin"`. That reapplies the profile on every join. With `"persist"`, changes to a profile affect future creations. Existing characters keep progressing.
 - **A custom start.** Put a named profile in `kiln/config/character-profiles/` and choose its name under `profile.default`. Each part can keep what the player brought, reset to a new character's starting value, or use a value you set. Only choose **keep** for parts you trust players to supply. A player can edit those parts before the first visit.
+
+## Create a starting profile
+
+In **Server characters**, pick the level, skills, and items you want. You can also start from a saved server character, or capture parts of a local character while the game is closed. The launcher reads the local file without writing to it. The server needs to be connected to match quest and knowledge entries to names. Select only the parts you want to share and check any warnings before saving the profile.
+
+Connect to a running server with Kiln Admin to see its roster, last save times and levels. You can reset selected parts on a player's next join. To delete the server character, wait for the player to leave. On their next visit the server creates a new character using the current profile.
 
 ## Personal quests and shared quests
 
