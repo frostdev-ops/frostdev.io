@@ -3,7 +3,7 @@ title: "Docker dedicated server"
 nav: "Docker server"
 description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
 status: "works"
-updated: "2026-12-13"
+updated: "2026-12-14"
 ---
 
 > **Status:** live-tested end-to-end on Linux with Enshrouded dedicated server build `27235125`, Kiln `0.2.0-dev.32.33`, `/dev/ntsync`, and opt-in Kilnwarden `0.3.1` (non-root `PUID=1000`, SteamCMD bootstrap, `starting -> healthy` UDP `A2S_INFO`, Kilnwarden HTTPS `200`, atomic `savegame/` + `kiln/data/` backup and offline restore, and clean `SIGTERM` exit `0`). Report any host-specific quirks or multi-player issues in Discord or GitHub.
@@ -319,6 +319,32 @@ With Kilnwarden 0.3.2 or older, the pages load but the live console never connec
       - "traefik.http.routers.kilnwarden.middlewares=kilnwarden-proto"
       - "traefik.http.middlewares.kilnwarden-proto.headers.customrequestheaders.X-Forwarded-Proto=https"
 ```
+
+## Control port (manage the server from the Kiln Launcher)
+
+New in Kiln 0.2.0-dev.33.3. The control port is one TCP port, protected by TLS 1.3 and a password. Through it, the Kiln Launcher on another PC runs the server: status, start, stop and restart, logs, mods, server settings and backups, updates of Kiln and the game, and every in-game admin page. Nobody needs Docker, SSH or the host's shell. The port keeps answering while the game is down, and through restarts and updates.
+
+It is **off** until you turn it on (`KILN_CONTROL` is `off` by default). It uses TCP on the query port's number (default `15637`); the game uses UDP on that number, so one firewall rule by number covers both. `KILN_CONTROL_PORT` changes it.
+
+**Turn it on**
+
+1. In `.env`, set `KILN_CONTROL=on` and `KILN_CONTROL_PUBLISH=0.0.0.0`. Kiln's own compose file publishes the port on `127.0.0.1` (this machine only) until `KILN_CONTROL_PUBLISH` says otherwise. If you use the Quick start file above, add its port line under `ports:`:
+   ```yaml
+         - "${KILN_CONTROL_PUBLISH:-127.0.0.1}:${KILN_CONTROL_PORT:-${QUERY_PORT:-15637}}:${KILN_CONTROL_PORT:-${QUERY_PORT:-15637}}/tcp"
+   ```
+2. Run `docker compose up -d`.
+3. Read the password and the certificate pin with `docker logs`. Without `KILN_CONTROL_PASSWORD`, the server makes a strong password (24 characters). It shows it once in the container log and writes it to `/data/state/control-password.txt`, which only the server's account can read.
+4. Open **TCP** `15637` in the firewall, ideally only to the addresses (or the VPN) that use it.
+
+Then, in the launcher, go to **Servers > Link a remote Kiln server**, enter the address and password, and compare the pin if you want. The launcher remembers the server's certificate and refuses a changed one until you confirm. Wrong passwords slow down per address (the wait doubles, up to 15 minutes); there is no account lockout, and every change goes into an audit log.
+
+**Roles.** The owner (the host) makes operator and viewer logins from the launcher.
+
+- **Viewer:** sees status, logs and players, but not mods' settings (a mod's config can hold a webhook URL or an API key).
+- **Operator:** starts, stops, restarts and updates the server, changes its mods, settings and backups, and opens every in-game admin page.
+- **Owner:** everything, including logins, script tokens, the password, the port and the audit log.
+
+An operator who can add mods can run code on the server: a mod is code. Give the operator role only to someone you would let run programs on that server.
 
 ## Server configuration (`enshrouded_server.json`)
 
