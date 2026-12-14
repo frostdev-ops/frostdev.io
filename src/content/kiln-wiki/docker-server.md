@@ -89,7 +89,7 @@ Before your first start, check three host details:
 
 On first start, the container:
 
-1. Validates `PUID` and `PGID` (defaults `1000:1000`; refuses `0` so Wine never runs as root), gives the account with that UID the writable home `/data/state/home` (creating a `kiln` account when the UID is free), sets timezone `TZ`, adjusts data directory ownership if `PUID:PGID` changed, and drops privileges with `gosu`.
+1. Validates `PUID` and `PGID` (defaults `1000:1000`; refuses `0` so Wine never runs as root), sets timezone `TZ`, gives the account with that UID the writable home `/data/state/home` (creating a `kiln` account when the UID is free), adjusts data directory ownership if `PUID:PGID` changed, and drops privileges with `gosu`.
 2. Checks Kiln's release feed and build packs, installs Enshrouded (app `2278520`) via SteamCMD into `/data/server`, and deploys Kiln.
 3. Initializes the headless Wine prefix (`Graphics=null`) in `/data/prefix`.
 4. Syncs `enshrouded_server.json`, writes the `kilnctl` instance config, and syncs optional Kilnwarden, any configured modpack, `/data/mods`, and `/data/config`.
