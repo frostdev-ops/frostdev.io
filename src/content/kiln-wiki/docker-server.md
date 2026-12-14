@@ -3,7 +3,7 @@ title: "Docker dedicated server"
 nav: "Docker server"
 description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
 status: "works"
-updated: "2026-12-10"
+updated: "2026-12-13"
 ---
 
 > **Status:** live-tested end-to-end on Linux with Enshrouded dedicated server build `27235125`, Kiln `0.2.0-dev.32.33`, `/dev/ntsync`, and opt-in Kilnwarden `0.3.1` (non-root `PUID=1000`, SteamCMD bootstrap, `starting -> healthy` UDP `A2S_INFO`, Kilnwarden HTTPS `200`, atomic `savegame/` + `kiln/data/` backup and offline restore, and clean `SIGTERM` exit `0`). Report any host-specific quirks or multi-player issues in Discord or GitHub.
@@ -83,13 +83,13 @@ docker compose logs -f
 
 Before your first start, check three host details:
 
-- **Linux UID/GID:** if `id -u` or `id -g` is not `1000`, set `PUID` and `PGID` in `.env` before running `docker compose up -d` so the container does not `chown` `./data` to `1000:1000`.
+- **Linux UID/GID:** if `id -u` or `id -g` is not `1000`, set `PUID` and `PGID` in `.env` before running `docker compose up -d` so the container does not `chown` `./data` to `1000:1000`. Any non-zero UID and GID works, including ones that already belong to an account inside the image (such as `games` `5:60` or `nobody` `65534:65534`): the container gives that account the writable home `/data/state/home`, which SteamCMD needs. That takes the Kiln image from Kiln 0.2.0-dev.33.1 or later; with an older image such a `PUID` makes SteamCMD stop with `Failed to install app '2278520' (Missing configuration)` or `(Missing file permissions)`, so pick an unused UID there (such as `1000`). `0` (root) is always refused.
 - **Firewall and port forwarding:** open and forward **UDP** port `15637` (`QUERY_PORT`, which Enshrouded uses for both game traffic and server queries; the legacy separate `15636` game port is no longer used) on your host firewall, cloud security group, and router. Do **not** expose `8080/tcp` (Kilnwarden) on your router or public firewall unless you intentionally front it with TLS and restricted access.
 - **Platform and Windows Docker Desktop:** the image is `linux/amd64` (`x86_64` Linux + `GE-Proton11-11` Wine). On **Windows Docker Desktop**, use the **WSL 2** backend and keep `compose.yml` and `./data` inside your WSL 2 Linux filesystem (for example `~/enshrouded-server`), not on a Windows drive (`C:\...` or `/mnt/c/...`), where 9p mount overhead slows Wine/SteamCMD and `PUID`/`PGID` `chown` does not map Unix ownership normally. Keep `/dev/ntsync` commented out on Windows Docker Desktop and macOS (`ntsync` requires Linux `6.14+`).
 
 On first start, the container:
 
-1. Validates `PUID` and `PGID` (defaults `1000:1000`; refuses `0` so Wine never runs as root), sets timezone `TZ`, adjusts data directory ownership if `PUID:PGID` changed, and drops privileges with `gosu`.
+1. Validates `PUID` and `PGID` (defaults `1000:1000`; refuses `0` so Wine never runs as root), sets timezone `TZ`, gives the account with that UID the writable home `/data/state/home` (creating a `kiln` account when the UID is free), adjusts data directory ownership if `PUID:PGID` changed, and drops privileges with `gosu`.
 2. Checks Kiln's release feed and build packs, installs Enshrouded (app `2278520`) via SteamCMD into `/data/server`, and deploys Kiln.
 3. Initializes the headless Wine prefix (`Graphics=null`) in `/data/prefix`.
 4. Syncs `enshrouded_server.json`, writes the `kilnctl` instance config, and syncs optional Kilnwarden, any configured modpack, `/data/mods`, and `/data/config`.
@@ -228,7 +228,7 @@ Kilnwarden enforces strict proxy and `Host` checks in `/data/server/kiln/data/ki
 - **`KILNWARDEN_REVERSE_PROXY`** (default `false`; writes `reverseProxy.enabled`):
   - Allows `KILNWARDEN_TLS_MODE=off` on a non-loopback `KILNWARDEN_BIND` (such as `0.0.0.0`, required for Docker networking). Without `KILNWARDEN_REVERSE_PROXY=true`, `KILNWARDEN_TLS_MODE=off` on a non-loopback bind falls back to listening on `127.0.0.1` only inside the container.
   - Enables trusting `X-Forwarded-For`, `X-Forwarded-Proto`, and optional `X-Forwarded-Host` headers **only** when the TCP peer IP matches `KILNWARDEN_TRUSTED_PROXIES`. When disabled or when the TCP peer is not trusted, `X-Forwarded-*` headers are ignored; plain HTTP connections from non-loopback peers are rejected with HTTP `403` (`plain HTTP requires a trusted reverse proxy`).
-  - **Fail-closed header rules:** whenever a trusted proxy connects over plain HTTP from a non-loopback address or sends any `X-Forwarded-*` header, it must send at most one header of each name (duplicate headers return HTTP `400` `ambiguous proxy headers`), one valid `X-Forwarded-For` IP list (comma-separated IPv4/IPv6 addresses, no `%` zone IDs, max 32 addresses and 1024 chars), and `X-Forwarded-Proto: https` (plain `http` or missing headers return HTTP `400`). Kilnwarden walks `X-Forwarded-For` right-to-left and uses the rightmost address not listed in `KILNWARDEN_TRUSTED_PROXIES` as the real client IP (for rate limits, audit logs, and `ipAllowlist`). `X-Forwarded-Host` is optional; if omitted, Kilnwarden uses the forwarded `Host` header.
+  - **Fail-closed header rules:** whenever a trusted proxy connects over plain HTTP from a non-loopback address or sends any `X-Forwarded-*` header, it must send at most one header of each name (duplicate headers return HTTP `400` `ambiguous proxy headers`), one valid `X-Forwarded-For` IP list (comma-separated IPv4/IPv6 addresses, no `%` zone IDs, max 32 addresses and 1024 chars), and `X-Forwarded-Proto: https` (plain `http` or missing headers return HTTP `400`; on a WebSocket upgrade Kilnwarden 0.3.3 and later also take `wss` as `https`, and refuse `ws` like `http`). Kilnwarden walks `X-Forwarded-For` right-to-left and uses the rightmost address not listed in `KILNWARDEN_TRUSTED_PROXIES` as the real client IP (for rate limits, audit logs, and `ipAllowlist`). `X-Forwarded-Host` is optional; if omitted, Kilnwarden uses the forwarded `Host` header.
   - On hosted-access relay streams (`*.kiln.nexus`), Kilnwarden never trusts `X-Forwarded-*` headers even from a listed proxy IP.
 - **`KILNWARDEN_TRUSTED_PROXIES`** (default `127.0.0.1,::1`; writes `reverseProxy.trustedProxies`):
   - **Comma-separated** list (`,`, whitespace trimmed; not semicolon-separated). Applied by the container **only when `KILNWARDEN_REVERSE_PROXY` is set** (non-empty), and **replaces** the full `reverseProxy.trustedProxies` list in `settings.json` (include `127.0.0.1,::1` if you also want loopback trusted).
@@ -299,7 +299,7 @@ server {
 }
 ```
 
-**Traefik (Docker Compose labels):** with Traefik on the same Docker network terminating TLS on `websecure` (port 443), Traefik sends `X-Forwarded-For`, `X-Forwarded-Proto: https`, `X-Forwarded-Host`, and WebSocket headers automatically:
+**Traefik (Docker Compose labels):** with Traefik on the same Docker network terminating TLS on `websecure` (port 443), Traefik sends `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, and WebSocket headers automatically. On WebSocket connections (the live console and live pages) Traefik sends `X-Forwarded-Proto: wss` instead of `https`. Kilnwarden 0.3.3 and later accept Traefik's headers as they are:
 
 ```yaml
 services:
@@ -311,6 +311,13 @@ services:
       - "traefik.http.routers.kilnwarden.entrypoints=websecure"
       - "traefik.http.routers.kilnwarden.tls=true"
       - "traefik.http.services.kilnwarden.loadbalancer.server.port=8080"
+```
+
+With Kilnwarden 0.3.2 or older, the pages load but the live console never connects (HTTP `400` `invalid proxy scheme`). Update Kilnwarden, or add a middleware that sends `X-Forwarded-Proto: https` on every request:
+
+```yaml
+      - "traefik.http.routers.kilnwarden.middlewares=kilnwarden-proto"
+      - "traefik.http.middlewares.kilnwarden-proto.headers.customrequestheaders.X-Forwarded-Proto=https"
 ```
 
 ## Server configuration (`enshrouded_server.json`)
@@ -395,6 +402,8 @@ With `REQUIRE_NTSYNC=auto` (default), the container checks whether `PUID:PGID` h
 | Symptom | Cause | What to do |
 |---|---|---|
 | Container exits immediately with `Refusing to run Wine/Enshrouded as root` | `PUID=0` or `PGID=0` | Set both `PUID` and `PGID` to a non-zero UID/GID (such as `1000`) matching your host data folder owner |
+| SteamCMD stops with `ERROR! Failed to install app '2278520' (Missing configuration)` or `(Missing file permissions)` and logs `Logging directory: '/usr/games/Steam/logs'` (or another folder outside `/data`) | `PUID` belongs to an account inside the image (such as `games`, UID `5`) whose home SteamCMD cannot write, on an image older than Kiln 0.2.0-dev.33.1 | Update the image (`docker compose pull && docker compose up -d`), or set `PUID`/`PGID` to an unused ID such as `1000` (the container adjusts `./data` ownership on the next start) |
+| Kilnwarden pages load but the live console never connects; the proxy log shows HTTP `400` (`invalid proxy scheme`) | Traefik sends `X-Forwarded-Proto: wss` on WebSocket connections, which Kilnwarden 0.3.2 and older refuse | Update Kilnwarden to 0.3.3 or later, or add the Traefik middleware from [Putting Kilnwarden behind a reverse proxy](#putting-kilnwarden-behind-a-reverse-proxy) |
 | Log warns `Could not chown /data/mods` or permission denied | Host directory permissions or read-only mount | Check ownership matches `PUID:PGID` on `./data`; read-only mounts of `/data/mods` and `/data/config` still sync normally |
 | Log shows `HOLDING Enshrouded update` | Steam pushed a new build before Kiln published support | Wait for Kiln's build support/build pack (checked automatically on `UPDATE_CRON` / restart), or override with `ALLOW_UNVERIFIED_GAME_BUILD=true` |
 | `kilnctl preflight` fails on start | Missing `/dev/ntsync` when forced, prefix issue, or missing server binary | Run `docker exec kiln-enshrouded kiln-cmd preflight` to see the exact failing check; check `REQUIRE_NTSYNC` or prefix logs |
@@ -408,7 +417,7 @@ With `REQUIRE_NTSYNC=auto` (default), the container checks whether `PUID:PGID` h
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PUID`, `PGID`, `TZ` | `1000`, `1000`, `UTC` | Non-root UID/GID inside the container and timezone |
+| `PUID`, `PGID`, `TZ` | `1000`, `1000`, `UTC` | Non-root UID/GID inside the container (any non-zero ID, also one an account in the image already has) and timezone |
 | `DATA_DIR` | `/data` | Base mount path (`SERVER_DIR`, `MODS_DIR`, `CONFIG_DIR`, `BACKUP_DIR`, `PREFIX_DIR`, `STATE_DIR`) |
 | `KILN_INSTANCE_NAME` | `enshrouded` | `kilnctl` instance name |
 | `KILN_CHANNEL`, `KILN_VERSION` | `dev`, `latest` | Kiln release channel (`dev`, `beta`, `stable`) and version or `latest` |
