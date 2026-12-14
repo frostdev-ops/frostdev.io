@@ -180,4 +180,4 @@ export const kilnSkillFiles = [
 ] as const;
 
 /** Fixed timestamp for the skill zip, so the same files build the same bytes. Update with the mirror. */
-export const kilnSkillUpdated = '2026-12-12';
+export const kilnSkillUpdated = '2026-12-13';

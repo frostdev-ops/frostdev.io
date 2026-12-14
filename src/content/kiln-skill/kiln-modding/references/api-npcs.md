@@ -3,7 +3,7 @@
 Part of the mod API guides ([api.md](api.md) is the index). Here: your own text in the game's speech bubble over a friendly
 NPC (dev.31.16+), and, since dev.32, its greeting picks, farewells, the line it speaks when its menu opens, and topics on its
 talk page. For NPCs of your own (`NpcBlock`, quests, conversations) see
-[quests-talents-sounds.md](quests-talents-sounds.md). Grep [api-index/Blocks-npc.md](api-index/Blocks-npc.md) for signatures.
+[quests-talents-sounds.md](quests-talents-sounds.md). See [NPC signatures, part 1](api-index/Blocks-npc-1.md) and [part 2](api-index/Blocks-npc-2.md).
 
 **Kiln provides the framework for NPC speech and dialogue mods; your mod decides what an NPC says.** Players see nothing new until
 they run a mod that uses it.
@@ -112,3 +112,10 @@ characters. `NpcTopicContext`: `Npc`, `Player`, `Topic`, `ModId`, `Reply(text)`;
 - **Texts** go through kiln.content's loca hooks under a tag of Kiln's own: no resource patch, no game text entry.
 - Tests: `KilnHarness.NpcSpeech` in Kiln.TestKit: `ModeOf`, `LinesOf`, `Saying`, `PickOf`, `FarewellsOf`, `MenuLinesOf`,
   `TopicsOf`, `RepliesTo`, `PickTopic(npc, topicId, player)` ([testing.md](testing.md)).
+
+## Models on creatures (dev.33+)
+
+For a rigid model on a creature, pet or restored body, define a `CreatureVisualBlock` in `OnLoad`.
+On the server tick check `CreatureVisuals.Available`, list `CreatureVisuals.Points(body)` and call
+`look.Attach(body)`. The handle can change or remove the look. Reattach once for each restored body.
+See `docs/kiln/modding/creature-attachments.md` and the generated stock point table in `creature-points.md`.

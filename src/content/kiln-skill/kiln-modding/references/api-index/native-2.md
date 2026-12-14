@@ -1,6 +1,13 @@
-# Native ABI rows (mod API 0.2.57): part 2 of 4
+# Native ABI rows (mod API 0.2.58): part 2 of 4
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
+
+## services/kiln_eml.h — service `kiln.eml`
+### KilnEmlApi — 40 bytes
+- kiln_eml.h `KilnEmlApi.add_mod` @8 `0.2.0` — Adds one EML mod folder (with mod.json) or .zip to this start's run, from an engine plugin that owns the...
+- kiln_eml.h `KilnEmlApi.phase` @16 `0.2.0` — KILN_EML_*
+- kiln_eml.h `KilnEmlApi.state_json` @24 `0.2.0` — The run's result as JSON, the same text as \<game>/kiln/state/eml.json (format 1: mods[] with id, version...
+- kiln_eml.h `KilnEmlApi.stand_aside` @32 `0.2.0` — v2: reserve the startup data writer for a runtime that runs EML itself.
 
 ## services/kiln_eml_archive.h — service `kiln.eml.archive`
 ### KilnEmlArchiveApiV1 — 152 bytes
@@ -373,13 +380,15 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_jump.h `KilnJumpApi.status` @24 `0.2.35`
 
 ## services/kiln_labbot.h — service `kiln.labbot`
-### KilnLabBotApi — 56 bytes
+### KilnLabBotApi — 72 bytes
 - kiln_labbot.h `KilnLabBotApi.status` @8 `0.2.33` — Any thread.
 - kiln_labbot.h `KilnLabBotApi.join` @16 `0.2.33` — Starts a bot's join; *out_id names it.
 - kiln_labbot.h `KilnLabBotApi.leave` @24 `0.2.33` — Ends the bot's game (KILN_LABBOT_LEAVE_*): a logout unless DROP.
 - kiln_labbot.h `KilnLabBotApi.info` @32 `0.2.33` — Any thread.
 - kiln_labbot.h `KilnLabBotApi.list` @40 `0.2.33` — Every remembered bot (live ones and the last LEFT/FAILED of each slot), newest first; *count = how many...
-- kiln_labbot.h `KilnLabBotApi.input` @48 `0.2.33` — since dev.32 labbot-2: check header.size ---- Sets parts of the bot's client input (KILN_LABBOT_INPUT_*)...
+- kiln_labbot.h `KilnLabBotApi.input` @48 `0.2.33` — since dev.32 labbot-2: check header.size ---- Sets parts of the bot's client input (KILN_LABBOT_INPUT_*).
+- kiln_labbot.h `KilnLabBotApi.drive` @56 `0.2.58` — dev.33.
+- kiln_labbot.h `KilnLabBotApi.drive_sample` @64 `0.2.58` — dev.33.
 
 ## services/kiln_launch.h — service `kiln.launch`
 ### KilnLaunchApi — 24 bytes

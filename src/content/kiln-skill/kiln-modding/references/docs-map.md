@@ -300,6 +300,18 @@ dev.32 and its patches (pages in the repository's `docs/kiln/`; mod API 0.2.33 i
 | dev.32.37+: death loot level and tier (`EntityDropsEvent.LootLevel`, `LootNode`, `LootTier`, `LootTiers`, `Filled`; `CreatureRef.Loot.Level`, `.Node`, `.Tier`): a creature's death container takes the area's tier group (and the creature's level) unless set | `services/combat.md` "What a container fills with", `services/creatures.md`; [api-events.md](api-events.md) |
 | Capability rows and the reason an API is unavailable | `services/caps.md` |
 
+The following pages cover dev.33.
+
+| Question | Page |
+|---|---|
+| Extra Character tab slots (`Items.RegisterEquipmentSlot`, `ExtraEquipmentChangedEvent`) | `modding/inventory.md` under Extra equipment slots, `services/player-storage.md`, [api-items.md](api-items.md) |
+| Hover and momentum profiles (`kiln:movementProfiles`) | `modding/registries/declared.md`, `services/creature-control.md` |
+| Rigid models on animated creature and pet joints (`CreatureVisualBlock`, `CreatureVisuals.Points`) | `modding/creature-attachments.md`, `modding/creature-points.md` |
+| Controlled creatures, scripted ground/flight movement, named attachment points, visual bounds, gaits, and ride seats (`Attachments`, `RideSeats`, `ActorAnimations`, `OwnedEntityRecords`) | `modding/controlled-creatures.md`, `services/attachments.md`, `services/ride-seats.md`, `services/creature-control.md`, `services/playeranim.md`, `services/character-data.md` |
+| Player action holds, server input samples, and per-slot gear visibility | `services/player-state.md`, `services/players.md` |
+| Body placement checks (`Queries.CheckBodyPlacement`, `Queries.RevalidateBodyPlacement`) | `services/queries.md` |
+| Native command registration (`kiln.chat.commands`) and EMF commands in Kiln.Chat | `services/chat.md`, `commands.md`, `emf.md` |
+
 dev.32+ samples: PetsSample, TamingSample, HungryCrafter, RegistryEdits, SpellRegistry, MapActionsSample.
 dev.32.9+ samples: CritMultiplies, WeaponSpeeds, TalentLoadout.
 dev.32.15+ samples: AltarRows.
@@ -311,7 +323,7 @@ NetSample, Claims. dev.20+: UiBlocks, WorldPrograms and the block templates in [
 
 Other author samples in `mods/samples/` (use `kiln_examples` to search them by task): AbilityBlocks, BaseStorage, BigCan,
 CameraSample, CosmeticSample, CreatureBlocks, DebugCounter, FrostboltBlock, FurnitureBlocks, ItemBlocks, ItemFallback,
-LightsOut, LootBlocks, MarkersSample, MaterialSample, MaterialTweaks, MenuBlocks, ModelPhysics, NpcBody, QuiverSample,
+LightsOut, LootBlocks, MarkersSample, MaterialSample, MaterialTweaks, MenuBlocks, ModelPhysics, NpcBody, Paperwing, QuiverSample,
 RenderSample, ReplWatch, RoomyBases, RuleVukah, RulesSample, SampleFaulty, ShaderSample, SkillCosts, StationBlocks,
 SurfaceSample, SurvivorBeds, TypedFields, VillagerRoutine, WorkshopRegistry, WorldRules.
 
