@@ -92,9 +92,25 @@
         "findings": [
           "proxy-not-kiln"
         ],
-        "text": "ShroudForge"
+        "text": "dinput8.dll is now ShroudForge"
       },
       "added": "2026-12-06"
+    },
+    {
+      "id": "sf-instead-of-kiln",
+      "title": "ShroudForge sits where Kiln's dinput8.dll should be",
+      "fix": "dinput8.dll in the game folder is ShroudForge and Kiln isn't installed in this game folder, so the game starts without Kiln. Install Kiln on the launcher's Runtime page: Kiln takes over dinput8.dll and keeps ShroudForge's copy, loading it after Kiln. You don't need to change any antivirus settings for this.",
+      "action": {
+        "label": "Open Runtime",
+        "to": "runtime"
+      },
+      "match": {
+        "findings": [
+          "proxy-not-kiln"
+        ],
+        "text": "dinput8.dll is ShroudForge"
+      },
+      "added": "2026-12-14"
     },
     {
       "id": "ual-over-kiln",
