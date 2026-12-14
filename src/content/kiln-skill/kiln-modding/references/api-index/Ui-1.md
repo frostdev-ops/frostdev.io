@@ -263,7 +263,7 @@ enum: Star, Diamond, Dot
 
 ## GameHint `0.2.41` — One entry of a mod in the game's key-hint bar (`GameHints`): a key cap or controller glyph and a label, drawn by the game like its own entries.
 - `GameHint(UiText label)` — An entry with this label.
-- `Binding { get; init; } -> KeyBinding?` — A key binding whose key the entry shows, followed as the player rebinds it: its key goes to the keyboard half, or to...
+- `Binding { get; init; } -> KeyBinding?` — A key binding whose key the entry shows, followed as the player rebinds it: its keyboard key goes to the keyboard...
 - `DisplayName { get; } -> string` — The label in the game's language now; never null.
 - `Key { get; init; } -> KeyChord` — The keyboard key or mouse button the game draws while the player uses the keyboard and mouse: a key with Ctrl, Shift...
 - `Label { get; } -> UiText` — The text beside the glyph: literal (not a localization key), one per game language if you like (`UiText.Of`).
@@ -271,6 +271,19 @@ enum: Star, Diamond, Dot
 - `Pad { get; init; } -> KeyChord` — The controller button the game draws while the player uses a controller ("Pad:A", "Pad:LB+X": at most three held...
 - `Screens { get; init; } -> IReadOnlyList<HudScreen>?` — The game's screens the entry shows on (`GameScreen.Hud`); null or empty: every screen with a hint bar.
 - `When { get; init; } -> Func<GameScreen, bool>?` — Shows the entry only while this answers true (called on the game's UI thread once a UI frame while the screen...
+
+## GameHudPart `0.2.59` — The pieces of the game's own HUD that Kiln can move, hide and scale (`GameHud`).
+enum: Vitals, Buffs, Hotbar, Compass, Shroud, Quests, Oxygen, Loot, Boss, Crosshair, Chat, Notifications, Multitool
+
+## GameHudPartInfo `0.2.59` — One of the game's own HUD parts as `GameHud.Parts` reports it.
+- `DisplayName { get; } -> string` — The part's name for players, in Kiln's language: "Hotbar", "Quest tracker".
+- `Drawn { get; } -> bool` — The part was drawn in the latest completed UI frame.
+- `GameRect { get; } -> UiRect` — The rectangle the game laid the part out at, in UI units (the game's 1080-high canvas: one unit is a pixel of a...
+- `IsHidden { get; } -> bool` — The part is hidden on purpose, by the player's layout or by a mod's `GameHud.Hide`.
+- `Name { get; } -> string` — The part's word as the game page and the layout file know it: `"vitals"`, `"hotbar"`.
+- `Part { get; } -> GameHudPart` — Which part.
+- `ScreenRect { get; } -> UiRect?` — The rectangle where the part is placed now, in display pixels, with the player's layout applied (and an open...
+- `Seen { get; } -> bool` — The game has opened the part's scope since Kiln hooked the HUD: the part exists on this build and screen.
 
 ## GameHudResult `0.2.41` — The answer of `GameHints.Set` and `GameCompass.Set`.
 - `GameHudResult()`
@@ -456,6 +469,7 @@ enum: TopLeft, TopCenter, TopRight, MiddleLeft, Center, MiddleRight, BottomLeft,
 
 ## HudPanelSnapshot `0.2.57` — One entry in `Hud.Panels`.
 - `Defaults { get; } -> HudPanelLayout` — The layout restored by a reset.
+- `GamePart { get; } -> GameHudPart?` `0.2.59` — The game's own HUD part this entry arranges, or null for a mod's panel and a line box.
 - `HasPreview { get; } -> bool` — Whether a preview callback is available to Kiln.
 - `Id { get; } -> string` — Stable local id.
 - `IsPreview { get; } -> bool` — Whether Kiln selected a preview instead of ordinary drawing this frame.
