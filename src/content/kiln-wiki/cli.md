@@ -75,6 +75,22 @@ kiln publish --publish-draft <transaction> --confirm                # 3. the dra
 Not yet tested against GitHub itself, only against recorded answers: make your first release to a repository you can
 delete.
 
+## Review a library selection
+
+Keep the complete `library-check` folder next to the `kiln` executable from the same SDK.
+Run `kiln library checker --verify-bundle` to check the local copy. If it fails, restore the matching
+SDK files before you continue.
+
+Choose a new workspace for the review. For example, `kiln library init --workspace ./review --name market`
+creates an empty offline profile. Keep the lock file beside its local archives. Run
+`kiln library install` with the workspace, profile ID, lock and selected sources to see the proposed changes.
+Review the versions and warnings before repeating the command with `--confirm` and the value it printed.
+Changed inputs require a new review. `kiln library verify` checks the installed selection.
+
+These commands work in the named workspace and leave the active launcher profile alone. Check who supplied
+the files before you approve them. See the [worked example](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/modding/library-install.md)
+and [writing a provider](/kiln/wiki/code-mods#community-libraries).
+
 ## For scripts and agents
 
 To refresh a description or byline while the menu is closed, run `kiln refresh-metadata my-mod --json`.

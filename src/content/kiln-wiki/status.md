@@ -1,12 +1,13 @@
 ---
 title: "What works today"
 description: "The game builds Kiln works on, what is still off, known limits, and game updates and saves."
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 Check the [download page](/kiln/download) for the current release and the SDK.
-For Hotfix 9 (Enshrouded 1.0.2.5), use Kiln dev.33.6 or later on both the client and the dedicated
-server. Leave the signed executable as Steam installed it. If asset mods stop loading after the
+For Hotfix 9 (Enshrouded 1.0.2.5), Kiln support starts at dev.33.6. Use **dev.33.7 or later**
+on dedicated servers with [Server Characters](/kiln/wiki/server-characters) enabled. The older build refuses
+joins in that mode. Keep the client and server on the same Kiln version. Leave the signed executable as Steam installed it. If asset mods stop loading after the
 game update, see [checking the game files](/kiln/wiki/eml-shroudforge#shroudforge-after-a-game-update).
 
 ## Game builds and what works
@@ -66,8 +67,9 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
 - **A rented server where Kiln has never started** is still refused by the launcher when its host hides
   `enshrouded_server.exe`. Start the server with Kiln once, then read it again
   ([Rented server](/kiln/wiki/dedicated-servers#rented-server)).
-- **EMF mods on Kiln:** 103 of EmfApi v49's 144 C functions are full, 39 partial and 2 not available yet: map canvases and
-  minimap drawing (`canvas_set`, `canvas_draw`). `ground_at` adds reset-box and shroud checks in 32.30 (host-tested, not
+- **EMF mods on Kiln.** Of EMF API v49's 144 C functions, 103 follow the full contract and 41 have limits.
+  [Canvases and Minimap](/kiln/wiki/emf-mods#canvases-and-minimap) work on clients in dev.33.7.
+  `ground_at` adds reset-box and shroud checks in 32.30 (host-tested, not
   yet seen in a real game). The in-game notice about skipping EMF's own loader is in English only. See
   [EMF mods](/kiln/wiki/emf-mods).
 - **`.kiln` files** now load on exFAT and FAT32 drives on Windows (0.2.0-dev.32.30), tested for install and update, not

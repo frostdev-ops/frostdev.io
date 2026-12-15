@@ -19,7 +19,7 @@ mods next to ShroudForge mods, Flame mods from the game's `mods` folder, and not
 |---|---|---|---|---|
 | **EML** (Enshrouded Mod Loader) 0.2.0 | data mods: stats, stacks, recipes, new items | runs EML's own code before the game starts. Installed by default | works | drop the mod in, or import it in the launcher. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
 | **ShroudForge** 1.8.2 (bundled) | Lua mods, with settings | ships ShroudForge's runtime and runs it. Installed by default. Your own ShroudForge can be used instead | works | drop the mod in, or import it. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
-| **EMF** 0.3.3 through 0.6.22 / API v49 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln, without EMF's own loader. Installed by default | 103 full / 39 partial / 2 unavailable C slots | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
+| **EMF** 0.3.3 through 0.6.22 / API v49 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln, without EMF's own loader. Installed by default | 103 full / 41 partial C slots | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
 | **SET** (Shrouded Engine Tweaks) 0.2.0 | Lua mods with windows and tweaks | runs SET's Lua API on Kiln, also on dedicated servers | server probe 39/0; API limits remain | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#set) |
 | **Greeneye Loader** 1.2.2 | client mods: The Worst Map Mod, Find, Quick Deposit, Town Portals | gives them Greeneye's whole API. Works on Linux too | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#greeneye-loader) |
 | **Flame** | Creative Mode | starts Creative Mode without its loader, from the game's `mods` folder | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#creative-mode-flame) |
@@ -227,11 +227,11 @@ mods in your [modpack](/kiln/wiki/modpacks).
   ([ShroudForge mods](/kiln/wiki/eml-shroudforge#when-one-startup-mod-fails)).
 - **A loader that was already running.** Enshwick's own loader may see a mod copied while it was running only from the
   next start.
-- **EMF.** Kiln serves EMF 0.6.22's API v49, so mods built
-  for EMF 0.6.3 and later start; 2 of the 144 C functions (map canvases and minimap drawing) answer "not available" for
-  now, and 39 work with a difference. Mods requesting above API v49 are refused. Kiln bundles EMF's Lua host 1.43.0 (from
+- **EMF.** Kiln supports EMF 0.6.22's API v49, including [canvases and Minimap](/kiln/wiki/emf-mods#canvases-and-minimap)
+  on the client. Of 144 C functions, 103 follow the full contract and 41 have limits. Kiln refuses mods requesting
+  a higher API version. Kiln bundles EMF's Lua host 1.43.0 (from
   EMF 0.6.23 since 0.2.0-dev.32.24); Lua mods do not need a separately installed EMF `lua` mod.
-  [Mods built for EMF 0.6.3 to 0.6.22](/kiln/wiki/emf-mods#mods-built-for-emf-063-to-068).
+  [Mods built for EMF 0.6.3 to 0.6.22](/kiln/wiki/emf-mods#mods-built-for-emf-063-to-0622).
 - **SET.** SET itself only runs in worlds you host. Kiln's dedicated-server probe passes 39/0; game options, `Admin.send`,
   ImGui Debug and SET's `settings.ini` editor remain unavailable. If another tool's `powrprof.dll` is loaded (Enshwick's
   own, Shared XP), Kiln's SET part stays off.

@@ -2,13 +2,13 @@
 title: "The dev kit"
 description: "Kiln.Sdk, project templates, the kiln command, a linter, analyzers, a VS Code extension, a debugger and game-id constants."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 | Part | For |
 |---|---|
 | **Kiln.Sdk** | the MSBuild SDK for mod projects |
-| **Templates** | a working project for each kind of mod |
+| **Templates** | a working project for each kind of mod, including a [community library](/kiln/wiki/code-mods#community-libraries) |
 | [**The `kiln` command**](/kiln/wiki/cli) | new, build, cook, deploy, run, reload, test, debug, lint, pack, logs, catalog |
 | [**.kiln packages**](/kiln/wiki/packages) | one read-only file per mod, `Context.Files`, saved state outside the package |
 | [**Lint and analyzers**](/kiln/wiki/lint) | checks on your JSON and your C# |
@@ -23,8 +23,8 @@ is the local package "feed"; pass it to `kiln new` with `--feed <folder>` or set
 
 ## Kiln.Sdk
 
-Use the full version from your MDK pack (`0.2.0-dev.32.30` for this release, mod API `0.2.51`); local packs have their own
-version. A mod built with this SDK declares `"apiVersion": "0.2.51"` by default, so it needs Kiln 0.2.0-dev.32.30 or later.
+Use the full version from your MDK pack. The `0.2.0-dev.33.7` SDK defaults to mod API `0.2.63`.
+Local packs have their own version. The template sets the API version in your mod manifest.
 To work on an older Kiln, set `KilnApiVersion` to the lowest API your code needs: `UiKit` needs `0.2.37` (0.2.0-dev.32.9),
 its stepper, item picker and window keys `0.2.48` (0.2.0-dev.32.24), map layers, drop-table copies and spell combat
 preview `0.2.49` (0.2.0-dev.32.25), and `Kiln.Visuals`, `UiCharacterPreview.Rotation`, `Ui.DamageNumbers`, `GemDamageEvent`,
@@ -32,7 +32,7 @@ preview `0.2.49` (0.2.0-dev.32.25), and `Kiln.Visuals`, `UiCharacterPreview.Rota
 (0.2.0-dev.32.30). Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.32.30">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.7">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>

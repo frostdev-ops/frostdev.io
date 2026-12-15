@@ -19,7 +19,7 @@ A shortcut to a particular screen still takes you straight there.
 | Section | What it shows |
 |---|---|
 | Mods | mods of every framework, their icons, versions, state and reasons for errors; select a mod for its actions and settings |
-| Settings | Kiln and Graphics first, then each mod; search by name |
+| Settings | search for a mod or one of its settings, then filter within the mod |
 | Keys | bindings grouped by mod, with Keyboard and Controller columns; shared bindings are marked |
 | HUD | in a world, arrange the game's HUD, player bars and mod panels |
 | Server | the host, connection, mod sync, warnings and server mods; server windows you can choose to open. Those windows wrap their lines and you can resize them (since 0.2.0-dev.32.20) |
@@ -28,7 +28,12 @@ A shortcut to a particular screen still takes you straight there.
 | Mods' own sections | up to two per mod, between Conflicts and Developer; the list scrolls when needed |
 | Tools (Developer) | Log, Hooks and Status, including network counters and a test notice |
 
-In **Mods**, choose a mod and open **View installation**. **Copy path** puts the full folder path on the clipboard,
+In **Mods**, sort by name, author, load order or the date you added a version to the launcher's Library.
+Sorting changes only this list. Manually copied mods, Copy mode profiles and servers have no recorded import date,
+so those entries come last in either date order. When a mod offers a homepage, select the link under its name
+to see the destination. You can open it, copy the address or cancel.
+
+Choose a mod and open **View installation**. **Copy path** puts the full folder path on the clipboard,
 even if it wraps across several lines. The launcher handles versions and updates.
 
 The page refreshes authors and descriptions after a reload. While it stays open, it checks for manifest changes
@@ -56,17 +61,31 @@ changelogs** under **Settings > Kiln**. Mod authors write the notes in the [mani
 
 ## Settings and keys
 
-Changes apply as you make them: there is **no Apply button**. **Undo** takes back the last change.
-**Reset to defaults** asks first and can be undone too. **Modified** marks non-default settings; **Needs restart**
+Search **Settings** for a word such as `chest` to find mods with matching settings. Open a mod to narrow
+its list. Matches keep their headings. If only a setting's internal key matches, the row shows that key too.
+**Ctrl+F** or **Y** (Triangle) focuses search. Clear the search to see the whole form.
+
+Settings take effect as you edit them. **Undo** takes back the last change. When a search is active,
+**Reset to defaults** still covers the entire mod. The confirmation tells you how many hidden settings will change.
+You can undo a reset. **Modified** marks non-default settings; **Needs restart**
 marks a value saved for the next launch. A setting is one row, with its explanation in the side panel.
 Server-locked values are read-only when you join someone else's world.
+
+Some settings include a picture or animation in the side panel. Highlight a choice to see it before you
+commit. Cancel to return to the current choice. **Reduced motion** keeps animated previews on the first frame.
+For a slider, pause over it before using the wheel. Once it responds, small movements inside it keep adjusting
+the value. Move off it to scroll the page.
 
 Under **Settings > Kiln**, choose text size (80–140 %), blur (On, Dim only, Off), reduced motion, interface sounds,
 look, language and controller glyphs. Automatic glyphs currently show Xbox buttons; choose PlayStation or Nintendo
 Switch yourself when needed. **Match game UI scale** follows the game's own scale by default. **Mod changelogs** (on by default) lets the main menu
 show a mod's new notes once after it updates ([What's new](#whats-new-after-mod-updates)).
 
-On **Keys**, select a cell and press its new key or button. Reset restores a default; Unbind removes a binding.
+On **Keys**, select a cell and press its new key or button. A mod can offer several shortcuts for one action.
+Select **Unbound** to fill an empty slot. Reset restores its default and Unbind clears just that slot.
+You can hold a stick click, shoulder button or trigger while pressing another controller button. For a mod
+that lets you choose a click modifier, tap and release Ctrl, Shift or Alt on its own. Saving bindings in an
+older Kiln version can drop the extra shortcuts.
 The menu's own binding cannot be removed. The hint bar follows the input device you use; the right stick scrolls.
 The chat log's key, **Chat log (in the chat field)**, is here too, and can be a controller button
 ([The chat log](/kiln/wiki/in-game#the-chat-log)).

@@ -11,11 +11,9 @@ since **0.2.0-dev.29.12**, 0.6.11 / v42 since dev.28, 0.6.8 / v40 since dev.27).
 Kiln's EMF part is installed by default. Since **0.2.0-dev.32.23** Kiln runs the mods itself and **never loads EMF's own
 loader**, which could stop Kiln features from working ([When EMF itself is installed](#when-emf-itself-is-installed)).
 
-The C table has **144 slots: 103 full, 39 partial, and 2 that answer "not available" for now** (map canvases and minimap
-drawing, `canvas_set` and `canvas_draw`), as of 0.2.0-dev.32.25. That describes implemented contracts, not a claim that
-every mod or player-facing feature has been tested: most of what 0.2.0-dev.32.23 and 32.24 added is checked by host tests
-and on lab servers, and has **not yet been seen in a real game**. [What that means for a mod](#mods-built-for-emf-063-to-068),
-[remaining differences](#what-doesnt-work-yet) and client checks are below.
+Kiln implements all 144 C functions in EMF API v49. **103 follow the full contract and 41 have limits.**
+A function can depend on the game build or on whether you are playing or running a dedicated server.
+See [what works for a mod](#mods-built-for-emf-063-to-0622) and [the differences](#what-doesnt-work-yet).
 
 ## Install a mod
 
@@ -85,7 +83,7 @@ EMF 0.6.10 (API v41) and 0.6.11 (v42) added no function, only two fields: `stuck
 flag `EMF_MOVE_PEACEFUL_ALL`, and the door each point of a path goes through (`EmfPathResult.doors`). Since
 0.2.0-dev.28 Kiln says version 42, so a mod whose `mod.json` says `"emf": 41` or `42` loads instead of being refused,
 and `emf::has_v41()` and `has_v42()` answer true. `enemy_move` and `path_find`, the functions those fields belong to,
-still answer "not available on Kiln yet".
+now support movement orders and path queries with the [limits below](#what-doesnt-work-yet).
 
 EMF 0.6.13 (API v43) and 0.6.14 (v44 to v46) added seven functions: the game's own permissions of a player
 (`player_permissions`), breaking player-built blocks (`break_blocks`, `block_at`, `find_wall`) and villager moves
@@ -102,8 +100,8 @@ EMF 0.6.19 (API v47) added `find_wall_ex` and `spawn_facing`; EMF 0.6.20 (v48) a
 function slots, only fields. Kiln serves the whole table, so the mods built with those SDKs start (Lua 1.40 to 1.43,
 Night Raids 1.3.0, Beastmaster 1.19.0), and `"emf": 49` in a `mod.json` loads.
 
-**What Kiln carries today** (0.2.0-dev.32.25): 103 of the 144 slots work as EMF documents and 39 work with a difference
-(listed in EMF's parity report, `emf-parity.md` in Kiln's docs). Over the releases that added:
+The [EMF parity guide](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/emf-parity.md)
+lists differences for individual functions. Support grew over several releases.
 
 - before 0.2.0-dev.31: chat lines, `world_to_screen` and hit observers (`on_hit`, since 0.2.0-dev.30.3);
 - since 0.2.0-dev.31.13: buffs (giving and removing run the game's own buff natives, so the effect, the icon and saving
@@ -118,16 +116,12 @@ Night Raids 1.3.0, Beastmaster 1.19.0), and `"emf": 49` in a `mod.json` loads.
 - since 0.2.0-dev.32.24: `ground_at`, which finds the ground (and a lake's surface) under a spot. Since
   **0.2.0-dev.32.30** (GitHub #207), `ground_at` also checks playable world bounds (`playable_bounds`, refusing spots
   outside the reset box or at/above top minus 4 m) and samples shroud fog (`shroud_sample` over 6 or 12 points up to
-  5 s), verified in static and host tests (not yet seen in a real game; parity stays 103 full / 39 partial / 2 not yet).
-
-Not yet: map canvases and the minimap's drawing (`canvas_set`, `canvas_draw`). A function Kiln does not carry answers
-"not available", as EMF does on a game build it doesn't know: the rest of the mod runs. `kiln.log` says once per mod and
-function `... not supported (not available on Kiln yet)`, and `kiln/state/emf.json` lists the calls under `unsupported`.
-Since 0.2.0-dev.32.23 the mod's row in the launcher says it too ("Some features are not available yet").
+  5 s), verified in static and host tests. The in-game check is still open.
+- since 0.2.0-dev.33.7, [canvases and Minimap](#canvases-and-minimap) on the client.
 
 What that means for EMF's own mods, read from their source:
 
-- **minimap** draws nothing.
+- **Minimap** can draw a map with a frame, a north mark and the player's arrow.
 - **Beastmaster** runs on Kiln alone, without EMF, since 0.2.0-dev.31.13: taming takes the debuffs off a tamed beast, its
   spawn command uses the camera's direction, its markers show on the world, the compass strip and the map (players need
   Kiln 0.2.0-dev.31.12 or later on their own game to see them), and its Training Grounds can order attacks.
@@ -162,6 +156,26 @@ diagnostic build.
 **What EMF mod windows do is in kiln.log** (0.2.0-dev.29.9): a window's title and the rows you can click when it opens,
 then real changes, each click the mod receives and when it closes, kept short. A support report then shows whether a
 window like Expeditions' opened, what it listed and whether Send was clicked.
+
+## Canvases and Minimap
+
+The game draws the map. Kiln draws the frame, text, pictures, fog and markers over it. If you see a frame
+with no map, check `kiln.log` for the reason. The map returns automatically when the game can draw it.
+Markers sent by other players or the server through `marker_send` do not appear on the minimap.
+
+The contributor saw Minimap 1.1.0 on a rectangular panel in an offline world at 2560 × 1440.
+The arrow and a marker lined up with the map. Opening the pause menu or the world map hid it.
+The combined build still needs checks for movement, zoom, round panels and joined worlds.
+
+For authors, `canvas_set` and `canvas_draw` run on the client. A true result means Kiln accepted the
+request. The drawing can still be hidden or waiting for map data. Both calls return false on a
+dedicated server.
+
+## World saves
+
+When the game completes a world write, Kiln delivers `on_save` before the world closes. A player leaving
+and a server shutdown can trigger two writes in quick succession. Be ready to save your mod's data for each.
+A save request alone does not confirm that the game wrote the world.
 
 ## HUD text
 
@@ -294,7 +308,7 @@ added in 0.6.3 to 0.6.22, see [above](#mods-built-for-emf-063-to-068).
 | Setting a player's level | queued for a later server step; a nonzero XP adjustment follows the level result and can take more steps |
 | Mod windows | left/right clicks implemented, with Kiln's plain ImGui look. Since 0.2.0-dev.29 a window grows with what is in it (the Beastmaster stable, for one), up to 85 % of the screen height, and scrolls past that, as under EMF's own loader. Refused on dedicated servers, as in EMF |
 | Hits | `on_hit` since 0.2.0-dev.30.3; fall, shroud, cold and drowning events and changing entity hits before they land since 0.2.0-dev.32.23. Changing environment hits is not available ([Hits](#hits)) |
-| Maps and minimaps | map clicks, map actions, the cursor and fog since 0.2.0-dev.32.23 (with differences). Map canvases and the minimap's drawing are not available: EMF's minimap mod draws nothing |
+| Maps and minimaps | map clicks, map actions, the cursor and fog since 0.2.0-dev.32.23 (with differences). [Map canvases and Minimap](#canvases-and-minimap) work on the client with limits |
 | Ground height | `ground_at` since 0.2.0-dev.32.24; since 0.2.0-dev.32.30 (`#207`) checks reset-box bounds (`playable_bounds`) and shroud fog (`shroud_sample`) in static and host tests (not yet seen in a real game) |
 | Spawn with an E prompt | the prompt appears a step or two after the spawn |
 | Images and portraits | decoded-pixel limits plus a 64 MB encoded-file limit. A portrait asked for from a tick or render thread is empty until its drawing finishes |

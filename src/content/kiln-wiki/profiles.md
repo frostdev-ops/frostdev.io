@@ -3,7 +3,7 @@ title: "Profiles and mods"
 nav: "Profiles and mods"
 description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, single-file .kiln mods, update notices, rolling back an update, and mod settings in the launcher or in game."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 ## Profiles
@@ -56,6 +56,18 @@ and Saves tabs, or a **Library** page. Where those went:
 One row per mod, by name: its icon switch, its kind (Kiln, EMF, EML, ShroudForge, SET, Greeneye, Flame, Native and so on),
 its version, and a short note only when there is something to say ("Starts with your world", "Will not run",
 "Failed at the last start", "Left in the game folder"). The line above it counts every kind: "12 mods on, 3 off."
+
+If two mods have the same name, check the framework and ID before you remove either. One can provide
+gameplay while the other supplies the settings you see in Kiln. A shared name alone cannot tell you which
+one does what.
+
+When a settings mod declares its partner and you have both, Kiln can add the pair together. Each keeps its
+own switch. Removing the gameplay mod prompts you about any settings left behind. If you turn gameplay off
+by mistake, choose **Turn back on** or use the action on the settings row.
+
+If Greeneye support is missing or switched off, the launcher can offer to install or repair it when you add
+or enable a mod. You can also open **Runtime** and find Greeneye in the parts list. Close the game and wait
+for any Steam update to finish first. If the file disappears again, check your antivirus quarantine.
 
 - **Runs from the game folder** (0.2.0-dev.29.7): a mod Kiln copies into the game folder for the game to load itself,
   such as a `powrprof.dll` plugin loader or Ultimate ASI Loader with `.asi` mods
