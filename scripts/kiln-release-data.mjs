@@ -71,6 +71,8 @@ const CATALOG = [
     label: 'kilnctl for Windows', about: 'Command line that installs the Kiln runtime into a game or server folder.' },
   { re: /^runtime\/kiln@\.service$/, kind: 'systemd-run', group: 'servers',
     label: 'kiln@.service', about: 'systemd user unit that runs one kilnctl server. Put the server name after the @.' },
+  { re: /^runtime\/kiln-control@\.service$/, kind: 'systemd-control', group: 'servers',
+    label: 'kiln-control@.service', about: 'Optional systemd user unit for the control port of one kilnctl server.' },
   { re: /^runtime\/kiln-backup@\.service$/, kind: 'systemd-backup', group: 'servers',
     label: 'kiln-backup@.service', about: 'systemd user unit that backs up the savegame of one kilnctl server.' },
   { re: /^runtime\/kiln-backup@\.timer$/, kind: 'systemd-timer', group: 'servers',
@@ -93,6 +95,14 @@ const CATALOG = [
     label: 'kiln command line tool for Linux', about: 'Make, build, deploy, test and pack mods from the command line.' },
   { re: /^sdk\/kiln\.exe$/, kind: 'kiln-windows', group: 'authors',
     label: 'kiln command line tool for Windows', about: 'Make, build, deploy, test and pack mods from the command line.' },
+  { re: /^sdk\/kiln-library-check-[^/]+\.zip$/, kind: 'library-check', group: 'authors',
+    label: 'Offline library checker', about: 'Unpack beside the standalone kiln command to check library metadata before installation.' },
+  { re: /^sdk\/kiln-library-examples-[^/]+\.zip$/, kind: 'library-examples', group: 'authors',
+    label: 'Community library examples', about: 'Editable C# projects and a data pack. Extract examples/ beside sdk/ and start with examples/README.md.' },
+  { re: /^sdk\/kiln-debug-inspect-[^/]+\.zip$/, kind: 'debug-inspect', group: 'authors',
+    label: 'Windows helper for kiln debug', about: 'Use this helper with the same version of the command line tool under Wine or Proton.' },
+  { re: /^sdk\/kiln-mcp-data-[^/]+\.zip$/, kind: 'mcp-data', group: 'authors',
+    label: 'Kiln MCP data', about: 'Reference data for the local MCP server, including the API and modding guides.' },
   { re: /^sdk\/kiln-vscode-[^/]+\.vsix$/, kind: 'vscode', group: 'authors',
     label: 'VS Code extension', about: 'Schemas, lint, game ids, tests, logs and a debugger for mod projects. In VS Code: Extensions, Install from VSIX.' },
   { re: /^samples\/(.+)\.zip$/, kind: 'sample', group: 'authors',
@@ -231,6 +241,13 @@ export async function buildRelease(folder, { released, verify = false, previous 
   }
   const entries = [];
   for (const file of files) {
+    // A companion needs its files together. Keep verifying the unpacked files but offer the matching ZIP as one download.
+    const packed = (file.path.startsWith('sdk/library-check/') && listed.has(`sdk/kiln-library-check-${version}.zip`))
+      || (file.path.startsWith('sdk/tools/debug-inspect/') && listed.has(`sdk/kiln-debug-inspect-${version}.zip`));
+    if (packed) {
+      entries.push({ file });
+      continue;
+    }
     const index = CATALOG.findIndex((rule) => rule.re.test(file.path));
     const rule = CATALOG[index];
     let group;

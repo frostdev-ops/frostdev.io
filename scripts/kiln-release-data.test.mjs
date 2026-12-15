@@ -113,6 +113,35 @@ test('a file SHA256SUMS lists under sdk/feed/ or sdk/api/ that is missing still 
   for (const path of missing) assert.match(stderr, new RegExp(`SHA256SUMS lists ${path.replace(/[.]/g, '\\.')}, which is not in the folder`));
 });
 
+test('SDK companions are listed as complete downloads and their unpacked copies are still checked', () => {
+  const check = 'sdk/kiln-library-check-0.2.0-dev.22.zip';
+  const examples = 'sdk/kiln-library-examples-0.2.0-dev.22.zip';
+  const debug = 'sdk/kiln-debug-inspect-0.2.0-dev.22.zip';
+  const dataZip = 'sdk/kiln-mcp-data-0.2.0-dev.22.zip';
+  const control = 'runtime/kiln-control@.service';
+  const parts = ['sdk/library-check/manifest.json', 'sdk/library-check/Kiln.Api.dll', 'sdk/tools/debug-inspect/win-x64/kiln.exe'];
+  const folder = makeRelease({ extra: [check, examples, debug, dataZip, control, ...parts] });
+  const { status, data, stderr } = run(folder, '--verify');
+  assert.equal(status, 0, stderr);
+  const authors = data.groups.find((group) => group.id === 'authors').files;
+  for (const path of [check, examples, debug, dataZip]) {
+    const item = authors.find((file) => file.path === path);
+    assert.ok(item?.about, path);
+    assert.equal(item.sha256, sha('content of ' + path));
+  }
+  assert.ok(data.groups.find((group) => group.id === 'servers').files.some((file) => file.path === control));
+  for (const path of parts) assert.ok(!paths(data).includes(path), path);
+  assert.doesNotMatch(stderr, /No label for (sdk|runtime)/);
+  writeFileSync(join(folder, parts[0]), 'changed');
+  assert.match(run(folder, '--verify').stderr, /does not match SHA256SUMS/);
+});
+
+test('a loose companion stays visible when its matching ZIP is absent', () => {
+  const path = 'sdk/library-check/manifest.json';
+  const { data } = run(makeRelease({ extra: [path, 'sdk/kiln-library-check-0.2.0-dev.21.zip'] }));
+  assert.ok(paths(data).includes(path));
+});
+
 test('an .rpm in the folder is listed and named in files.rpm', () => {
   const { data } = run(makeRelease({ extra: ['linux/kiln-launcher-0.2.0.dev.22-1.x86_64.rpm'] }));
   assert.equal(data.files.rpm, 'linux/kiln-launcher-0.2.0.dev.22-1.x86_64.rpm');
