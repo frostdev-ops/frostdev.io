@@ -82,7 +82,7 @@ c.Command.MoveTo(position);
 ```
 
 A guard follows, catches up when stuck or behind, and goes after whoever hurts the player. `Creatures.GuardOrders` lists them.
-Following has worked with a player, and the defense behavior passed a server test.
+Following has worked with a player, and the defense behaviour passed a server test.
 
 `CreatureStateEvent` and `CreatureTargetEvent` let you watch behaviour. They don't cancel.
 
@@ -108,7 +108,7 @@ animals), set `Persist` on the variant.
 Since 0.2.0-dev.32 (mod API 0.2.33). Kiln provides the framework for pet and taming mods; it adds no pets of its own, and players see nothing new until they install a mod that uses it. A creature can be a player's **pet**: it belongs to one character, follows, fights by your rules, goes down instead of dying and is
 revived. A wild creature can be **tamed** in steps you design (weaken it, feed it, use a tool) and end as a pet. Both run on the
 server, with Kiln holding the records, the exact costs and the receipts; the choices are your mod's: [Pets](/kiln/wiki/pets) and
-[Taming](/kiln/wiki/taming). Only enemy creatures that walk can be a pet's body.
+[Taming](/kiln/wiki/taming). Walking enemies, wildlife and farm animals can be a pet's body (wildlife and farm pets never fight).
 
 ## Many at once: the creatures registry (since 0.2.0-dev.32)
 

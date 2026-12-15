@@ -486,7 +486,7 @@ var camp = Blocks.Define("camp", new LanternBlock { Name = "Camp lantern", Secon
   programs, or nest more than 32 named effects deep. A block of a kind of your own is read strictly into the provider's
   record type: a member the record doesn't have, or a value of the wrong type, is an error. `SchemaJson` is for editors;
   Kiln doesn't check a block against it.
-- The server sends the resulting block data. The provider’s code stays on the server.
+- The server sends the resulting block data. The provider's code stays on the server.
 
 The sample `BlockKinds` has both halves: a provider, `Lanterns`, and a consumer in C# and in `blocks/camp.json`.
 

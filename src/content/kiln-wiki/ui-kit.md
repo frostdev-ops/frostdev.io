@@ -221,4 +221,5 @@ Show player-facing `DisplayName` values in rows. Put an internal name only in a 
 Use visual pickers, slots, toggles and sliders for choices, not text boxes for ids or enum values. Keep state words
 beside their colour, and make every action reachable by keyboard and controller.
 
-The kit has unit and offline preview checks. Test your mod's whole window in the game, including controller input.
+The kit has unit and offline preview checks, which do not establish how a mod's whole window behaves in a running game.
+Test your mod's whole window in the game, including controller input.

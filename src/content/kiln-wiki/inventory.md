@@ -306,8 +306,8 @@ Admins do the same with `/instances claim <record> <holder> <slot>` and `/instan
 also to players near the holder. The mod runs on both sides (`"side": "both"`), declares the same key in the game, and
 reads it there with `InstanceData.Synced` or `InstanceDataSyncedEvent`. A value never goes to a player the key doesn't
 name, and a player without Kiln notices nothing. In the game's detail view, a Kiln client can add a tooltip line
-with `Ui.Tooltip.AddInstanceLines`. Use `InstanceData.Synced(item.ServerEntity)` for the exact copy and skip the
-line when `item.ServerEntity` is `EntityId.None`. A screen of your own, a HUD line or a notice works too. The
+with `Ui.Tooltip.AddInstanceLines`. Use `InstanceData.Synced(item.ServerEntity)` for the exact copy and return
+`UiTooltipLines.None` when `item.ServerEntity` is `EntityId.None`. A screen of your own, a HUD line or a notice works too. The
 `ItemData` sample shows its notch count as a notice.
 
 Rolled bonuses on one item are [affixes](/kiln/wiki/affixes), kept as item data of Kiln's own.
@@ -346,5 +346,5 @@ CostReceipt back = await ItemCosts.Refund(receipt, Guid.NewGuid());          // 
 The transfer implementation is ported from shroudlink's MIT API and calls the game's own transactions. Kiln's hooks can
 chain with [shroudlink](/kiln/wiki/more-frameworks#shroudlink); rule disposal ends the rule, not the process-lifetime hook.
 
-Server tests cover transactions. Slot updates, equipped items, R-key transfers, station reports, renamed chests
-and the optional shroudlink addon's slot locks also involve the joined player's client.
+Server tests cover transactions; they do not cover joined-client interactions such as visible slot updates,
+equipped-item behaviour, R-key transfers, station reports, renamed chests or the optional shroudlink client addon's slot locks.

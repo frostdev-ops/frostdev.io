@@ -54,7 +54,7 @@ right-click menu have **Open folder** for a server on this PC.
 
 ## The Mods page
 
-> Try dragging, removing and undoing mods or putting a modpack on a copy of your server first.
+> Automated checks cover dragging, removing and undoing mods and applying a modpack against test servers. Try mod and modpack changes on a copy of your server first.
 
 Since 0.2.0-dev.32.25 the page has two panes: **Server mods** and your **Library**.
 

@@ -6,8 +6,6 @@ status: "works"
 updated: "2026-12-01"
 ---
 
-> The Survivors list takes each row and its text from the NPC itself.
-
 Kiln provides the **framework for NPC and NPC-dialogue mods**; it adds no NPCs or conversations of its own.
 Players see nothing new until they install a mod that uses it.
 
