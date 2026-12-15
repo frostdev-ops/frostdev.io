@@ -149,6 +149,21 @@ if (!r.Ok) Log.Info(r.Reason);
   delivered only after a verified removal (not yet seen in a real game); if the pickups fail the result says `DropFailed` (0.2.0-dev.32.23) with the
   removals and the delivered counts. **Do not retry that edit.**
 
+## Find a landmark even when its origin is outside the selection
+
+Use `Build.PropsOverlapping(min, max)` on a host for model boxes. To match the authored collision shapes on a host or dedicated server, run this on the server tick with two world positions.
+
+```csharp
+var found = Build.PropsOverlapping(min, max, PropExtent.Collider);
+if (!found.Complete) throw new InvalidOperationException(found.Reason);
+foreach (var hit in found.Matches)
+    Console.WriteLine($"{hit.Prop.Entity} reaches the selection with {hit.Collider!.DisplayName}");
+```
+
+Both calls measure the loaded children too. Use one call per selection because each walks the loaded entities. A partial result keeps all the known matches. Even a complete result covers only loaded props.
+
+For one prop, use `Build.PropColliderBounds(entity)`. A known, null collider means there are no shapes. An unknown extent has `ColliderKnown` false. For visibility on a host, use `Build.PropBounds(entity)?.HasVisibleModel`. The boxes can include gaps and trigger shapes. They cannot tell you whether the game will allow placement.
+
 ## Props: scale, and chests that hold items
 
 - **Scale:** `new BuildOptions { Scale = 2f }` places a prop at an absolute scale (`Build.PropScaleAvailable`). One factor for

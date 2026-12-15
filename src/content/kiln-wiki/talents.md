@@ -37,6 +37,33 @@ from the same files. Start with `kiln new talents MyTalents`.
   [bakes](/kiln/wiki/dev-kit#definitions-baked-at-build) such nodes into the mod at build, so they count from the first
   start; with `KilnBake=false`, a dedicated server counts them from the next start.
 
+### Showing a level total without adding an effect
+
+When your mod handles the effect, omit `like`, `program` and `attribute`. Give the node its own text and
+one `tooltipValues` entry per `%k`. This three-level entry previews 4% at 0/3 and shows 4%, 8% and 12%
+as the player buys levels. The line below the description keeps showing 4% per level.
+
+```json
+{ "format": 1, "gameTree": { "nodes": [
+  { "guid": "b659ac6b-7ab5-448a-be69-df13151e07ff", "name": "rune_edge",
+    "position": [7000, 4300], "entry": true, "cost": 1, "maxLevel": 3,
+    "texts": { "*": { "name": "Rune Edge",
+      "description": "Melee damage while Spellblade is active increases by <b>%k</b>.",
+      "perLevel": "%k melee damage per level" } },
+    "tooltipValues": [{ "perLevel": 0.04, "format": "percent" }] }
+] } }
+```
+
+Use `{"perLevel": 1, "format": "integer"}` for 1, 2 and 3. Percent takes a fraction and rounds the
+total to a whole percent. Each translated description and per-level line can be static or use the whole list
+in order. Kiln starts at the first value again on each line. An explicit `like` still copies the donor's effect.
+
+In C#, set `GameNodeDefinition.TooltipValues` to `[(0.04, GameNodeTooltipFormat.Percent)]`.
+Check the client capability `skills.tooltip_values` (`SkillTreeCanvas.TooltipValuesCapability`) for level
+updates. If it is off and custom text is available, the description keeps the level-one preview.
+
+### Moving between native and shadow slots
+
 The game's tree has room for only a few more nodes. Past that, Kiln keeps the extras in a shadow table (up to 4096 in all). The
 screen shows them and the game's rules apply, but they stay out of the character save, so a character stays valid on servers
 without Kiln.

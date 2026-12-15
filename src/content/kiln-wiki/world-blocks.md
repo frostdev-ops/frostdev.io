@@ -14,6 +14,21 @@ updated: "2026-12-07"
 production stations of a player's base from code (fill them from Magic chests, stop, resume, collect), see
 [Stations and bases](/kiln/wiki/stations).
 
+## Give a station a different look
+
+`Visual.Like` borrows the model of a placed item. A station keeps its own collision, interaction, workshop and menu. A prop instead starts from the liked item's entire template. To change just the menu, use `Menu.Like`.
+
+```csharp
+Blocks.Define("cold-forge", new StationBlock
+{
+    Name = "Cold Forge",
+    Kind = StationKind.Forge,
+    Visual = new VisualBlock { Like = GameItems.Prop_Decoration_Comfort_T4_Illumination_Floor_HallowHalls_Brazier },
+});
+```
+
+An inventory picture alone won't work. If `visual.like` reports that the item has no placed model, use another placeable item, leave the visual out to keep the forge's model, or set `Visual.Model` explicitly. The forge does not gain the brazier's fire or switches.
+
 ## A recipe needs a nearby prop
 
 ```csharp
