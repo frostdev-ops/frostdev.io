@@ -132,6 +132,15 @@ Changing `Rotation` is safe from any thread, updates the next rendered frame wit
 in-memory value on older runtimes without `kiln.preview` v2 `set_rotation`. It resolves [visual overrides](/kiln/wiki/visuals)
 automatically.
 
+Since **0.2.0-dev.33.7**, check `Capabilities.Is(Ui.CharacterPreviewEntityCapability)` and pass a villager or
+NPC's client entity id to `Ui.CreateEntityPreview(subject, 256, 384)`. Keep that preview while the window is
+open and draw it with `ui.CharacterPreview(preview)`. Its `Subject` keeps the requested id. Show a placeholder
+while the client resolves the character's gear (`Waiting`). A missing character or one with only a fixed
+body gives `Unavailable`. Equipment on an incompatible skeleton gives `Failed`. Check `Detail` for the reason.
+If the character disappears or its id is reused, the preview ends. Dispose it when closing the window or
+switching subjects. The preview never substitutes the local character. Use `Ui.CreateCharacterPreview(256, 384)`
+for your own character.
+
 **Rows on the game's own screens** (`Ui.GameScreenRows`, since 0.2.0-dev.32.15, mod API 0.2.43, client only). A mod can add
 a value row (a label and a value, with an optional next value after the game's upgrade arrow) or a clickable action row to
 the game's Flame Altar screen and its upgrade page, drawn by the game's own widgets beside its rows. Check

@@ -3,7 +3,7 @@ title: "Friendly NPCs"
 nav: "Friendly NPCs"
 description: "Place NPCs and make new ones, with a roster entry, vendor stock and voiced lines, in the game's own directory and menus."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-15"
 ---
 
 Kiln provides the **framework for NPC and NPC-dialogue mods**; it adds no NPCs or conversations of its own.
@@ -78,6 +78,21 @@ outside every base; `"inBase": true` allows a base, and `"exact": true` takes `a
 
 The game destroys a locked roster NPC about a second after it spawns, and allows one entity per NPC. Kiln checks 3 s after a spawn
 and tries again, up to 5 times. `"once": true` won't place it again after it dies.
+
+## Multiple copies
+
+Declare a group during mod setup with `var fishers = Quests.DefineNpcCopies("dock", "NPC_Workshop_Fisher_Trader", 6);`.
+The SDK bakes a separate non-roster quest clone for each slot. Set `"side": "both"` and `"clients": "mod"`
+in `kiln.mod.json`. Install the same build, including `quests/generated/<mod>.json`, on the server and
+every client. A server-local export cannot supply copies to joining clients.
+
+After the save and entities load, call `fishers.Spawn(3, point, wanderRadius: 8)` on the server tick.
+The radius controls ordinary roaming in metres. Tasks and the separate home leash still apply.
+Too few free slots place nothing. If a later spawn fails, check the result's `Reason` and `Copies`
+for partial success. Use `fishers.List()` to find current copies and `fishers.Remove(slot)` to remove one.
+Keep the mod, group ID and source template stable for this world. Save slot numbers across restarts
+because entity IDs can change. Increase the declared count and rebake to add slots. Remove unwanted
+copies before shrinking the group.
 
 ## Trades
 

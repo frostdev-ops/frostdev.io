@@ -3,7 +3,7 @@ title: "New items and recipes"
 nav: "New items"
 description: "Add items and recipes, borrow other items' models, name them in every language, and place them in loot and traders."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-15"
 ---
 
 A new item is a copy of an existing one (its **base**) with its own GUID, name, texts and values.
@@ -117,6 +117,39 @@ Content.Recipes.Register(new RecipeDefinition
 
 `loot` makes it turn up wherever its `like` item does, as often. `drops` adds it to a table by GUID, or every table that
 drops a `like:` item.
+
+## Roll a perk on one existing item
+
+On the server tick use a stamped item reference from the drop, chest or inventory. For example,
+`await Items.SetPerkValue(item, 0, "game:perk_recharge_mana_t6", 150)` assigns 150 mana recharge to
+this copy's first slot. For an ice damage share of 20% pass `"game:perk_damage_ice", 0.20` instead.
+Check the returned `Ok` and `Reason`. A pending registration can be retried on a later tick.
+
+The game controls when the slot unlocks. Kiln saves and syncs the choice. The game's own detail rows
+need a Kiln client that can identify this copy. Read `Items.GearOf(item)?.Perks[0].ValueOverride`
+for the number or call `Items.SetPerk(item, 0, null)` to inherit again. Use a discrete set of rolls
+because each distinct perk and amount uses one registry entry. This covers a game perk's single
+unscaled numeric row or damage or armour share.
+
+## Give one copy a different bonus or buff
+
+With a stamped item on the server tick, check `Items.ConfigWriteAvailable` and then the returned
+`GearResult.Ok` and `Reason`. For example, `await Items.SetBonus(item, EquipBonus.Stamina, 25)` sets
+this copy's stamina bonus to 25. `await Items.SetBonus(item, EquipBonus.Stamina, null)` restores the
+type's bonus. Zero supplies zero. `Items.SetBonuses` takes a dictionary of game bonuses to nullable
+numbers, in the same units as item blocks. Read the current choice with
+`Items.GearOf(item)?.BonusOverride(EquipBonus.Stamina)`.
+
+For a reusable item that gives a buff, `await Items.SetBuffDuration(item, 120)` sets a base duration of
+two minutes on subsequent uses. `Items.SetItemConfig` and `Items.SetItemConfigs` take numeric impact
+config IDs in game units. A program must bind the config for the number to have an effect. The game
+still controls the running effect, its modifiers and the rules for activation. An ordinary food stack
+has no addressable individual servings.
+
+The values follow the copy through saves and moves. A nearby Kiln client that can identify it uses
+the game's own detail rows where it can match the label and format. Calculated shield comparisons,
+scaled rows and ambiguous labels keep their existing values and can show a separate “This item” line.
+When comparing two items, the client has to identify each copy separately.
 
 ## What players need
 
