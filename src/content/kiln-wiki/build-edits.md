@@ -3,7 +3,7 @@ title: "Big edits: groups, jobs, previews and water"
 nav: "Big edits and previews"
 description: "Undo a whole edit at once, spread a large edit over many ticks, prepare cells on a worker, preview a surface for a client, ask the game whether a spot allows a build, scale props, keep chests' items, and pour water."
 status: "pending"
-updated: "2026-12-07"
+updated: "2026-12-15"
 ---
 
 > **New in 0.2.0-dev.32.16 to 32.18 (mod API 0.2.44 to 0.2.46).** Built and run in Kiln's tests, with fake world tables
@@ -163,6 +163,18 @@ foreach (var hit in found.Matches)
 Both calls measure the loaded children too. Use one call per selection because each walks the loaded entities. A partial result keeps all the known matches. Even a complete result covers only loaded props.
 
 For one prop, use `Build.PropColliderBounds(entity)`. A known, null collider means there are no shapes. An unknown extent has `ColliderKnown` false. For visibility on a host, use `Build.PropBounds(entity)?.HasVisibleModel`. The boxes can include gaps and trigger shapes. They cannot tell you whether the game will allow placement.
+
+## Measure a prop before placing it
+
+On a client tick, call `Visuals.TryGetModelBounds(GameModelRef.Prop(templateName), out var min, out var max)`
+with the exact template name. The two corners are in metres relative to the model pivot. No prop needs
+to exist yet. Use a simple marker if the call returns false, including when the renderer has no data
+or the mod runs on a dedicated server.
+
+For an outline at an absolute scale, multiply `max - min` by the scale for the box size. Scale the
+offset `(min + max) / 2`, rotate it by the placement rotation, and add that to the intended pivot.
+Rotate the outline by the same rotation. This keeps an object whose pivot is at its foot above the
+ground. The server still checks the placement. Use collision bounds for physical clearance.
 
 ## Props: scale, and chests that hold items
 

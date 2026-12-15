@@ -2,7 +2,7 @@
 title: "Icons and textures"
 description: "Your own PNG icons, retextures of the game's images, and new or overridden resources, with no game file changed."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-15"
 ---
 
 Kiln serves your files to the game from memory, like a resource pack. No game file changes.
@@ -65,6 +65,56 @@ read from its file on the calling thread, so keep it off a frame.
 Since 0.2.0-dev.32, `Assets.Registry()` lists every asset a mod layers, the asset served and any conflict. The
 experimental `AssetRegistry.Override` serves a file from your assets folder or another asset of the same kind.
 This is separate from a mod's list icon; see [The manifest](/kiln/wiki/manifest).
+
+## Change the look of water
+
+A water pack changes **all water on the client that loads it**. Each player needs a copy.
+It leaves flow speed, volumes and sounds alone. For a fixed replacement, start with
+[this manifest](/kiln/wiki/manifest) in `kiln.mod.json` in the mod folder or package root.
+
+```json
+{ "id": "water-look", "version": "1.0.0", "apiVersion": "0.2", "side": "client", "clients": "mod" }
+```
+
+Put your PNG at `assets/water/flow-mask.png`. Use the following `assets/assets.json` on
+client builds 27234833 and 27410447. Each entry names a file relative to `assets/`.
+
+```json
+{
+  "format": 1,
+  "entries": [
+    { "kind": "texture", "guid": "4ae2414d-c834-49b5-9321-0d45ae5a9b83",
+      "type": "keen::RenderTextureResource", "part": 4, "file": "water/flow-mask.png" }
+  ]
+}
+```
+
+| Part on these builds | C# slot | Square texture in pixels | PNG channels |
+|---|---|---:|---|
+| 1 | `Caustics` | 512 | red |
+| 2 | `WaveNormal` | 1024 | red and green |
+| 3 | `FlowNormal` | 2048 | red and green |
+| 4 | `FlowMask` | 2048 | red |
+| 5 | `WaterfallNormal` | 2048 | red and green |
+| 6 | `WaterfallMask` | 2048 | red |
+| 7 | `ShorelineNormal` | 1024 | red and green |
+| 8 | `ShorelineMask` | 1024 | red |
+| 9 | `ShorelineWave` | 1024 | red |
+
+Kiln resizes the PNG and rebuilds its mip levels. Keep the file within 64 MiB and each side
+within 4096 pixels. For normals, encode the two direction components in red and green.
+
+If your mod chooses the texture in code, use the named slot after game resources are ready.
+Pass the path from the mod root.
+
+```csharp
+if (Capabilities.Is("assets.textures"))
+    Assets.OverrideWaterTexture(WaterTextureSlot.FlowMask, Context.Files.ReadAllBytes("assets/water/flow-mask.png"));
+```
+
+An unavailable renderer or missing texture can still raise `KilnUnavailableException`.
+Unloading the mod removes the override. Restart the game to clear textures the renderer has cached.
+The nine identifiers were verified against both client archives. In-game appearance still needs a visual check.
 
 ## Limits
 

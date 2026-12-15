@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -85,6 +85,85 @@ hitting. Server only, **tick thread** (both throw off it). A `HarvestResult` has
 not that drops appeared; `NotHarvestable`, `NotLoaded`, `WrongSide`, `Unavailable`, `NotAPlayer`) and the target's
 never-null `DisplayName`. It adds no ownership check beyond the game's own: your mod chooses which nodes to harvest, and
 whether every protected-base case matches a player's swing is not verified in a game.
+
+## Restore remaining Shroud time
+
+Use `Attributes.Ids(GameAttribute.ShroudTime)` to check support after the first server world starts. It returns
+null on older runtimes or if the pair could not be verified. `Attributes.Available` still probes Stamina.
+`Attributes.Get` reads **whole seconds** from the collector's live timer. Its `Max` already includes the Flame
+base, equipment, buffs and reductions such as Shroud Fatigue. Subtracting the reduction again would undercount it.
+A bonus to `Stat.ShroudTime` changes the maximum. Use `TryAdd` to change the remaining time.
+
+Run both calls together on the server in Pre or Post. For a pickup, use **Post** so this step's drain and
+expiry checks have already run. The mod checks the live session, health, fog and other eligibility rules.
+Reserve each pickup before writing because a change listener can run before `TryAdd` returns.
+
+```csharp
+// One instance per pickup. Call only for an eligible collector in the same server Post callback.
+bool open = true;
+int CollectSeconds(EntityId collector)
+{
+    const GameAttribute timer = GameAttribute.ShroudTime;
+    if (!open || Attributes.Get(collector, timer) is not { Current: > 0, Max: int cap } before ||
+        before.Current >= cap) return 0;
+
+    open = false;
+    if (Attributes.TryAdd(collector, timer, 10, out var after) && after.Current > before.Current)
+        return after.Current - before.Current; // retire the pickup once
+    open = true;
+    return 0;
+}
+```
+
+`TryAdd` returns the final reading synchronously. Adding 10 to 45/300 returns 55/300. At 296/300 it returns
+300/300, a gain of four. At 300/300 or 310/300 the call succeeds with the original reading and no write.
+A positive add cannot lower Shroud time after gear removal. The original five pairs still clamp down when
+over their maximum, so check `Current >= Max` before awarding those resources too.
+
+For Shroud time, `false` means no write. If the game call or readback leaves the result uncertain, `TryAdd`
+and `TrySet` throw `InvalidOperationException`. Keep the claim closed, log the exception and avoid automatic
+retries. Off-thread calls also throw. There is no queued effect or change to drain, immunity or the maximum.
+The game copies vitals to the HUD on its own schedule. A player snapshot can lag the live timer.
+
+### Optional session and hazard checks
+
+The regular pair applies the mod's requested change without deciding who may receive it. For a pickup that
+must verify a live connection and hazards together with the write, use the checked helper.
+On the **server** in `Context.Tick.Post`, check `Attributes.ShroudTimeRestoreAvailable` (capability
+`combat.shroud_restore`). Keep the `PlayerInputSession` from `PlayerStates.InputSessionOf(player)` when
+selecting the collector. A reconnect can reuse the player id. Never save a token across processes.
+
+```csharp
+// One instance per pickup. The mod checks range, visibility and cooldown first.
+bool open = true;
+bool Collect(PlayerInputSession collector)
+{
+    if (!open || !Attributes.ShroudTimeRestoreAvailable) return false;
+    open = false; // reserve before calling, including during a change event
+    ShroudTimeGain gain = Attributes.RestoreShroudTime(collector, seconds: 10);
+    if (gain.AppliedSeconds > 0) return true; // retire this pickup once
+    open = gain.Outcome != ShroudTimeOutcome.Indeterminate;
+    return false;
+}
+```
+
+The default `ShroudTimeAreas.Dangerous` accepts ordinary dangerous Shroud only. Pass `Outside` to allow
+clear or temporarily clear air, or combine the flags. Death fog, unknown or inconsistent readings,
+underwater, death, spawning, expired timers and stale connections always prevent a grant. The mod owns the
+claim, including retirement after success. On `Indeterminate`, set the pickup aside and log the attempt.
+A write may have happened. Never award it again automatically.
+
+The call runs synchronously after world jobs and this step's drain and expiry checks. It checks the live
+session, sensor, actor, health and timer, gives at most the missing whole seconds through the game's
+attribute code and reads back before returning. `Before`, `After` and `Maximum` describe that call.
+Readings default to zero if unavailable. Only `AppliedSeconds` counts as confirmed. A request for 10 at
+296/300 grants 4. Full and over-cap timers stay untouched, even after removing gear. Nothing is queued,
+held or replayed. The next step drains normally. The game copies vitals to the HUD on its own schedule.
+A snapshot, a buff to the maximum and a change notification cannot confirm a pickup.
+
+A confirmed change through either managed path posts `CombatChangedEvent` with `What` equal to
+`Attribute.ShroudTime`. The Gate records owned changes as actions on `creatureState.attributes.shroudTime`.
+That field is read-only in the Gate. Unloading the mod leaves the countdown alone.
 
 ## Critical-hit attributes
 
