@@ -3,7 +3,7 @@ title: "EML and ShroudForge mods"
 nav: "EML and ShroudForge"
 description: "Kiln runs EML data mods and ShroudForge's Lua mods unchanged, with no extra loader and no Wine settings."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-15"
 ---
 
 EML (the Enshrouded Mod Loader) and ShroudForge are the frameworks with the most Enshrouded mods. Both come with Kiln
@@ -57,6 +57,10 @@ How it behaves:
   is there but didn't start (Proton without its setting), Kiln runs the mods. Since dev.22 Kiln checks that the
   `dbghelp.dll` is really the loaded code. Without a DLL override under Proton it isn't, so Kiln runs the mods. That
   was tested under Wine with a stand-in `dbghelp.dll`, not yet on a Steam Deck.
+- **When a verification warning keeps coming back.** If Doctor names an active standalone EML loader,
+  it changed the game files again at startup. You can keep using that loader and skip repeated verification.
+  To switch to Kiln's EML support, close the game, move the named loader aside, then verify once in Steam.
+  Follow the [separate recovery steps](#shroudforge-after-a-game-update) if Doctor reports mixed game files after an update.
 - **Your profile's EML mods under EML's own loader.** EML reads only `mods/`, never Kiln's Library. So while EML's
   `dbghelp.dll` is installed, the launcher copies the profile's EML mods into `mods/<name>/` for it, and removes
   its copies when the loader is gone. Press **Play** in the launcher once after you install EML's loader. If you already have the

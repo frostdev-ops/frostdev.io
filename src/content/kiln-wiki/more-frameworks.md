@@ -3,7 +3,7 @@ title: "Greeneye, Enshwick, SET and more"
 nav: "More frameworks"
 description: "How Kiln runs mods for SET, Greeneye Loader, Creative Mode's Flame, Shroudtopia, Enshwick, shroudlink, Enshrouded ModLoader and Ember."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 Kiln has a part for each of these frameworks. All of them come with Kiln, so you don't install the framework. Each
@@ -73,6 +73,9 @@ Hollow Halls Progression.
   and Enshwick preserves top-level `settings.*` / `config.*`), parking any collided Library fallback runtime output instead
   of overwriting live settings.
 - **You don't need** Greeneye's `dbgcore.dll`.
+- **Updates.** Authors can add an [update source](/kiln/wiki/manifest#update-checks-updates) to the mod's root
+  `mod.json`. The launcher uses a player's source override first. A folder containing only instructions and
+  example settings, such as `greeneye/linux`, stays on disk without appearing as an installed mod.
 - **Linux and Steam Deck:** Greeneye Loader doesn't start under Wine or Proton. Kiln runs its mods there.
 - **Mod authors:** Greeneye's hot reload works the same way. A reloaded mod leaves nothing of the old copy behind: since
   0.2.0-dev.32.24 its overlays, hotkeys and hooks no longer keep running next to the new copy, and since 0.2.0-dev.32.25

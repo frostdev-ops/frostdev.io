@@ -34,6 +34,10 @@ If EMF ran in this folder before, the first start takes your old values from EMF
 file: Kiln rewrites EMF's copy at each start. Since 0.2.0-dev.32.24 Kiln also reads EMF settings files saved as UTF-16
 (for example with non-English text), and takes the on/off switch you set in EMF's own loader once, when you move to Kiln.
 
+If you copied an EMF mod by hand and it is missing files, open **Doctor** and run **Check again**.
+The full scan names incomplete installations. Add the complete download in **Library**. Doctor leaves the
+original folder in place.
+
 **Mods stay on when you switch them on** (0.2.0-dev.32.24). An EMF mod like Beastmaster used to stay off after you
 switched it on in the launcher, because Kiln had written `enabled=0` into its settings file when the mod ships switched
 off, or after a start with the mod off. Kiln no longer switches EMF mods off by itself. Switching one on in the launcher

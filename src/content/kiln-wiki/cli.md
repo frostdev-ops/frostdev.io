@@ -3,7 +3,7 @@ title: "The kiln command"
 nav: "The kiln command"
 description: "One command for a mod's whole life: create, build, cook, deploy, run, reload, test, debug, lint, pack, publish and read logs."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-15"
 ---
 
 `kiln` is for mod authors, on Linux and Windows. (`kilnctl` [runs servers](/kiln/wiki/servers).) It drives Kiln.Sdk, so
@@ -28,6 +28,7 @@ kiln pack                             # my-items-0.1.0.kiln and a release ZIP, n
 | `kiln pack [-o DIR]` | `<id>-<version>.kiln`, and a release ZIP that holds only it ([.kiln packages](/kiln/wiki/packages)). A native mod still gets its folder-layout ZIP |
 | `kiln run [--server S] [--stop\|--restart\|--status] [--wait SECONDS]` | starts a server and follows its log until it's up |
 | `kiln reload [ID]` | [hot reload](/kiln/wiki/hot-reload) |
+| `kiln refresh-metadata ID [--server S]` or `kiln refresh-metadata --all [--server S]` | Update [Installed Mods](/kiln/wiki/kiln-menu#sections) while a world is running. Code, settings and load order stay in place. |
 | `kiln test [ID] [FILTER] [--exact NAME]` | runs [tests](/kiln/wiki/testing), prints the report |
 | `kiln debug [--server S \| --client INSTALL] [--allow-client-pause] [--max-pause-ms MS] [--dap \| --observe]` | a [debugger](/kiln/wiki/debugging) on a running local server, or on a game client with `--allow-client-pause`; `--observe` follows a client without pausing it |
 | `kiln logs [-f] [--mod ID] [--level D\|I\|W\|E] [-n N]` | kiln.log, filtered |
@@ -75,6 +76,12 @@ Not yet tested against GitHub itself, only against recorded answers: make your f
 delete.
 
 ## For scripts and agents
+
+To refresh a description or byline while the menu is closed, run `kiln refresh-metadata my-mod --json`.
+The first successful read counts as a change. Check `data.changed`, `data.unchanged`, `data.missing` and
+`data.failed` even when the command exits with an error. Each failure names the mod and gives a reason.
+When the same ID belongs to two loaders, use `--all`. Kiln labels each copy with its engine.
+The local MCP tool `kiln_refresh_metadata` accepts `{"mod":"my-mod"}` or `{"all":true}`.
 
 `--json` on any command prints one JSON document, with tool output on stderr. Errors look like
 `{"ok": false, "error": {"code", "message"}}`. Exit codes: 0 ok, 1 failure, 2 usage.

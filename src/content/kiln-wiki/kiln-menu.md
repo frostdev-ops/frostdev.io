@@ -28,9 +28,12 @@ A shortcut to a particular screen still takes you straight there.
 | Mods' own sections | up to two per mod, between Conflicts and Developer; the list scrolls when needed |
 | Tools (Developer) | Log, Hooks and Status, including network counters and a test notice |
 
-A mod's page shows player-facing names. Its ids and folder appear on demand, not as a second line under every name.
-The launcher handles mod versions and updates. After a mod reload, its author and description refresh here.
-If the new details cannot be read, Kiln keeps the last readable text and shows a warning.
+In **Mods**, choose a mod and open **View installation**. **Copy path** puts the full folder path on the clipboard,
+even if it wraps across several lines. The launcher handles versions and updates.
+
+The page refreshes authors and descriptions after a reload. While it stays open, it checks for manifest changes
+every two seconds. If a read fails, Kiln keeps the last readable text and shows a warning. Mod authors can also
+[refresh the details](/kiln/wiki/cli#for-scripts-and-agents) without reloading code.
 
 **EMF mods** (since 0.2.0-dev.32.24) have **Enable mod** or **Disable mod** as their gold button, because Kiln runs them
 itself and EMF's own console and Mods tab don't open. The change applies at the next start. A mod switched off in the

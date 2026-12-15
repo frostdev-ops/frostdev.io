@@ -3,7 +3,7 @@ title: "Mods for other frameworks"
 nav: "Other frameworks"
 description: "Kiln runs mods made for EML, ShroudForge, EMF, SET, Greeneye, Creative Mode, Shroudtopia, Enshwick, shroudlink and Enshrouded ModLoader, unchanged, next to Kiln mods."
 status: "partial"
-updated: "2026-12-07"
+updated: "2026-12-15"
 ---
 
 Kiln loads mods made for other Enshrouded mod frameworks without rewriting them. It supplies the runtimes listed
@@ -105,6 +105,11 @@ when you switch them on, so the game loads them itself. The list on Play says **
   `xinput9_1_0.dll`, so Kiln's own `dinput8.dll` stays, and the plugins go where the loader looks. An `.asi` mod alone
   uses the Ultimate ASI Loader Kiln's installer already set up, if there is one. Don't copy Ultimate ASI Loader's
   `dinput8.dll` into the game folder yourself: that replaces Kiln.
+
+If the game closes during startup, run a full **Doctor** scan. If Doctor names Ultimate ASI Loader,
+temporarily move the listed file out of the game folder with the game closed. Try starting to the main menu
+once. This also stops its `.asi` plugins, so a successful start still leaves both the loader and its plugins
+as possible causes. Return the file to its original location after the check.
 
 How Kiln treats your files:
 
