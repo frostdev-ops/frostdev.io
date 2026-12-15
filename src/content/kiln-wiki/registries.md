@@ -3,7 +3,7 @@ title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 > **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since
@@ -114,6 +114,27 @@ Each field says so in its page, on its C# property and in `RegistrySchema`:
 
 A later point never writes a restart field: it answers `RestartRequired`. A field Kiln hasn't traced yet ships with the
 cautious value and an unproven mapping; the refused fields include `items.fuel.burnTime` and the five unused simple-perk damage kinds listed below.
+
+## Rename one stock entry
+
+Since dev.33.7, you can change a single item's name even when other items share its original translation.
+Pass the exact game ID in the GameStart Alter or Final pass. For example, inside `OnRegistry` you can write
+
+```csharp
+Registries.For(context).Alter(stage =>
+    stage.Items.SetTexts(RegistryId.Game("ammo_t1_spell_ice_bolt_lvl5"),
+        new RegistryTexts { Name = new() { ["en"] = "Frost Lance", ["de"] = "Frostlanze" } }));
+```
+
+This keeps the original description. Set `Description` to change that field too. Use
+`stage.Perks.SetTexts` or `stage.Buffs.SetTexts` with the exact perk or buff ID for those entries.
+String patterns only select registry additions for this operation.
+
+The client looks for the current language, its primary language, English and then `*`. When none match,
+the game keeps its original text. If two mods supply the same field and language, the last one wins.
+Shared mods should declare matching edits on both sides. A server can send translations to compatible
+Kiln clients with content sync enabled on both ends. Local edits take precedence. Leaving the server
+clears the received translations.
 
 ## Transactions: Registries.Change
 

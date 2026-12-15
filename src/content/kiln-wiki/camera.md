@@ -3,7 +3,7 @@ title: "Camera control"
 nav: "Camera"
 description: "Play a camera path, follow an entity, change the lens or add a shake on a player's screen, or hold a stock camera mode: from a client mod, or from the server for players who run Kiln."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-15"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
@@ -114,6 +114,42 @@ a binding and the lease's revision, and `Ok` comes only once a frame of that cli
 - **Ask first:** `Camera.GetCapabilities(CameraEndpoint.Remote, player)` lists the parts a player's client offered.
 - At most 10 requests a second to one player.
 - A host's own player goes through a local queue, with no packet.
+
+## Pick under the cursor with a visual camera
+
+For an overhead building preview, use the view that drew the picture. The player's crosshair can still point
+ahead while the picture looks straight down. A map click has its own orthographic coordinates too.
+
+Take a fresh `Camera.GetVisual()` snapshot with the cursor and the picture rectangle in one render callback.
+Skip a failed read, a minimized or zero-sized viewport, or a change of camera frame or client world during
+sampling. With the resulting `view`, call `view.PickRay(pixel, viewportOrigin, viewportSize)`. This calculation
+works on any thread for perspective frames. Use the map canvas API for the 2D map.
+It leaves the camera, aim and loaded terrain alone.
+
+For example, a 1920 × 800 picture centred on a 1920 × 1080 display has its top-left corner at (0, 140).
+The cursor at (960, 540) points straight down the camera's forward axis. The cursor at (960, 100) is in
+the upper bar and returns no ray.
+
+- Give all three inputs in surface pixels, X right and Y down. `RenderFrameEvent.Width`/`Height` and
+  `UiDraw.Pointer` are already in surface pixels (do not multiply them by `RenderFrameEvent.Scale`). Apply UI
+  scaling once if the cursor is in logical units. Add half a pixel on both axes only when converting integer
+  pixel indices to their centres. A pixel from `view.Project` is ready to use.
+- A ray exists from the left and top edges up to, but excluding, the right and bottom edges. Outside returns
+  `null`. An invalid perspective view (including zero or negative field of view), non-finite coordinate or width
+  or height outside `(0, 32768]` throws `ArgumentException` — guard zero dimensions before calling from a render
+  handler.
+- `Origin` is the rendered camera position. `Direction` is a double-precision unit offset in world axes.
+  `ray.At(d)` gives a point `d` metres along it. Use `ray.NearMetres < d && d <= ray.FarMetres` for the
+  visible part. The distances to those planes increase toward the corners.
+
+For a local host, use `context.Scheduler.Post` to ask `Queries.RaycastVoxels` on the server tick between
+steps. Step each segment safely below `Queries.MaxRayLength` (for example 250 m) so float narrowing at large
+world coordinates cannot exceed 256 m. Keep a failed read (`NotLoaded`, `BudgetExceeded`) separate from a clear
+segment (`Hit == null`). A joined client needs its server mod to handle the request. Send a preview back to the
+client thread with `Client.Post` on the host. Discard work if the request, cursor, viewport, camera pose or
+lens, camera owner, `Frame`, `SessionGeneration`, client world or server world changed so a stale reply never
+clears or overwrites a newer preview. Keep the two world counters separate. The server still checks the player's
+reach, permissions and the complete edit before accepting a change.
 
 ## Checking what works
 

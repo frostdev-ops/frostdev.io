@@ -81,6 +81,9 @@ Or your own: [3D models](/kiln/wiki/models), [icons](/kiln/wiki/assets).
 texts, also on a joined client; for a new item, its `texts` for that language. A dedicated server answers the English name.
 To draw an item's icon in a mod's window, see [Game UI](/kiln/wiki/game-ui).
 
+To rename just one of the game's existing items, use the registry's
+[per-entry translations](/kiln/wiki/registries#rename-one-stock-entry).
+
 ## Recipes
 
 **Recipe unlock caveat (32.9):** a Kiln recipe with `"unlock": "always"` appears in the game's crafting list only

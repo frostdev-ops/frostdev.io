@@ -189,6 +189,23 @@ ground. The server still checks the placement. Use collision bounds for physical
   `PasteResult.PropsKept` counts what stayed.
 - There is no call that moves, turns or resizes a placed prop in place: `RemoveProp` and `PlaceProp` again.
 
+## Preview a schematic and add supports
+
+On the server tick, call `Build.PlanSite(schematic, target, options)` with a `SchematicSiteOptions`.
+Check `Ok` and show the proposed `Writes` before asking the player to confirm. Keep the plan on the server.
+
+- Mark air in `Clearance` to open a doorway. Unmarked air leaves existing terrain alone.
+- Mark solid floor cells in `Supports` and set `SupportMaterial` and `MaxDepth` to fill gaps under those
+  cells. A depth of three allows three new cells and needs solid ground or a building under them.
+- Set `MaxWrites` to cap the whole edit. Masks use the original schematic's cell order, with X changing
+  fastest. They turn with the structure.
+
+On confirmation, call `Build.ApplySite(plan)` on the server tick. It checks the site and permissions again.
+Check the result even if the placement stopped early. `Applied` records observed changes, `Props` lists
+placed entities and `Unverified` records attempts that could no longer be read back. If `JournalId` is
+nonzero, use `await Build.UndoEntry(result.JournalId)` in this session to undo the placement as one edit.
+Later changes take precedence.
+
 ## Water
 
 ```csharp
@@ -209,6 +226,30 @@ recorded volume, `UndoResult.WaterRestored` and `WaterMissing` say how much, and
 
 Water in a base used to come back half a metre further along after each restart. The fix `fixBaseWaterSave` is on by default
 (0.2.0-dev.32.17); an admin can switch it off with `{"fixBaseWaterSave": false}` in `kiln/config/build.json` and restart.
+
+### Water settings at startup
+
+With a boot mod on 0.2.0-dev.33.7, stage shared resource patches in `OnBoot` with
+`BootDefinitions.For(boot).Define(name, patch)`. Check each result before returning.
+
+- `WaterPatches.Materials(world, changes)` takes a map of byte material ids to `WaterBehaviour`.
+  The valid settings are `Waterproof`, `FastDrain`, `SlowDrain` and `Boil`.
+- `WaterPatches.Dispenser(template, sourceVolume)` and `WaterPatches.Drain(template, drainVolume)`
+  adjust the volume per update of the selected template GUID.
+- `WaterPatches.ChargeAmount(table, units)` accepts a positive divisor of 256. Use
+  `Items.Fuel.ReadUnitsPerCharge()` on the tick thread to get the current scale. The stock constant
+  and convenience conversions keep their 64-unit scale.
+
+Use matching settings and explicit resource GUIDs on the server and clients. Find the world shared by both
+archives, since a client can have several. The factories work without a boot snapshot. Lake targets belong to the running simulation.
+
+### Lake levels
+
+On the server tick, check `Water.LakesAvailable` and read `Water.Lakes()`. A successful list can be empty.
+Pick a lake by its bounds, then pass it to `Water.SetLakeLevel(lake, surfaceY)` in the same tick. Use world
+metres for the target. To stop maintaining it, use `Water.ReleaseLakeLevel(lake)` with a fresh snapshot.
+Check `Ok` and `Reason`. A successful result gives the new target in `Lake.KeepHeightY`. The water settles later.
+These changes check base permissions, add no save region and can be lost when a lake is recreated.
 
 ## Structures without code
 
