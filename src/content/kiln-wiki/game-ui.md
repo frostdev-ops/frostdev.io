@@ -10,7 +10,6 @@ before using it. Window and drawing calls do nothing there; APIs such as `Ui.Con
 `OnLoad` can add entries in the main menu, before any world.
 
 [UI blocks](/kiln/wiki/ui-blocks) define windows, HUD lines and keys from JSON or typed records, without a draw function.
-Rendering and input checks remain on the feature page.
 
 ## Menu entries
 
@@ -122,7 +121,7 @@ switching to a loaded survivor's or station's crafting screen no longer needs th
 active, so a mod can open one from farther away. Check `Ui.CanOpenEntityScreen(kind)` first; read
 `Opened`, `Refusal` and `Reason` on the result. A missing capability throws `KilnUnavailableException`; a locked,
 unavailable or unconfirmed target returns a refusal instead. These APIs are not available on a dedicated server.
-The confirm dialog and chest, factory and altar screens are ported to client 27063612 in 32.8, not yet seen in a game there.
+Version 32.8 ported the confirm dialog and chest, factory and altar screens to client 27063612.
 
 `Ui.CreateCharacterPreview(width, height)` creates a view of the player's character. Draw it with
 `UiDraw.CharacterPreview` or `RenderDraw.CharacterPreview`. Check `Capabilities.Is(Ui.CharacterPreviewCapability)`;
@@ -131,26 +130,25 @@ Since **0.2.0-dev.32.30** (mod API **0.2.51**), `UiCharacterPreview.Rotation` se
 the default front-facing view; any finite float is accepted; `NaN` or infinity throws `ArgumentOutOfRangeException`).
 Changing `Rotation` is safe from any thread, updates the next rendered frame without dropping `Ready`, and stays a harmless
 in-memory value on older runtimes without `kiln.preview` v2 `set_rotation`. It resolves [visual overrides](/kiln/wiki/visuals)
-automatically; turntable rotation has not yet been seen in a real game.
+automatically.
 
 **Rows on the game's own screens** (`Ui.GameScreenRows`, since 0.2.0-dev.32.15, mod API 0.2.43, client only). A mod can add
 a value row (a label and a value, with an optional next value after the game's upgrade arrow) or a clickable action row to
 the game's Flame Altar screen and its upgrade page, drawn by the game's own widgets beside its rows. Check
 `Ui.GameScreenRows.Support(HudScreen.FlameAltar)` first; which screens take rows is data per game build, with a capability
-for each (`ui.screen_rows.FlameAltar`, `ui.screen_rows.AltarUpgrade`). The sample `AltarRows` shows three rows. Not yet seen in a
-real game.
+for each (`ui.screen_rows.FlameAltar`, `ui.screen_rows.AltarUpgrade`). The sample `AltarRows` shows three rows.
 
 **Entries in the game's key-hint bar and marks on its compass** (`Ui.GameHints`, `Ui.GameCompass`, since 0.2.0-dev.32.13, client
 only). `Ui.GameHints.Set(id, new GameHint(label) { Key / Pad / Binding, Screens, When })` adds an entry, with the key cap or
 controller glyph of the player's device, to the bar at the foot of the game's menu screens; the entry only shows a key, so
 act on it with a `KeyBinding`. `Ui.GameCompass.Set(id, new GameCompassMark(position) { ... })` draws a star, diamond, dot or
-your own image on the play HUD's compass. Not yet seen in a real game.
+your own image on the play HUD's compass.
 
 **Tools that take over input** (`ToolInput`, since 0.2.0-dev.32.16). A building wand, terrain brush or measuring tape opens a
 session with `ToolInput.Begin(new ToolInputOptions { Keys, Chords, Wheel, Hotbar, Pointer, HoldActions, OnKey, OnWheel, OnEnd })`.
 While it is active Kiln holds back from the game exactly what you name and hands it to your mod; everything else goes on to
 the game. Kiln adds no key of its own. It ends once (`Closed`, `GameMenu`, `Death`, `World` or `Unloaded`), one session at a
-time. Check `ToolInput.Available` first. Not yet seen in a real game.
+time. Check `ToolInput.Available` first.
 
 ### The pointer, held buttons and drag and drop
 
@@ -187,8 +185,6 @@ if (ui.DropTarget("stack") is { } slot) Client.Post(() => MoveToChest(int.Parse(
   is held (a list that scrolled), the drag goes on with its last payload.
 - On an older Kiln: `Pointer` is null, `ButtonHeld` and `DragSource` false, `DropTarget` null.
 
-Not checked in a real game yet.
-
 ## Crafting menus
 
 ```csharp
@@ -206,7 +202,7 @@ entries, selected)` opens an NPC's or a station's crafting screen with 1 to 10 `
 navigation bar, in place of the game's. The game draws them in its look and its navigation (Q/E, LB/RB, the mouse) moves
 between them. The session raises `Shown`, `SelectionChanged` and `Ended` on the main thread. `SwitchTo(target, screen)`
 changes the screen without losing the session, `SetEntries` changes the entries, and `End` or `Dispose` gives the game's bar back. One
-session at a time for the whole client (`Busy`). Check `Ui.EntityScreenNavAvailable`. Not yet seen in a real game.
+session at a time for the whole client (`Busy`). Check `Ui.EntityScreenNavAvailable`.
 
 **At production stations** (0.2.0-dev.29.15): a kiln's, smelter's or loom's screen is not a crafting menu, so tabs never
 show there. A panel shows there only when it asks:
@@ -218,7 +214,7 @@ Ui.Crafting.AddPanel("Kiln helper", (ui, c) => ui.Text($"station {c.Station}"),
 
 There `CraftingScreen.IsFactory` is true and `Station` is the station's entity; `Workshop` may be 0 or another station's,
 so key on `Station`. Existing panels stay off those screens. Send `Station` to your server half, which checks the player
-is near it before acting ([Production stations](/kiln/wiki/stations)). Not yet seen in a real game.
+is near it before acting ([Production stations](/kiln/wiki/stations)).
 
 **Keyboard and controller in a panel** (since 0.2.0-dev.32.24, experimental `KILNX033`). The game keeps the keyboard and the
 controller on these screens. `Ui.Crafting.FocusPanel(panel)` (the handle `AddPanel` returned) gives them to your panel while
@@ -227,8 +223,7 @@ its widgets, A and Enter use them, and the game's screen gets no key or button. 
 outside the panel, the panel not being drawn, the screen closing and the panel being disposed; `Ui.Crafting.ReturnFocus()` does
 it from code and `PanelFocused(panel)` tells. It is false when the panel isn't shown or isn't `Interactive`. Call it from a key
 of yours registered with `OnGameScreens = true` (a key works on the game's screens only with it) or from a controller button.
-Panels beside the **inventory** screens are not covered yet, and neither this nor the joined-client item picker has been
-seen in a real game.
+Panels beside the **inventory** screens are still unsupported.
 
 ## HUD, toasts and keys
 
@@ -247,7 +242,7 @@ Since 0.2.0-dev.27 a binding can use the mouse: `Mouse4`, `Mouse5`, `MouseMiddle
 and `WheelRight`, with Ctrl, Shift and Alt (`"Ctrl+WheelUp"`, `"Shift+Mouse4"`; GitHub issue 29). One wheel notch is one
 press, and it fires nothing while a Kiln screen has the mouse. The left and right buttons can't be bound. On an older
 Kiln these names don't parse: check with `KeyChord.TryParse` if your mod should still load there. Mouse bindings were
-tested in unit tests and a test window under Wine, not yet in a real game.
+covered by unit tests and a test window under Wine.
 
 **Window keys** (since 0.2.0-dev.32.24). A shortcut inside your own windows ("R: refresh") is
 `KeyBindings.RegisterWindowKey(id, "R", "Refresh the ledger")`. It is on the Keys page, so the player can move, reset or unbind
@@ -267,7 +262,7 @@ US keyboard, on every layout: a default of `Backquote` is the key left of 1 on U
 Letters, digits and every other key stay as before: `K` is the key that types K. A punctuation key a layout moves
 somewhere else (AZERTY's `,`, Dvorak, the Japanese Yen key) counts as its code's US place. On a non-US layout a binding
 saved under a punctuation name in dev.27 may now be a different key: set it again in Kiln > Keys if it moved.
-Tested in unit and host tests; a UK layout in a real game is a guided check, not yet run.
+Unit and host tests cover the key mapping.
 
 **Presses as they come: `KeyInput.Listen`** (Kiln.Ui, mod API 0.2.11, since 0.2.0-dev.29.19). For a mod that reads
 presses itself: its own "press a key" field, a key it handles by state, a shortcut layer of its own. An action the
@@ -292,8 +287,6 @@ if (!listener.Ok) Log.Info(listener.Reason!);  // no Kiln overlay here (a dedica
   from the game; every listener still gets every press.
 - The listener ends when the mod unloads (or call `Dispose()`). A handler that throws is logged under its mod. Where
   there is no Kiln overlay, `Listen` returns a listener that is not `Ok`, with a `Reason`, and never throws for that.
-
-Not yet used in a real game.
 
 ## The game's inventory slots
 
@@ -320,8 +313,7 @@ Ui.Inventory.OnClick(new SlotClickOptions { Modifiers = SlotModifiers.Ctrl }, cl
 - **The right slot at every resolution** (0.2.0-dev.30.3, GitHub #107). Through 0.2.0-dev.30.2 Kiln scaled the game's UI
   by the wrong size, so marks, clicks, `Hovered` and docked panels missed the slot whenever the game's pixels per UI
   unit aren't 1: above it at 1440p and 4K (at twice its position at 3840x2160), below it at 1280x720 or with a UI scale
-  above 1 at 1080p. The fix follows the game's code; marks and clicks at two resolutions and UI scales are a guided
-  check not yet run in a real game.
+  above 1 at 1080p.
 - **Native Backpack scrolling** (0.2.0-dev.32.30, GitHub #206, capability `ui.backpack_scroll`). When capacity mods grow
   the Backpack tab past 128 slots (supporting up to 512 items cleanly instead of overflowing) or taller than the area
   above both action bars, Kiln wraps just the slot grid in the game's scroll view so both action bars stay visible and
@@ -355,13 +347,13 @@ for the local player:
   the game's compact hover tooltip popup, placing `AfterStats` lines before `End` in `TooltipPlace` order so players see
   mod lines directly on hover.
 
-The sample `ValueBars` shows it. Every part was held in 0.2.0-dev.28 and is on since 0.2.0-dev.29, not yet confirmed in a
-real game (`ui.values.detail`, `ui.values.slot`, `ui.values.held`, `ui.values.hud`, `ui.values.tooltip_lines`,
+The `ValueBars` sample shows the features enabled in 0.2.0-dev.29 (`ui.values.detail`, `ui.values.slot`,
+`ui.values.held`, `ui.values.hud`, `ui.values.tooltip_lines`,
 `ui.slots.inspect`). They exist only in a player's game, never on a dedicated server; hooks go in on first use by a
 mod, and after a game update these rows stay off until Kiln is updated for that build.
 
 The ammo reveal has been restored on client builds 27054636 and 27063612. The other item value and inventory screens are
-ported in 32.8; their appearance on the updated client is not yet checked in a real game.
+part of the 32.8 port.
 
 ### Floating damage numbers: `Ui.DamageNumbers`
 
@@ -393,7 +385,7 @@ if (Ui.DamageNumbers.Available)
 - **Read active numbers (`Live` / `CopyLive`)**: double-buffered `DamageNumberSnapshot` list of numbers currently on
   screen (`ScreenPosition`, `CanvasPosition`, `AgeSeconds`, `DurationSeconds`, `Alpha`, `Scale`, `Text`, `Color`,
   `Hidden`). TestKit exposes `harness.UiDamageNumbers.Frame(...)` for offline tests. Statically verified on client
-  `27093864`; not yet verified in a live client.
+  `27093864`.
 
 ## Item icons and names
 
@@ -419,8 +411,6 @@ if (img != null && ui.ImageButton("pick", img, 40 * ui.Scale, 40 * ui.Scale)) Pi
   `ui.ImagePart` and `RenderDraw.ImagePart` draw part of an image, such as one cell of a sprite sheet.
 - The overlay holds up to 960 images (fonts, mods' PNGs and item icons together), at most 8 new ones a frame; Kiln keeps
   up to 256 icons and drops those not drawn for a while.
-
-Not yet seen in a real game: lab checks and host tests only.
 
 ## Also
 

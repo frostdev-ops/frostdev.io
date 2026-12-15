@@ -140,7 +140,7 @@ during a real stall with players connected.
 player's game except the host's and the ones you list, with Kiln or without, players who join later included. `Release` and
 `IsHeld` go with it, and `NetHoldResult` says why a hold was refused. Several mods may hold one entity: a player sees it only
 when every holding mod names them. A mod's holds end when it unloads, and a game that already has the entity keeps it until it
-leaves that player's range. Capability `net.entity_hold`. Not yet run in a game.
+leaves that player's range. Capability `net.entity_hold`.
 
 ## Limits
 

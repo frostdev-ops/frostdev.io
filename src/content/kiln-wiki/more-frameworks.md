@@ -77,7 +77,7 @@ Hollow Halls Progression.
 - **Mod authors:** Greeneye's hot reload works the same way. A reloaded mod leaves nothing of the old copy behind: since
   0.2.0-dev.32.24 its overlays, hotkeys and hooks no longer keep running next to the new copy, and since 0.2.0-dev.32.25
   what the old copy set up through Kiln (its creature changes, death guards, sounds and screen effects too) is released
-  when it stops. Not yet seen in a real game.
+  when it stops.
 - Greeneye's whole API is there. Its log file `kiln/logs/greeneye-loader.log` is kept for bug reports.
 - **The Worst Map Mod** patches the game's code in place. Up to 0.2.0-dev.27 that switched off several of Kiln's
   features, so Kiln mods next to it did nothing; since 0.2.0-dev.28 they keep working

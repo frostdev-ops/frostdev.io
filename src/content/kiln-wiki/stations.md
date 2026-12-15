@@ -167,7 +167,7 @@ await Stations.Fill(forge, new FillOptions { Crafts = 5, Chests = [woodChest] })
   include those items too. A game without Kiln keeps the game's own buttons and counts, and other screens (building
   costs) keep the game's counts. With Creative Mode running, Kiln's crafting-menu counts stand aside. Seen in a real
   game on a test build: a Charcoal Kiln's charcoal counted as Available at a Forge, and Fill took it straight from the
-  kiln, leaving the kiln's own logs and dirt where they were; other station types, the crafting menu and players without Kiln are not checked yet. Up to
+  kiln, leaving the kiln's own logs and dirt where they were. Up to
   0.2.0-dev.29.18 the buttons needed the bag and the Magic chests to cover a fill.
 - An opt-in is kept beside the save with the mod that set it, and comes back after a restart while that mod is loaded.
   Touch `Stations` in `OnLoad` (an event subscription will do) so it starts in time.
@@ -203,8 +203,7 @@ Added in **0.2.0-dev.32.30** (mod API **0.2.51**):
   links with `Altar = false` and station outputs are excluded. Kiln clients receive snapshot updates over
   `kiln:craftstock` while `HudScreen.FlameAltar`, `AltarUpgrade` or `FlameUpgrade` is open.
 
-Both features pass host and build checks on server builds `27094742`, `27054986`, `26430253` and client `27093864`;
-neither has yet been run in a live game client.
+Both features pass host and build checks on server builds `27094742`, `27054986`, `26430253` and client `27093864`.
 
 ## Events
 
@@ -239,7 +238,7 @@ Altars' own ids. `BaseMembers.Set(altar, owner, members, keep)` and `Remove(alta
 a `BaseMembershipResult` (`Full`, `NotSaved`, `NotFound`). Which players belong is the mod's choice. `Bases.MayBuild(player,
 position)` combines the membership with the player's user group's base right and answers a `BaseBuildCheck` (`Allowed`, and an
 `Answer` such as `Owner`, `Member`, `NotMember`, `NoGroupRight`). It refuses nothing in the game by itself. Check
-`BaseMembers.Available` and `Bases.MayBuildAvailable`. Not yet seen in a real game.
+`BaseMembers.Available` and `Bases.MayBuildAvailable`.
 
 ## A panel at the station's screen
 
@@ -251,12 +250,9 @@ Since 0.2.0-dev.29.15 a crafting panel can show next to a production station's o
 In a real game (a hosted world, Linux, Proton): a charcoal kiln read with its recipes, select, plan, fill from the Magic
 chests, stop now and resume, stop after the current craft, collect into a Magic chest, the station's screen agreeing,
 a player's stop press cancelled by a mod, ordinary chests never used, and a Magic chest switched off for deposits left
-out. Dedicated-server lab checks cover water stations, reserves, exact fills and restarts. Not yet seen in a real game:
-a dedicated server with joined players, water stations other than the seedling bed, and recipes with ingredient
-categories. The 29.15 names and panels are not yet seen in a real game. 0.2.0-dev.29.17's station outputs and named chests ran
-in lab checks on a dedicated server (fills and a character's craft paid partly from a kiln's charcoal while its queued
-logs stay); a Kiln player's crafting counts from station outputs, and a craft paid from them in a hosted game, are not
-yet seen in a real game. Neither are 0.2.0-dev.29.19's station screen counts and fill buttons with station outputs.
+out. Dedicated-server lab checks cover water stations, reserves, exact fills and restarts. With 0.2.0-dev.29.17's
+station outputs and named chests, the lab also covered fills and a character's craft paid partly from a kiln's
+charcoal while its queued logs stayed in place.
 
 The full guide is in Kiln's repository, `docs/kiln/services/stations.md`, on
 [GitHub](https://github.com/frostdev-ops/kiln).

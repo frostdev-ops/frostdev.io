@@ -31,7 +31,7 @@ the mod does. Client clicks and providers run on the main thread before the clie
 entries in its players' map menus, with no client half: a player whose game has Kiln sees them and a choice runs your map
 action with its permission check. Kiln's menu opens where a mod in the player's game opted in, or on a trigger the server
 sets with `MapActions.SetMenuTrigger` (for example Shift+right-click); a plain right-click stays the game's. A provider
-(`OfferProvider`) builds a submenu for each click, such as one entry per player online. Not yet tried in a running game.
+(`OfferProvider`) builds a submenu for each click, such as one entry per player online.
 
 **Control the map** (since 0.2.0-dev.32.11, on the game's main thread). `Map.Close()` closes the map the way Escape does,
 `Map.Open(kind)` opens the map key's map or the in-game menu's map tab, `Map.SwitchTab` changes the menu's tab,
@@ -47,8 +47,7 @@ was at that frame; a controller drives that one, so it can be null.
 New in 0.2.0-dev.32.25 (mod API 0.2.49, kiln#184, thanks bisdat). A mod draws its **own pictures inside the game's world
 map**: over the terrain, under every marker icon, and under the explored-map fog (the default) or over it. Roads, regions,
 a route, a heat map: your mod paints tiles, Kiln places them. It works on the M map and on the in-game menu's map tab.
-Players see nothing new until they run a mod that uses it. **Not yet seen in a real game** (drawing below and above the
-fog, panning, zooming, graphics changes, reloads).
+Players see nothing new until they run a mod that uses it.
 
 ```csharp
 MapLayer? roads;
@@ -104,8 +103,8 @@ void Draw(MapLayerFrame f)
 
 ## The explored map, zoom steps and the game's own markers
 
-Since 0.2.0-dev.32.13, guided by GreeneyeDS' Worst Map mod. **Not yet seen in a real game**: these are proven on the game's
-code and on test fakes. A game build Kiln has not checked keeps each of them off, with a reason.
+Since 0.2.0-dev.32.13, guided by GreeneyeDS' Worst Map mod. A game build Kiln has not checked keeps each of them off,
+with a reason.
 
 - **The explored map** (`MapFog`, client only). It is the player's progress: the game paints it around the local player and
   saves it with the character; a dedicated server has none. `MapFog.Read` copies what is explored (one byte per 8 m

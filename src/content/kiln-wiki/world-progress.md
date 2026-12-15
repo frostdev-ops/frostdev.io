@@ -94,4 +94,4 @@ rollback can leave changed state and is reported explicitly. Values must fit the
 reads the altar/water-source allowances and fog resistance derived from a level.
 
 Save/restart readback and result handling do not prove the game's altar menu, fog removal, player resistance or placement
-limits. Those still need a player check, including after rejoining.
+limits.

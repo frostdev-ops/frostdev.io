@@ -45,7 +45,7 @@ Combat.ReleaseMaxHealth(wolf);                          // your raise ends
   Releasing, or unloading your mod, gives back only what no other raise needs.
 - **Current health keeps its share**: a full creature stays full, one at half stays at half.
 - A companion that should match its owner calls `RaiseMaxHealth(companion, owner.Max)` again whenever the owner's maximum
-  changes. Players are refused (`Player`). Not yet seen in a real game.
+  changes. Players are refused (`Player`).
 
 ## Variants
 
@@ -68,7 +68,7 @@ CreatureVariants.AddSpawnRule(new CreatureSpawnRule(
     "Enemy_Vukah_Melee", "frost_vukah", Chance: 0.2, NightOnly: true));
 ```
 
-A spawn rule turns some of the game's spawns into your variant (works on a test server; not yet confirmed with a player).
+A spawn rule turns some of the game's spawns into your variant.
 Players without Kiln see the base creature with the new level, size, faction and behaviour. For its own permanent name,
 base it on a [template clone](/kiln/wiki/game-data) and set `"clients": "kiln"`.
 
@@ -82,7 +82,7 @@ c.Command.MoveTo(position);
 ```
 
 A guard follows, catches up when stuck or behind, and goes after whoever hurts the player. `Creatures.GuardOrders` lists them.
-Following works with a real player; defending passes on a test server and is still being checked.
+Following has worked with a player, and the defense behavior passed a server test.
 
 `CreatureStateEvent` and `CreatureTargetEvent` let you watch behaviour. They don't cancel.
 
@@ -116,4 +116,4 @@ Variants and `CreatureRef` change one creature or add a kind. To change **every 
 names that outlive game updates, use the `creatures` and `arsenals` [registries](/kiln/wiki/new-registries): level, faction, size, health and
 damage scaling, 14 resistances, speeds, loot slots, an enemy's sight, a wild animal's taming steps, and each attack's chance, threat and
 ranges. An edit there is global to the kind: creatures that spawn **after** it copy the new level, faction, size, resistances and
-speeds; health and damage scaling and an enemy's sight reach every creature of the entry at once. (Experimental; not seen in a real game.)
+speeds; health and damage scaling and an enemy's sight reach every creature of the entry at once. This feature is experimental.

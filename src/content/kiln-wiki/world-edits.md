@@ -54,8 +54,8 @@ each axis as one tracked write: list `CurrentTransform` under [`writes`](/kiln/w
 keep a scale, so Kiln keeps it beside the save and sets it again in your mod's name when the entity loads, while your
 mod is loaded. `EntityScaleResult.Persisted` says whether it comes back; entities the save doesn't keep (most enemies,
 loot pickups) keep it for the session only. Remove the mod and its props go back to the game's size. The row is decided
-by the time `OnLoad` runs. Capability `world.transform_scale`: held in 0.2.0-dev.28, on since 0.2.0-dev.29, not yet
-confirmed in a real game. Sample `TransformScale`.
+by the time `OnLoad` runs. Capability `world.transform_scale` was held in 0.2.0-dev.28 and is on since 0.2.0-dev.29.
+Sample `TransformScale`.
 
 Since 0.2.0-dev.29 a kept scale is set again after a restart only when exactly one entity of that template is at the
 saved place (0.5 m for placed things, 16 m for creatures and NPCs). With two or more candidates nothing is scaled: the
@@ -133,8 +133,8 @@ from `OnLoad`. The sample `OreVein` makes a mound from C# and a vein from `vein.
   what was there at the next start. A cell someone changed since keeps that change. `Transient` with `Unloaded` is
   refused.
 
-Dedicated servers have it, and since 0.2.0-dev.29 a world a player hosts too (`terrain.overlays`: on, not yet confirmed
-in a real game). A process where Kiln can't see the world stop refuses persistent terrain writes. Hosting one world
+Dedicated servers have it, and since 0.2.0-dev.29 a world a player hosts too (`terrain.overlays`). A process where
+Kiln can't see the world stop refuses persistent terrain writes. Hosting one world
 after another no longer files a new world's kept terrain under the world you had open before.
 
 ## Questions about the world
@@ -199,8 +199,7 @@ if (result.Ok && result.ReachesTarget) foreach (var p in result.Points) { /* wal
   destroy it afterwards.
 - At most 32 requests are open at once, 8 for one mod; a request ends after 10 s and 150 steps.
 
-Dedicated servers have the queries, and since 0.2.0-dev.29 a world a player hosts too (on, not yet confirmed in a real
-game).
+Dedicated servers have the queries, and since 0.2.0-dev.29 a world a player hosts too.
 
 ## Admin commands
 
@@ -253,4 +252,4 @@ when that player leaves. There are 32 leases on a server and 8 per mod; past tha
 ## Limits
 
 4 million cells per call, 4096 per side. Very large edits push other parts of the world out of the server's memory until players
-come near. Edits in a hosted game aren't tested yet.
+come near.

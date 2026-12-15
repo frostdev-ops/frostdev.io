@@ -109,7 +109,7 @@ either side, a mod in `optionalMods`, a mod with side `client` or `server`, and 
 So read in `OnBoot` only settings a server and its players share, such as balance values the server sets for everyone,
 and say on your mod's page that players take the server's. A setting that may differ per player belongs in `OnLoad`.
 Stage the same content for every role too: content that depends on `boot.Roles` differs between a player's game and a
-dedicated server, and the join counts that as a difference. Not yet seen between a real server and a real game.
+dedicated server, and the join counts that as a difference.
 
 ## The game's data in OnBoot
 
@@ -331,8 +331,7 @@ the templates with that component, and since 0.2.0-dev.29.17 `names:resources/<t
 - A server where the boot phase doesn't run (safe idle, .NET off) doesn't load boot mods either; the row
   `mods.boot.phase` says why.
 
-Next to other loaders' mods in a player's game, boot mods were confirmed in one hosted game; the guided check of both
-loader orders has not been played yet.
+Boot mods ran alongside other loaders' mods in one hosted game.
 
 ## Testing
 

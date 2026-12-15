@@ -25,7 +25,7 @@ space: `k4tw9xrb`, `K4TW 9XRB` and `K4TW-9XRB` are the same code.
 
 **From a file.** Drop a `.kilnpack` file on the launcher window. Since 0.2.0-dev.32.24 `.kilnpack` files show Kiln's
 own modpack icon (in GNOME Files too since 0.2.0-dev.32.25), and double-clicking one opens it in the launcher, like
-dragging it in (Linux and Windows; not yet seen on a real desktop). Don't confuse it with a single mod: a `.kiln` file is [one mod](/kiln/wiki/install#mods-as-one-kiln-file),
+dragging it in (Linux and Windows). Don't confuse it with a single mod: a `.kiln` file is [one mod](/kiln/wiki/install#mods-as-one-kiln-file),
 and a `.kilnpack` is a whole pack.
 
 **A newer version of a pack you already have.** Open the file and the preview says "You have version 1 of this pack. This
@@ -103,7 +103,7 @@ haven't pressed **Update** for stays on its version, and the banner stays.
 **While the game is running with the pack**, the screen says so ("Update downloads it now and finishes when you next press
 Play"). Update downloads what changed and touches nothing the game is using. The result reads "&lt;pack&gt; &lt;version&gt; is
 downloaded", and the update finishes the next time you press **Play**, before the game starts. If that can't finish, you
-keep the version you had, a message says so, and the game starts anyway. Not yet seen in a real game.
+keep the version you had, a message says so, and the game starts anyway.
 
 ![The update screen: added, updated and removed mods, your changes kept, a setting that needs your choice, Update and play](/projects/kiln/shots/crucible-update.webp)
 

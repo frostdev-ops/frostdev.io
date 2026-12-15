@@ -97,7 +97,7 @@ New in 0.2.0-dev.32.24. EML mods and ShroudForge's startup mods change the game'
   usual. On a game version Kiln has not verified, a start without mods restores nothing. **Vanilla** runs no Kiln code
   and puts nothing back.
 
-Not yet seen in a real game. See also [Play without mods](/kiln/wiki/install#play-without-mods).
+See also [Play without mods](/kiln/wiki/install#play-without-mods).
 
 ### EML mods that bring their own DLL
 

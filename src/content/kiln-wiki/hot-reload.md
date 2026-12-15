@@ -48,7 +48,7 @@ still puts those values back. This is separate from content registrations that y
 
 Kiln removes what you registered through it. Since 0.2.0-dev.32.25 that includes a mod's creature AI handlers and
 creature changes, its death guards, its sounds and its screen effects, so the reloaded mod can set them up again right
-away instead of the old copy keeping its place. (A reload of a Greeneye or native mod doing this in a real game is not yet seen.)
+away instead of the old copy keeping its place.
 These keep the old copy in memory:
 
 - threads, timers, sockets and open files: stop or close them in `OnUnload`;

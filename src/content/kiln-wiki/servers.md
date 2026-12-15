@@ -54,8 +54,7 @@ right-click menu have **Open folder** for a server on this PC.
 
 ## The Mods page
 
-> **Not yet seen in a real game.** The page passes its tests, with dragging, removing and undoing mods and putting a
-> modpack on a server checked against test servers only. Try it on a copy of your server first.
+> Try dragging, removing and undoing mods or putting a modpack on a copy of your server first.
 
 Since 0.2.0-dev.32.25 the page has two panes: **Server mods** and your **Library**.
 
@@ -118,7 +117,7 @@ pack's. Since 0.2.0-dev.32.25 it backs up and asks, like the Mods page. Before a
 on and what comes off, with mods that change skill costs marked. The mods the pack leaves out go into the launcher's
 backups, with **Undo** in the result. Copies you put there by hand stay, and Kiln.Admin and Kiln's own files never come
 off. It asks before taking off a mod that changes skill costs, adding one that changes characters, replacing a copy put
-there by hand, and stopping a running server (it stops, puts the pack on and starts again). Not yet seen in a real game.
+there by hand, and stopping a running server (it stops, puts the pack on and starts again).
 
 `kilnctl pack server <file> --dir <server folder>` asks before it removes mods. In scripts, add `--confirm` to say yes.
 
@@ -166,7 +165,7 @@ Kilnwarden's map and Zones page offer **Safe zone**, **PvP zone** and custom set
 **1–25% every two seconds** and keep enemies calm when the server supports those effects. The PvP zone takes effect
 under **PvP zones only**; changing that mode changes the server's PvP rule, not just the selected zone. Zone presets,
 heal/calm controls and the base's individual Flame Altar lines are Kilnwarden features, not controls in the launcher.
-Box, heal and calm behavior still needs real-game verification. See [Admin pages](/kiln/wiki/admin-pages).
+See [Admin pages](/kiln/wiki/admin-pages).
 
 ## Player progress
 

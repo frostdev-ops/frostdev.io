@@ -39,8 +39,6 @@ config folder.
 **The steered glider's rule.** It is `glideSteer` in `rules/creative.json`; the file's header says how to switch it off
 (`"glideSteer": null`, or delete its `glideSteer` block: the glide is then the plane-like one). `"allowGlideSteer": false`
 in the server's `rules.json` switches it off for every player. `/creative` tells a player when their game cannot steer.
-The steered glider with an analog stick, with the game's other pitch mode, and another player's steered glider seen
-from a second game are not checked in a game yet.
 
 ## NoClip
 
@@ -89,7 +87,7 @@ chat notices. It preserves the result message and safety notices when NoClip end
 
 The host's **Creative > Items** page uses the game's item names, a separate category for character looks, and visual
 pickers for level, rarity, upgrades, gem slot and count. Items, Powers and World use the rebuilt 32.9 layout, sized to
-fit the screen at any Kiln size. This window is not yet verified in a running game. See [The Kiln menu](/kiln/wiki/kiln-menu).
+fit the screen at any Kiln size. See [The Kiln menu](/kiln/wiki/kiln-menu).
 
 ## Rules from a mod
 
@@ -169,8 +167,7 @@ fall without damage until they are grounded, then ends the protection: `Landed`.
 `Timeout` (30 seconds by default, 5 seconds to 2 minutes), it protects them again and brings them back where they started
 (`Recovered`), unless `Recovery = ProtectedTeleportRecovery.None`. The protection is never a general invulnerability: it ends
 with the trip, however it ends, and it expires after 5 minutes whatever happens. One trip per player. The player's game must
-confirm the protection and its ground, so a game without Kiln, or with an older Kiln, is `Refused` at once. Not yet seen in a
-real game.
+confirm the protection and its ground, so a game without Kiln, or with an older Kiln, is `Refused` at once.
 
 ## Rule zones and altar classes
 
@@ -196,7 +193,7 @@ and `RuleZoneRefusedEvent` and `PlayerRuleZoneChangedEvent` say when a rule stop
 changed. A smaller zone with no rule lifts a bigger zone's rules inside it. A mod also marks a Flame Altar with an **altar
 class**: `AltarClasses.Set(altar, class)`, where `NoTeleport` cancels a fast travel to it for living players who are not
 exempt. A game joined to someone's server has no zones of its own: the server's Kiln enforces them, for players with Kiln and
-without. Not yet seen in a real game.
+without.
 
 ## Server limits
 

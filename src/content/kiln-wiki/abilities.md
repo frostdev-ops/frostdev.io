@@ -63,7 +63,7 @@ int? mana = Abilities.Attributes.Get(player, AbilityResource.Mana);
 `RemoveBuff` (new in 0.2.0-dev.27) takes a buff off a player, creature or NPC through the game's own removal. The result
 is the game's answer: `Ok` is false, with a reason, when the entity didn't have the buff; `BuffRemovedEvent` follows a
 removal. `BuffsOf` lists the buffs on any entity. The game keeps buffs on the server, so a joined client gets an empty
-list. The buff icon disappearing from a real player's HUD is not checked in a game yet.
+list.
 
 `PlaySequence` plays the game's actions (a swing, an emote) on a player, NPC or creature. A cast played this way shows its
 animation but doesn't fire the spell.
@@ -73,7 +73,7 @@ no gap: it stays on, and so do its effects. **`Abilities.ApplyBuffWithItem(targe
 (0.2.0-dev.32.23, mod API 0.2.47) applies a buff with a catalog item's own stats and default duration (a zero or missing
 duration uses the item's, a positive one replaces it). It neither uses nor consumes an inventory item, and `Ok` means the
 request went out, not that the buff stuck: the game still checks faction, slots and type. Server, tick thread; capability
-`abilities.buff_item`. The real food effect lines, durations and saves are not yet seen in a game.
+`abilities.buff_item`.
 
 ### Harvesting
 
@@ -95,7 +95,7 @@ writable final amount, see [Damage on every landed tick](/kiln/wiki/events#damag
 
 ## Use an item for a player
 
-> **New in 0.2.0-dev.30.3 (mod API 0.2.13).** Lab-tested on a test server. Not checked with a real player yet.
+> **New in 0.2.0-dev.30.3 (mod API 0.2.13).**
 
 ```csharp
 // move one mushroom from a chest into the player's backpack, then eat it
@@ -135,8 +135,7 @@ Use it rather than `ApplyBuff` for food: 148 foods and drinks share 16 buff type
   so a second use while it plays is `Busy`. Whether a fifth food fits is the game's decision after the use starts, as
   for a hand use.
 - Lab-tested: a mushroom eaten with the count going down, `Busy` for a second use, the food buff, a health potion,
-  `EmptySlot`, `NotConsumable` for a sword and `NotOwnSlot`. Not yet checked with a real player: the buff bar's lines and
-  time on their screen, and the animation other players see.
+  `EmptySlot`, `NotConsumable` for a sword and `NotOwnSlot`.
 
 ## Spell combat preview
 
@@ -162,8 +161,8 @@ else if (p.Ok)
 A refusal is a result: `StaleContext`, `StaleStaff`, `NotOwned`, `NotAStaff`, `NotASpell` or `NotAPlayer`.
 
 **New in 0.2.0-dev.32.25: the whole cast, on a neutral target** (experimental: `KILNX034`, opt in with
-`<NoWarn>$(NoWarn);KILNX034</NoWarn>`; a lab has not yet compared the numbers with real hits, and the Fireball preview is
-not yet seen in a real game). The older members keep their names (`HitDamage`, `BaseHitDamage`, `CritProbability`, `CritFactor`,
+`<NoWarn>$(NoWarn);KILNX034</NoWarn>`). The preview numbers have no direct comparison with live hits.
+The older members keep their names (`HitDamage`, `BaseHitDamage`, `CritProbability`, `CritFactor`,
 `CritDamage`, `ExpectedDamagePerCycle`, `CastInterval`) and now carry numbers where they were gaps:
 
 | Member | What |

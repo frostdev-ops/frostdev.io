@@ -6,8 +6,6 @@ status: "works"
 updated: "2026-11-07"
 ---
 
-> **Not yet tried in a real game:** server code's sounds relayed to a joined player.
-
 A mod can add sounds and **cues** (what the game and code play: UI sounds, 3D sounds, loops, ambience, music), replace the game's
 sounds or change its cues, and add **voice-over** per language or narration no NPC speaks.
 
@@ -85,7 +83,7 @@ other mods and game data use the GUIDs made from them.
 
 ## Sound blocks
 
-New in 0.2.0-dev.16, not yet heard in the game. A mod can declare its sounds as [blocks](/kiln/wiki/blocks) instead of
+New in 0.2.0-dev.16. A mod can declare its sounds as [blocks](/kiln/wiki/blocks) instead of
 writing the steps, in `blocks/*.json`:
 
 ```jsonc

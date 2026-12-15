@@ -5,9 +5,7 @@ status: "works"
 updated: "2026-12-05"
 ---
 
-> **Works** since 0.2.0-dev.14: on test servers, and much of it seen in the game (spells, abilities, items, creature rules,
-> VFX). A few things are open in the game; see [What works today](/kiln/wiki/status). What 0.2.0-dev.16 added (marked
-> **New** below) is tested on a lab server or in Kiln's VFX tests, and not yet seen in the game.
+> **Works** since 0.2.0-dev.14. See [What works today](/kiln/wiki/status) for current feature coverage.
 
 A block is one thing your mod adds, said in its own terms: a spell with a mana cost and a projectile, a sword with a level
 and an on-hit effect, a status that ticks. Kiln chooses which game entry to start from, derives the ids from your mod id and
@@ -229,8 +227,8 @@ Blocks.Define("ember-sword", new WeaponBlock
   the game doesn't debit spends nothing. From code, `Items.SetToolWearPerDebit(tool, n)`; `Items.ToolWearStatus`,
   `ToolWearRuleChangedEvent` and `ToolDurabilityChangedEvent` say what is in effect and what changed;
   `ToolWearRuleChangedEvent` comes once for every change, in order, also for rules a native plugin sets. Rules last while
-  the game runs and go with their mod. Dedicated servers have it, and since 0.2.0-dev.29 a world a player hosts too
-  (on, not yet confirmed in a real game). Its hooks go in when a mod first sets a valid rule, not at the start.
+  the game runs and go with their mod. Dedicated servers and hosted worlds support these rules. Kiln installs the hooks
+  when a mod first sets a valid rule.
   Tool wear and terraforming tool checks stay off on hosting clients on builds 27054636 and 27063612.
   For example `Tool = new ToolBlock { Harvests = Harvest.Stone, Power = 18, WearPerDebit = 7 }`.
 - **Weapon moves: follow-ups (0.2.0-dev.28).** A weapon's `Moves` can say where its follow-up windows lead.
@@ -244,8 +242,7 @@ Blocks.Define("ember-sword", new WeaponBlock
   all of it is taken back and read back, also when they are written again after a world or pack reload (`Refused`,
   with the reason, in `MovesStatus`). If the take-back can't be verified, Kiln takes every change of that mod off and
   the status says so; its other weapons and rules come back at the next content pass. Capability
-  `blocks.move_followups`: held in 0.2.0-dev.28, on since 0.2.0-dev.29 on servers and in every game, not yet confirmed
-  in a real game.
+  `blocks.move_followups` is available on servers and clients since 0.2.0-dev.29.
 - **A VFX on it (new):** `Visual = new VisualBlock { Vfx = ... }` shows a VFX on the item in the hand, at the grip;
   `Offset` moves it up the blade.
 - **Armour:** `Slot`, `Set`, `Physical`, `Magical`, `Bonus`; its look is a game item's or a model of your own.
@@ -302,8 +299,8 @@ world's faction table), more AI fields (night sight, hearing, roaming, fleeing, 
 cast, heal and apply statuses: see [Creature AI and behaviour](/kiln/wiki/creature-ai). A `Brain` of your own C# replaces
 the game's AI for one creature; since 0.2.0-dev.28 it walks ([A brain of your own](/kiln/wiki/creature-ai#a-brain-of-your-own)).
 
-A body and clips of your own are cooked from glTF and need every player to have the mod; they run on test servers but
-aren't yet confirmed in the game. `kiln new body MyGolem` starts one, and clips from another rig can be
+A custom body and clips are cooked from glTF. Every player needs the mod.
+`kiln new body MyGolem` starts one, and clips from another rig can be
 [retargeted](/kiln/wiki/models#animations-from-another-rig). `Is.Custom` and
 `Act.Custom` take your C#, and run on the tick thread. An `NpcBlock` uses a game NPC's body and adds talk, a vendor and a
 roster place: see [Friendly NPCs](/kiln/wiki/npcs) and [Creatures](/kiln/wiki/creatures).
@@ -356,8 +353,7 @@ they don't take the few free places there.
 - `WorldTables` budgets say how many material ids and pool entries are left. Stored pools are pruned when their mod no
   longer defines them; `WorldTables.RemoveStoredMaterialPool` removes one by name.
 
-Pools ran on dedicated lab servers; no game client has shown one in the build menu yet. Try them in a world you can
-throw away.
+Try new material pools in a disposable world first.
 
 ## VFX
 
@@ -375,9 +371,7 @@ var sparks = Blocks.Define("frost_sparks", new VfxBlock
 Attach it with a `Vfx` field on a cast, a projectile, an effect, an area or a status, or name one of the game's with
 `"game:<name>"`. A VFX in a data file is there from the first start; one from code too since 0.2.0-dev.27, when the build
 [bakes](/kiln/wiki/dev-kit#definitions-baked-at-build) it into the mod (without baking: from the next start). Kiln-built bursts
-and the game's VFX by name have been seen in the game; frost VFX on hits haven't yet.
-
-New, not yet seen in the game:
+and the game's VFX by name have been seen in the game.
 
 - **Spawn shapes.** Particles can start anywhere on a shape: `"shape": {"ring": 1.5}`, or `sphere` (with `inner` for a
   hollow one), `shell`, `hemisphere`, `box`, `disc`, `line`. `"spread": "outward"` sends them away from the shape's
@@ -392,7 +386,7 @@ New, not yet seen in the game:
   prop's VFX can't take them yet.
 - **Your own particle code**, for the advanced: [Particle shaders](/kiln/wiki/shaders).
 
-Not yet: an effect's own sound, decals, fog, custom meshes, and particles that draw a model.
+Since 0.2.0-dev.33.3, `ParticleBlock.Model` can draw a game model for each particle. An effect still cannot supply its own sound, decals, fog or custom meshes here.
 
 ### The VFX budget
 
@@ -492,8 +486,7 @@ var camp = Blocks.Define("camp", new LanternBlock { Name = "Camp lantern", Secon
   programs, or nest more than 32 named effects deep. A block of a kind of your own is read strictly into the provider's
   record type: a member the record doesn't have, or a value of the wrong type, is an error. `SchemaJson` is for editors;
   Kiln doesn't check a block against it.
-- The server sends what the blocks became, not the provider's code. A player who joins without the provider is not yet
-  checked in a game.
+- The server sends the resulting block data. The provider’s code stays on the server.
 
 The sample `BlockKinds` has both halves: a provider, `Lanterns`, and a consumer in C# and in `blocks/camp.json`.
 

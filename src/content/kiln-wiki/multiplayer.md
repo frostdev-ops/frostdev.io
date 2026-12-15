@@ -56,8 +56,7 @@ Mods don't use this directly; it is for the services built on it in later releas
 
 When the game's own refusal of a player fails, a dedicated server falls back to the game's admin kick (capability
 `net.disconnect`), so a refused player never stays connected half-way. Without it, on a world a player hosts, such a
-player stays connected but gets no world data until they leave. What a real player's game shows while held is a guided
-check of the game test, not yet run.
+player stays connected but gets no world data until they leave.
 
 ## Kick, ban and who may log in
 
@@ -78,7 +77,7 @@ again. `Bans` is Kiln's own ban list (`Add`, `Remove`, `Find`, `All`), kept with
 whenever a connection names its account. `PlayerLoginEvent` is posted once for each connection when it first names its
 player; cancel it to refuse the player. `PlayerKickedEvent`, `PlayerBannedEvent` and `PlayerUnbannedEvent` report the
 changes. Admins have the same as commands ([Kick and ban](/kiln/wiki/dedicated-servers#kick-and-ban)). Tested with test
-connections on a test server, not yet with a real player's game.
+connections on a test server.
 
 ## What reaches Kiln players by itself
 

@@ -52,7 +52,7 @@ for (ulong at = 0; at < snapshot.Total;)
 
 `Assets.ReadBlob(hash)` gives the bytes the game reads for one hash; call it from `OnLoad`, a tick or a UI callback,
 since before the game has opened its content index it asks the game itself. Capability `assets.blob_catalog`: a
-dedicated server has it, and since 0.2.0-dev.29 every player's game too (on, not yet confirmed in a real game). The
+dedicated server has it, and since 0.2.0-dev.29 every player's game too. The
 sample `BlobCatalog` adds `/blobs`.
 
 **From a worker thread** (0.2.0-dev.29.16): `Assets.ReadResidentBlob(hash)` never asks the game for anything. It

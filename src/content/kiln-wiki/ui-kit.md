@@ -77,8 +77,7 @@ right ink. Show focus visuals while `k.NavVisible`, not permanently.
 
 ## New in 0.2.0-dev.32.24
 
-Mod API 0.2.48, still experimental (`KILNX033`). **Not yet seen in a real game:** the item picker on a joined client, and a
-crafting or factory side panel taking and handing back the keyboard and controller. The rest is built and tested offline.
+Mod API 0.2.48, still experimental (`KILNX033`).
 
 ### Amounts: the stepper
 
@@ -222,5 +221,4 @@ Show player-facing `DisplayName` values in rows. Put an internal name only in a 
 Use visual pickers, slots, toggles and sliders for choices, not text boxes for ids or enum values. Keep state words
 beside their colour, and make every action reachable by keyboard and controller.
 
-The kit has unit and offline preview checks. Those do not establish how a mod's whole window behaves in a running
-game; Creative's rebuilt window and controller behavior remain on the release's real-game verification list.
+The kit has unit and offline preview checks. Test your mod's whole window in the game, including controller input.

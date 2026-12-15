@@ -63,8 +63,7 @@ must exist. Doors distinguish `Opens` (the swing) from `Sides` (which side may u
 chest shut and takes the amount once per unlock in one all-or-nothing take. The policy is kept with the chest and goes with it.
 `Get`, `All`, `Clear`, `RefillNow`, `SetLocked`, `LootChestUnlockedEvent`, `LootChestRefusedEvent` and `LootChestFilledEvent`
 go with it. Since 0.2.0-dev.32.17 `SetPolicy` and `ClearPolicy` record in [Build's undo](/kiln/wiki/build-edits), so an undone
-removal brings the chest back with its policy. Capabilities `world.loot_chests` and `world.loot_chests.locks`. Not yet seen in a
-real game.
+removal brings the chest back with its policy. Capabilities `world.loot_chests` and `world.loot_chests.locks`.
 
 ## Bigger game shapes
 
@@ -73,7 +72,7 @@ A game shape at two, three or four times its size can be a hammer entry of its o
 `Of` is the game shape's Kiln id; `WorldTables.GameShapes` lists the shapes this build has (id, size, cells, `DisplayName` and
 `WhyNotScale(k)`). The item's boxes, snap offsets and colliders are the game's own values times the factor. A shape past 32
 cells a side or 4,096 cells is refused with its size. Check `WorldTables.ScaledShapesAvailable`, and on a client
-`WorldTables.LargeShapePreviewAvailable` for ghosts past the game's 1,024 cells. Not yet tried in a real game.
+`WorldTables.LargeShapePreviewAvailable` for ghosts past the game's 1,024 cells.
 
 ## Several collision boxes
 

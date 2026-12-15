@@ -6,9 +6,6 @@ status: "works"
 updated: "2026-12-05"
 ---
 
-> **Two fixes await a client retest:** an NPC placed in a second hosted world of one session, and done quests notifying again
-> after a world switch. Party scope hasn't been played with two players.
-
 You write a quest once. The game shows it: journal, tracked-quest line, notifications, step counters, map markers, its NPC menu
 and voice. The server runs it, per character on each world. Kiln draws no window of its own.
 
@@ -225,7 +222,7 @@ The menu opens only when a player talks to the NPC. It can't open from the serve
 ### For a mod vanilla clients join
 
 Set `"journal": "chat"` on every quest, `"native": false` on every dialogue, and `"clients": "none"`. Players get chat lines, with
-`/quests`, `/quest <id>`, `/quest abandon <id>`, `/talk` (within 8 m), `/talk <n>` and `/talk end`. This has run on test servers only.
+`/quests`, `/quest <id>`, `/quest abandon <id>`, `/talk` (within 8 m), `/talk <n>` and `/talk end`.
 
 ## NPCs
 

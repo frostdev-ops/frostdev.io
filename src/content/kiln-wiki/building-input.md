@@ -28,7 +28,7 @@ To change the world from the server, without a player, use [World edits](/kiln/w
 
 ## Aim the building cursor, and choose a hammer's material
 
-Two newer calls change where and out of what the game builds. Neither has been tried in a real game.
+Two calls change the building target and material.
 
 - **`BuildCursor.Begin(options)`** (0.2.0-dev.32.16, client): `session.SetTarget(position, normal)` makes the game's building
   input (the hammer's shapes, a held prop, any placeable) use that position and surface normal instead of what is under the

@@ -5,9 +5,6 @@ status: "works"
 updated: "2026-12-01"
 ---
 
-> **Two fixes await a client retest:** keeping unlocks when a mod list moves a node, and German labels on a Kiln tree's screen. A Kiln
-> tree's respec has no game result yet.
-
 Two ways, both in `skills/*.json`, both with `"side": "both"` and `"clients": "mod"`, because the game builds the same tree
 from the same files. Start with `kiln new talents MyTalents`.
 
@@ -107,7 +104,7 @@ for safe successive requests. Do not promise a joined-player loadout manager.
 Read `ClientSkillRequestResult.Ok`, `Refusal` and `Reason`, then follow `Request` until `IsFinal`. One request at a time
 is shared by every mod. `Consumed` means the host handled it, not necessarily that it unlocked; read `ClientSkills.Find`
 or `Unlocked` afterwards. The `TalentLoadout` sample shows sequencing. `GameTree.GameRequest` is a clientless lab tool,
-not a way to change a real player's tree from the server. Client skill requests are not yet verified in a real game.
+not a way to change a real player's tree from the server.
 
 `/talents <tree> grant` uses the normal admin check for the console and remote tools too. On a game build whose
 `players.admin_rights` capability is off, it is refused rather than bypassing that check.

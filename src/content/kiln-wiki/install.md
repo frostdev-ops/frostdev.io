@@ -73,8 +73,7 @@ the file. Updating a `.kiln` keeps your settings and the mod's saved data.
   click opens them in the launcher, as if you had dropped them on it (since 0.2.0-dev.32.24). Since 0.2.0-dev.32.25 the
   icons also show in GNOME Files (Nautilus) and other GTK file managers, instead of a generic package icon. A .deb or
   .rpm install also removes the old file-type list that an earlier AppImage left in your home folder. A program you
-  chose yourself for these files stays your choice. The icons and the double click were checked by tests, not yet on a
-  real Windows desktop.
+  chose yourself for these files stays your choice.
 - **Models, materials and game data.** A `.kiln` mod that makes models or materials from your game gets them prepared
   before the game starts, like a folder mod (since 0.2.0-dev.32.25: this fixes missing models and content errors with
   Flamebound Ledger 0.9.0 as a `.kiln`), and one that reads the game's data while the game starts gets that data too
@@ -82,7 +81,6 @@ the file. Updating a `.kiln` keeps your settings and the mod's saved data.
 - **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): loading `.kiln` mods works on exFAT and FAT32 drives on
   Windows (hard-linked game-folder placement still needs an NTFS volume and explains clearly if not).
 
-Flamebound Ledger's models as a `.kiln` have not been seen in a real game yet.
 Since 0.2.0-dev.32.3, each successful game start through the launcher sends one background request with only its
 update channel: no account, identifier, mod list, game or server name. It does not delay the start, and refused starts
 and dedicated servers do not send it. The site keeps daily totals, not addresses. See [Privacy](/kiln/privacy).
@@ -96,7 +94,7 @@ settings, readout and the upscaler behind the game's FSR 3 ([Graphics](/kiln/wik
 **The launcher's icon** (0.2.0-dev.29.16). The Linux AppImage adds its own app-menu entry and icons in your home folder,
 so taskbars and docks (GNOME, Hyprland and others) show Kiln's icon; **Settings**, **Appearance**, **Kiln Launcher in
 the app menu** removes them. On a Steam Deck that entry also puts Kiln in Steam's "Add a Non-Steam Game" list. On
-Windows the launcher and its pinned shortcut share one taskbar button. Not yet checked on a real desktop.
+Windows the launcher and its pinned shortcut share one taskbar button.
 
 Mods made for other frameworks (EML, ShroudForge, EMF, Enshwick, Greeneye and more) work too: drop them on the window
 like Kiln mods. You don't need to install those frameworks. A mod id with capitals is fine, and so is a package shaped
@@ -131,8 +129,6 @@ report as Steam's copy.
 - On Linux Kiln makes one Wine prefix per game, at the first start, in `~/.local/share/kiln-prefixes/`; the saves of that
   copy live in it. The first start takes longer. Steam Deck Game Mode is not covered.
 - A game build Kiln has not verified asks first, as on any other copy ([A game version Kiln has not verified](#a-game-version-kiln-has-not-verified)).
-
-Not yet checked in a real game.
 
 ## When you press Play
 
@@ -227,8 +223,6 @@ the game can still tell you what matters. Both are in **Settings**, **General**.
   shows once, and a click brings the launcher forward.
 - The Steam Deck's Game Mode has neither. On GNOME the tray needs the AppIndicator extension.
 
-Not yet tried on a real Windows or Linux desktop.
-
 ## On Linux (Proton)
 
 GE-Proton 11-11 and newer load Kiln with no launch options, and so do some recent Valve Proton builds (seen with Proton
@@ -297,8 +291,6 @@ Since 0.2.0-dev.29.18:
   setting when it started, so one that had fallen back to drawing without the GPU drew with it again each time. If the
   setting is on for you (you turned it on, or the launcher did after a black window), the launcher now draws without the
   GPU at every start. Turn it off in **Settings**, **Appearance** to draw with the GPU again.
-
-Not yet seen on a system that needs these messages.
 
 **The launcher draws with the GPU's compositing again** (0.2.0-dev.29.19). Up to 0.2.0-dev.29.18 the Linux launcher
 always turned WebKit's DMA-BUF renderer off, against a start-up error seen on GNOME with NVIDIA cards ("Gdk Error 71").

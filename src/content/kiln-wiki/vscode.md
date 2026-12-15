@@ -41,8 +41,7 @@ Add this to `launch.json` and press F5, or right-click a running server: **Attac
 { "type": "kiln", "request": "attach", "name": "Kiln: attach", "server": "my-server" }
 ```
 
-To debug a game client (Windows or Proton), name the install and consent to pausing the game. Not yet attached to a real
-client:
+To debug a game client (Windows or Proton), name the install and consent to pausing the game.
 
 ```json
 { "type": "kiln", "request": "attach", "name": "Kiln: attach to client", "client": "<install id or game folder>",

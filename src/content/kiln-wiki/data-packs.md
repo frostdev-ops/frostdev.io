@@ -197,8 +197,7 @@ a file's values through that mapping **where it gives the same bytes**. At every
 registry's copy only when the two are identical; otherwise the old way, with the reason in `kiln/state/registry.json`
 (`frontEnds`). Nothing changes in your file or in the game. A registry edit of the same field still wins over the file. The `gear`
 section stays a data pack on purpose: one registry edit per gear key doesn't always mean what the rule means. `lootRarityRates` is
-still refused: use [`lootRules`](/kiln/wiki/loot-rules). Not seen in a real game: gear rules through the registry on a client, tooltip numbers
-and durability in play. A walkthrough (a mod of one manifest and one data file) is `docs/kiln/modding/gear-rules.md` in Kiln's repository, on [GitHub](https://github.com/frostdev-ops/kiln).
+still refused: use [`lootRules`](/kiln/wiki/loot-rules). A walkthrough (a mod of one manifest and one data file) is `docs/kiln/modding/gear-rules.md` in Kiln's repository, on [GitHub](https://github.com/frostdev-ops/kiln).
 
 ## When two mods disagree
 
@@ -245,8 +244,7 @@ not tried again until the pack applies again, the next start, or someone asks.
 Admins use `/structure list`, `/structure place <mod>:<name> [0|90|180|270] [x y z]`, `/structure event <name> [x y z]` and
 `/structure forget <mod>:<name>`. Code uses `Build.PlaceStructure`, `Build.RaiseStructureEvent` and `Build.ForgetStructure`,
 checked with `Build.StructuresAvailable`. It is a normal Build edit on the server: bases, zones and altars follow the
-flags, and `/build undo` takes a player's placement back. Not yet seen on a real server: placing at the world's first
-start, the record across a restart, and a structure far from every player.
+flags, and `/build undo` takes a player's placement back.
 
 ## Rules on your own added items
 

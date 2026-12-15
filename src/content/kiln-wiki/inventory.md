@@ -102,7 +102,7 @@ again inside the take's own transaction. A gem socketed since your read gives `I
 taken, where a plain take destroyed the gem with its carrier. Another item or item entity in the slot gives `SlotChanged`.
 A gem slot Kiln cannot read refuses gear. Since 0.2.0-dev.32.12 an item that was moved since you read it is refused too,
 even when it was put back into the same slot: a slot read carries a `MoveMark`, and the take compares it. Check
-`Items.CheckedTakesAvailable`. Not yet seen in a real game.
+`Items.CheckedTakesAvailable`.
 
 ### Knowing what a player received
 
@@ -135,8 +135,6 @@ if (Items.ReplacesAvailable)
     _ = Items.Replace(player, looted, nextTier, gear: new Gear(Level: 30, Rarity: ItemRarity.Epic));
 ```
 
-Not yet seen in a real game.
-
 ### From a joined client
 
 Since 0.2.0-dev.32.13. `Items` reads and moves the **server's** inventories. `ClientItems` is for a mod that runs on a
@@ -158,7 +156,7 @@ if (ClientItems.ReadsAvailable && ClientItems.MovesAvailable && Client.HasLocalP
 slot, or a split), `QuickStack(chest)`, `MoveAll(chest)` and `Transfer(ClientTransfer)` queue a request, one every 100 ms. A
 move returns at once: `Ok` means queued, `ClientMove.State` turns `Sent` when the game took it, and you read again to see what
 the server did. Item instances and move marks belong to the server, so a client read has none. Capabilities `items.client_reads`
-and `items.client_moves`. Credit to GreeneyeDS's Quick Deposit and Find for the reference. Not yet tried in a real game.
+and `items.client_moves`. Credit to GreeneyeDS's Quick Deposit and Find for the reference.
 
 ## Equip and unequip
 
@@ -307,8 +305,10 @@ Admins do the same with `/instances claim <record> <holder> <slot>` and `/instan
 `new InstanceKeyOptions { Sync = InstanceSync.Holder }` sends it to the player who holds the item, `InstanceSync.Nearby`
 also to players near the holder. The mod runs on both sides (`"side": "both"`), declares the same key in the game, and
 reads it there with `InstanceData.Synced` or `InstanceDataSyncedEvent`. A value never goes to a player the key doesn't
-name, and a player without Kiln notices nothing. A mod can't draw into the game's own item tooltip yet: show the value
-in a screen of your own, a HUD line or a notice. The sample `ItemData` shows its notch count this way.
+name, and a player without Kiln notices nothing. In the game's detail view, a Kiln client can add a tooltip line
+with `Ui.Tooltip.AddInstanceLines`. Use `InstanceData.Synced(item.ServerEntity)` for the exact copy and skip the
+line when `item.ServerEntity` is `EntityId.None`. A screen of your own, a HUD line or a notice works too. The
+`ItemData` sample shows its notch count as a notice.
 
 Rolled bonuses on one item are [affixes](/kiln/wiki/affixes), kept as item data of Kiln's own.
 
@@ -346,5 +346,5 @@ CostReceipt back = await ItemCosts.Refund(receipt, Guid.NewGuid());          // 
 The transfer implementation is ported from shroudlink's MIT API and calls the game's own transactions. Kiln's hooks can
 chain with [shroudlink](/kiln/wiki/more-frameworks#shroudlink); rule disposal ends the rule, not the process-lifetime hook.
 
-A joined player must still confirm the visible slot updates, equipped-item behaviour, R-key transfers, station reports,
-renamed chests and the optional shroudlink client addon's slot locks. A server test cannot show those interactions.
+Server tests cover transactions. Slot updates, equipped items, R-key transfers, station reports, renamed chests
+and the optional shroudlink addon's slot locks also involve the joined player's client.

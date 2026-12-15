@@ -90,8 +90,7 @@ and more).
 - **A walk-over allow** is one attempt; a failed one (no room in the bag) asks again.
 - Only the server world's deaths and pickups are held. A fault shuts the service down for the process.
 
-The sample `Decisions` does all four. These ran on dedicated lab servers with a stand-in player; what a real game shows
-during the steps a refused death spends at 0 health is not yet confirmed.
+The `Decisions` sample covers all four cases. Dedicated server tests used a stand-in player.
 
 ### Watching components change
 
@@ -128,8 +127,7 @@ change is never called the game's. `AttributeValueChangedEvent` carries typed va
 Since 0.2.0-dev.32.9 (mod API 0.2.37), `EntityHurtEvent` fires for every landed tick, not just a spell zone's first.
 `DamageByType` splits the hit by damage type. `Combat.OnDamageCalculated(handler, priority)` gives a mod the hit's raw,
 base, hit and final values per type, scaling, modifiers, bonuses, backstab and critical-hit information; its final
-`Amount` and `Crit` are writable. The damage hook is proven in labs on both dedicated server builds, not yet on a hosting
-client.
+`Amount` and `Crit` are writable. The damage hook passed lab tests on both dedicated server builds.
 
 Since **0.2.0-dev.32.30** (mod API **0.2.51**), subscribing to `EntityDamagedEvent` alone keeps hits unheld (no 1-step
 hold unless a holding combat event such as `EntityHurtEvent` is also subscribed) and provides `ImpactId`, `ProgramId`,

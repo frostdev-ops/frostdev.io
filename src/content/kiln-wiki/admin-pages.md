@@ -48,7 +48,7 @@ limits on how many creatures one spawn may ask for are gone (the game's own limi
 **Updating a mod from Kilnwarden.** A running server can't replace files it has loaded, so an update is staged and applied
 at the next start, with the old version kept for a rollback (Kilnwarden and other admin tools do this through Kiln.Admin). Since 0.2.0-dev.32.25 that also works for a mod installed as one
 `.kiln` file: an admin tool can stage, roll back and remove it, and a switch between a folder and a `.kiln` of the same
-id keeps exactly one copy. Kilnwarden staging a `.kiln` mod has not been seen in a real game yet.
+id keeps exactly one copy.
 
 **Server windows.** The windows a server mod draws in the game, Kilnwarden's setup among them, wrap long lines and long
 button labels instead of running off the edge, and you can resize them (since 0.2.0-dev.32.20 and 32.21).

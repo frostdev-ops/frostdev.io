@@ -73,8 +73,9 @@ players need nothing and the game's bars and numbers follow.
 - At most 8 affixes on one item, 16 tiers per affix. A value is at most 1,000,000 either way.
 - What is stored on an item isn't trusted (a save edited by hand): data that doesn't read as rolls is left out, kiln.log
   says so once per item, and one item's bad data never stops anybody else's bonuses.
-- Players with Kiln near the item get its rolls as item data, so a mod's client side can show them in a window, a HUD
-  line or a notice. The game's own item tooltip can't show them yet.
+- Players with Kiln near the item get its rolls as item data. For a tooltip in the game's detail view, use
+  `Ui.Tooltip.AddInstanceLines` and read `Affixes.Synced(item.ServerEntity)` for the identified copy. Return
+  `UiTooltipLines.None` if the entity is `EntityId.None`. A window, HUD line or notice can also show the rolls.
 - Not yet: flat damage on a hit, a share of a pool ("+5% of max stamina"), and rolls by themselves on a drop or a craft:
   a pool rolls when your code says so.
 - An NPC or a creature that holds an item gets nothing: only players.

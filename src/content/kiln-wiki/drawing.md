@@ -47,7 +47,7 @@ game's styles. `UiDraw.CharacterPreview` and `RenderDraw.CharacterPreview` draw 
 
 ## Your own pictures and faces
 
-All of these are client only, Kiln's overlay draws them, and none is yet seen in a running game.
+Kiln's overlay draws all of these on the client only.
 
 - **Render textures** (0.2.0-dev.32.14, `Render.TexturesAvailable`). `Render.CreateTexture(width, height)` gives your mod a
   GPU picture of its own (1 to 4,096 a side). `texture.Capture(area)` copies the picture the game presents (the 3D view with

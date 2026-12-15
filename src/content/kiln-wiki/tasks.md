@@ -6,7 +6,7 @@ status: "works"
 updated: "2026-12-07"
 ---
 
-> **New in 0.2.0-dev.29.18** (mod API 0.2.10). The exit order has not run on native Windows yet. See [Limits](#limits).
+> **New in 0.2.0-dev.29.18** (mod API 0.2.10). See [Limits](#limits).
 
 A mod's tick handlers, event handlers and commands run on the game's tick thread, and every millisecond they take comes
 out of the frame. A dedicated server steps its world about 24 times a second, so the game and every mod share about
@@ -275,8 +275,7 @@ Kiln's exit steps run in this order on every platform:
 | Kiln's own steps 1 to 4 | run | run |
 | native plugins' `on_unload` | run, after the park | only with `"unloadAtExit": "on"` in `kiln/kiln.json`; the default, `"auto"`, runs Kiln's own steps only |
 
-`"unloadAtExit": "off"` places no exit step anywhere: the process exit just ends the pool's threads. **The exit on
-native Windows has not run on Windows yet.** Under Wine it has run in Kiln's tests.
+`"unloadAtExit": "off"` places no exit step anywhere. Process exit ends the pool's threads.
 
 ## Analyzer warnings
 

@@ -213,7 +213,7 @@ capability nobody checks ([KILN120 and KILN121](/kiln/wiki/lint#c-analyzers)). M
 A capability can be off on a game build Kiln has not measured it on. `Capabilities.Is` says whether it is on;
 `Capabilities.Why` and kiln.log give the reason. An unverified game version asks before loading mods; a dedicated
 server warns and continues under the default policy. See [After a game update](/kiln/wiki/install#after-a-game-update).
-The release notes distinguish lab or offline evidence from features not yet seen in a real game.
+The release notes describe the evidence for each feature.
 
 **The Gate** tracks a mod's live changes: values it holds or writes on creatures, characters, gear and the world.
 They are saved with the world and normally undone when the mod is removed, unless the mod asks to keep them.

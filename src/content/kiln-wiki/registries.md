@@ -217,7 +217,7 @@ matters for crops because plant harvests read direct root stacks and ignore per-
 - **Clients.** Drop tables are the server's: a client never rolls one. Joined clients get your cloned template without its
   drop-table reference. The clones are new templates every player needs, so a crop mod declares `"clients": "kiln"`.
 - **Not covered yet:** mining nodes (rocks, ore, some wild plants) drop through a list of their own, not a table, so
-  `AddLike` cannot change what they give. **Not yet seen in a real game:** your own table rolled at a harvest.
+  `AddLike` cannot change what they give.
 
 ## Several mods, one field
 

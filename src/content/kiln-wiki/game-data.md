@@ -75,8 +75,7 @@ and values, clone it:
 ```
 
 Spawn it by name. `perks` and `buffs` take clones too, with names per language. A cloned perk has applied a cloned buff on hit
-in a real game, joined, with the mod on both sides. A perk runs only once its enhancement is unlocked: the game's rule. Not checked
-yet: Kiln players without the mod.
+in a real game, joined, with the mod on both sides. A perk runs only once its enhancement is unlocked.
 
 Players' games must know clones: set `"clients": "kiln"`.
 
@@ -112,7 +111,7 @@ and kiln.log says so (`gamedata.expanded_buff_room`).
 
 Joining a server with many mod buffs needs Kiln. A player whose game has less room than the server uses is turned away at
 the join, with how many the server uses and how much room their game has; before, they got in and saw wrong or missing
-buffs. The room ran on a dedicated lab server with 4,096 clones; a game client has not run it yet.
+buffs. A dedicated lab server ran with 4,096 clones.
 
 ## From code
 

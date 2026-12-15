@@ -77,13 +77,13 @@ public async Task Frost_flash(CheckContext c)
 For what only a player can judge (a flash on a hit, a sound, a menu that opens), a guided check sets the scene, tells
 the player what to look for, asserts what code can read and waits for the player's verdict. Call
 `ClientChecks.Register(this)` in `OnLoad`. Every verdict goes into a ledger file, so a pass through the checks leaves a
-record. Kiln's own "On, not yet confirmed in a real game" list is a set of such checks.
+record.
 
 Since 0.2.0-dev.29 a failed `Expect` decides: a check whose assertion failed can no longer be recorded as passed.
 Answering Pass records Fail, the check says "this check cannot pass: N assertion(s) failed: …", and the ledger keeps your
 answer (`playerAnswer`), the count (`assertionFailureCount`) and the reason. A failure in the body or a clean-up after
 the answer counts too. To show a value without requiring it, pass `true` as the condition. An older entry that says Pass
-next to a failed assertion is counted as failed. Most of Kiln's own checks have not run in a real game yet.
+next to a failed assertion is counted as failed.
 
 ## Tests without the game
 

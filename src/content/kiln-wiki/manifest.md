@@ -62,8 +62,7 @@ connected".
 
 If you **state** `kiln` or `mod`, the server refuses players without Kiln, unless its `modSync` is `off`. The default
 doesn't, since many `both` mods work for everyone. A Kiln player missing a stated `mod` mod is refused by default and told
-which mods; `modSync` set to `warn` or `off` lets them in. Needs `side: both`. These rules pass on test servers, not yet in
-the real game. See [Who can join](/kiln/wiki/multiplayer#who-can-join).
+which mods. `modSync` set to `warn` or `off` lets them in. Needs `side: both`. See [Who can join](/kiln/wiki/multiplayer#who-can-join).
 
 ## Built for the Gate: `gate`
 
@@ -291,4 +290,4 @@ its data packs apply.
 
 A key that is there must still name a `.dll` file: an empty `entryAssembly` is refused. A code project still has to name
 the assembly it builds (`KILN001`). Before dev.22 Kiln refused a manifest without it, and the folder's data packs were
-skipped. Not yet tried in a real game.
+skipped.

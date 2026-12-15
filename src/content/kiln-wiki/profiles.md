@@ -362,7 +362,7 @@ Since 0.2.0-dev.29.16:
   launcher works on a copy of the configs, and a value you set on **Configs** was replaced by the game's older copy at
   the next start or mod update. Now only what the game changed is copied back. When both sides changed a file, the newer
   wins and the other is kept as `<name>.conflict-<time>`, with a warning. The first start after the update may leave such
-  a file where the two copies already differed. Not yet checked in a real game.
+  a file where the two copies already differed.
 
 ## The Kiln menu
 

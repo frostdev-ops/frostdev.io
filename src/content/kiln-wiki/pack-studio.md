@@ -216,8 +216,7 @@ and Kiln's own files stay. It asks before:
 - stopping a running server. It is stopped for the install only after you say yes: it stops, the pack goes on, and it
   starts again.
 
-The same asks and Undo are on the server's own Mods page ([Run a server](/kiln/wiki/servers#the-mods-page)). Not yet seen
-in a real game.
+The same asks and Undo are on the server's own Mods page ([Run a server](/kiln/wiki/servers#the-mods-page)).
 
 ## Good to know
 

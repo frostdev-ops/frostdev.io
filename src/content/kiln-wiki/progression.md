@@ -36,7 +36,7 @@ skill changes.
 
 ## For admins
 
-The admin **Players** page has Set level, Give XP, Give points and Respec (real players' values aren't checked yet). In chat:
+The admin **Players** page has Set level, Give XP, Give points and Respec. In chat:
 `/level`, `/xp`, `/skillpoints`, `/skill`.
 
 These reach the real Steam account: `/level` has unlocked real achievements, and restoring saves doesn't undo that.
@@ -91,7 +91,7 @@ if (lit.Ok) SkillTreeCanvas.CenterOn(name);        // NotOpen when the page is c
 `IsOpen`, `View` (zoom, centre, visible rectangle), `Nodes` (`Id`, `Position`, `Screen`, `Visible`, `DisplayName`) and
 `FindNodes(text)` read the page. Every call that acts answers a `SkillTreeCanvasResult` and none throws for a state of the
 game. Highlights belong to the mod, end when it unloads or the world changes, and fade after their `Duration`. Attribute nodes
-share names, so one name can be many nodes. Not yet seen in a real game.
+share names, so one name can be many nodes.
 
 ## Changing the game's nodes
 

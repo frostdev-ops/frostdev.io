@@ -25,8 +25,6 @@ runs, or install its modpack.
 
 ## Who gets in
 
-> **Not yet in the real game.** The rules here pass on test servers. They haven't run with a real client.
-
 - A game without Kiln is held before world data until the server decides. It's refused when a mod states it needs Kiln or a mod, unless
   the server's `modSync` is `off`.
 - With Kiln, missing a mod that states `clients: "mod"` means you're refused by default and told which mods. A server with `modSync`
@@ -71,7 +69,7 @@ offered again.
 
 **While the game is running** (since 0.2.0-dev.32.25) the install no longer fails at the very end with "Close the game
 first". The mods and the profile are installed, and the banner says the profile is not loaded yet: close the game, then
-press **Launch** to load it and play, and join the server again. Not yet seen in a real game.
+press **Launch** to load it and play, and join the server again.
 
 This flow has run in a real game, on a server with `modSync` set to `refuse`.
 
@@ -86,7 +84,7 @@ owner's settings.
   message says so too.
 - **Server owners:** your modpack doesn't need building again for this update, but players need the updated launcher.
 
-Joining a server never checked these mods, and still doesn't. Not yet seen in a real game.
+Joining a server never checked these mods, and still doesn't.
 
 ## Put a pack on a server
 

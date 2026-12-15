@@ -166,8 +166,7 @@ Read `summary.txt` before you post it. A character or server name you chose can 
 can't recognise that.
 
 If something is broken, the report still works: no Kiln, no game folder, a damaged profile or an unreadable file become
-lines under "Not readable", and the rest is written. Tested with unit tests and the launcher's own tests; a report made
-on a real Windows PC or Steam Deck is not checked yet.
+lines under "Not readable", and the rest is written. Unit and launcher tests cover the report writer.
 
 ## The game's impact memory
 
@@ -182,7 +181,7 @@ the pool. It only reads it and changes nothing in the game, on a player's game a
 - A text file `kiln/control/impacts` in the game folder with `dump` lists the top programs and the oldest hits once
   while the game runs; with `off` the watch is off until you remove the file.
 
-Not yet seen in a real game. If kiln.log warns, send it with a [support report](#save-a-support-report).
+If kiln.log warns, send it with a [support report](#save-a-support-report).
 
 ## Hooks and other DLLs
 
@@ -232,8 +231,8 @@ Tested on dedicated servers under Linux and Wine. Windows servers are untested.
 ### A game client
 
 `kiln debug --client <install> --allow-client-pause` attaches to the mods in a running **game client**, on Windows or under
-Proton. Built and covered by tests with fake processes, **not yet attached to a real game**. A breakpoint pauses the whole
-game, and a stopped client can lose its connection to the server it joined.
+Proton. Automated tests use simulated processes. A breakpoint pauses the whole game, and a stopped client can lose
+its connection to the server it joined.
 
 - **Consent first.** `--client` without `--allow-client-pause` (`"allowClientPause": true` in a VS Code configuration)
   starts nothing and answers `pause_consent_required`. `--max-pause-ms` (100 to 60000, 5000 by default for a client) makes
