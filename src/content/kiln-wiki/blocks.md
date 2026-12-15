@@ -2,7 +2,7 @@
 title: "Building blocks"
 description: "Say what you mean: a spell, a sword, a potion, a status, a creature. Kiln picks the game data, the ids and the programs."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-15"
 ---
 
 > **Works** since 0.2.0-dev.14. See [What works today](/kiln/wiki/status) for current feature coverage.
@@ -322,7 +322,21 @@ To run the production stations in players' bases from code (fill, stop, resume, 
 **New:** a prop can have a model of your own, `Visual = new VisualBlock { Model = "models/lantern.glb" }`. In
 `blocks/*.json`, `kiln cook` cooks the glTF by itself; from C#, add a model step to `assets/cook.json`. Its collision is
 the box around the model, or `Collider = new BoxCollider { Size = ... }`. `OnInteract` works as for furniture. A
-`Visual.Vfx` on a placed thing stays on it while it stands, like a lamp's light.
+For a steady light, put `Light` or `Visual.Vfx` on a separate prop or a manual station such as a workbench.
+A timed station switches the effect with its crafting state. Use `Processing.Running.Vfx` for a running
+effect. Combining it with `Light` or `Visual.Vfx` on the same station is an error because they share one effect slot.
+
+### Custom terrain tools
+
+A [building tool](/kiln/api/api/Kiln.BuildingToolBlock.html) pairs a [brush](/kiln/api/api/Kiln.TerrainBrushBlock.html)
+with a [material pool](/kiln/api/api/Kiln.ToolMaterialPoolBlock.html). The brush defines the shape of the edit.
+The pool controls which materials the player can select. Install the same mod on the host and each client
+and use `clients: mod`.
+
+On Enshrouded 1.0.2.5, use Kiln 0.2.0-dev.33.7 or later. If equipping a custom tool opens the standard
+Overgrowth Tool, check the startup message for the mod in `kiln.log`. Kiln reports when a game build lacks
+support, when hooks are disabled or when another mod conflicts. A mod can register its crafting recipe even
+if its custom brush is unavailable.
 
 ### Building-material pools
 
