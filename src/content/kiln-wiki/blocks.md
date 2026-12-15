@@ -384,9 +384,16 @@ and the game's VFX by name have been seen in the game.
   `"vfx": { "name": "warm_glow", "parameters": { "color": "#80c0ff" } }`. From code:
   `Vfx.PlayAt(burst, at, parameters: new VfxParams().Set("color", new Color(64, 160, 255)))`. A projectile's or a
   prop's VFX can't take them yet.
-- **Your own particle code**, for the advanced: [Particle shaders](/kiln/wiki/shaders).
+- Write your own [particle shaders](/kiln/wiki/shaders).
 
 Since 0.2.0-dev.33.3, `ParticleBlock.Model` can draw a game model for each particle. An effect still cannot supply its own sound, decals, fog or custom meshes here.
+
+**Model particles.** Set `Model = GameModelRef.Prop("Prop_Lantern_01")` on a particle to draw a rigid game model.
+The first time a client sees a model, and after a game update, the particle shows a soft round glow. Use
+`FallbackTexture = "vfx/lantern.png"` or `"fallbackTexture": "vfx/lantern.png"` to give that particle its own
+camera-facing sprite. The sprite follows the particle path without orbit. Kiln learns the model in a loaded world
+and draws it from the next game start. If the game has no rigid model for the key, the sprite stays and
+`kiln.log` explains why.
 
 ### The VFX budget
 

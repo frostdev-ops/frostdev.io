@@ -36,7 +36,13 @@ sets with `MapActions.SetMenuTrigger` (for example Shift+right-click); a plain r
 **Control the map** (since 0.2.0-dev.32.11, on the game's main thread). `Map.Close()` closes the map the way Escape does,
 `Map.Open(kind)` opens the map key's map or the in-game menu's map tab, `Map.SwitchTab` changes the menu's tab,
 `Map.CenterOn(position, zoomStep)` glides the map to a world position, and `Map.State` says what shows. Each call returns a
-result with a refusal and its reason, never an exception. Close the map once a teleport from its menu is done.
+result with a refusal and its reason for a valid request. Close the map once a teleport from its menu is done.
+
+**Open the backpack directly.** On the game's main thread, call `await Map.OpenMenu(MapMenuTab.Inventory)`.
+The menu selects Inventory before drawing its first tab, even when the last tab was the map. If the menu
+is already open, the same call selects Inventory there. You can also select Map, Journal, Crafting, Character
+or Skills. Social is read only. Check `Map.CanControl(MapOperation.OpenMenu)` for support and `Map.State.Tab`
+for the current tab. A chest or dialogue returns `Busy` and stays open.
 
 **Where the pointer is** (since 0.2.0-dev.32.23, mod API 0.2.47). `Map.CursorPosition` is the operating-system pointer on
 the open map in world metres (height zero, no ground lookup), or null. `MapView.GameCursor` is where the game's own cursor

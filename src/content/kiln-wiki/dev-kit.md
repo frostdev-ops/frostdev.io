@@ -119,7 +119,7 @@ additions. [Building blocks](/kiln/wiki/blocks)
 
 **New in 0.2.0-dev.27**, one topic each: `events` (subscribing, a cancelable event of your own), `saved-data` (world and
 player data), `rules` (Kiln.Rules, NoClip through Kiln's switch), `network` (a channel between server and client side),
-`screen-effect` (screen effects as blocks), and for the advanced tier `hooks` (a detour on a game function), `shader` (a particle effect with its own shader hooks)
+`screen-effect` (screen effects as blocks), `hooks` (a detour on a game function), `shader` (a particle effect with its own shader hooks)
 and `world-program` (a [program of your own](/kiln/wiki/world-programs) in the game's scheduler). `unit-test` makes a
 project for [tests with no game](/kiln/wiki/testing#tests-without-the-game).
 
@@ -150,7 +150,7 @@ The SDK download has sample mods, each for one topic. New in 0.2.0-dev.27, each 
 `SavedData` (world, player and entity data), `AdminTools` (strikes, kick, ban, NoClip for an admin), `CalmBell` (an
 interaction offer and a game setting changed for a while), `QuietServer` (pacing an empty server), `Loadouts`
 (`Items.Equip` and `Items.Unequip`), `SkyControl` (the weather), `AffixSword` ([affixes](/kiln/wiki/affixes)),
-`ItemData` (data on one item), and for the advanced tier `EngineRoom` (the game's systems listed, profiled and hooked).
+`ItemData` (data on one item), and `EngineRoom` (the game's systems listed, profiled and hooked).
 Kiln's sample mods answer "not on this server" when a feature is off on a game build, instead of failing.
 
 New in 0.2.0-dev.28: `boot-gallery` ([OnBoot](/kiln/wiki/onboot), with a resource patch), `OreVein`

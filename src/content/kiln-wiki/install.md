@@ -5,8 +5,6 @@ status: "works"
 updated: "2026-12-09"
 ---
 
-> **Current release: Kiln 0.2.0-dev.32.30.** Mod API 0.2.51; MDK 0.2.0-dev.32.30. Dev.32 is on the release channel.
->
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
 > Also on [GitHub](https://github.com/frostdev-ops/kiln/releases) and [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301).

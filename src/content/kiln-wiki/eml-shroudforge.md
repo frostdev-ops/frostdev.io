@@ -275,6 +275,14 @@ file is also written every 3 seconds instead of about 1.5 times a second.
 
 ### ShroudForge after a game update
 
+Steam can replace the game header while leaving a modded resources file in place. From dev.33.7, Doctor
+checks for this mismatch before Play and lists the affected mods. It offers a repair only when it can verify
+the existing EML change and its clean replacement. It keeps a copy of the replaced file.
+
+For ShroudForge changes or when Doctor cannot verify both files, close the game. In Steam, open
+**Enshrouded → Properties → Installed Files → Verify integrity of game files**. Then use **Play** in Kiln.
+Confirm the mods started before loading a world that needs them.
+
 Fixed in 0.2.0-dev.32.24. After a game update Kiln makes a fresh clean copy of the game's data for EML mods. It used to
 leave ShroudForge's note about the old copy behind, so ShroudForge refused to start with "enshrouded.kfc.bak was
 replaced". Kiln now moves that note together with the old copy. If ShroudForge already refuses to start for you, verify
@@ -434,8 +442,8 @@ bear 2.1 / beasts 2.2 asset packs. Each framework started once per run and each 
 boot committed 89 resources and added two items; the next reused identical patched resource hashes. Those checks verified
 the earlier Wine **Access denied** startup fix. They predate the final recovery guard and do not establish every mod pair.
 
-The bundled SF fork is ShroudForge 1.8.2 with Kiln's changes (fork branch `kiln-dev32.8-sync`, `3e78236f`, since
-0.2.0-dev.32.8). The mixed-server checks above ran on earlier pins; the first was `1ef3896068b9106a96743e55850b599d8cd08aad`
+Kiln dev.33.6 bundles ShroudForge 1.8.2 at `6e5e56a69`, with Hotfix 9 profiles for client 27410447 and
+server 27410843. The mixed-server checks above ran on earlier pins; the first was `1ef3896068b9106a96743e55850b599d8cd08aad`
 (`1.7.9 kiln.1ef3896`), whose clean component was rebuilt with matching source/submodule records and licenses. Reader/publication/recovery hardening and native review
 are complete; recovery checks cover refusal of linked staged paths. This source and build evidence is separate from the
 earlier mixed boots.

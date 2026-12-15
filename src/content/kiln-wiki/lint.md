@@ -92,7 +92,7 @@ Kiln.Sdk runs these over every mod, in `dotnet build` and live in your editor. T
 | `KILN104` | a mod object stored in process-wide state |
 | `KILN105` | a blocking call on the game thread |
 | `KILN106` | a thread, timer, watcher, socket or subscription never released |
-| `KILN107` | **error**: an advanced API without `KilnAdvanced` |
+| `KILN107` | Retired in dev.33.7. Native APIs no longer need a manifest flag. |
 | `KILN108` | a service used but not listed in `KilnServices`. Since 0.2.0-dev.29.16 a mod that lists `Stations` instead of `Blocks` no longer gets a false KILN108 for `BaseIdChange` |
 | `KILN110`, `KILN111`, `KILN112` | invalid or duplicate block names (**error**), unknown names or wrong block kinds, and `clients` too low for the blocks (**error**) |
 | `KILN120` | a Kiln result (`IKilnResult`, for example from `Items.Equip` or `NoClip.Set`) that nobody reads |

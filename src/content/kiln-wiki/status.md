@@ -1,19 +1,20 @@
 ---
 title: "What works today"
-description: "Kiln 0.2.0-dev.32.30: the game builds Kiln works on, what is still off, known limits, and game updates and saves."
+description: "The game builds Kiln works on, what is still off, known limits, and game updates and saves."
 updated: "2026-12-09"
 ---
 
-**Current: Kiln 0.2.0-dev.32.30 · mod API 0.2.51 · MDK 0.2.0-dev.32.30.**
-A mod that uses something new in 0.2.0-dev.32.30 declares `"apiVersion": "0.2.51"`. Every mod API change since dev.27
-only added things, so older mods keep loading.
-
-This page is the short current summary. Release notes remain the detailed record.
+Check the [download page](/kiln/download) for the current release and the SDK.
+For Hotfix 9 (Enshrouded 1.0.2.5), use Kiln dev.33.6 or later on both the client and the dedicated
+server. Leave the signed executable as Steam installed it. If asset mods stop loading after the
+game update, see [checking the game files](/kiln/wiki/eml-shroudforge#shroudforge-after-a-game-update).
 
 ## Game builds and what works
 
 | Game builds | What works, subject to the limits below |
 |---|---|
+| Client **27410447** | Hotfix 9 support includes large skill trees, modded ammunition, perk tooltips, character previews, mod-opened game screens and the ShroudForge profile. |
+| Dedicated server **27410843** | Hotfix 9 support includes offline chat, map markers, entity identity, collider queries and the ShroudForge profile. |
 | Client **27093864 / 27063612 / 27054636** | Kiln hooks, C# mods and menu; item screens and values; confirm dialog; chest, factory and Flame Altar screens opened by mods; crafting and station source screens; the station stock screen and the Gem Forge sources screen; character preview; map anchors and personal pins; mod asset icons; NPC speech and dialogue; ShroudForge's profiled in-game features |
 | Dedicated server **27094742 / 27054986 / 26430253** | Kiln mods and registry edits; items, gear and gem payments; tool wear and terraforming tools; enemy targets and shelter aggro clearing; server checks for screens opened by mods; damage calculation and weapon-category speed; bounded network receive work |
 
@@ -21,7 +22,7 @@ A feature's capability and reason say whether it is available in the running ses
 
 ## Still off
 
-On the **updated clients** (27054636, 27063612 and 27093864), **terraforming tool checks and tool wear in a world the
+On the older clients 27054636, 27063612 and 27093864, **terraforming tool checks and tool wear in a world the
 client hosts** remain off.
 
 Since 0.2.0-dev.32.14 the station stock screen, the Gem Forge sources screen and the client's guard for server mods

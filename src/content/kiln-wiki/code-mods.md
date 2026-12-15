@@ -159,6 +159,22 @@ Change the objects in place. They save with the world and survive a reload. `Pla
 - **Shared APIs**: put your API in its own assembly and list it in `exports`.
 - `Mods.All`, `Mods.IsLoaded(id)`, `Mods.Get(id)`: every mod and its state.
 
+### Share a function with an EMF Lua mod
+
+The PriceBoard sample shows how C# and Lua can cooperate in the same world. The C# mod registers
+`api.quote` with `Context.EmfLua.Provide` and creates `events.quoted` with `Context.EmfLua.Hook`.
+The mod ID becomes part of both names. Only members the author chooses to expose are visible to Lua.
+
+A Lua script running in Kiln's bundled host can call `emf.libraries.call` during its tick. Pass the
+current world, `"priceboard:api.quote"`, major version 1, a table such as `{quantity = 3}` and a
+callback. A successful return means the request was queued. The callback receives the quote on
+a later tick. At five gold per item the caller gets a total of 15.
+
+Other scripts can use `emf.libraries.subscribe` to hear `priceboard:events.quoted`. The sample
+shares who requested a quote with listeners and sends the price only to the caller. The C# handler
+must validate every request. A script ID cannot establish player identity. Calls stay on the
+same host or client and never cross the network. Check that `emf.libraries` exists before using it.
+
 ## Services
 
 Each part of the game is a service. List the ones you use in `KilnServices`:
@@ -234,7 +250,7 @@ every player's game. `Time.WeatherPhenomena` lists the names, `Time.Weather` the
 reports every change, the game's own rolls too (`ByKiln` tells them apart). Capability `time.weather_choose`. A hold
 doesn't outlast a server restart. The sample `SkyControl` uses it.
 
-## The advanced tier
+## Native APIs
 
-Low-level hooks into the game's code, for the rare mod that needs them. Opt in with `"advanced": true`. Detours, mid
-hooks, memory patches, symbols, and the hook registry new in 0.2.0-dev.21: [Hooks and patches](/kiln/wiki/hooks).
+[Hooks and patches](/kiln/wiki/hooks) explains how to check build support and use Kiln's shared registry.
+From dev.33.7, these APIs work without a manifest flag.

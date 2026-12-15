@@ -1,7 +1,7 @@
 ---
 title: "Hooks and patches"
 nav: "Hooks"
-description: "The advanced tier: detours, mid hooks, memory patches and symbols on game code and inside other mods' DLLs, from C# or a native plugin, through Kiln's one hook registry."
+description: "Native APIs for detours, mid hooks, memory patches and symbols on game code and inside other mods' DLLs, from C# or a native plugin, through Kiln's one hook registry."
 status: "works"
 updated: "2026-12-05"
 ---
@@ -11,27 +11,17 @@ updated: "2026-12-05"
 Hooks are for the rare mod that [blocks](/kiln/wiki/blocks), data packs and services can't cover. A hook runs your code
 inside a game function. It depends on the game build, so prefer the typed APIs where they exist.
 
-## Opt in
+## Check support
 
-Only a mod marked advanced may hook, patch or look up symbols. Set `<KilnAdvanced>true</KilnAdvanced>` in the project,
-or `"advanced": true` in `kiln.mod.json`:
-
-```json
-{ "id": "mycoremod", "version": "1.0.0", "apiVersion": "0.1", "entryAssembly": "MyCoremod.dll",
-  "side": "server", "advanced": true }
-```
+From 0.2.0-dev.33.7, Native APIs need no manifest opt-in. Declare the services you use and check
+their capabilities on the current game build. The SDK ignores `KilnAdvanced`. If your mod also targets
+older Kiln releases that require the flag, keep `"advanced": true` in your authored manifest.
 
 For game memory, `KILN140` flags writes outside the Gate. `GateRaw.Write` owns a write: it is journaled and reverted
 when the mod goes. Use a registry or Gate field where one covers the value, so it can outlive game updates. Since
 0.2.0-dev.32.1, `Memory.Read`, `TryRead` and `ReadBytes` cost the same wherever they read.
 
-Since 0.2.0-dev.32 the manifest also takes `"native": true`, the same setting under the name of its tier (the Native
-tier: raw hooks, symbols and memory; give one of the two, or both with the same value). `"advanced"` keeps working with no removal
-date, and a Kiln before dev.32 warns about an unknown `"native"` key and does not opt the mod in, so a mod for older Kilns keeps
-`"advanced": true`.
-
-Without it, the first hook call throws `InvalidOperationException`, and the build fails with
-[KILN107](/kiln/wiki/lint). Every hook, patch and symbol load is logged in `kiln/logs/kiln.log` with the mod id.
+Kiln records hooks, patches and symbol loads with the mod ID in `kiln/logs/kiln.log`.
 
 ## Detours
 
@@ -71,7 +61,7 @@ if (Capabilities.Is("hooks.typed") && Capabilities.Is(GetItemVolume.Capability))
 }
 ```
 
-New in 0.2.0-dev.29 (`KilnServices` `Hooks;Sigs`, advanced mods only). A typed hook sees a game function as a
+New in 0.2.0-dev.29 (`KilnServices` `Hooks;Sigs`). A typed hook sees a game function as a
 function: integer, pointer, float and double arguments, stack arguments and struct returns. The classes in `Kiln.Sigs`
 are generated from descriptors that Kiln checks against the function's code at load, so a descriptor a game update no
 longer fits is refused with a reason that names the argument. Kiln.Sigs has ten of the game's functions (item volume,

@@ -48,6 +48,30 @@ await Survivors.UnassignBed(smith.Id, SurvivorAssignmentOptions.Trusted);       
   (`ByKiln` false when the game or a player changed it).
 - **Not covered:** station or job assignment (the game keeps no such link), the walk to the bed and sleeping animations.
 
+## Decide who can summon a survivor
+
+A server mod can refuse a player's Summoning Staff placement before the game creates or moves the survivor.
+For example, this rule keeps the blacksmith's assistant at home while still allowing a bed change.
+
+```csharp
+var assistant = new SurvivorId(0x672da6c9u);
+if (Capabilities.Is(Survivors.SummoningCapability))
+{
+    Events.On<SurvivorSummoningEvent>(e =>
+    {
+        if (e.Survivor == assistant && e.Position.HasValue) e.Cancel();
+    });
+}
+```
+
+- `e.Player` is the player entity. `e.Survivor` is the stable roster id. A bed request has `e.Bed` and a null
+  `e.Position`. Canceling it leaves both ends of the existing assignment alone.
+- Subscribe to this exact event. The handler runs on a server job thread. Use copied ids and thread-safe snapshots.
+  Queue work that needs the tick thread with `Context.Scheduler.Post`.
+- `SurvivorSummonAcceptedEvent` reports a placement or move accepted by the server on the next tick. The game may
+  still reject the queued spawn. Bed changes raise `SurvivorAssignmentChangedEvent`. A mod's direct
+  `Survivors.Summon` call keeps its own `SurvivorSummonedEvent`.
+
 ## A day plan
 
 A **routine** is windows of the game day, each with one of the game's own villager tasks, and a fallback. When a villager

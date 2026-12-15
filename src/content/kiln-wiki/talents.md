@@ -47,6 +47,20 @@ it and its level. If the game's rules refuse a node moving back, its points come
 Remove a mod and its nodes are taken out and refunded at the next join. On a server without Kiln, the game resets the whole
 tree instead if the save holds Kiln nodes.
 
+### Colouring links on the SKILLS page
+
+Use `"linkColor": "#8072ff"` on a game-tree node or edit to tint the lines that lead to it. For a link from A to B,
+set it on B. On an `entry` it also supplies a default for its section. Each node can override the tint or keep it
+while choosing a different glow with `color`. The game still decides whether a link is active, available or inactive.
+
+```csharp
+GameTree.Edit(new GameNodeEdit(0x81d8b64f) { LinkColor = new Color(0x80, 0x72, 0xff) });
+```
+
+`GameNodeDefinition.LinkColor` works the same way. Leave the field out when replacing an edit to clear your tint.
+RGB preserves the game's alpha and intensity. An eight-digit JSON colour overrides the alpha. Check
+`Capabilities.Is(SkillTreeCanvas.LinkColorsCapability)` on the client. This changes only the drawing.
+
 ## A Kiln tree
 
 <!-- shot: ember-arts | The Ember Arts talent screen -->

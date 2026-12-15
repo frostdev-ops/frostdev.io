@@ -50,8 +50,8 @@ It needs `glslangValidator` (the Vulkan SDK, or your distribution's `glslang`). 
 "shader": { "file": "shaders/build/swirl.spv", "constants": [6, 0.8, 0.4] }
 ```
 
-The mod's `kiln.mod.json` must say `"advanced": true`; the launcher shows that. Every other field of the particle still
-applies: your hooks start from what the block says. The `ShaderSample` mod in the Kiln repository has a swirl, the same
+From dev.33.7, particle shaders need no manifest flag. Your hooks start from the settings in the particle block.
+The `ShaderSample` mod in the Kiln repository has a swirl, the same
 effect without its hooks to compare, and a module that's refused on purpose.
 
 **From the earlier kit:** sources that include `kiln_particle.hlsl` and `kiln_particle_main.hlsl` still build (the names
@@ -73,9 +73,8 @@ and the game compiles that. Kiln trusts neither the stamp nor the compiler: a ha
 - **Results:** a position, velocity or age that isn't a finite number kills the particle; other NaN or infinite values
   fall back to safe ones. Colours and speeds are clamped.
 
-If a check refuses a module (no Kiln stamp, built for another Kiln, over the budget, a forbidden instruction, no
-`"advanced": true`), Kiln's own sprite draws the particle instead, so the effect still shows, and `kiln.log` says why
-once.
+Kiln uses its own sprite and logs the reason once if the module lacks a Kiln stamp, targets another
+Kiln version, exceeds the budget or uses a forbidden instruction.
 
 **What it can't prevent.** A hook can make its own effect look wrong, and cost GPU time up to its budget. A module
 that's malformed in a way these checks don't cover could still make the GPU driver's compiler fail when the effect is

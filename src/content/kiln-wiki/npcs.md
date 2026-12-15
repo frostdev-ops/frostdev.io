@@ -62,6 +62,9 @@ In `quests/*.json`:
         "outputs": [ { "item": "Material_T1_Plant_Fibre", "count": 1 } ] } ] } } } }
 ```
 
+A quest clone keeps any combat body another mod installed on the original villager at startup.
+The clone has its own template and entity. It stays peaceful until a mod gives it an order.
+
 ## Placing
 
 `place` takes `"near": "player"`, an NPC id or `[x, y, z]` with `"distance": [min, max]`, or `"at": [x, y, z]`. It uses real ground
@@ -120,6 +123,29 @@ On a game NPC your topics add to its own. On a clone they replace the base's.
 
 `kiln lint` reports what the game can't do (KL312). So does the build, which then leaves out that mod's native data: its quests use
 chat lines.
+
+## A combat body for a single NPC
+
+Put `combat` in an NPC block to let that villager take combat orders. For example, add this to
+`blocks/village.json` in a mod with `"boot": true`, `"side": "both"` and `"clients": "mod"`.
+
+```json
+{
+  "format": 1,
+  "npcs": {
+    "tobin": { "name": "Tobin", "body": "fisher", "combat": { "styles": ["swordAndShield", "dualDaggers"] } }
+  }
+}
+```
+
+Only Tobin gets this body. He stays peaceful until a mod gives him an order. An empty `"combat": {}`
+chooses the companion brain and sword and shield. C# uses `Combat = new NpcCombat()` on an `NpcBlock`
+and takes effect at the next start.
+
+Another mod can also give Tobin a body by putting `"village:tobin"` in a `VillagerCombatBlock`'s
+`Villagers` list. Use the mod id and original block name, including after a rename. The block must be
+present at start and use a game villager on the player's skeleton. If the original already has a body,
+the clone inherits that brain. A missing death guard leaves all villagers as civilians.
 
 ## Moving villagers
 

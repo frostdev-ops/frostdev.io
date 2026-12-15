@@ -94,8 +94,7 @@ Each call returns a `BuildingInputResult` (`Ok`, `Reason`, `Refusal`, `Request`)
 - `expectedSession` 0 means the client world that runs now. Pass `Client.ClientWorldSession` to make sure the
   request is for the world you saw; a world that has ended since answers `Stale`.
 - The player is always the local player. A mod cannot drive another player's input.
-- Nothing to declare in `kiln.mod.json` beyond `"side": "client"` or `"both"`. It is not the advanced tier: it is
-  the player's own input, and the server decides.
+- Nothing to declare in `kiln.mod.json` beyond `"side": "client"` or `"both"`. The server decides whether to accept the input.
 - **Hooked at the first request.** Kiln puts its hook on the game's input path when a mod first submits, never at the
   start, so a player without such a mod never has it. That first submit takes a few milliseconds more. In the rare case
   the hook can't go in, the row turns off and the calls say so.
