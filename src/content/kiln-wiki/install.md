@@ -2,7 +2,7 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
@@ -104,6 +104,10 @@ another framework installed? Kiln keeps it, and copies your profile's mods for t
 copying over it (Ultimate ASI Loader, for example) replaces Kiln. Add the loader's download to the launcher like any
 mod instead; since 0.2.0-dev.29.4 Kiln places Ultimate ASI Loader as `xinput9_1_0.dll`
 ([Mods that run from the game folder](/kiln/wiki/other-mods#mods-that-run-from-the-game-folder)).
+
+**If an editor comes with more than one loader file**, look at the import preview before copying anything. An editor may need its own `dinput8.dll` alongside another file such as `xinput1_4.dll`. Kiln stops an incomplete import and shows which files belong together. Look for a download made for Kiln or EMF, or follow the editor author’s instructions for using both loaders together.
+
+If you already installed the editor, open **Doctor** and check the filenames. **Repair** can restore Kiln’s loader while leaving your saved blueprints in place. Test the editor separately before relying on it in a world you care about.
 
 **If another mod's installer already put Ultimate ASI Loader over Kiln's loader**, press **Repair**. Since
 0.2.0-dev.32.21 Play's message has a Repair button for it (it opens the **Runtime** page at Repair), the Runtime

@@ -3,8 +3,10 @@ title: "Server characters"
 nav: "Server characters"
 description: "Give everyone a fresh start on your Enshrouded server and let them keep what they earn there."
 status: "works"
-updated: "2026-12-12"
+updated: "2026-12-15"
 ---
+
+**Enshrouded 1.0.2.5** uses dedicated server build 27410843. If everyone gets “Server characters are unavailable” and the startup log says “Unknown character parser result format”, update Kiln on the server to 0.2.0-dev.33.7 or later and restart it. Keep the same profile, key and progress settings. Switching off Server Characters lets players bring their local characters instead.
 
 ## Turn it on with fresh
 
