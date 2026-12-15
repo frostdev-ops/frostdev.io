@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -232,6 +232,11 @@ Hud.Show("mymod.status", () => $"temp {_temp:F1}", HudAnchor.TopRight);
 Hud.Toast("Saved!", ToastKind.Success, seconds: 3);
 KeyBindings.Register("mymod.toggle", "F8", () => screen.Toggle(), "Toggle my window");
 ```
+
+Kiln puts lines from mods at the same anchor in a shared box. The player can move or hide that box in the
+[HUD editor](/kiln/wiki/kiln-menu#arrange-the-hud). For a shortcut with extra instructions, set `Help` on the
+`KeyBinding` returned by `Register`. The selected shortcut's inspector shows that text. The list still uses the
+short description. [Key blocks](/kiln/wiki/ui-blocks#buttons-and-keys) support the same option.
 
 Players remap keys in the Kiln menu, and since 0.2.0-dev.29.9 can leave an action unbound. A key Kiln handles doesn't
 also reach the game. Letter keys fire during play only, so typing in chat doesn't trigger them. Since 0.2.0-dev.29.3 a

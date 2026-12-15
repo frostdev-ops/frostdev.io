@@ -2,7 +2,7 @@
 title: "Game data"
 description: "Tune spells, creatures, attacks, buffs, perks and skill nodes with data packs, and clone them into new ones."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 Same rules as items: changes belong to your mod, come off when it unloads, and reach Kiln players through the server. They
@@ -117,3 +117,13 @@ buffs. A dedicated lab server ran with 4,096 clones.
 
 `Content.Templates`, `Arsenals`, `Sequences`, `Buffs`, `Perks` and `Skills` work like `Content.Items`: get an entry, read or
 set a path, reset it.
+
+### Search a long list
+
+Each `ReflectedResource.Get` reads the whole resource. To find one entry, use `FindIndex` once. For example,
+`knowledge.FindIndex("playerKnowledge.values", "id", 0x00ec3c3eL)` returns the first matching index or `-1`.
+To read the IDs in order, call `knowledge.GetAll<long>("playerKnowledge.values", "id")`. It returns a separate array
+and keeps duplicates. Changing the array leaves the game data alone.
+
+Each call reads its own snapshot. If you need the index and all the IDs from exactly the same read, call `GetAll`
+once and search that array. Check the Kiln log for the slowest mods if content setup takes too long.

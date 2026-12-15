@@ -3,7 +3,7 @@ title: "UI as blocks"
 nav: "UI blocks"
 description: "Define windows, HUD lines and keys in JSON or typed blocks, with config bindings and actions."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-15"
 ---
 
 > **New in 0.2.0-dev.20.** These blocks require the dev.20 runtime and MDK or newer.
@@ -56,6 +56,10 @@ something. A refusal shows as a toast.
 
 Keys use `<mod>:<name>` in the Kiln menu's Keys page. The player's rebinding survives a restart; say `was` if you rename a
 key block so that choice follows it. Since 0.2.0-dev.29.9 a player can also leave a key unbound there (Unbind).
+
+Use the optional `help` field on a key block for instructions that appear when a player selects it in **Keys**.
+For example, `"help": { "en": "Open the ledger to see today's sales.", "de": "Öffne das Kassenbuch für die heutigen Verkäufe." }`.
+The short label stays in the list. This text describes the action. The mod handles any timing or double taps.
 
 ## Refresh and unload
 

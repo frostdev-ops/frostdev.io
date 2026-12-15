@@ -3,7 +3,7 @@ title: "EMF mods"
 nav: "EMF mods"
 description: "Install EMF DLL and Lua mods on Kiln with API v49 (EMF 0.6.22) support: how Kiln hosts them without EMF's loader, what works, the current differences and the limits of what was tested."
 status: "partial"
-updated: "2026-12-09"
+updated: "2026-12-15"
 ---
 
 Kiln runs mods made for EMF (the Enshrouded Modding Framework), DLL and Lua mods, up to EMF 0.6.22 / API v49 (0.6.14 / v46
@@ -158,6 +158,13 @@ diagnostic build.
 **What EMF mod windows do is in kiln.log** (0.2.0-dev.29.9): a window's title and the rows you can click when it opens,
 then real changes, each click the mod receives and when it closes, kept short. A support report then shows whether a
 window like Expeditions' opened, what it listed and whether Send was clicked.
+
+## HUD text
+
+Text from `hud_set` and Lua's `emf.hud` shares Kiln's top-right, bottom-right or bottom-left box.
+Use [HUD in the Kiln menu](/kiln/wiki/kiln-menu#arrange-the-hud) to move a box. It can contain lines from several mods.
+If you previously saved a layout in EMF, Kiln can read it once for a fresh profile. Check the shared boxes in the
+editor afterward. A box that has yet to appear at import time keeps its Kiln defaults.
 
 ## Settings and commands
 

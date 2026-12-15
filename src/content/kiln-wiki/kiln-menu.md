@@ -3,12 +3,16 @@ title: "The Kiln menu in the game"
 nav: "The Kiln menu"
 description: "Open the full-screen Kiln menu, change settings and keys, browse commands, inspect conflicts and use Creative's visual pickers."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-15"
 ---
 
 Press **Insert**, or choose **Mods** in the game's main or pause menu. Kiln's menu is a full-screen page in the game's
 look. **Esc** or the controller's **B** goes back one step: out of a question, back from a page, to the section list,
 then out of the menu. **Q / E** or **LB / RB** switches sections.
+
+Kiln remembers your last page during this session, including the selected setting and your place in the list.
+Press **Mouse 4** to go back and **Mouse 5** to go forward. If there is no earlier page, Mouse 4 leaves the menu open.
+A shortcut to a particular screen still takes you straight there.
 
 ## Sections
 
@@ -17,6 +21,7 @@ then out of the menu. **Q / E** or **LB / RB** switches sections.
 | Mods | mods of every framework, their icons, versions, state and reasons for errors; select a mod for its actions and settings |
 | Settings | Kiln and Graphics first, then each mod; search by name |
 | Keys | bindings grouped by mod, with Keyboard and Controller columns; shared bindings are marked |
+| HUD | in a world, arrange the game's HUD, player bars and mod panels |
 | Server | the host, connection, mod sync, warnings and server mods; server windows you can choose to open. Those windows wrap their lines and you can resize them (since 0.2.0-dev.32.20) |
 | Commands | in a world only: the server's commands you may use |
 | Conflicts | what mods change, which value wins and why; names first, raw details on demand |
@@ -24,7 +29,8 @@ then out of the menu. **Q / E** or **LB / RB** switches sections.
 | Tools (Developer) | Log, Hooks and Status, including network counters and a test notice |
 
 A mod's page shows player-facing names. Its ids and folder appear on demand, not as a second line under every name.
-The launcher handles mod versions and updates.
+The launcher handles mod versions and updates. After a mod reload, its author and description refresh here.
+If the new details cannot be read, Kiln keeps the last readable text and shows a warning.
 
 **EMF mods** (since 0.2.0-dev.32.24) have **Enable mod** or **Disable mod** as their gold button, because Kiln runs them
 itself and EMF's own console and Mods tab don't open. The change applies at the next start. A mod switched off in the
@@ -61,6 +67,20 @@ On **Keys**, select a cell and press its new key or button. Reset restores a def
 The menu's own binding cannot be removed. The hint bar follows the input device you use; the right stick scrolls.
 The chat log's key, **Chat log (in the chat field)**, is here too, and can be a controller button
 ([The chat log](/kiln/wiki/in-game#the-chat-log)).
+
+Select a shortcut to see any extra instructions its author included, such as how long to hold the button.
+
+## Arrange the HUD
+
+1. In a world, press **Insert** during play and choose **HUD**. If **Arrange on screen** is dimmed in the pause menu,
+   return to play first. A part the game has yet to show, such as a boss bar, may also be unavailable.
+2. Choose **Arrange on screen**. Drag an outline to move it, or select one with the D-pad. The game keeps running.
+3. Choose **Apply** to save the layout for this profile or **Cancel** to go back to the saved layout.
+   Use the **HUD** page for exact bar offsets, colours and visibility.
+
+Lines from different mods can share a box. Moving or hiding a corner box affects every line in it,
+including [EMF text](/kiln/wiki/emf-mods#hud-text). For a shortcut straight to arrangement mode, assign **Arrange the HUD**
+on the **Keys** page. It starts unbound.
 
 ## Commands
 
