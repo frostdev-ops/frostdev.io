@@ -11,7 +11,7 @@ const port = Number(process.env.KP_PORT || 4390);
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'palette.spec.ts',
+  testMatch: ['palette.spec.ts', 'wiki.spec.ts'],
   outputDir: process.env.KP_E2E_OUT || '../test-results/palette',
   timeout: 45_000,
   expect: { timeout: 10_000 },
@@ -23,7 +23,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile', testMatch: 'palette.spec.ts', use: { ...devices['Pixel 7'] } },
+    { name: 'firefox', testMatch: 'wiki.spec.ts', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testMatch: 'wiki.spec.ts', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
     command: `node e2e/serve.mjs ${port}`,
