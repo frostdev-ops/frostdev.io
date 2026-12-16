@@ -13,7 +13,7 @@ Start with Enshrouded installed in Steam and the game closed. You'll make a mod 
 3. Choose **Install Kiln**. A box shows the version that will go into the game.
 4. Press **Install**. When it finishes, **Play** has a list for your mods.
 
-> If you have a world you care about, back it up before adding mods that change it. With the game closed, go to **Saves** → **Backups**. Press **Back up now**, then **Back up**. Wait for **Backed up**.
+> If you have a world you care about, back it up before adding mods that change it. With the game closed, open **Saves** and scroll down to the **Backups** box. Press **Back up now**, then **Back up**. Wait for **Backed up**.
 
 ## Get one mod
 

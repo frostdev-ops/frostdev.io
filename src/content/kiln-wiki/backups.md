@@ -34,7 +34,7 @@ The policy is separate for client and server, in `kiln/kiln.json`:
 Since 0.2.0-dev.32.8, the launcher warns and backs up before starts where Kiln's mods are or may be off:
 **Vanilla**, **Without mods**, an unverified build under `verified-only`, and a start that may ask the question.
 
-The copy holds your saves **and Kiln's own records of each world**. In **Saves > Backups**, look for
+The copy holds your saves **and Kiln's own records of each world**. On the **Saves** page, scroll down to the **Backups** box and look for
 **before a start without mods** or **before an unverified start**. If the backup fails, the game does not start.
 The oldest recovery backup marked as a start without mods is kept until you delete it. Kiln copies the saves;
 it does not rewrite the game's save files to make this backup.
@@ -42,7 +42,7 @@ it does not rewrite the game's save files to make this backup.
 **From Steam's Play button, Kiln backs up first too** (since 0.2.0-dev.32.14). The first time a game version Kiln does
 not know starts, Kiln copies your saves and Kiln's records of your worlds before any mod runs and before the in-game
 question, however the game was started. The question then says where the copy is: `kiln/backups/new-build/` in the
-game folder. In **Saves > Backups** it shows as **before a new game version**. This happens once per game version, so
+game folder. In the **Backups** box on the **Saves** page it shows as **before a new game version**. This happens once per game version, so
 a later Steam start of that version has no backup before the question. Kiln keeps the newest 3, and skips a copy
 bigger than 4 GiB or one that would leave less than 2 GiB free (kiln.log says so). For a modded world, keep its mods
 on, or wait for a Kiln update that verifies the game version.
@@ -51,7 +51,7 @@ A start with **Without mods** also puts the game's clean data files back first, 
 their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, not your saves, and it is not a backup. See
 [Play without mods](/kiln/wiki/install#play-without-mods).
 
-To recover, close the game. In **Saves > Backups**, restore a copy from before the damaging start. The launcher keeps
+To recover, close the game. In the **Backups** box on the **Saves** page, restore a copy from before the damaging start. The launcher keeps
 a copy of what it replaces. If Steam Cloud asks at the next start, keep the restored local files. Start with the mods
 loaded again, or the next save loses their content again.
 

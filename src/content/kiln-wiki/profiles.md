@@ -28,6 +28,17 @@ A profile is a saved set of mods and their switches. For several sets (one for a
 | Delete | deletes a profile, after a typed confirmation. The loaded one can't be deleted |
 | No profile | no profile at all: the game folder decides, and the mods in it load as they are |
 
+**Profiles share the same worlds and characters until you give one its own.** If you switch off a mod that a world needs
+and then load that world, the change can stay, for your other profiles too. To try mods without that risk:
+
+1. Close the game. On the **Saves** page, scroll down to the **Backups** box and press **Back up now**.
+2. Here in **Profiles**, press **Save current as...** to copy your profile.
+3. In the copy's `···` menu, choose **Worlds & characters...**, then **Own saves**. Pick **Copy current worlds & characters** or
+   **Start with empty slots** and press **Apply save setting**.
+4. Press **Load** on the copy. Load your first profile again to get its worlds, characters and mods back.
+
+**Use own saves...** on the **Saves** page changes the profile that is loaded now, so load the copy before you use it there.
+
 Each profile shows how many mods it has (of every kind) and the server it is for. A [server's modpack](/kiln/wiki/modpacks)
 makes a profile named **Server: &lt;name&gt;**, listed here too. When a profile other than **My mods** is loaded, Play
 names it in one small link at the top ("Profile: Ember run"), which opens Settings, Profiles.
