@@ -1,0 +1,16 @@
+---
+const draw = {
+ players:'M20 22Q14 23 11 33L5 55C3 67 12 70 20 62L31 51H49L60 62C68 70 77 67 75 55L69 33Q66 23 60 22L49 20H31ZM19 36h15M26.5 28v16M53 39h1m6-7h1M35 46h10',
+ modding:'M27 19 5 40l22 21M53 19l22 21-22 21M47 10 33 70',
+ crucible:'M40 5 73 23 40 41 7 23ZM7 39l33 18 33-18M7 55l33 18 33-18M40 41v16M24 14l32 18M40 57v16',
+ servers:'M10 10h60v24H10zM10 46h60v24H10zM20 22h1M20 58h1M40 22h20M40 58h20'
+ };
+interface Props { group: keyof typeof draw }
+---
+<svg class="badge" viewBox="0 0 100 100" aria-hidden="true">
+  <circle cx="50" cy="50" r="47" fill="none" stroke="#ffad604d" stroke-dasharray="1 5"/>
+  <circle cx="50" cy="50" r="40" fill="#ff620011" stroke="#ffae5844"/>
+  <g transform="translate(21 21) scale(.72)">
+  <path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d={draw[Astro.props.group]}/>
+  </g>
+</svg>

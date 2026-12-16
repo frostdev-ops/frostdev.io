@@ -1,0 +1,42 @@
+---
+import WikiLayout from '../../../../layouts/WikiLayout.astro';
+import { paths, topicFor, topicUrl, articleUrl } from '../../../../data/kilnWiki';
+import { title } from '../../../../lib/wikiPages';
+import Icon from '../../../../components/wiki/Icon.astro';
+import Chapters from '../../../../components/wiki/Chapters.astro';
+
+export function getStaticPaths() {
+  return paths.map((path) => ({ params: { path: path.id }, props: { path } }));
+}
+const { path } = Astro.props;
+const back = `/kiln/wiki#/${path.id}`;
+const groups = [path.group, ...(path.related ?? [])].map(topicFor);
+const readings = [...path.items.map(([slug]) => slug), ...path.extras];
+const others = readings.filter((slug) => !groups.some((topic) => topic.pages.includes(slug)));
+---
+<WikiLayout title={`${path.label} — All pages — Kiln wiki`} path={`/kiln/wiki/paths/${path.id}`} topic={path.group}
+  description={`All pages for the Kiln wiki reading path “${path.label}”.`}>
+  <div class="topic wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/kiln/wiki">Wiki</a><Icon name="next" /><a href={back}>{path.label}</a><Icon name="next" />All pages
+    </nav>
+    <div class="topicTitle">
+      <Icon name={path.group} /><h1>{path.label}</h1>
+      <a class="switch toPath" href={back}><span class="reverse"><Icon name="arrow" /></span>Back to path</a>
+    </div>
+    {groups.map((topic) => (
+      <section class="allGroup">
+        <h2><a href={topicUrl(topic.id)}>{topic.title} <Icon name="arrow" /></a></h2>
+        <Chapters topic={topic} />
+      </section>
+    ))}
+    {others.length > 0 && (
+      <section class="allGroup">
+        <h2>From other topics</h2>
+        <div class="indexes"><div>
+          {others.map((slug) => <a href={articleUrl(slug, path.id)}>{title(slug)}<Icon name="next" /></a>)}
+        </div></div>
+      </section>
+    )}
+  </div>
+</WikiLayout>

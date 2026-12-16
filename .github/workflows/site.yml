@@ -32,6 +32,7 @@ jobs:
       - run: npm run test:datapack
       - run: npm run check
       - run: npm run build
+      - run: npm run test:wiki
       - name: Verify the public static output
         run: |
           node --input-type=module <<'NODE'

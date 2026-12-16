@@ -1,0 +1,23 @@
+---
+import type { Topic, Slug } from '../../data/kilnWiki';
+import { articleUrl } from '../../data/kilnWiki';
+import { label, page } from '../../lib/wikiPages';
+import Icon from './Icon.astro';
+
+interface Props { topic: Topic; compact?: boolean; current?: Slug }
+const { topic, compact, current } = Astro.props;
+---
+<div class="indexes">
+  {topic.chapters.map((chapter, i) => (
+    <section>
+      <h3>{!compact && <b>{String(i + 1).padStart(2, '0')}</b>}{chapter.title}</h3>
+      {chapter.pages.map((slug) => (
+        <a href={articleUrl(slug)} aria-current={slug === current ? 'page' : undefined}>
+          {label(slug)}
+          {!compact && page(slug).frontmatter.status === 'pending' && <small>Game test pending</small>}
+          {!compact && <Icon name="next" />}
+        </a>
+      ))}
+    </section>
+  ))}
+</div>

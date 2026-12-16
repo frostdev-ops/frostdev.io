@@ -1,0 +1,25 @@
+---
+import WikiLayout from '../../../../layouts/WikiLayout.astro';
+import { topics, topicUrl } from '../../../../data/kilnWiki';
+import Icon from '../../../../components/wiki/Icon.astro';
+import Chapters from '../../../../components/wiki/Chapters.astro';
+
+export function getStaticPaths() {
+  return topics.map((topic) => ({ params: { topic: topic.id }, props: { topic } }));
+}
+const { topic } = Astro.props;
+---
+<WikiLayout title={`${topic.title} — Kiln wiki`} path={topicUrl(topic.id)} topic={topic.id}
+  description={`Browse all ${topic.pages.length} Kiln wiki pages in ${topic.title}.`}>
+  <div class="topic wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/kiln/wiki">Wiki</a><Icon name="next" />
+      <a data-browse href="#wiki-topics">Browse topics</a><Icon name="next" />{topic.title}
+    </nav>
+    <div class="topicTitle">
+      <Icon name={topic.id} /><h1>{topic.title}</h1><span>{topic.pages.length} pages</span>
+      <a class="switch" href="#wiki-topics" data-browse>Switch topic <Icon name="down" /></a>
+    </div>
+    <Chapters topic={topic} />
+  </div>
+</WikiLayout>

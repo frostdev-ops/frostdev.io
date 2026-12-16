@@ -1,0 +1,82 @@
+---
+import { topics, topicUrl, type Slug, type TopicId } from '../../data/kilnWiki';
+import { kilnWikiOrder } from '../../data/kiln';
+import Chapters from './Chapters.astro';
+import Icon from './Icon.astro';
+
+interface Props { current?: Slug; topic?: TopicId }
+const { current, topic = 'modding' } = Astro.props;
+---
+<dialog class="directoryPanel" aria-label="Browse topics" data-topic={topic}>
+  <div class="dialogTop">
+    <strong>Browse topics</strong>
+    <button type="button" class="x" aria-label="Close" autofocus><Icon name="close" /></button>
+  </div>
+  <div class="mapgrid">
+    <div class="switcher">
+      <div class="tools">
+        <a href="/kiln/wiki"><Icon name="home" /> Home</a>
+        <button type="button" data-search><Icon name="search" /> Search wiki</button>
+      </div>
+      <h3>{topics.length} topics · {kilnWikiOrder.length} pages</h3>
+      {topics.map(({ id, title, pages }) => (
+        <button type="button" class="choose" data-group={id} aria-controls={`shelf-${id}`}>
+          <Icon name={id} />{title}<small>{pages.length}</small><Icon name="next" />
+        </button>
+      ))}
+    </div>
+    {topics.map((entry) => (
+      <div class="shelf" id={`shelf-${entry.id}`} hidden>
+        <button type="button" class="back">← All topics</button>
+        <div class="shelfTop">
+          <h2>{entry.title}</h2>
+          <a href={topicUrl(entry.id)}>Open topic <Icon name="arrow" /></a>
+        </div>
+        <Chapters compact topic={entry} current={current} />
+      </div>
+    ))}
+  </div>
+</dialog>
+
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('.directoryPanel')!;
+  const choices = menu.querySelectorAll<HTMLButtonElement>('.choose');
+  const shelves = menu.querySelectorAll<HTMLElement>('.shelf');
+  const search = document.querySelector<HTMLButtonElement>('.head [data-kiln-palette]')!;
+  function select(group: string, inside = false) {
+    menu.classList.toggle('inside', inside);
+    menu.scrollTop = 0;
+    choices.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.group === group)));
+    shelves.forEach((shelf) => { shelf.hidden = shelf.id !== 'shelf-' + group; });
+    if (inside) menu.querySelector<HTMLAnchorElement>('.shelf:not([hidden]) .shelfTop a')?.focus({ preventScroll: true });
+  }
+  document.querySelectorAll<HTMLAnchorElement>('[data-browse]').forEach((link) => {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const path = document.querySelector<HTMLElement>('.itinerary:not([hidden])');
+      select(path?.dataset.topic ?? menu.dataset.topic!);
+      menu.showModal();
+    });
+  });
+  choices.forEach((button) => button.addEventListener('click', () => select(button.dataset.group!, true)));
+  menu.querySelectorAll('.back').forEach((back) => back.addEventListener('click', () => {
+    menu.classList.remove('inside');
+    menu.scrollTop = 0;
+    menu.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus();
+  }));
+  menu.querySelector('.x')!.addEventListener('click', () => menu.close());
+  menu.addEventListener('click', (event) => {
+    if (event.target === menu) menu.close();
+  });
+  menu.querySelector('[data-search]')!.addEventListener('click', () => {
+    menu.close();
+    search.click();
+  });
+  // Let the palette's normal global shortcuts take over, with focus restored outside this dialog.
+  menu.addEventListener('keydown', (event) => {
+    if (event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) menu.close();
+  });
+  window.addEventListener('pagehide', () => menu.close());
+</script>

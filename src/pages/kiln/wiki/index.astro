@@ -1,72 +1,67 @@
 ---
-import type { MarkdownInstance } from 'astro';
-import KilnLayout from '../../../layouts/KilnLayout.astro';
-import { kilnApi, kilnSource, kilnWikiSections, kilnStatusLabel, type KilnWikiFrontmatter } from '../../../data/kiln';
+import WikiLayout from '../../../layouts/WikiLayout.astro';
+import { paths, articleUrl } from '../../../data/kilnWiki';
+import { minutes, title } from '../../../lib/wikiPages';
+import Icon from '../../../components/wiki/Icon.astro';
+import Badge from '../../../components/wiki/Badge.astro';
+import '../../../styles/wiki-paths.css';
 
-const docs = import.meta.glob<MarkdownInstance<KilnWikiFrontmatter>>('../../../content/kiln-wiki/*.md', { eager: true });
-const bySlug = new Map(Object.entries(docs).map(([file, doc]) => [file.replace(/^.*\/|\.md$/g, ''), doc.frontmatter]));
-const pageCount = kilnWikiSections.reduce((n, section) => n + section.pages.length, 0);
-const start = [
-  { who: 'Players', title: 'Play with mods', text: 'Install Kiln, keep profiles, join modded servers.', href: '/kiln/wiki/install', go: 'Install Kiln' },
-  { who: 'Modpacks', title: 'Share modpacks', text: 'Crucible: your mods as a link or code. Install a pack in two clicks.', href: '/kiln/wiki/crucible-share', go: 'Share your mods' },
-  { who: 'Server admins', title: 'Run a server', text: 'Install, update and run servers. Manage them live.', href: '/kiln/wiki/servers', go: 'Run a server' },
-  { who: 'Modders', title: 'Write a mod', text: 'Template, build, hot reload, tests in the server.', href: '/kiln/wiki/first-mod', go: 'Your first mod' },
-];
+const choices = paths.filter((path) => path.id !== 'host');
+const server = paths.find((path) => path.id === 'host')!;
 ---
-
-<KilnLayout title="Kiln wiki — Mods for Enshrouded" description="The Kiln wiki: install Kiln, run modded Enshrouded servers, and write mods with C#, data packs, new items, talents, quests, sounds and the dev kit." path="/kiln/wiki">
-  <div class="kiln-hub">
-    <header class="kiln-hub-hero">
-      <div>
-        <p class="product-eyebrow"><a href="/kiln">Kiln</a> · Wiki</p>
-        <h1>Everything Kiln,<br /><span>in plain words.</span></h1>
-        <p class="lead">Play with mods, run a modded server, build your own. Short pages, real commands.</p>
-      </div>
-      <p class="kiln-hub-note"><strong>Kiln is in early access.</strong> These pages describe the current dev build. See <a href="/kiln/wiki/status">what works today</a>. Files: the <a href="/kiln/download">download page</a>. It’s open source (MIT): <a href={kilnSource}>GitHub</a>.</p>
-    </header>
-
-    <div class="kiln-hub-start">
-      {start.map((card) => (
-        <a href={card.href}>
-          <span class="who">{card.who}</span>
-          <h2>{card.title}</h2>
-          <p>{card.text}</p>
-          <span class="go">{card.go} <span aria-hidden="true">→</span></span>
+<WikiLayout title="Kiln wiki — Mods for Enshrouded" description="The Kiln wiki: install Kiln, run modded Enshrouded servers, and write mods with C#, data packs, new items, talents, quests, sounds and the dev kit." path="/kiln/wiki">
+  <div class="journeys">
+    <div class="choiceScene" id="/">
+      <div class="land"><div class="valley"></div></div>
+      <div class="chooser">
+        <div class="eyebrow">Enshrouded · Kiln wiki</div>
+        <h1>Choose your <em>path</em></h1>
+        <nav class="cards" aria-label="Reading paths">
+          {choices.map(({ id, group, label }) => (
+            <a class="card" data-path={id} href={`#/${id}`}>
+              <Badge group={group} /><span>{label}</span><Icon name="arrow" />
+            </a>
+          ))}
+        </nav>
+        <a class="forHost" data-path={server.id} href={`#/${server.id}`}>
+          <Icon name="servers" /><span>{server.label}</span><Icon name="arrow" />
         </a>
-      ))}
+      </div>
     </div>
-
-    {kilnWikiSections.map((section) => (
-      <section class="kiln-hub-section" aria-labelledby={`wiki-${section.id}`}>
-        <h2 id={`wiki-${section.id}`}>{section.title}<span>{section.pages.length} pages</span></h2>
-        <ul class="kiln-hub-list">
-          {section.pages.map((slug) => {
-            const page = bySlug.get(slug)!;
-            return (
-              <li>
-                <a href={`/kiln/wiki/${slug}`}>
-                  <strong>{page.nav ?? page.title}{page.status === 'pending' && <span class="kiln-badge" data-status="pending">{kilnStatusLabel.pending}</span>}</strong>
-                  <span class="d">{page.description}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+    {paths.map((path) => (
+      <section class={`itinerary trip-${path.id}`} id={`/${path.id}`} data-topic={path.group}>
+        <div class="land"><div class="valley"></div></div>
+        <div class="guide">
+          <nav class="pathNav" aria-label="Choose a reading path">
+            <a class="allPaths" href="#/"><span class="reverse"><Icon name="arrow" /></span>All paths</a>
+            <div>
+              {paths.map(({ id, step }) => <a href={`#/${id}`} aria-current={id === path.id ? 'page' : undefined}>{step}</a>)}
+            </div>
+          </nav>
+          <div class="pathTitle"><Badge group={path.group} /><h1>{path.label}</h1></div>
+          <nav class="steps" aria-label="Recommended reading">
+            {path.items.map(([slug, outcome], i) => (
+              <a class:list={['step', !i && 'first']} href={articleUrl(slug, path.id)}>
+                <span class="ordinal">{i ? String(i + 1).padStart(2, '0') : <Icon name="arrow" />}</span>
+                <span class="outcome">
+                  {!i && <small>Start here</small>}
+                  <strong style={`view-transition-name: reading-${slug}`}>{title(slug)}</strong>
+                  <span>{outcome}</span>
+                </span>
+                <span class="duration">{minutes(slug)} min</span><Icon name="next" />
+              </a>
+            ))}
+          </nav>
+          <section class="extras">
+            <h2>When you need it</h2>
+            <div>{path.extras.map((slug) => (
+              <a href={articleUrl(slug, path.id)}><span style={`view-transition-name: reading-${slug}`}>{title(slug)}</span><Icon name="next" /></a>
+            ))}</div>
+          </section>
+          <a class="showAll" href={`/kiln/wiki/paths/${path.id}`}>All pages for this <Icon name="arrow" /></a>
+        </div>
       </section>
     ))}
-
-    <section class="kiln-hub-section" aria-labelledby="wiki-api">
-      <h2 id="wiki-api">Reference for modders<span>the newest release</span></h2>
-      <ul class="kiln-hub-list">
-        <li><a href={kilnApi}><strong>API reference</strong><span class="d">Every type and member a mod can use, by service, with the modder's guide. Press / to search.</span></a></li>
-      </ul>
-    </section>
-
-    <section class="kiln-hub-section" aria-labelledby="wiki-agents">
-      <h2 id="wiki-agents">For AI agents<span>{pageCount} wiki pages, one skill</span></h2>
-      <ul class="kiln-hub-list">
-        <li><a href="/kiln/agents"><strong>Agent skill</strong><span class="d">Teach an AI agent to build Kiln mods.</span></a></li>
-      </ul>
-    </section>
   </div>
-</KilnLayout>
+</WikiLayout>
+<script src="../../../scripts/kiln/wiki-paths.ts"></script>

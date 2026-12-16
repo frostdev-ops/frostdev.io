@@ -1,0 +1,62 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Directory from '../components/wiki/Directory.astro';
+import Icon from '../components/wiki/Icon.astro';
+import { kilnApi, kilnSource } from '../data/kiln';
+import { topics, topicUrl, type Slug, type TopicId } from '../data/kilnWiki';
+import '../styles/wiki.css';
+
+interface Props { title: string; description: string; path: string; current?: Slug; topic?: TopicId }
+const { title, description, path, current, topic } = Astro.props;
+const canonical = `https://frostdev.io${path}`;
+---
+<BaseLayout title={title} description={description}>
+  <link slot="head" rel="canonical" href={canonical} />
+  <meta slot="head" property="og:title" content={title} />
+  <meta slot="head" property="og:description" content={description} />
+  <meta slot="head" property="og:url" content={canonical} />
+  <meta slot="head" property="og:type" content="website" />
+  <meta slot="head" property="og:image" content="https://frostdev.io/projects/kiln/kiln-og.webp" />
+  <meta slot="head" name="twitter:card" content="summary_large_image" />
+  <meta slot="head" name="google-adsense-account" content="ca-pub-1806642805052030" />
+  <script is:inline slot="head" type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>
+  <slot name="head" slot="head" />
+  <div class="wiki">
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="head">
+      <a class="logo" href="/kiln/wiki" aria-label="Kiln wiki home">
+        <img src="/projects/kiln/kiln-mark.svg" width="38" height="38" alt="" /><b>Kiln</b><span>Wiki</span>
+      </a>
+      <nav aria-label="Wiki">
+        <a href="#wiki-topics" data-browse class="openTopics"><Icon name="reference" /> Browse topics <Icon name="down" /></a>
+      </nav>
+      <button class="find" type="button" data-kiln-palette aria-label="Search wiki or ask Kiln AI" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /">
+        <Icon name="search" /><span>Search wiki</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
+      </button>
+      <a class="menu" data-browse href="#wiki-topics" aria-label="Browse topics">
+        <Icon name="menu" /><span class="shortMenu">Menu</span><span class="longMenu">Browse topics</span>
+      </a>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="wrap">
+      <nav id="wiki-topics" aria-label="All wiki topics">
+        {topics.map(({ id, title }) => <h2 id={`wiki-${id}`}><a href={topicUrl(id)}>{title}</a></h2>)}
+        <h2 id="wiki-api"><a href={kilnApi}>API reference</a></h2>
+        <h2 id="wiki-agents"><a href="/kiln/agents">Agent skill</a></h2>
+      </nav>
+      <nav aria-label="Kiln">
+        <a href="/kiln">Kiln home</a><a href="/kiln/download">Download Kiln</a><a href="/kiln/crucible">Crucible</a>
+        <a href="/kiln/datapack-generator">Data Pack Generator</a><a href="/kiln/roadmap">Roadmap</a>
+        <a href="/kiln/wiki/status">What works today</a><a href={kilnSource}>Kiln on GitHub</a><a href="/kiln/discord">Discord</a>
+      </nav>
+      <nav aria-label="Footer navigation">
+        <a href="/">© {new Date().getFullYear()} Frostdev</a><a href="/#projects">Projects</a><a href="/guides">Guides</a>
+        <a href="/login">Sign in ↗</a><a href="https://github.com/frostdev-ops">GitHub</a>
+        <a href="https://ko-fi.com/frostdev_ops">Support us on Ko-fi</a><a href="/security">Security</a>
+        <a href="/privacy">Privacy</a><a href="mailto:admin@frostdev.io">Contact</a>
+      </nav>
+      <p>Enshrouded is a trademark of Keen Games GmbH. Kiln is unofficial.</p>
+    </footer>
+    <Directory current={current} topic={topic} />
+  </div>
+</BaseLayout>
