@@ -7,6 +7,8 @@ updated: "2026-12-16"
 
 On Windows or Linux you'll need the [Kiln command](/kiln/wiki/first-mod#what-you-need), a working C# project and a GitHub repository you can publish to. Run each command in a terminal in your project folder. Try a practice repository first. Kiln's publisher tests used simulated GitHub replies.
 
+Made a data pack in the [Data Pack Generator](/kiln/datapack-generator)? The ZIP from **Download ZIP** is your download. Skip the next section and test that ZIP as it is, without extracting it. A server takes the folder inside the ZIP instead of a `.kiln` file.
+
 ## Make the download
 
 1. Set the new version in your project file (`.csproj`) or in `kiln.mod.json` if you write that file yourself.
@@ -60,7 +62,7 @@ Make sure the tested source is on GitHub. If it's your latest local commit, `git
    kiln publish --artifact "release/FILE.zip" --to github --plan release-plan.json
    ```
 
-4. If needed, run `kiln publish --store-token github`. Enter a fine-grained GitHub token with read and write access to this repository's contents when the command waits for input. Keep it out of your files and command line. Look for the storage confirmation.
+4. The first time, run `kiln publish --store-token github`. The command waits without showing a message. Paste a fine-grained GitHub token with read and write access to this repository's contents, then press Enter. The token stays hidden as you paste. Look for **The GitHub token is stored**. Never put the token in your files or in a command.
 5. Create the draft using your plan filename. On GitHub, check for the ZIP, its `.sha256` file for verifying the download and `kiln-release.json` for update checks.
 
    ```sh
