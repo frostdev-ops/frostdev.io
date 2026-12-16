@@ -87,6 +87,7 @@ function iconFor(it: Item): string {
   return `<span class="kp-ic" data-k="${it.kind}">${icon(name)}</span>`;
 }
 const COMMAND_ICON = new Map<string, string>();
+const AUDIENCES = new Set<Group>(['players', 'servers', 'packs', 'authors']);
 
 function synthetic(p: Partial<Item> & Pick<Item, 'id' | 'kind' | 'group' | 'title'>): Item {
   return { l: p.title.toLowerCase(), q: '', t: '', sub: '', summary: '', sig: '', url: '', badge: '', code: '', boost: 0, dup: 0, ti: -1, mi: -1, ml: 0, mq: 0, mt: 0, ...p };
@@ -409,7 +410,7 @@ class Palette extends HTMLElement {
       if (g.more > 0) {
         entries.push({
           key: `more:${g.group}`, act: 'more', more: g.group, ranges: [],
-          item: synthetic({ id: `more:${g.group}`, kind: 'heading', group: g.group, title: `Show ${g.more} more ${g.label.toLowerCase()}` }),
+          item: synthetic({ id: `more:${g.group}`, kind: 'heading', group: g.group, title: `Show ${g.more} more ${AUDIENCES.has(g.group) ? 'for ' : ''}${g.label.toLowerCase()}` }),
         });
       }
       return { label: g.label, note: related && n === 0 ? 'related to your question' : undefined, entries };
@@ -622,7 +623,8 @@ class Palette extends HTMLElement {
     }
     const u = new URL(url, location.href);
     this.close(false);
-    if (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search && u.hash) location.hash = u.hash;
+    // a heading on this page: stay on it, and in the wiki's reading path (?path=)
+    if (u.origin === location.origin && u.pathname === location.pathname && (!u.search || u.search === location.search) && u.hash) location.hash = u.hash;
     else location.assign(u.href);
   }
 
@@ -651,7 +653,7 @@ class Palette extends HTMLElement {
     const open = (what = 'open') => `<p class="kp-pv-hint"><kbd>↵</kbd> to ${what}${it.url ? ` · <kbd>${MOD}</kbd><kbd>↵</kbd> new tab` : ''}</p>`;
     let html = '';
     if (e.act === 'more') {
-      html = `<div class="kp-pv-blank">Show every match in ${esc(GROUP_LABEL[e.more!] ?? 'this group')}.</div>`;
+      html = `<div class="kp-pv-blank">Show every match ${AUDIENCES.has(e.more!) ? 'for' : 'in'} ${esc(GROUP_LABEL[e.more!] ?? 'this group')}.</div>`;
     } else if (e.act === 'ask' || e.act === 'continue') {
       const q = e.act === 'continue' ? it.summary : e.question ?? '';
       html = `${kind('Kiln AI')}${title(e.act === 'continue' ? 'Continue the chat' : 'Ask Kiln AI')}`
