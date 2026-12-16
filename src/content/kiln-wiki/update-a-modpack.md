@@ -32,6 +32,8 @@ Made your link with **Share to Crucible** on **Play**? Use [**Update link**](/ki
 3. If **Needs you** appears, choose a value for each setting. For example, **Keep 5** keeps your 5 and **Take 10** uses the pack's 10. The actual choices show your values.
 4. Press **Update**. With the game closed, the result shows the new version. You can check it before pressing **Play**.
 
+To use your own mods again, go back to **Profiles** and press **Load** beside your usual profile.
+
 ## If it doesn't work
 
 - **Version already published?** Choose a newer number on the same pack.

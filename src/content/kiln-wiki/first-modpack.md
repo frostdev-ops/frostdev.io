@@ -16,7 +16,7 @@ Use the desktop launcher on Windows or Linux with Kiln installed in Enshrouded. 
 4. Press **Create**. The **Mods** tab opens with an empty list.
 5. Use **Add file** to pick your ZIP. Check the name and version in the new row.
 6. Under **In the pack**, choose **Required** for the Wood Logs mod so everyone gets it.
-7. Open **Credits**. Check **Author** and **Source** for each mod. If you edit them, press **Save credits**.
+7. Open **Credits**. Check **Author** and **Source** for each mod. A link-only pack can leave them empty, so your own Wood Logs mod is fine as it is. If you edit them, press **Save credits**.
 
 ## Publish by link
 
@@ -37,6 +37,10 @@ Use the desktop launcher on Windows or Linux with Kiln installed in Enshrouded. 
 7. Press **Install and play**. When Enshrouded starts, look for the mod under **Mods**.
 
 Try it in a new world. Back up any existing world before using mods that change it.
+
+The player copy stays loaded after you quit. To go back to your own mods, open **Settings** → **Mods & profiles** → **Profiles** and press **Load** beside your usual profile, often **My mods**.
+
+Ready to share? Send friends the link or code. They need the Kiln Launcher with Kiln installed in Enshrouded. Then they start at **Got a code?** too.
 
 ## If it doesn't work
 
