@@ -1,0 +1,876 @@
+/* Shared Twilight Hearth shell, navigation, footer, and reusable wiki-grade visual primitives for Kiln pages. */
+@font-face {
+  font-family: 'Kiln Fraunces';
+  src: url('../assets/kiln/Fraunces-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Fragment jumps clear the sticky header. */
+html:has(.kiln-shell) {
+  background: #0f0d0c;
+  scroll-padding-top: 100px;
+  scroll-behavior: auto;
+}
+/* Lock viewport scroll while the mobile navigation drawer is open. */
+html:has(.kiln-shell dialog.kiln-drawer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.kiln-shell {
+  /* Exact Twilight Hearth palette tokens (shared with wiki.css) */
+  --bg: #0f0d0c;
+  --surface: #1f1b19;
+  --muted: #cdbfb5;
+  --fg: #f4ece6;
+  --line: #453a34;
+  --accent: #ffa56b;
+  --gold: #f9c74f;
+  --ember: #ff6a1a;
+  --ok: #8eda92;
+  --soft: #251b15;
+  --serif: 'Kiln Fraunces', Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --head-h: 74px;
+
+  /* Seamless aliases for legacy --k-* custom properties (kiln.css / crucible.css / datapack.css) */
+  --k-bg0: var(--bg);
+  --k-bg1: #171413;
+  --k-bg2: var(--surface);
+  --k-bg3: #2a2421;
+  --k-line: var(--line);
+  --k-line-strong: #574941;
+  --k-text0: var(--fg);
+  --k-text1: var(--muted);
+  --k-text2: #9b8c81;
+  --k-ember: var(--ember);
+  --k-ember-300: var(--accent);
+  --k-ember-400: #ff8540;
+  --k-gold: var(--gold);
+  --k-ok: var(--ok);
+  --k-display: var(--serif);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.55 system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.kiln-shell > main {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.kiln-shell > main:focus {
+  outline: none;
+}
+
+/* Keep legacy .kiln-root variables synced to the twilight hearth tokens inside .kiln-shell */
+.kiln-shell .kiln-root {
+  --k-bg0: var(--bg);
+  --k-bg1: #171413;
+  --k-bg2: var(--surface);
+  --k-bg3: #2a2421;
+  --k-line: var(--line);
+  --k-line-strong: #574941;
+  --k-text0: var(--fg);
+  --k-text1: var(--muted);
+  --k-text2: #9b8c81;
+  --k-ember: var(--ember);
+  --k-ember-300: var(--accent);
+  --k-ember-400: #ff8540;
+  --k-gold: var(--gold);
+  --k-ok: var(--ok);
+  --k-display: var(--serif);
+}
+
+/* Ensure roadmap's sticky toolbar docks right below the sticky twilight hearth header */
+.kiln-shell .kiln-rm-tools {
+  top: calc(var(--head-h) + 8px);
+  z-index: 3;
+}
+
+/* Skip link */
+.kiln-shell > .skip:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.kiln-shell > .skip:focus {
+  position: fixed;
+  left: 20px;
+  top: 10px;
+  z-index: 20;
+  padding: 14px;
+  background: var(--bg);
+  color: var(--fg);
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Shared icon and container utilities */
+.kiln-shell .i {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  vertical-align: middle;
+}
+.kiln-shell .wrap,
+.kh-wrap {
+  max-width: 1220px;
+  width: 89%;
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   Unified Twilight Hearth Header (exact match to WikiLayout .head)
+   ========================================================================== */
+.kiln-shell > .head {
+  display: flex;
+  align-items: center;
+  height: var(--head-h);
+  gap: 28px;
+  padding: 0 max(5.5vw, (100vw - 1220px) / 2);
+  position: sticky;
+  top: 0;
+  background: #171413;
+  z-index: 4;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 550;
+}
+.kiln-shell > .head :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.kiln-shell > .head button:focus-visible {
+  outline-offset: -3px;
+}
+.kiln-shell > .head .logo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 26px/1 var(--serif);
+  letter-spacing: -.04em;
+  white-space: nowrap;
+  flex: none;
+  color: var(--fg);
+}
+.kiln-shell > .head .logo:hover {
+  color: var(--accent);
+}
+.kiln-shell > .head .logo span {
+  color: var(--muted);
+  font-weight: 430;
+}
+.kiln-shell > .head nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: 8px;
+  min-width: 0;
+}
+.kiln-shell > .head nav a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  color: var(--muted);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color .18s, border-color .18s;
+}
+.kiln-shell > .head nav a:hover {
+  color: var(--accent);
+}
+.kiln-shell > .head nav a[aria-current="page"] {
+  color: #ffc98d;
+  border-bottom-color: var(--ember);
+}
+.kiln-shell > .head .menu,
+.kiln-shell > .head .find {
+  display: none;
+}
+.kp-ready .kiln-shell > .head .find,
+.kiln-shell > .head .find.find-link {
+  display: flex;
+}
+.kiln-shell > .head .find.find-link {
+  min-width: auto;
+  gap: 9px;
+  padding: 8px 14px;
+}
+.kiln-shell > .head .find {
+  align-items: center;
+  margin-left: auto;
+  border: 1px solid #786457;
+  border-radius: 10px;
+  padding: 9px 13px;
+  gap: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  min-width: 232px;
+  font-weight: 450;
+  text-align: left;
+  transition: border-color .18s, color .18s;
+}
+.kiln-shell > .head .find:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.kiln-shell > .head .find kbd {
+  margin-left: auto;
+  font: 12px/1.4 var(--mono);
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.kiln-shell > .head .menu {
+  align-items: center;
+  gap: 10px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.kiln-shell > .head .menu:hover {
+  color: var(--accent);
+}
+.kiln-shell > .head .longMenu {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .kiln-shell > .head {
+    gap: 18px;
+  }
+  .kiln-shell > .head nav {
+    gap: 15px;
+    margin-left: 4px;
+  }
+  .kiln-shell > .head .find {
+    min-width: 196px;
+  }
+}
+@media (max-width: 1070px) {
+  .kiln-shell > .head nav,
+  .kiln-shell > .head .find.find-link {
+    display: none;
+  }
+  .kiln-shell > .head .menu {
+    display: flex;
+    padding: 10px 3px;
+    margin-left: auto;
+  }
+  .kp-ready .kiln-shell > .head .menu {
+    margin-left: 0;
+  }
+  .kiln-shell .wrap,
+  .kh-wrap {
+    width: 91%;
+  }
+}
+@media (min-width: 650px) and (max-width: 1070px) {
+  .kiln-shell > .head .longMenu {
+    display: block;
+  }
+  .kiln-shell > .head .shortMenu {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .kiln-shell > .head {
+    padding: 0 5%;
+  }
+  .kiln-shell > .head .logo {
+    font-size: 23px;
+  }
+  .kiln-shell > .head .logo img {
+    width: 32px;
+    height: 32px;
+  }
+  .kiln-shell .wrap,
+  .kh-wrap {
+    width: 90%;
+  }
+}
+@media (max-width: 760px) {
+  .kiln-shell {
+    --head-h: 64px;
+  }
+  .kiln-shell > .head {
+    gap: 10px;
+  }
+  .kiln-shell > .head .find {
+    min-width: 180px;
+  }
+}
+@media (max-width: 649px) {
+  .kiln-shell > .head .find {
+    min-width: 40px;
+    width: 40px;
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+  .kiln-shell > .head .find span,
+  .kiln-shell > .head .find kbd {
+    display: none;
+  }
+  .kiln-shell > .head .logo {
+    gap: 5px;
+  }
+  .kiln-shell > .head .menu {
+    gap: 6px;
+  }
+  .kiln-shell > .head .menu .i,
+  .kiln-shell > .head .find .i {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-width: 360px) {
+  .kiln-shell > .head .menu span {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Mobile Slide-Over Drawer (styled identically to Directory.astro .directoryPanel)
+   ========================================================================== */
+.kiln-shell dialog.kiln-drawer {
+  padding: 0;
+  margin: 0 0 0 auto;
+  width: min(100%, 420px);
+  max-width: 100%;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  background: #171413;
+  color: var(--fg);
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: 0 24px 90px #0006;
+  overscroll-behavior: contain;
+}
+.kiln-shell dialog.kiln-drawer::backdrop {
+  background: #090913aa;
+  backdrop-filter: blur(5px);
+}
+.kiln-shell dialog.kiln-drawer :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.kiln-drawer .dialogTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  font: 600 22px var(--serif);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #171413;
+}
+.kiln-drawer .dialogTop .drawerBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kiln-drawer .x {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 50%;
+  color: var(--fg);
+  transition: background .16s, color .16s;
+}
+.kiln-drawer .x:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.kiln-drawer .drawerBody {
+  padding: 0 16px 28px;
+}
+.kiln-drawer .drawerTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.kiln-drawer .drawerTools :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--muted);
+  transition: color .16s, background .16s;
+}
+.kiln-drawer .drawerTools :is(a, button):hover {
+  color: var(--accent);
+  background: var(--soft);
+}
+.kiln-drawer .drawerTools [data-drawer-search] {
+  display: none;
+}
+.kp-ready .kiln-drawer .drawerTools [data-drawer-search] {
+  display: flex;
+}
+.kiln-drawer .drawerGroup {
+  padding-top: 18px;
+}
+.kiln-drawer .drawerGroup + .drawerGroup {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.kiln-drawer .drawerHeading {
+  margin: 0 10px 8px;
+  font: 700 11.5px/1.4 system-ui, sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.kiln-drawer .drawerLinks {
+  display: grid;
+  gap: 2px;
+}
+.kiln-drawer .drawerLinks a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 15.5px;
+  font-weight: 500;
+  transition: color .16s, background .16s;
+}
+.kiln-drawer .drawerLinks a .i {
+  width: 15px;
+  height: 15px;
+  opacity: .6;
+}
+.kiln-drawer .drawerLinks a:hover,
+.kiln-drawer .drawerLinks a[aria-current="page"] {
+  color: var(--accent);
+  background: #3a261d;
+}
+.kiln-drawer .drawerLinks a[aria-current="page"] .i {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Unified Twilight Hearth Footer (exact match to WikiLayout footer)
+   ========================================================================== */
+.kiln-shell > footer.kiln-footer {
+  padding: 30px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.kiln-shell > footer.kiln-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.kiln-shell > footer.kiln-footer nav a {
+  display: block;
+  padding-block: 3px;
+  transition: color .16s;
+}
+.kiln-shell > footer.kiln-footer nav a:hover {
+  color: var(--accent);
+}
+.kiln-shell > footer.kiln-footer nav a[aria-current="page"] {
+  color: #ffc98d;
+}
+.kiln-shell > footer.kiln-footer nav a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.kiln-shell > footer.kiln-footer p {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   Shared Wiki-Grade Visual Primitives (.kh-* and .glimmer)
+   Usable by roadmap, build, kiln, download, announcements, agents, discord…
+   ========================================================================== */
+.kh-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+/* Atmospheric twilight valley hero backdrop */
+.kh-land {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: clamp(460px, 44vw, 820px);
+  pointer-events: none;
+  overflow: hidden;
+}
+.kh-land-compact {
+  height: clamp(320px, 34vw, 450px);
+}
+.kh-valley {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: url('/projects/kiln/wiki-valley.svg') center top / cover no-repeat;
+  pointer-events: none;
+}
+.kh-land-compact .kh-valley {
+  inset: -70px -4% 0;
+  height: auto;
+  opacity: .74;
+}
+.kh-land::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 30%, #170c08ad, transparent 52%),
+    linear-gradient(180deg, #120e0c99 0%, transparent 34%, transparent 56%, var(--bg, #0f0d0c) 100%);
+}
+.kh-land-compact::after {
+  background:
+    radial-gradient(ellipse 68% 72% at 24% 8%, #ff6a1a22, transparent 62%),
+    linear-gradient(180deg, #120e0cbd 0%, #140f0c85 42%, var(--bg, #0f0d0c) 100%);
+}
+@media (max-width: 760px) {
+  .kh-land {
+    height: 354px;
+  }
+  .kh-land-compact {
+    height: 290px;
+  }
+}
+@media (max-width: 620px) {
+  .kh-land {
+    height: 330px;
+  }
+  .kh-valley {
+    width: 190%;
+    left: -76%;
+  }
+  .kh-land-compact .kh-valley {
+    inset: -40px -25% 0;
+    width: auto;
+    opacity: .52;
+  }
+}
+
+/* Gold uppercase tracked eyebrows (optionally flanked with warm hairlines) */
+.kh-eyebrow {
+  font: 700 12px/1.4 system-ui, sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--gold, #f9c74f);
+}
+.kh-eyebrow-centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  letter-spacing: .21em;
+  text-shadow: 0 2px 4px #180f0c;
+}
+.kh-eyebrow-centered::before,
+.kh-eyebrow-centered::after {
+  content: "";
+  width: 58px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e8974e);
+}
+.kh-eyebrow-centered::after {
+  transform: rotate(180deg);
+}
+@media (max-width: 620px) {
+  .kh-eyebrow-centered {
+    font-size: 10.5px;
+    gap: 11px;
+  }
+  .kh-eyebrow-centered::before,
+  .kh-eyebrow-centered::after {
+    width: 34px;
+  }
+}
+
+/* Breadcrumb strip matching wiki.css .crumb */
+.kh-crumb,
+.kiln-shell .crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--muted, #cdbfb5);
+}
+.kh-crumb .i,
+.kiln-shell .crumb .i {
+  width: 14px;
+  height: 14px;
+}
+.kh-crumb a,
+.kiln-shell .crumb a {
+  padding-block: 5px;
+  margin-block: -5px;
+  transition: color .16s;
+}
+.kh-crumb a:hover,
+.kiln-shell .crumb a:hover {
+  color: var(--accent, #ffa56b);
+}
+
+/* Signature Twilight Hearth surface cards with top-edge radial ember sheen */
+.kh-card {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #45362f;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0, #3a21147a, transparent 74%),
+    linear-gradient(#211a16fa, #171413);
+  box-shadow: 0 15px 42px #0c070675, inset 0 1px #ffcc9c26;
+  color: var(--fg, #f4ece6);
+  transition: border-color .2s, color .2s;
+}
+.kh-card-featured {
+  border-color: #98603b;
+  background:
+    radial-gradient(ellipse at 50% 0, #492817, transparent 75%),
+    linear-gradient(#211a16fa, #171413);
+  box-shadow: 0 15px 42px #0c070681, inset 0 1px #ffcc9c3b;
+}
+.kh-card::after,
+.kh-step::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 0, #ff761e40, transparent 80%);
+  box-shadow: 0 0 40px #ff67132e, inset 0 1px 0 0 #ffb559;
+  transition: opacity .2s;
+}
+.kh-card:hover::after,
+.kh-card:focus-visible::after,
+.kh-step:hover::after,
+.kh-step:focus-visible::after {
+  opacity: 1;
+}
+.kh-card:hover,
+.kh-card:focus-visible,
+.kh-step:hover,
+.kh-step:focus-visible {
+  color: #fff3e8;
+  border-color: #ffa25f;
+}
+
+/* Stacked step rows (echoing wiki-paths .step) */
+.kh-steps {
+  background: #141110;
+  border-radius: 14px;
+  box-shadow: 0 12px 34px #05030338;
+}
+.kh-step {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #45362f;
+  background: #141110;
+  transition: border-color .2s, color .2s;
+}
+.kh-steps > .kh-step + .kh-step {
+  border-top-color: transparent;
+}
+.kh-steps > .kh-step:first-child {
+  border-radius: 13px 13px 0 0;
+}
+.kh-steps > .kh-step:last-child {
+  border-radius: 0 0 13px 13px;
+}
+.kh-steps > .kh-step:only-child {
+  border-radius: 13px;
+}
+.kh-step::after {
+  background: linear-gradient(90deg, #ff701712, transparent);
+}
+.kh-step-first {
+  background: linear-gradient(115deg, #402113, #251811 75%);
+  border-color: #bd6b36;
+}
+
+/* Primary & secondary hearth buttons */
+.kh-btn,
+.kh-btn-ghost {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: filter .18s, transform .18s, border-color .18s, color .18s, background .18s, box-shadow .18s;
+}
+.kh-btn {
+  border: 1px solid #ff8a3d;
+  background: linear-gradient(125deg, #ff7b2d, #e86016);
+  color: #190c06;
+  font-weight: 700;
+  box-shadow: 0 10px 28px #ff6a1a2e, inset 0 1px #ffd0a666;
+}
+.kh-btn:hover,
+.kh-btn:focus-visible {
+  color: #140904;
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px #ff6a1a42, inset 0 1px #ffdcb888;
+}
+.kh-btn-ghost {
+  border: 1px solid #5c4b41;
+  background: var(--surface, #1f1b19);
+  color: var(--fg, #f4ece6);
+  font-weight: 600;
+}
+.kh-btn-ghost:hover,
+.kh-btn-ghost:focus-visible {
+  border-color: var(--accent, #ffa56b);
+  color: #fff3e8;
+  background: #27201c;
+}
+.kh-btn .i,
+.kh-btn-ghost .i {
+  width: 18px;
+  height: 18px;
+  transition: transform .2s cubic-bezier(.2, .78, .2, 1);
+}
+.kh-btn:hover .i,
+.kh-btn:focus-visible .i,
+.kh-btn-ghost:hover .i,
+.kh-btn-ghost:focus-visible .i {
+  transform: translateX(4px);
+}
+.kh-btn:focus-visible,
+.kh-btn-ghost:focus-visible {
+  outline: 3px solid var(--accent, #ffa56b);
+  outline-offset: 3px;
+}
+
+/* Ember spark particles (exact match to wiki-paths.css .glimmer) */
+:where([data-glimmer]) {
+  position: relative;
+}
+.glimmer {
+  position: absolute;
+  pointer-events: none;
+  top: var(--glimmer-y, 22%);
+  left: var(--glimmer-x, 54%);
+  width: 1px;
+  height: 1px;
+  z-index: 2;
+}
+.glimmer i {
+  position: absolute;
+  opacity: 0;
+  width: 3px;
+  height: 5px;
+  border-radius: 55%;
+  background: #ffbd53;
+  box-shadow: 0 0 7px 2px #ff750c;
+}
+
+/* ==========================================================================
+   Cross-document View Transitions & Reduced Motion & Print
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(*) {
+    animation-duration: .32s;
+    animation-timing-function: cubic-bezier(.2, .78, .2, 1);
+  }
+  ::view-transition-group(root) {
+    animation-duration: .19s;
+  }
+  .kiln-shell > .head {
+    view-transition-name: wiki-header;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiln-shell *,
+  .kiln-shell *::before,
+  .kiln-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .kh-btn:hover,
+  .kh-btn:focus-visible,
+  .kh-btn:hover .i,
+  .kh-btn:focus-visible .i,
+  .kh-btn-ghost:hover .i,
+  .kh-btn-ghost:focus-visible .i {
+    transform: none;
+  }
+}
+
+@media print {
+  html:has(.kiln-shell),
+  body:has(.kiln-shell) {
+    background: none;
+  }
+  .kiln-shell {
+    --bg: #fff;
+    --surface: #fff;
+    --soft: #fff;
+    --muted: #444;
+    --fg: #111;
+    --line: #bbb;
+    --accent: #8a3a08;
+    --gold: #6b4a00;
+    --ok: #1f6b24;
+    background: none;
+  }
+  .kiln-shell > .head,
+  .kiln-shell > footer.kiln-footer nav,
+  .kiln-shell dialog.kiln-drawer,
+  .kh-land {
+    display: none;
+  }
+}

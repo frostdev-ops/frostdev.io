@@ -136,8 +136,9 @@ export function packCard(p: Pack, { extra }: { extra?: Node } = {}) {
     p.builds?.length ? h('li', { text: `build ${p.builds[0]}` }) : null,
     p.serverPack ? h('li', { text: 'server pack' }) : null);
   return h('li', {},
-    h('article', { class: 'c-card' },
-      h('img', { class: 'cover', src: coverUrl(p, true), width: 640, height: 360, alt: '', loading: 'lazy' }),
+    h('article', { class: 'c-card', 'data-glimmer': '' },
+      h('div', { class: 'c-card-media' },
+        h('img', { class: 'cover', src: coverUrl(p, true), width: 640, height: 360, alt: '', loading: 'lazy' })),
       h('div', { class: 'body' },
         h('h3', {}, h('a', { href: packPath(p), text: p.title })),
         h('p', { class: 'by', text: `by ${p.owner?.name ?? 'unknown'} · updated ${fmtWhen(p.updated)}` }),

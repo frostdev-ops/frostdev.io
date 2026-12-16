@@ -2,6 +2,7 @@
 // sort; the query lives in the address so a search can be shared and Back works.
 import { $, api, ApiError, h, packCard, pageData, type Pack, say, skeletonCards } from './api.ts';
 import { countLine, emptyBrowse, FILTER_KEYS } from '../../lib/crucibleView.ts';
+import { animateSwitch, bindGlimmer, move } from '../kiln/kiln-motion.ts';
 import './account.ts';
 
 interface Results { packs: Pack[]; page: number; more: boolean }
@@ -86,7 +87,20 @@ function show(r: Results, s: State, append: boolean) {
   list.removeAttribute('aria-busy');
   const firstNew = list.children.length;
   if (!append) list.replaceChildren();
-  for (const p of r.packs) list.append(packCard(p));
+  const added: HTMLElement[] = [];
+  for (const p of r.packs) {
+    const item = packCard(p);
+    list.append(item);
+    added.push(item);
+  }
+  bindGlimmer(list);
+  if (added.length) {
+    if (append) {
+      added.forEach((el, i) => move(el, { opacity: 0, transform: 'translateY(14px)' }, 230, Math.min(i, 10) * 24));
+    } else {
+      animateSwitch(added, 0, { duration: 240, stagger: 24, maxStaggerIndex: 12 });
+    }
+  }
   const n = list.children.length;
   $('c-empty').hidden = n > 0;
   if (!n) {

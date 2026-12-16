@@ -1,7 +1,9 @@
 ---
 import KilnLayout from '../../../layouts/KilnLayout.astro';
 import KilnFile from '../../../components/KilnFile.astro';
+import Icon from '../../../components/wiki/Icon.astro';
 import { fileHref, release, stableLinks } from '../../../lib/kilnDownloads';
+import '../../../styles/kiln-pages.css';
 
 // The stable links /kiln/download/windows, /linux, /deb, /rpm, /server and /runtime. The site is static, so each one is a
 // small page that sends the browser to the current version's file with a zero-second meta refresh and shows the same
@@ -22,15 +24,45 @@ const href = fileHref(file.path);
 >
   <meta slot="head" http-equiv="refresh" content={`0; url=${href}`} />
   <meta slot="head" name="robots" content="noindex" />
-  <div class="kiln-dl">
-    <header class="kiln-dl-hero">
-      <p class="product-eyebrow"><a href="/kiln">Kiln</a> · <a href="/kiln/download">Download</a></p>
-      <h1>{file.label}<br /><span>{release.version}</span></h1>
-      <p class="lead">Your download should start by itself. If it does not, use the button.</p>
-    </header>
-    <ul class="kiln-dl-main single"><KilnFile file={file} variant="card" /></ul>
-    <div class="kiln-prose">
-      <p>Every other file, with its checksum, is on the <a href="/kiln/download">download page</a>.</p>
-    </div>
+
+  <div class="kp-page">
+    <section class="kh-hero" aria-labelledby="dl-target-title">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
+
+      <div class="kp-wrap-narrow">
+        <div class="kp-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <a href="/kiln/download">Download</a>
+            <Icon name="next" />
+            <span>{file.label}</span>
+          </nav>
+        </div>
+
+        <header class="kp-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="14">
+          <p class="kh-eyebrow">Stable download · {release.version}</p>
+          <h1 id="dl-target-title">{file.label}<br /><em>{release.version}</em></h1>
+          <p class="kp-lead">Your download should start by itself. If it does not, use the button below.</p>
+        </header>
+
+        <ul class="kh-dl-cards single" data-reveal-group data-reveal-immediate data-reveal-delay="60">
+          <KilnFile file={file} variant="card" />
+        </ul>
+
+        <div class="kp-actions">
+          <a class="kh-btn-ghost" href="/kiln/download">
+            <span>All downloads &amp; checksums</span>
+            <Icon name="next" />
+          </a>
+          <a class="kh-btn-ghost" href="/kiln/wiki/install">
+            <span>Read the install guide</span>
+            <Icon name="next" />
+          </a>
+        </div>
+      </div>
+    </section>
   </div>
 </KilnLayout>

@@ -1,10 +1,31 @@
 ---
 import KilnLayout from '../../layouts/KilnLayout.astro';
+import Icon from '../../components/wiki/Icon.astro';
+import '../../styles/kiln-pages.css';
 
 // "Kiln on Discord": where the Kiln app's install link points (the Install Link's Custom URL in Discord's developer
 // portal). The app is not offered for other servers, so this page sends people to the Kiln Discord server and to the
 // launcher instead, and links the app's privacy policy and terms. docs/public-pages.md: "Kiln on Discord".
 const invite = 'https://discord.gg/7pjr8SMTfU';
+
+const launcherFeatures = [
+  {
+    title: 'Sign in with Discord',
+    body: 'Sign in with Discord, and join the Kiln server from the launcher.',
+  },
+  {
+    title: 'Send a report to Kiln support',
+    body: 'The launcher opens a support post for you with what the Kiln team needs, after showing you what will be sent.',
+  },
+  {
+    title: 'Show Kiln on your profile',
+    body: 'Your Discord profile can show that you are playing Enshrouded with Kiln. It is off until you turn it on.',
+  },
+  {
+    title: 'Help test Kiln',
+    body: 'Volunteer as a tester, see what to try in each test build, and send your results.',
+  },
+];
 ---
 
 <KilnLayout
@@ -12,34 +33,111 @@ const invite = 'https://discord.gg/7pjr8SMTfU';
   description="Join the Kiln Discord server for help, news and mods for Enshrouded. The Kiln app on Discord works there and in the Kiln Launcher."
   path="/kiln/discord"
 >
-  <article class="product-page reading-page">
-    <p class="article-meta"><a href="/kiln">Kiln</a> · Discord</p>
-    <h1>Kiln on Discord.</h1>
-    <p>The Kiln Discord server is where players, server hosts and mod authors meet: help with Kiln, release news, mods and modded servers.</p>
-    <p class="kiln-discord-actions">
-      <a class="product-button" href={invite}>Join the Kiln Discord <span aria-hidden="true">↗</span></a>
-      <a class="product-button secondary" href="/kiln/download">Get the Kiln Launcher <span aria-hidden="true">↓</span></a>
-    </p>
+  <div class="kp-page">
+    <section class="kh-hero" aria-labelledby="discord-title">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
 
-    <h2 id="app">The Kiln app</h2>
-    <p>"Kiln" on Discord is the Kiln project's own app. In the Kiln Discord server it posts release news, keeps the support posts in order and helps the Kiln team answer them. There is nothing to add to your own server: the app works in the Kiln server only.</p>
+      <div class="kp-wrap-narrow">
+        <div class="kp-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <span>Discord</span>
+          </nav>
+        </div>
 
-    <h2 id="launcher">In the Kiln Launcher</h2>
-    <p>The Kiln Launcher has optional Discord features, from version 0.2.0-dev.29.18. Open <strong>Community</strong> in the launcher (on the Steam Deck, the Community tab):</p>
-    <ul>
-      <li><strong>Sign in with Discord</strong>, and join the Kiln server from the launcher.</li>
-      <li><strong>Send a report to Kiln support.</strong> The launcher opens a support post for you with what the Kiln team needs, after showing you what will be sent.</li>
-      <li><strong>Show Kiln on your profile.</strong> Your Discord profile can show that you are playing Enshrouded with Kiln. It is off until you turn it on.</li>
-      <li><strong>Help test Kiln.</strong> Volunteer as a tester, see what to try in each test build, and send your results.</li>
-    </ul>
-    <p>Kiln and the launcher work without Discord, and every one of these stays off until you turn it on.</p>
+        <header class="kp-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="42" data-reveal-y="14">
+          <p class="kh-eyebrow">Kiln · Community</p>
+          <h1 id="discord-title">Kiln on <em>Discord</em>.</h1>
+          <p class="kp-lead">
+            The Kiln Discord server is where players, server hosts and mod authors meet: help with Kiln, release news, mods and modded servers.
+          </p>
+        </header>
 
-    <h2 id="policies">Privacy and terms</h2>
-    <p><a href="/kiln/privacy">Privacy for Kiln on Discord</a> says what the app and the launcher see, send and keep. <a href="/kiln/terms">The terms</a> say what we ask of you and what we can promise.</p>
-  </article>
+        <section class="kh-card kh-card-featured kh-discord-invite" aria-labelledby="invite-heading" data-glimmer>
+          <div>
+            <p class="kh-eyebrow">Official community server</p>
+            <h2 id="invite-heading">Support, release pings &amp; mod showcases.</h2>
+            <p>Get help troubleshooting installs, hear the moment a new build drops, share your Crucible packs, or test upcoming features with the Kiln team.</p>
+          </div>
+          <div class="kp-actions">
+            <a class="kh-btn" href={invite} data-glimmer>
+              <span>Join the Kiln Discord</span>
+              <Icon name="arrow" />
+            </a>
+            <a class="kh-btn-ghost" href="/kiln/download" data-glimmer>
+              <span>Get the Kiln Launcher</span>
+              <Icon name="down" />
+            </a>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <div class="kp-wrap-narrow">
+      <section class="kp-section kh-discord-grid" aria-label="About the Kiln Discord integration">
+        <article class="kh-card kh-discord-card" id="app" aria-labelledby="app-heading">
+          <p class="kh-eyebrow">Server bot</p>
+          <h2 id="app-heading">The Kiln app</h2>
+          <p>
+            "Kiln" on Discord is the Kiln project's own app. In the Kiln Discord server it posts release news, keeps the support posts in order and helps the Kiln team answer them.
+          </p>
+          <p>
+            There is nothing to add to your own server: the app works in the Kiln server only.
+          </p>
+        </article>
+
+        <section id="launcher" aria-labelledby="launcher-heading">
+          <div class="kp-section-head">
+            <p class="kh-eyebrow">Optional integration</p>
+            <h2 id="launcher-heading">In the Kiln Launcher</h2>
+            <p>
+              The Kiln Launcher has optional Discord features, from version <code>0.2.0-dev.29.18</code>. Open <strong>Community</strong> in the launcher (on the Steam Deck, the Community tab):
+            </p>
+          </div>
+
+          <ul class="kh-steps" data-reveal-group data-reveal-stagger="34" data-reveal-y="14">
+            {launcherFeatures.map((item, idx) => (
+              <li class:list={['kh-step', { 'kh-step-first': idx === 0 }, 'kh-discord-step']}>
+                <span class="kh-discord-num" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
+                <div>
+                  <strong>{item.title}</strong>
+                  <p>{item.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <p class="kh-dl-note">
+            Kiln and the launcher work without Discord, and every one of these stays off until you turn it on.
+          </p>
+        </section>
+      </section>
+
+      <section class="kp-section-ruled" id="policies" aria-labelledby="policies-heading">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Transparency</p>
+          <h2 id="policies-heading">Privacy and terms</h2>
+          <p>Clear plain-English policies explaining what the app and launcher see, send and keep, plus what we ask of you.</p>
+        </div>
+
+        <div class="kh-policy-grid" data-reveal-group data-reveal-stagger="44" data-reveal-y="14">
+          <a class="kh-card kh-policy-card" href="/kiln/privacy" data-glimmer>
+            <span class="kh-eyebrow">Privacy policy</span>
+            <h3>Privacy for Kiln on Discord</h3>
+            <p>Says what the app and the launcher see, send and keep, and how to have your data removed.</p>
+            <span class="kh-card-link-row"><span>Read privacy policy</span><Icon name="arrow" /></span>
+          </a>
+          <a class="kh-card kh-policy-card" href="/kiln/terms" data-glimmer>
+            <span class="kh-eyebrow">Terms of service</span>
+            <h3>Terms for Kiln on Discord</h3>
+            <p>Says what we ask of you and what we can and cannot promise.</p>
+            <span class="kh-card-link-row"><span>Read terms</span><Icon name="arrow" /></span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
 </KilnLayout>
-
-<style>
-  .kiln-discord-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  .kiln-discord-actions .product-button { text-decoration: none; }
-</style>

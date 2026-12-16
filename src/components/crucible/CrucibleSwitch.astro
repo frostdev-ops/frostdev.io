@@ -1,11 +1,21 @@
 ---
 // Packs / Blueprints: the switch at the top of Crucible's two browse pages (packs at /kiln/crucible, Blueprints at
 // /kiln/crucible/blueprints). Plain links, so the address, Back and a shared link all work without scripts.
-interface Props { current: 'packs' | 'blueprints' }
+import Icon from '../wiki/Icon.astro';
+
+interface Props {
+  current: 'packs' | 'blueprints';
+}
 const { current } = Astro.props;
 ---
 
 <nav class="c-switch" aria-label="What to browse">
-  <a href="/kiln/crucible" aria-current={current === 'packs' ? 'page' : undefined}>Modpacks</a>
-  <a href="/kiln/crucible/blueprints" aria-current={current === 'blueprints' ? 'page' : undefined}>Blueprints</a>
+  <a href="/kiln/crucible" aria-current={current === 'packs' ? 'page' : undefined} data-glimmer>
+    <Icon name="crucible" />
+    <span>Modpacks</span>
+  </a>
+  <a href="/kiln/crucible/blueprints" aria-current={current === 'blueprints' ? 'page' : undefined} data-glimmer>
+    <Icon name="looks" />
+    <span>Blueprints</span>
+  </a>
 </nav>

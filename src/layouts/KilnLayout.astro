@@ -1,9 +1,15 @@
 ---
-// Kiln's pages: the site's frame (MarketingLayout) in Kiln's own look (src/styles/kiln.css, from Kiln's
-// branding/palette.json). The frost background animation is off here; the page carries Kiln's charcoal and ember.
-import MarketingLayout from './MarketingLayout.astro';
+// Kiln's pages: unified Twilight Hearth shell (shared with the Kiln wiki), with sticky navigation,
+// command palette + Kiln AI search, mobile slide-over drawer, View Transitions, and wiki-grade motion.
+// Crucible server-rendered shells (shell={true}) use the exact same Twilight Hearth frame, substituting
+// <meta name="crucible-head" /> for static OG/canonical tags and disabling the injected palette script
+// so Crucible's strict nonce CSP (style-src 'self' 'nonce-...') stays 100% clean.
+import BaseLayout from './BaseLayout.astro';
+import KilnHeader from '../components/kiln/KilnHeader.astro';
+import KilnFooter from '../components/kiln/KilnFooter.astro';
 import '../styles/products.css';
 import '../styles/kiln.css';
+import '../styles/kiln-hearth.css';
 
 interface Props {
   title: string;
@@ -11,15 +17,53 @@ interface Props {
   path: string;
   image?: string;
   shell?: boolean;
+  palette?: boolean;
 }
 
-const { title, description, path, image = '/projects/kiln/kiln-og.webp', shell = false } = Astro.props;
+const {
+  title,
+  description,
+  path,
+  image = '/projects/kiln/kiln-og.webp',
+  shell = false,
+  palette,
+} = Astro.props;
+const isCrucible = path === '/kiln/crucible' || path.startsWith('/kiln/crucible/');
+const enablePalette = palette ?? (!shell && !isCrucible);
+const canonical = `https://frostdev.io${path}`;
+const ogImage = image.startsWith('http') ? image : `https://frostdev.io${image}`;
 ---
 
-<MarketingLayout title={title} description={description} path={path} image={image} ambient={false} shell={shell}>
+<BaseLayout title={title} description={description}>
+  {shell ? (
+    <meta slot="head" name="crucible-head" />
+  ) : (
+    <>
+      <link slot="head" rel="canonical" href={canonical} />
+      <meta slot="head" property="og:title" content={title} />
+      <meta slot="head" property="og:description" content={description} />
+      <meta slot="head" property="og:url" content={canonical} />
+      <meta slot="head" property="og:type" content="website" />
+      <meta slot="head" property="og:image" content={ogImage} />
+      <meta slot="head" name="twitter:card" content="summary_large_image" />
+    </>
+  )}
+  <meta slot="head" name="google-adsense-account" content="ca-pub-1806642805052030" />
+  {enablePalette && <script is:inline slot="head" type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>}
   <slot name="head" slot="head" />
-  <div class="kiln-root">
-    <slot />
-    <p class="kiln-trademark">Enshrouded is a trademark of Keen Games GmbH. Kiln is unofficial.</p>
+  <div class="kiln-shell">
+    <a href="#main" class="skip">Skip to content</a>
+    <KilnHeader path={path} showSearch={enablePalette} />
+    <main id="main" tabindex="-1">
+      <div class="kiln-root">
+        <slot />
+      </div>
+    </main>
+    <KilnFooter path={path} />
   </div>
-</MarketingLayout>
+</BaseLayout>
+
+<script>
+  import { initKilnMotion } from '../scripts/kiln/kiln-motion';
+  if (document.querySelector('.kiln-shell')) initKilnMotion();
+</script>

@@ -1,5 +1,6 @@
 ---
 import KilnLayout from '../../../../layouts/KilnLayout.astro';
+import Icon from '../../../../components/wiki/Icon.astro';
 import CrucibleBar from '../../../../components/crucible/CrucibleBar.astro';
 import CrucibleFooter from '../../../../components/crucible/CrucibleFooter.astro';
 import '../../../../styles/crucible.css';
@@ -9,30 +10,63 @@ import '../../../../styles/crucible.css';
 ---
 
 <KilnLayout title="Modpacks by a creator · Crucible" description="Enshrouded modpacks by one creator on Crucible." path="/kiln/crucible/creator" shell>
-  <div class="crucible" data-page="creator">
-    <CrucibleBar />
-    <section aria-labelledby="c-creator-name">
-      <div class="c-creator">
-        <img id="c-avatar" src="/projects/crucible/mark-128.webp" width="128" height="128" alt="" />
-        <div>
-          <h1 id="c-creator-name">Creator</h1>
-          <p class="muted" id="c-creator-stats"></p>
+  <div class="crucible-page" data-page="creator">
+    <section class="kh-hero c-hero-band c-hero-compact" aria-labelledby="c-creator-name">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
+
+      <div class="crucible c-hero-inner">
+        <div class="c-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <a href="/kiln/crucible">Crucible</a>
+            <Icon name="next" />
+            <span>Creator</span>
+          </nav>
+          <a class="c-topbar-back" href="/kiln/crucible">
+            <span>All modpacks</span>
+            <Icon name="arrow" />
+          </a>
+        </div>
+
+        <CrucibleBar />
+
+        <div class="c-creator" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="14">
+          <img id="c-avatar" src="/projects/crucible/mark-128.webp" width="128" height="128" alt="" />
+          <div>
+            <p class="kh-eyebrow">Crucible creator</p>
+            <h1 id="c-creator-name">Creator</h1>
+            <p class="muted c-creator-stats" id="c-creator-stats"></p>
+          </div>
         </div>
       </div>
-      <h2>Public packs</h2>
-      <ul class="c-grid" id="c-results"></ul>
-      <div class="c-empty" id="c-empty" hidden>
-        <p class="c-empty-title">No public packs yet</p>
-        <p id="c-empty-own" hidden>Share your mods from the Kiln Launcher, then make the pack public to list it here.</p>
-        <p class="c-empty-actions" id="c-empty-own-actions" hidden><a class="c-btn secondary" href="/kiln/wiki/crucible-share">How to share a pack</a></p>
-      </div>
     </section>
-    <section class="c-mine" id="c-mine" aria-labelledby="c-mine-h" hidden>
-      <h2 id="c-mine-h">Shared by link (only you see these)</h2>
-      <p class="muted">Only people with the link or code can open these. A link pack that nobody installs and you don't update for a year is deleted.</p>
-      <ul class="c-grid" id="c-mine-list"></ul>
-    </section>
-    <CrucibleFooter />
+
+    <div class="crucible c-body-wrap">
+      <section aria-labelledby="c-public-h">
+        <div class="c-section-head">
+          <p class="kh-eyebrow">Published</p>
+          <h2 id="c-public-h">Public packs</h2>
+        </div>
+        <ul class="c-grid" id="c-results"></ul>
+        <div class="c-empty" id="c-empty" hidden>
+          <p class="c-empty-title">No public packs yet</p>
+          <p id="c-empty-own" hidden>Share your mods from the Kiln Launcher, then make the pack public to list it here.</p>
+          <p class="c-empty-actions" id="c-empty-own-actions" hidden><a class="c-btn secondary" href="/kiln/wiki/crucible-share" data-glimmer>How to share a pack</a></p>
+        </div>
+      </section>
+      <section class="c-mine" id="c-mine" aria-labelledby="c-mine-h" hidden>
+        <div class="c-section-head">
+          <p class="kh-eyebrow">Private link</p>
+          <h2 id="c-mine-h">Shared by link (only you see these)</h2>
+        </div>
+        <p class="muted">Only people with the link or code can open these. A link pack that nobody installs and you don't update for a year is deleted.</p>
+        <ul class="c-grid" id="c-mine-list"></ul>
+      </section>
+      <CrucibleFooter />
+    </div>
   </div>
   <script is:inline type="application/json" id="crucible-data">null</script>
 </KilnLayout>

@@ -55,7 +55,8 @@ test('a shared page follows the chosen sequence across Back, Forward and reload'
   await expect(page.locator('article .toPath:visible')).toContainText('2 of 5');
   await page.goto(home);
   await expect(page.locator(visiblePath + ' h1')).toHaveText('I make modpacks');
-  await page.locator('.logo').click();
+  await expect(page.locator('.logo')).toHaveAttribute('href', '/kiln');
+  await page.locator('header nav a[aria-current="page"]').click();
   await expect(page.locator('.chooser')).toBeVisible();
   await page.goto(home);
   await expect(page.locator('.chooser')).toBeVisible();

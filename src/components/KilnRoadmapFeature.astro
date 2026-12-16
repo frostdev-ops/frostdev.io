@@ -33,6 +33,16 @@ const kind = feature.kind ?? 'new';
       </p>
     )}
   </div>
-  {release && <a class="kiln-rm-chip" href={`#${release.id}`} data-status={release.status} data-goto={release.id}>{release.short}</a>}
+  {release && (
+    <a
+      class="kiln-rm-chip"
+      href={`#${release.id}`}
+      data-status={release.status}
+      data-goto={release.id}
+      title={`Jump to ${release.short} — ${release.title}`}
+    >
+      {release.short}
+    </a>
+  )}
   {!release && status === 'later' && <span class="kiln-rm-chip" data-status="later">Later</span>}
 </li>

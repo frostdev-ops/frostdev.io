@@ -1,5 +1,6 @@
 ---
 import KilnLayout from '../../../../layouts/KilnLayout.astro';
+import Icon from '../../../../components/wiki/Icon.astro';
 import CrucibleBar from '../../../../components/crucible/CrucibleBar.astro';
 import CrucibleFooter from '../../../../components/crucible/CrucibleFooter.astro';
 import CrucibleSwitch from '../../../../components/crucible/CrucibleSwitch.astro';
@@ -10,83 +11,124 @@ import '../../../../styles/crucible.css';
 ---
 
 <KilnLayout title="Crucible: Enshrouded modpacks" description="Find and share Enshrouded modpacks. Every mod credited, installed with the Kiln Launcher in a click." path="/kiln/crucible" shell>
-  <div class="crucible" data-page="browse">
-    <CrucibleBar />
-    <CrucibleSwitch current="packs" />
-    <section class="c-hero" aria-labelledby="c-hero-title">
-      <h1 id="c-hero-title">Find a modpack. Press install. Play.</h1>
-      <p>Enshrouded modpacks made by players, every mod credited to its author. Open one in the Kiln Launcher and it installs as its own profile.</p>
-      <form class="c-search" id="c-search" role="search" action="/kiln/crucible" method="get">
-        <label class="visually-hidden" for="c-q">Search packs</label>
-        <input id="c-q" type="search" name="q" maxlength="200" placeholder="Search packs, mods or creators" autocomplete="off" />
-        <button class="c-btn primary" type="submit">Search</button>
-      </form>
+  <div class="crucible-page" data-page="browse">
+    <section class="kh-hero c-hero-band" aria-labelledby="c-hero-title">
+      <div class="kh-land" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
+
+      <div class="crucible c-hero-inner">
+        <div class="c-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <span>Crucible</span>
+          </nav>
+          <span class="c-topbar-meta">
+            <i aria-hidden="true"></i>
+            One-click launcher profiles
+          </span>
+        </div>
+
+        <CrucibleBar />
+
+        <div class="c-switch-row">
+          <CrucibleSwitch current="packs" />
+          <a class="c-switch-hint" href="/kiln/wiki/crucible-share">
+            <span>Share a pack</span>
+            <Icon name="arrow" />
+          </a>
+        </div>
+
+        <div class="c-hero" data-reveal-group data-reveal-immediate data-reveal-stagger="42" data-reveal-y="14">
+          <p class="kh-eyebrow">Kiln · Crucible modpacks</p>
+          <h1 id="c-hero-title">Find a modpack.<br />Press <em>install.</em> Play.</h1>
+          <p class="c-hero-lead">Enshrouded modpacks made by players, every mod credited to its author. Open one in the Kiln Launcher and it installs as its own profile.</p>
+          <form class="c-search" id="c-search" role="search" action="/kiln/crucible" method="get">
+            <label class="visually-hidden" for="c-q">Search packs</label>
+            <span class="c-search-field">
+              <Icon name="search" />
+              <input id="c-q" type="search" name="q" maxlength="200" placeholder="Search packs, mods or creators" autocomplete="off" />
+            </span>
+            <button class="c-btn primary" type="submit" data-glimmer>
+              <span>Search</span>
+              <Icon name="arrow" />
+            </button>
+          </form>
+        </div>
+      </div>
     </section>
 
-    <div class="c-browse">
-      <details class="c-filters" id="c-filters" open>
-        <summary>Filters</summary>
-        <form id="c-facets" aria-label="Filter packs">
-          <fieldset id="c-tags">
-            <legend>Tags</legend>
-            <p class="muted" id="c-tags-empty" hidden>No tags yet.</p>
-          </fieldset>
-          <fieldset>
-            <legend>Game build</legend>
-            <label class="visually-hidden" for="c-build">Made for game build</label>
-            <select id="c-build" name="build"><option value="">Any build</option></select>
-          </fieldset>
-          <fieldset>
-            <legend>Where it runs</legend>
-            <label><input type="radio" name="side" value="" checked /> Anywhere</label>
-            <label><input type="radio" name="side" value="client" /> For your game</label>
-            <label><input type="radio" name="side" value="server" /> For a dedicated server</label>
-            <label><input type="checkbox" name="server" value="1" /> Has a server pack</label>
-          </fieldset>
-          <fieldset>
-            <legend>Mods in the pack</legend>
-            <label><input type="radio" name="mods" value="" checked /> Any number</label>
-            <label><input type="radio" name="mods" value="lt10" /> Fewer than 10</label>
-            <label><input type="radio" name="mods" value="10-30" /> 10 to 30</label>
-            <label><input type="radio" name="mods" value="30+" /> More than 30</label>
-          </fieldset>
-          <button class="c-btn ghost small" type="reset" id="c-clear">Clear filters</button>
-        </form>
-      </details>
+    <div class="crucible c-body-wrap">
+      <div class="c-browse">
+        <details class="c-filters" id="c-filters" open data-animate-details>
+          <summary>
+            <span>Filters</span>
+            <Icon name="down" />
+          </summary>
+          <form id="c-facets" aria-label="Filter packs">
+            <fieldset id="c-tags">
+              <legend>Tags</legend>
+              <p class="muted" id="c-tags-empty" hidden>No tags yet.</p>
+            </fieldset>
+            <fieldset>
+              <legend>Game build</legend>
+              <label class="visually-hidden" for="c-build">Made for game build</label>
+              <select id="c-build" name="build"><option value="">Any build</option></select>
+            </fieldset>
+            <fieldset>
+              <legend>Where it runs</legend>
+              <label><input type="radio" name="side" value="" checked /> Anywhere</label>
+              <label><input type="radio" name="side" value="client" /> For your game</label>
+              <label><input type="radio" name="side" value="server" /> For a dedicated server</label>
+              <label><input type="checkbox" name="server" value="1" /> Has a server pack</label>
+            </fieldset>
+            <fieldset>
+              <legend>Mods in the pack</legend>
+              <label><input type="radio" name="mods" value="" checked /> Any number</label>
+              <label><input type="radio" name="mods" value="lt10" /> Fewer than 10</label>
+              <label><input type="radio" name="mods" value="10-30" /> 10 to 30</label>
+              <label><input type="radio" name="mods" value="30+" /> More than 30</label>
+            </fieldset>
+            <button class="c-btn ghost small" type="reset" id="c-clear">Clear filters</button>
+          </form>
+        </details>
 
-      <section aria-labelledby="c-results-title">
-        <div class="c-results-head">
-          <h2 id="c-results-title" class="visually-hidden">Packs</h2>
-          <p class="muted c-status" id="c-count" role="status" aria-live="polite">Loading packs…</p>
-          <label>Sort
-            <select id="c-sort" name="sort">
-              <option value="top">Top this month</option>
-              <option value="new">Newest</option>
-              <option value="updated">Recently updated</option>
-              <option value="installs">Most installed</option>
-            </select>
-          </label>
-        </div>
-        <ul class="c-grid" id="c-results"></ul>
-        <div class="c-empty" id="c-empty" hidden>
-          <img src="/projects/crucible/empty.webp" width="480" height="360" alt="" />
-          <p class="c-empty-title" id="c-empty-title">No packs match</p>
-          <p id="c-empty-text">Try other words or fewer filters.</p>
-          <p class="c-empty-actions" id="c-empty-none" hidden>
-            <a class="c-btn primary" href="/kiln/wiki/crucible-share">How to share a pack</a>
-            <a class="c-btn secondary" href="/kiln/download">Get Kiln</a>
-          </p>
-          <p class="c-empty-actions" id="c-empty-nomatch" hidden><button class="c-btn secondary" type="button" id="c-empty-clear">Clear search and filters</button></p>
-        </div>
-        <div class="c-empty c-failed" id="c-failed" hidden>
-          <p class="c-empty-title" id="c-failed-text" role="alert"></p>
-          <p class="c-empty-actions"><button class="c-btn secondary" type="button" id="c-retry">Try again</button></p>
-        </div>
-        <div class="c-more"><button class="c-btn secondary" id="c-more" type="button" hidden>Show more packs</button></div>
-        <noscript><p class="c-note">Crucible's pages need JavaScript to list packs. The Kiln Launcher's Crucible page works without a browser.</p></noscript>
-      </section>
+        <section aria-labelledby="c-results-title">
+          <div class="c-results-head">
+            <h2 id="c-results-title" class="visually-hidden">Packs</h2>
+            <p class="muted c-status" id="c-count" role="status" aria-live="polite">Loading packs…</p>
+            <label class="c-sort-label">
+              <span>Sort</span>
+              <select id="c-sort" name="sort">
+                <option value="top">Top this month</option>
+                <option value="new">Newest</option>
+                <option value="updated">Recently updated</option>
+                <option value="installs">Most installed</option>
+              </select>
+            </label>
+          </div>
+          <ul class="c-grid" id="c-results"></ul>
+          <div class="c-empty" id="c-empty" hidden>
+            <img src="/projects/crucible/empty.webp" width="480" height="360" alt="" />
+            <p class="c-empty-title" id="c-empty-title">No packs match</p>
+            <p id="c-empty-text">Try other words or fewer filters.</p>
+            <p class="c-empty-actions" id="c-empty-none" hidden>
+              <a class="c-btn primary" href="/kiln/wiki/crucible-share" data-glimmer>How to share a pack</a>
+              <a class="c-btn secondary" href="/kiln/download" data-glimmer>Get Kiln</a>
+            </p>
+            <p class="c-empty-actions" id="c-empty-nomatch" hidden><button class="c-btn secondary" type="button" id="c-empty-clear">Clear search and filters</button></p>
+          </div>
+          <div class="c-empty c-failed" id="c-failed" hidden>
+            <p class="c-empty-title" id="c-failed-text" role="alert"></p>
+            <p class="c-empty-actions"><button class="c-btn secondary" type="button" id="c-retry">Try again</button></p>
+          </div>
+          <div class="c-more"><button class="c-btn secondary" id="c-more" type="button" hidden data-glimmer>Show more packs</button></div>
+          <noscript><p class="c-note">Crucible's pages need JavaScript to list packs. The Kiln Launcher's Crucible page works without a browser.</p></noscript>
+        </section>
+      </div>
+      <CrucibleFooter />
     </div>
-    <CrucibleFooter />
   </div>
   <script is:inline type="application/json" id="crucible-data">null</script>
 </KilnLayout>

@@ -1,7 +1,9 @@
 ---
 import KilnLayout from '../../../layouts/KilnLayout.astro';
 import KilnFile from '../../../components/KilnFile.astro';
+import Icon from '../../../components/wiki/Icon.astro';
 import { fileHref, groups, release, releasedLong, stableLinks } from '../../../lib/kilnDownloads';
+import '../../../styles/kiln-pages.css';
 
 // Every file of the current Kiln release, from src/data/kilnRelease.json (scripts/kiln-release-data.mjs writes it from the
 // release folder, which is served at /kiln/downloads/<version>/). The launcher files come first as large buttons; the rest
@@ -18,108 +20,236 @@ const sums = fileHref(release.files.sums);
   description="Download Kiln: the launcher for Windows and Linux, the dedicated server pack, kilnctl, the SDK and every other file of a release, with sizes and SHA-256 checksums."
   path="/kiln/download"
 >
-  <div class="kiln-dl">
-    <header class="kiln-dl-hero">
-      <p class="product-eyebrow"><a href="/kiln">Kiln</a> · Download</p>
-      <h1>Download Kiln<br /><span>{release.version}</span></h1>
-      <p class="lead">Early access, released {releasedLong}. Get the launcher for your system. Server owners and mod authors: your files are further down.</p>
-      <p class="product-meta">
-        <span class="sr-only">On this page: </span>
-        {others.map((group) => <><a href={`#${group.id}`}>{group.title}</a> · </>)}
-        <a href="#check">Check your download</a> · <a href="#nexus">Nexus Mods and GitHub</a> · <a href="#links">Stable links</a>
-      </p>
-    </header>
+  <div class="kp-page">
+    <section class="kh-hero" aria-labelledby="dl-title">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
 
-    <section class="kiln-dl-section" id="launcher" aria-labelledby="launcher-title">
-      <div class="kiln-dl-crucible" id="kiln-crucible" role="region" aria-labelledby="kiln-crucible-title" hidden>
-        <p class="product-eyebrow" id="kiln-crucible-title">Getting Kiln for a modpack</p>
-        <ol>
-          <li><strong>Step 1:</strong> download the launcher below and install it.</li>
-          <li><strong>Step 2:</strong> start Kiln. It opens <a id="kiln-crucible-pack" href="/kiln/crucible">the pack</a>.</li>
-        </ol>
-        <p class="kiln-dl-crucible-note">Started Kiln before? Then go back to <a id="kiln-crucible-back" href="/kiln/crucible">the pack's page</a> and press Open in Kiln.</p>
-        <p class="kiln-dl-crucible-status" id="kiln-crucible-status" role="status" aria-live="polite"></p>
-      </div>
-      <div class="kiln-prose">
-        <h2 id="launcher-title">{launcher.title}</h2>
-        <p>{launcher.about}</p>
-      </div>
-      <ul class="kiln-dl-main">
-        {buttons.map((file, i) => <KilnFile file={file} variant="card" secondary={i > 0} />)}
-      </ul>
-      {moreLauncher.length > 0 && <ul class="kiln-dl-files">{moreLauncher.map((file) => <KilnFile file={file} />)}</ul>}
-      <div class="kiln-prose">
-        <p>Then open the launcher, let it find Enshrouded, and press <strong>Install</strong>. <a href="/kiln/wiki/install">Read the install guide</a>.</p>
-      </div>
-    </section>
-
-    {others.map((group) => {
-      const samples = group.files.filter((file) => file.kind === 'sample');
-      const rest = group.files.filter((file) => file.kind !== 'sample');
-      return (
-        <section class="kiln-dl-section" id={group.id} aria-labelledby={`${group.id}-title`}>
-          <div class="kiln-prose">
-            <h2 id={`${group.id}-title`}>{group.title}</h2>
-            <p>{group.about}</p>
-            {group.version && <p>Downloads from Kiln {group.version}, kept for this launcher-only release. <a href={fileHref('SHA256SUMS', group.version)}>Checksums for these files</a>.</p>}
+      <div class="kp-wrap">
+        <div class="kp-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <span>Download</span>
+          </nav>
+          <div class="kp-topbar-meta">
+            <span>Early access</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={release.released}>{releasedLong}</time>
           </div>
-          {rest.length > 0 && <ul class="kiln-dl-files">{rest.map((file) => <KilnFile file={file} />)}</ul>}
-          {samples.length > 0 && (
-            <details class="kiln-file">
-              <summary><strong>Sample mods ({samples.length})</strong><span class="about">Small working mods to read and copy. Import a zip in the launcher’s Library.</span></summary>
-              <ul class="kiln-dl-files">{samples.map((file) => <KilnFile file={file} variant="compact" />)}</ul>
-            </details>
-          )}
-        </section>
-      );
-    })}
+        </div>
 
-    <section class="kiln-dl-section" id="check" aria-labelledby="check-title">
-      <div class="kiln-prose">
-        <h2 id="check-title">Check your download</h2>
-        <p>Every file here has a SHA-256: a 64-character fingerprint of its exact contents. Work out the SHA-256 of your copy and compare it with the one on this page. If the two match, you have the file we published. Upper and lower case do not matter.</p>
-        <h3>Windows (PowerShell)</h3>
-        <pre><code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code></pre>
-        <h3>Linux</h3>
-        <pre><code>sha256sum &lt;file&gt;</code></pre>
-        <p>The same values are in <a href={sums}>SHA256SUMS</a>, a text file with one line per file of this release. Each line gives the path inside the release, such as <code>windows/</code> or <code>runtime/</code>.</p>
-        <p>The installer is signed by James Kueller (Microsoft-verified). Windows may still warn on a new version until it builds reputation. Compare the SHA-256 first. If it matches, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        <header class="kp-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="14">
+          <p class="kh-eyebrow">Kiln · Release files</p>
+          <h1 id="dl-title">Download <em>Kiln</em></h1>
+          <p class="kp-lead">
+            Get the launcher for your system. Server owners and mod authors: the server pack, runtime, SDK and sample mods are further down with full SHA-256 checksums.
+          </p>
+
+          <div class="kh-status-strip">
+            <span class="kp-pill" data-tone="ember">
+              <i aria-hidden="true"></i>
+              <span>Live <span class="mono">{release.version}</span> · {releasedLong}</span>
+            </span>
+            <a class="kp-pill" href="/kiln/announcements">
+              <span>Release updates</span>
+              <Icon name="next" />
+            </a>
+            <a class="kp-pill" href="/kiln/roadmap">
+              <span>Roadmap</span>
+              <Icon name="next" />
+            </a>
+          </div>
+
+          <nav class="kh-dl-jumps" aria-label="On this page">
+            <a href="#launcher">Launcher</a>
+            {others.map((group) => <a href={`#${group.id}`}>{group.title}</a>)}
+            <a href="#check">Check your download</a>
+            <a href="#nexus">Nexus Mods &amp; GitHub</a>
+            <a href="#links">Stable links</a>
+          </nav>
+        </header>
       </div>
     </section>
 
-    <section class="kiln-dl-section" id="nexus" aria-labelledby="nexus-title">
-      <div class="kiln-prose">
-        <h2 id="nexus-title">Nexus Mods and GitHub</h2>
-        <p>Nexus Mods holds several of Kiln’s files (the Windows launcher, the server pack, the runtime and the SDK) for review after its automated checks, as it does for files with programs in them. Until that review is done, every file is here and on GitHub.</p>
-        <p>The files here and on GitHub are the same builds. The launcher on Nexus is a separate build with no self-update, so its checksums differ. The launcher on this page updates itself.</p>
-        <p>Kiln is open source. If you want to look before you run anything, the source is under <a href="#source">Source and notes</a> and on GitHub.</p>
-        <p><a href={release.github}>This release on GitHub</a> · <a href={release.nexus}>Kiln on Nexus Mods</a></p>
-        <p>Kiln is free and always will be. If it helps you, you can support its development on <a href="https://ko-fi.com/frostdev_ops">Ko-fi</a>.</p>
-      </div>
-    </section>
+    <div class="kp-wrap">
+      <section class="kp-section" id="launcher" aria-labelledby="launcher-title">
+        <div class="kh-dl-crucible" id="kiln-crucible" role="region" aria-labelledby="kiln-crucible-title" hidden>
+          <p class="kh-eyebrow" id="kiln-crucible-title">Getting Kiln for a modpack</p>
+          <ol>
+            <li><strong>Step 1:</strong> download the launcher below and install it.</li>
+            <li><strong>Step 2:</strong> start Kiln. It opens <a id="kiln-crucible-pack" href="/kiln/crucible">the pack</a>.</li>
+          </ol>
+          <p class="kh-dl-crucible-note">Started Kiln before? Then go back to <a id="kiln-crucible-back" href="/kiln/crucible">the pack's page</a> and press Open in Kiln.</p>
+          <p class="kh-dl-crucible-status" id="kiln-crucible-status" role="status" aria-live="polite"></p>
+        </div>
 
-    <section class="kiln-dl-section" id="links" aria-labelledby="links-title">
-      <div class="kiln-prose">
-        <h2 id="links-title">Stable links</h2>
-        <p>These links always lead to the file of the current version. Use them in posts and descriptions.</p>
-        <ul>
-          {stableLinks.map((link) => <li><a href={link.href}><code>https://frostdev.io{link.href}</code></a>: {link.file.label}</li>)}
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Recommended</p>
+          <h2 id="launcher-title">{launcher.title}</h2>
+          <p>{launcher.about}</p>
+        </div>
+
+        <ul class="kh-dl-cards" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="16">
+          {buttons.map((file, i) => <KilnFile file={file} variant="card" secondary={i > 0} />)}
         </ul>
-      </div>
-    </section>
+
+        {moreLauncher.length > 0 && (
+          <ul class="kh-steps kh-dl-rows" data-reveal-group data-reveal-stagger="22" data-reveal-y="12">
+            {moreLauncher.map((file) => <KilnFile file={file} />)}
+          </ul>
+        )}
+
+        <p class="kh-dl-note">
+          Then open the launcher, let it find Enshrouded, and press <strong>Install</strong>. <a href="/kiln/wiki/install">Read the install guide</a>.
+        </p>
+      </section>
+
+      {others.map((group) => {
+        const samples = group.files.filter((file) => file.kind === 'sample');
+        const rest = group.files.filter((file) => file.kind !== 'sample');
+        return (
+          <section class="kp-section-ruled" id={group.id} aria-labelledby={`${group.id}-title`}>
+            <div class="kp-section-head">
+              <p class="kh-eyebrow">{group.version ? `Carried from ${group.version}` : `Kiln ${release.version}`}</p>
+              <h2 id={`${group.id}-title`}>{group.title}</h2>
+              <p>{group.about}</p>
+              {group.version && (
+                <p class="kh-dl-note">
+                  Downloads from Kiln {group.version}, kept for this launcher-only release. <a href={fileHref('SHA256SUMS', group.version)}>Checksums for these files</a>.
+                </p>
+              )}
+            </div>
+
+            {rest.length > 0 && (
+              <ul class="kh-steps kh-dl-rows" data-reveal-group data-reveal-stagger="22" data-reveal-y="12">
+                {rest.map((file) => <KilnFile file={file} />)}
+              </ul>
+            )}
+
+            {samples.length > 0 && (
+              <details class="kp-acc kh-dl-samples" data-animate-details>
+                <summary>
+                  <span class="kp-acc-chev" aria-hidden="true"><Icon name="next" /></span>
+                  <strong>Sample mods ({samples.length})</strong>
+                  <span class="about">Small working mods to read and copy. Import a zip in the launcher’s Library.</span>
+                </summary>
+                <ul class="kh-steps kh-dl-rows">
+                  {samples.map((file) => <KilnFile file={file} variant="compact" />)}
+                </ul>
+              </details>
+            )}
+          </section>
+        );
+      })}
+
+      <section class="kp-section-ruled" id="check" aria-labelledby="check-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Verification</p>
+          <h2 id="check-title">Check your download</h2>
+          <p>Every file here has a SHA-256: a 64-character fingerprint of its exact contents. Work out the SHA-256 of your copy and compare it with the one on this page. If the two match, you have the file we published. Upper and lower case do not matter.</p>
+        </div>
+
+        <div class="kh-dl-info-grid" data-reveal-group data-reveal-stagger="36" data-reveal-y="14">
+          <div class="kp-codebox">
+            <div class="kp-codebox-bar">
+              <span>Windows (PowerShell)</span>
+              <button type="button" class="kp-copy-btn" data-copy-cmd="Get-FileHash <file> -Algorithm SHA256">
+                <Icon name="copy" />
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre><code>Get-FileHash &lt;file&gt; -Algorithm SHA256</code></pre>
+          </div>
+          <div class="kp-codebox">
+            <div class="kp-codebox-bar">
+              <span>Linux</span>
+              <button type="button" class="kp-copy-btn" data-copy-cmd="sha256sum <file>">
+                <Icon name="copy" />
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre><code>sha256sum &lt;file&gt;</code></pre>
+          </div>
+        </div>
+
+        <div class="kh-card kh-dl-panel" style="margin-top: 18px;">
+          <p>
+            The same values are in <a href={sums}>SHA256SUMS</a>, a text file with one line per file of this release. Each line gives the path inside the release, such as <code>windows/</code> or <code>runtime/</code>.
+          </p>
+          <p>
+            The installer is signed by James Kueller (Microsoft-verified). Windows may still warn on a new version until it builds reputation. Compare the SHA-256 first. If it matches, choose <strong>More info</strong>, then <strong>Run anyway</strong>.
+          </p>
+        </div>
+      </section>
+
+      <section class="kp-section-ruled" id="nexus" aria-labelledby="nexus-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Mirrors &amp; source</p>
+          <h2 id="nexus-title">Nexus Mods and GitHub</h2>
+        </div>
+        <div class="kh-card kh-dl-panel">
+          <p>Nexus Mods holds several of Kiln’s files (the Windows launcher, the server pack, the runtime and the SDK) for review after its automated checks, as it does for files with programs in them. Until that review is done, every file is here and on GitHub.</p>
+          <p>The files here and on GitHub are the same builds. The launcher on Nexus is a separate build with no self-update, so its checksums differ. The launcher on this page updates itself.</p>
+          <p>Kiln is open source. If you want to look before you run anything, the source is under <a href="#source">Source and notes</a> and on GitHub.</p>
+          <div class="kp-actions">
+            <a class="kh-btn-ghost" href={release.github} data-glimmer>
+              <span>This release on GitHub</span>
+              <Icon name="arrow" />
+            </a>
+            <a class="kh-btn-ghost" href={release.nexus} data-glimmer>
+              <span>Kiln on Nexus Mods</span>
+              <Icon name="arrow" />
+            </a>
+            <a class="kh-btn-ghost" href="https://ko-fi.com/frostdev_ops">
+              <span>Support Kiln on Ko-fi</span>
+              <Icon name="arrow" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="kp-section-ruled" id="links" aria-labelledby="links-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Permalinks</p>
+          <h2 id="links-title">Stable links</h2>
+          <p>These links always lead to the file of the current version. Use them in posts and descriptions.</p>
+        </div>
+        <ul class="kh-steps kh-dl-stable-list" data-reveal-group data-reveal-stagger="24" data-reveal-y="12">
+          {stableLinks.map((link) => (
+            <li class="kh-step kh-dl-stable-row">
+              <a href={link.href}>https://frostdev.io{link.href}</a>
+              <span>{link.file.label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   </div>
 </KilnLayout>
 
 <script>
   import '../../../scripts/kiln/crucibleResume.ts';
-</script>
 
-<style>
-  .kiln-dl-crucible { margin: 0 0 1.75rem; padding: 1.1rem 1.25rem; border: 1px solid var(--k-ember-400); border-radius: 0.75rem; background: radial-gradient(ellipse at 0 0, rgb(255 106 26 / 0.12), transparent 70%), var(--k-bg1); color: var(--k-text1); }
-  .kiln-dl-crucible ol { margin: 0.5rem 0 0.75rem; padding-left: 0; list-style: none; }
-  .kiln-dl-crucible li + li { margin-top: 0.35rem; }
-  .kiln-dl-crucible strong { color: var(--k-text0); }
-  .kiln-dl-crucible a { color: var(--k-ember-300); text-decoration: underline; text-underline-offset: 0.18em; }
-  .kiln-dl-crucible-note { font-size: 0.9rem; }
-  .kiln-dl-crucible-status:not(:empty) { margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--k-bg2); color: var(--k-text0); }
-</style>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-cmd]').forEach((btn) => {
+    const label = btn.querySelector('span');
+    let timer: number | undefined;
+    btn.addEventListener('click', async () => {
+      const cmd = btn.dataset.copyCmd ?? '';
+      if (!cmd) return;
+      try {
+        await navigator.clipboard.writeText(cmd);
+        btn.dataset.copied = 'true';
+        if (label) label.textContent = 'Copied';
+      } catch {
+        if (label) label.textContent = 'Copy failed';
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete btn.dataset.copied;
+        if (label) label.textContent = 'Copy';
+      }, 2000);
+    });
+  });
+</script>

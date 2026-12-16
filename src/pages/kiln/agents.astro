@@ -1,74 +1,208 @@
 ---
 import KilnLayout from '../../layouts/KilnLayout.astro';
+import Icon from '../../components/wiki/Icon.astro';
 import { skillFiles, skillGuides, skillIndexPath, skillName } from '../../lib/kilnSkill';
 import { kilnSkillUpdated } from '../../data/kiln';
+import '../../styles/kiln-pages.css';
 
 const updated = new Date(`${kilnSkillUpdated}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const bytes = skillFiles.reduce((n, file) => n + new TextEncoder().encode(file.text).length, 0);
 // The Kiln MCP server (Kiln's docs/kiln/modding/mcp.md, tools/mcp-host): hosted knowledge tools; locally also the project tools.
 const mcpUrl = 'https://frostdev.io/kiln/mcp';
-const mcpTools = ['kiln_api', 'kiln_search', 'kiln_examples', 'kiln_schema', 'kiln_validate', 'kiln_capabilities', 'kiln_versions', 'kiln_release_notes', 'kiln_known_issues', 'kiln_explain_log', 'kiln_request_api', 'kiln_api_list'];
+const mcpHostedCmd = `claude mcp add --transport http kiln ${mcpUrl}`;
+const mcpLocalCmd = 'claude mcp add kiln -- kiln mcp';
+const mcpTools = [
+  'kiln_api', 'kiln_search', 'kiln_examples', 'kiln_schema', 'kiln_validate', 'kiln_capabilities',
+  'kiln_versions', 'kiln_release_notes', 'kiln_known_issues', 'kiln_explain_log', 'kiln_request_api', 'kiln_api_list',
+];
 ---
 
-<KilnLayout title="Kiln agent skill — Teach an AI agent to build Kiln mods" description="A skill that teaches Claude Code and other Agent Skills tools to build, test and debug Kiln mods for Enshrouded." path="/kiln/agents">
-  <div class="kiln-agents">
-    <header class="kiln-agents-hero">
-      <p class="product-eyebrow"><a href="/kiln">Kiln</a> · For AI agents</p>
-      <h1>Teach your agent<br /><span>to build Kiln mods.</span></h1>
-      <p class="lead">A skill for Claude Code and other Agent Skills tools: setup, the mod API and its thread rules, data packs and registries, pets, taming, NPC dialogue, talents, quests, sounds, the dev kit, and the mistakes to avoid.</p>
-      <div class="product-actions">
-        <a class="product-button" href={`/kiln/agents/${skillName}.zip`} download>Download the skill <span aria-hidden="true">↓</span></a>
-        <a class="product-button secondary" href={`/kiln/agents/${skillName}/SKILL.md`}>View SKILL.md <span aria-hidden="true">→</span></a>
+<KilnLayout
+  title="Kiln agent skill — Teach an AI agent to build Kiln mods"
+  description="A skill that teaches Claude Code and other Agent Skills tools to build, test and debug Kiln mods for Enshrouded."
+  path="/kiln/agents"
+>
+  <div class="kp-page">
+    <section class="kh-hero" aria-labelledby="agents-title">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
       </div>
-      <p class="product-meta">{skillFiles.length} files · {Math.round(bytes / 1024)} KB of Markdown · updated {updated}</p>
-    </header>
 
-    <div class="kiln-install">
-      <div>
-        <h2>Claude Code</h2>
-        <p>Unzip it into <code>~/.claude/skills/</code> for all your projects, or <code>.claude/skills/</code> in your mod’s repository.</p>
+      <div class="kp-wrap-narrow">
+        <div class="kp-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <span>Agent skill</span>
+          </nav>
+          <div class="kp-topbar-meta">
+            <span>{skillFiles.length} files</span>
+            <span aria-hidden="true">·</span>
+            <span>{Math.round(bytes / 1024)} KB</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={kilnSkillUpdated}>Updated {updated}</time>
+          </div>
+        </div>
+
+        <header class="kp-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="42" data-reveal-y="14">
+          <p class="kh-eyebrow">Kiln · For AI agents</p>
+          <h1 id="agents-title">Teach your agent<br /><em>to build Kiln mods.</em></h1>
+          <p class="kp-lead">
+            A skill for Claude Code and other Agent Skills tools: setup, the mod API and its thread rules, data packs and registries, pets, taming, NPC dialogue, talents, quests, sounds, the dev kit, and the mistakes to avoid.
+          </p>
+          <div class="kp-actions">
+            <a class="kh-btn" href={`/kiln/agents/${skillName}.zip`} download data-glimmer>
+              <span>Download the skill</span>
+              <Icon name="down" />
+            </a>
+            <a class="kh-btn-ghost" href={`/kiln/agents/${skillName}/SKILL.md`} data-glimmer>
+              <span>View SKILL.md</span>
+              <Icon name="next" />
+            </a>
+          </div>
+        </header>
       </div>
-      <div>
-        <h2>Claude apps</h2>
-        <p>Upload the zip where you add skills.</p>
-      </div>
-      <div>
-        <h2>Other agents</h2>
-        <p>Put the <code>{skillName}</code> folder where your tool looks for skills. It’s plain Markdown.</p>
-      </div>
+    </section>
+
+    <div class="kp-wrap-narrow">
+      <section class="kp-section" aria-labelledby="install-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Install the skill</p>
+          <h2 id="install-title">Drop it into your agent.</h2>
+        </div>
+
+        <div class="kh-agents-grid" data-reveal-group data-reveal-immediate data-reveal-stagger="36" data-reveal-y="14">
+          <article class="kh-card kh-agent-card" data-glimmer>
+            <span class="kh-card-num" aria-hidden="true">01</span>
+            <h3>Claude Code</h3>
+            <p>Unzip it into <code>~/.claude/skills/</code> for all your projects, or <code>.claude/skills/</code> in your mod’s repository.</p>
+          </article>
+          <article class="kh-card kh-agent-card" data-glimmer>
+            <span class="kh-card-num" aria-hidden="true">02</span>
+            <h3>Claude apps</h3>
+            <p>Upload the zip where you add skills.</p>
+          </article>
+          <article class="kh-card kh-agent-card" data-glimmer>
+            <span class="kh-card-num" aria-hidden="true">03</span>
+            <h3>Other agents</h3>
+            <p>Put the <code>{skillName}</code> folder where your tool looks for skills. It’s plain Markdown.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="kp-section-ruled" aria-labelledby="mcp-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Live docs &amp; validation</p>
+          <h2 id="mcp-title">MCP server</h2>
+          <p>
+            The skill's tools as an MCP server: your agent looks up a Kiln API's signature and the release that added it, searches the wiki and docs, gets code from the sample mods, reads the schemas, checks a <code>kiln.mod.json</code>, a block file or a data pack, explains a <code>kiln.log</code>, and drafts an API request (it never posts). Answers link to the wiki.
+          </p>
+        </div>
+
+        <div class="kh-agents-grid" data-reveal-group data-reveal-stagger="36" data-reveal-y="14">
+          <article class="kh-card kh-card-featured kh-agent-card" data-glimmer>
+            <span class="kh-eyebrow">Streamable HTTP</span>
+            <h3>Hosted</h3>
+            <p>No sign-in, nothing to install. Reads only; it never sees your files.</p>
+            <div class="kp-codebox">
+              <div class="kp-codebox-bar">
+                <span>Claude Code</span>
+                <button type="button" class="kp-copy-btn" data-copy-text={mcpHostedCmd} aria-label="Copy hosted MCP command">
+                  <Icon name="copy" />
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre><code>{mcpHostedCmd}</code></pre>
+            </div>
+          </article>
+
+          <article class="kh-card kh-agent-card" data-glimmer>
+            <span class="kh-eyebrow">Local stdio</span>
+            <h3>Local</h3>
+            <p>With <code>kiln</code> from the Kiln SDK on your PATH. Adds the project tools: new, build, lint, test, deploy with hot reload, logs, blocks, catalog.</p>
+            <div class="kp-codebox">
+              <div class="kp-codebox-bar">
+                <span>Claude Code</span>
+                <button type="button" class="kp-copy-btn" data-copy-text={mcpLocalCmd} aria-label="Copy local MCP command">
+                  <Icon name="copy" />
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre><code>{mcpLocalCmd}</code></pre>
+            </div>
+          </article>
+
+          <article class="kh-card kh-agent-card" data-glimmer>
+            <span class="kh-eyebrow">Codex · Cursor · More</span>
+            <h3>Other agents</h3>
+            <p>Codex, Cursor and others: use the hosted URL (Streamable HTTP), or the command <code>kiln mcp</code> (stdio).</p>
+            <div class="kp-codebox">
+              <div class="kp-codebox-bar">
+                <span>MCP endpoint</span>
+                <button type="button" class="kp-copy-btn" data-copy-text={mcpUrl} aria-label="Copy MCP endpoint URL">
+                  <Icon name="copy" />
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre><code>{mcpUrl}</code></pre>
+            </div>
+          </article>
+        </div>
+
+        <div class="kh-tool-chips" aria-label="Available MCP tools">
+          {mcpTools.map((tool) => <code>{tool}</code>)}
+        </div>
+        <p class="kh-dl-note">
+          The full tool list with arguments: <a href={`/kiln/agents/${skillName}/references/mcp.md`}>references/mcp.md</a>.
+        </p>
+      </section>
+
+      <section class="kp-section-ruled" aria-labelledby="files-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Skill contents</p>
+          <h2 id="files-title">What’s inside</h2>
+          <p>
+            The download includes the <a href={`/kiln/agents/${skillName}/${skillIndexPath}`}>generated API index</a>, with signatures grouped by assembly.
+          </p>
+        </div>
+
+        <div data-reveal-group data-reveal-stagger="18" data-reveal-y="10">
+          {skillGuides.map((file, i) => (
+            <details class="kp-acc kh-skill-acc" open={i === 0} data-animate-details>
+              <summary>
+                <span class="kp-acc-chev" aria-hidden="true"><Icon name="next" /></span>
+                <code>{skillName}/{file.path}</code>
+                <span class="about">{file.about}</span>
+                <a class="kh-skill-raw" href={`/kiln/agents/${skillName}/${file.path}`}>Raw</a>
+              </summary>
+              <pre class="kh-skill-pre">{file.text}</pre>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
-
-    <section class="kiln-mcp" aria-labelledby="mcp-title">
-      <h2 id="mcp-title">MCP server</h2>
-      <p>The skill's tools as an MCP server: your agent looks up a Kiln API's signature and the release that added it, searches the wiki and docs, gets code from the sample mods, reads the schemas, checks a <code>kiln.mod.json</code>, a block file or a data pack, explains a <code>kiln.log</code>, and drafts an API request (it never posts). Answers link to the wiki.</p>
-      <div class="kiln-install">
-        <div>
-          <h2>Hosted</h2>
-          <p>No sign-in, nothing to install. Reads only; it never sees your files.</p>
-          <p><code>claude mcp add --transport http kiln {mcpUrl}</code></p>
-        </div>
-        <div>
-          <h2>Local</h2>
-          <p>With <code>kiln</code> from the Kiln SDK on your PATH. Adds the project tools: new, build, lint, test, deploy with hot reload, logs, blocks, catalog.</p>
-          <p><code>claude mcp add kiln -- kiln mcp</code></p>
-        </div>
-        <div>
-          <h2>Other agents</h2>
-          <p>Codex, Cursor and others: the URL <code>{mcpUrl}</code> (Streamable HTTP), or the command <code>kiln mcp</code> (stdio).</p>
-        </div>
-      </div>
-      <p class="kiln-mcp-tools">Tools: {mcpTools.map((t, i) => (<>{i > 0 && ', '}<code>{t}</code></>))}. The list with arguments: <a href={`/kiln/agents/${skillName}/references/mcp.md`}>references/mcp.md</a>.</p>
-    </section>
-
-    <section class="kiln-files" aria-labelledby="files-title">
-      <h2 id="files-title">What’s inside</h2>
-      <p>The download includes the <a href={`/kiln/agents/${skillName}/${skillIndexPath}`}>generated API index</a>, with signatures grouped by assembly.</p>
-      {skillGuides.map((file, i) => (
-        <details class="kiln-file" open={i === 0}>
-          <summary><code>{skillName}/{file.path}</code><span class="about">{file.about}</span><a href={`/kiln/agents/${skillName}/${file.path}`}>Raw</a></summary>
-          <pre>{file.text}</pre>
-        </details>
-      ))}
-    </section>
   </div>
 </KilnLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((btn) => {
+    const label = btn.querySelector('span');
+    let timer: number | undefined;
+    btn.addEventListener('click', async () => {
+      const value = btn.dataset.copyText ?? '';
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        btn.dataset.copied = 'true';
+        if (label) label.textContent = 'Copied';
+      } catch {
+        if (label) label.textContent = 'Copy failed';
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete btn.dataset.copied;
+        if (label) label.textContent = 'Copy';
+      }, 2000);
+    });
+  });
+</script>

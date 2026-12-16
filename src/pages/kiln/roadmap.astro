@@ -1,5 +1,6 @@
 ---
 import KilnLayout from '../../layouts/KilnLayout.astro';
+import Icon from '../../components/wiki/Icon.astro';
 import KilnRoadmapFeature from '../../components/KilnRoadmapFeature.astro';
 import { release } from '../../lib/kilnDownloads';
 import {
@@ -14,17 +15,18 @@ import {
   shortDate,
   statusLabel,
   upcomingReleases,
+  type RoadmapArea,
   type RoadmapRelease,
 } from '../../lib/kilnRoadmap';
+import '../../styles/kiln-roadmap.css';
 
 // Kiln's roadmap: every release with what it brought, the next release, the planned ones and the features with no
 // release yet (src/data/kilnRoadmap.json through src/lib/kilnRoadmap.ts). Without JavaScript the page is the timeline,
 // each release a <details>; the script below adds search, area and status filters, a by-area view, the order switch and
-// links that keep the filters (?q=, ?area=, ?show=, ?fixes=, ?view=, ?order=). docs/public-pages.md: "Kiln roadmap".
+// links that keep the filters (?q=, ?area=, ?show=, ?fixes=, ?pending=, ?view=, ?order=). docs/public-pages.md: "Kiln roadmap".
 const where = (r: RoadmapRelease) => `${r.short} ${r.version} ${r.title} ${statusLabel[r.status]}${r.patch ? ' minor patch' : ''}`.toLowerCase();
 // A patch's label on the rail: 29.18 (its entry says dev.29.18 and "Minor patch").
 const railLabel = (r: RoadmapRelease) => (r.patch ? r.short.slice(4) : r.short);
-const statusOf = (r: RoadmapRelease) => (r.status === 'released' ? 'shipped' : 'coming');
 const featureCount = (r: RoadmapRelease) => r.features.filter((f) => f.kind !== 'fix').length;
 const fixCount = (r: RoadmapRelease) => r.features.filter((f) => f.kind === 'fix').length;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -37,6 +39,16 @@ const firstDate = releasedReleases[releasedReleases.length - 1]?.date;
 const sortedForArea = [...upcomingReleases, ...releasedReleases];
 // The "game test pending" filter shows only while some feature carries that badge; its input stays for the script.
 const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePending));
+const areasOf = (features: readonly { area: RoadmapArea }[]) => {
+  const present = new Set(features.map((f) => f.area));
+  return roadmapAreas.filter((a) => present.has(a.id));
+};
+const spotlightHighlights = (r: RoadmapRelease) => {
+  const primary = r.features.filter((f) => !f.groundwork && f.kind !== 'fix');
+  const rest = r.features.filter((f) => !primary.includes(f));
+  return [...primary, ...rest].slice(0, 4);
+};
+const laterAreas = areasOf(laterFeatures);
 ---
 
 <KilnLayout
@@ -45,240 +57,420 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
   path="/kiln/roadmap"
 >
   <div class="kiln-rm" data-roadmap>
-    <header class="kiln-rm-hero">
-      <div class="kiln-rm-intro">
-        <p class="product-eyebrow"><a href="/kiln">Kiln</a> · Roadmap</p>
-        <h1>Every release.<br /><span>And what comes next.</span></h1>
-        <p class="lead">What each Kiln release brought, what the next one brings, and everything planned after it. Plans after the next release can change, and the roadmap has no dates for them.</p>
-        <dl class="kiln-rm-stats">
-          <div><dt>Releases</dt><dd>{counts.released}</dd></div>
-          {counts.patches > 0 && <div><dt>Minor patches</dt><dd>{counts.patches}</dd></div>}
-          <div><dt>Features</dt><dd>{counts.shipped}</dd></div>
-          <div><dt>Fixes</dt><dd>{counts.fixes}</dd></div>
-          <div><dt>Planned</dt><dd>{counts.planned}</dd></div>
-        </dl>
-        {firstDate && <p class="product-meta">Early access since {shortDate(firstDate)} · current release {latestRelease.short}, {shortDate(latestRelease.date!)}</p>}
+    <div class="kiln-rm-hero-band kh-hero">
+      <div class="kh-land" aria-hidden="true">
+        <div class="kh-valley"></div>
       </div>
-      {nextRelease && (
-        <a class="kiln-rm-next" href={`#${nextRelease.id}`} data-goto={nextRelease.id}>
-          <span class="kiln-rm-next-label">{nextRelease.patch ? 'Next minor patch' : 'Next release'} · {nextRelease.short}</span>
-          <strong>{nextRelease.title}</strong>
-          <span class="kiln-rm-next-theme">{nextRelease.summary}</span>
-          <ul>{nextRelease.features.filter((f) => !f.groundwork && f.kind !== 'fix').slice(0, 4).map((f) => <li>{f.title}</li>)}</ul>
-          <span class="kiln-rm-next-go">{plural(nextRelease.features.length, 'item')} <span aria-hidden="true">→</span></span>
-        </a>
-      )}
-    </header>
 
-    <nav class="kiln-rm-rail" aria-label="Releases, oldest to newest">
-      <ol>
-        {rail.map((r) => (
-          <li data-status={r.status} data-rail={r.id} data-now={r === latestRelease ? '' : undefined} data-patch={r.patch ? '' : undefined}>
-            <a href={`#${r.id}`} data-goto={r.id} title={r.patch ? `Minor patch ${r.short}` : undefined}>
-              <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
-              <span class="kiln-rm-rail-v">{railLabel(r)}</span>
-              <span class="kiln-rm-rail-d">{r === latestRelease ? 'Now' : r.date ? railDate(r.date) : statusLabel[r.status]}</span>
-            </a>
-          </li>
-        ))}
-        {milestones.map((m, i) => (
-          <li data-status="milestone">
-            <a href={`#milestone-${i}`} data-goto={`milestone-${i}`}>
-              <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
-              <span class="kiln-rm-rail-v">{m.title}</span>
-              <span class="kiln-rm-rail-d">Milestone</span>
-            </a>
-          </li>
-        ))}
-        {laterFeatures.length > 0 && (
-          <li data-status="later">
-            <a href="#later" data-goto="later">
-              <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
-              <span class="kiln-rm-rail-v">Later</span>
-              <span class="kiln-rm-rail-d">{laterFeatures.length} more</span>
-            </a>
-          </li>
-        )}
-      </ol>
-    </nav>
+      <div class="kh-wrap">
+        <div class="kiln-rm-topbar">
+          <nav class="crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <span>Roadmap</span>
+          </nav>
+          <span class="kiln-rm-topbar-meta">
+            <i aria-hidden="true"></i>
+            Current <strong>{latestRelease.short}</strong>
+            {latestRelease.date && <> · {shortDate(latestRelease.date)}</>}
+          </span>
+        </div>
 
-    <div class="kiln-rm-tools" data-tools hidden>
-      <div class="kiln-rm-tools-row">
-        <div class="kiln-rm-search">
-          <label class="sr-only" for="kiln-rm-q">Search the roadmap</label>
-          <input id="kiln-rm-q" type="search" placeholder="Search features" autocomplete="off" spellcheck="false" data-q />
-          <kbd aria-hidden="true">/</kbd>
-        </div>
-        <div class="kiln-rm-seg" role="group" aria-label="Show">
-          <button type="button" data-show="all" aria-pressed="true">All</button>
-          <button type="button" data-show="shipped" aria-pressed="false">Shipped</button>
-          <button type="button" data-show="coming" aria-pressed="false">Coming up</button>
-        </div>
-        <div class="kiln-rm-seg" role="group" aria-label="View">
-          <button type="button" data-view="timeline" aria-pressed="true">Timeline</button>
-          <button type="button" data-view="areas" aria-pressed="false">By area</button>
-        </div>
+        <header class="kiln-rm-hero">
+          <div
+            class="kiln-rm-intro"
+            data-reveal-group
+            data-reveal-immediate
+            data-reveal-selector=":scope > :not(.kiln-rm-stats)"
+            data-reveal-stagger="38"
+            data-reveal-y="14"
+          >
+            <p class="kh-eyebrow"><a href="/kiln">Kiln</a> · Roadmap</p>
+            <h1>Every release.<br /><em>And what comes next.</em></h1>
+            <p class="lead">What each Kiln release brought, what the next one brings, and everything planned after it. Plans after the next release can change, and the roadmap has no dates for them.</p>
+            <dl
+              class="kiln-rm-stats"
+              data-reveal-group
+              data-reveal-immediate
+              data-reveal-delay="80"
+              data-reveal-stagger="28"
+              data-reveal-y="12"
+            >
+              <div><dt>Releases</dt><dd>{counts.released}</dd></div>
+              {counts.patches > 0 && <div><dt>Minor patches</dt><dd>{counts.patches}</dd></div>}
+              <div><dt>Features</dt><dd>{counts.shipped}</dd></div>
+              <div><dt>Fixes</dt><dd>{counts.fixes}</dd></div>
+              <div><dt>Planned</dt><dd>{counts.planned}</dd></div>
+            </dl>
+            {firstDate && (
+              <p class="kiln-rm-meta-line">
+                Early access since {shortDate(firstDate)} · current release <strong>{latestRelease.short}</strong>, {shortDate(latestRelease.date!)}
+              </p>
+            )}
+          </div>
+
+          <div
+            class="kiln-rm-spotlight"
+            data-reveal-group
+            data-reveal-immediate
+            data-reveal-delay="95"
+            data-reveal-stagger="44"
+            data-reveal-y="16"
+          >
+            {nextRelease ? (
+              <a
+                class="kh-card kh-card-featured kiln-rm-next"
+                href={`#${nextRelease.id}`}
+                data-goto={nextRelease.id}
+                data-glimmer
+              >
+                <div class="kiln-rm-next-top">
+                  <span class="kiln-rm-next-label">
+                    <i aria-hidden="true"></i>
+                    {nextRelease.patch ? 'Next minor patch' : 'Next release'} · {nextRelease.short}
+                  </span>
+                </div>
+                <strong>{nextRelease.title}</strong>
+                <span class="kiln-rm-next-theme">{nextRelease.summary}</span>
+                <ul>
+                  {spotlightHighlights(nextRelease).map((f) => (
+                    <li><span class="kiln-rm-dot" data-area={f.area} aria-hidden="true"></span>{f.title}</li>
+                  ))}
+                </ul>
+                <div class="kiln-rm-next-actions">
+                  <span class="kiln-rm-next-go">{plural(nextRelease.features.length, 'item')} <Icon name="arrow" /></span>
+                </div>
+              </a>
+            ) : (
+              <article class="kh-card kh-card-featured kiln-rm-next is-latest" data-glimmer>
+                <div class="kiln-rm-next-top">
+                  <span class="kiln-rm-next-label is-live">
+                    <i aria-hidden="true"></i>
+                    Latest release · {latestRelease.short}
+                  </span>
+                  {latestRelease.date && (
+                    <time class="kiln-rm-next-date" datetime={latestRelease.date}>{shortDate(latestRelease.date)}</time>
+                  )}
+                </div>
+                <strong><a href={`#${latestRelease.id}`} data-goto={latestRelease.id}>{latestRelease.title}</a></strong>
+                <p class="kiln-rm-next-theme">{latestRelease.summary}</p>
+                <ul>
+                  {spotlightHighlights(latestRelease).map((f) => (
+                    <li><span class="kiln-rm-dot" data-area={f.area} aria-hidden="true"></span>{f.title}</li>
+                  ))}
+                </ul>
+                <div class="kiln-rm-next-actions">
+                  <a class="kiln-rm-next-go" href={`#${latestRelease.id}`} data-goto={latestRelease.id}>
+                    Inspect {plural(latestRelease.features.length, 'item')} <Icon name="arrow" />
+                  </a>
+                  <a class="kiln-rm-next-dl" href="/kiln/download">Download</a>
+                </div>
+              </article>
+            )}
+            <div class="kiln-rm-spotlight-links">
+              <a href="/kiln/announcements">Release notices <Icon name="next" /></a>
+              <a href="/kiln/build">Build mods <Icon name="next" /></a>
+            </div>
+          </div>
+        </header>
       </div>
-      <div class="kiln-rm-areas-filter" role="group" aria-label="Areas">
-        <button type="button" data-area-all aria-pressed="true">All areas</button>
-        {roadmapAreas.map((a) => (
-          <button type="button" data-area={a.id} aria-pressed="false" title={a.about}><span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>{a.label}</button>
-        ))}
-      </div>
-      <div class="kiln-rm-tools-row small">
-        <label class="kiln-rm-check"><input type="checkbox" data-fixes checked /> Fixes</label>
-        <label class="kiln-rm-check" hidden={!anyPending}><input type="checkbox" data-pending /> Only “game test pending”</label>
-        <span class="kiln-rm-tools-gap"></span>
-        <div class="kiln-rm-seg" role="group" aria-label="Order" data-order-group>
-          <button type="button" data-order="upcoming" aria-pressed="true">Upcoming first</button>
-          <button type="button" data-order="oldest" aria-pressed="false">Oldest first</button>
-        </div>
-        <button type="button" class="kiln-rm-plain" data-expand>Expand all</button>
-        <button type="button" class="kiln-rm-plain" data-collapse>Collapse all</button>
-      </div>
-      <p class="kiln-rm-count" aria-live="polite" data-count></p>
     </div>
 
-    <div class="kiln-rm-timeline" data-panel="timeline">
-      <section class="kiln-rm-part" aria-labelledby="kiln-rm-coming" data-part="coming">
-        <h2 id="kiln-rm-coming">Coming up</h2>
-        <ol class="kiln-rm-releases" data-releases>
-          {upcomingReleases.map((r) => (
-            <>
-              <li class="kiln-rm-item" data-item data-patch={r.patch ? '' : undefined}>
-                <details class="kiln-rm-release" id={r.id} data-release data-status={r.status} data-patch={r.patch ? '' : undefined} open={r.status === 'next'} data-default-open={r.status === 'next' ? '' : undefined}>
-                  <summary>
+    <div class="kiln-rm-main kh-wrap">
+      <div class="kiln-rm-rail-wrap">
+        <nav class="kiln-rm-rail" aria-label="Releases, oldest to newest">
+          <ol>
+            {rail.map((r) => (
+              <li
+                data-status={r.status}
+                data-rail={r.id}
+                data-now={r === latestRelease ? '' : undefined}
+                data-patch={r.patch ? '' : undefined}
+              >
+                <a href={`#${r.id}`} data-goto={r.id} title={r.patch ? `Minor patch ${r.short}` : r.title}>
+                  <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
+                  <span class="kiln-rm-rail-v">{railLabel(r)}</span>
+                  <span class="kiln-rm-rail-d">{r === latestRelease ? 'Now' : r.date ? railDate(r.date) : statusLabel[r.status]}</span>
+                </a>
+              </li>
+            ))}
+            {milestones.map((m, i) => (
+              <li data-status="milestone" data-rail={`milestone-${i}`} data-rail-milestone>
+                <a href={`#milestone-${i}`} data-goto={`milestone-${i}`} title={m.title}>
+                  <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
+                  <span class="kiln-rm-rail-v">{m.title}</span>
+                  <span class="kiln-rm-rail-d">Milestone</span>
+                </a>
+              </li>
+            ))}
+            {laterFeatures.length > 0 && (
+              <li data-status="later" data-rail="later">
+                <a href="#later" data-goto="later" title="Planned, not scheduled">
+                  <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
+                  <span class="kiln-rm-rail-v">Later</span>
+                  <span class="kiln-rm-rail-d">{laterFeatures.length} more</span>
+                </a>
+              </li>
+            )}
+          </ol>
+        </nav>
+      </div>
+
+      <div class="kiln-rm-tools" data-tools hidden>
+        <div class="kiln-rm-tools-row">
+          <div class="kiln-rm-search">
+            <label class="sr-only" for="kiln-rm-q">Search the roadmap</label>
+            <Icon name="search" />
+            <input id="kiln-rm-q" type="search" placeholder="Search features" autocomplete="off" spellcheck="false" data-q />
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+          <div class="kiln-rm-seg" role="group" aria-label="Show">
+            <button type="button" data-show="all" aria-pressed="true">All</button>
+            <button type="button" data-show="shipped" aria-pressed="false">Shipped</button>
+            <button type="button" data-show="coming" aria-pressed="false">Coming up</button>
+          </div>
+          <div class="kiln-rm-seg" role="group" aria-label="View">
+            <button type="button" data-view="timeline" aria-pressed="true">Timeline</button>
+            <button type="button" data-view="areas" aria-pressed="false">By area</button>
+          </div>
+        </div>
+        <div class="kiln-rm-areas-filter" role="group" aria-label="Areas">
+          <button type="button" data-area-all aria-pressed="true">All areas</button>
+          {roadmapAreas.map((a) => (
+            <button type="button" data-area={a.id} aria-pressed="false" title={a.about}>
+              <span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>{a.label}
+            </button>
+          ))}
+        </div>
+        <div class="kiln-rm-tools-row small">
+          <label class="kiln-rm-check"><input type="checkbox" data-fixes checked /> Fixes</label>
+          <label class="kiln-rm-check" hidden={!anyPending}><input type="checkbox" data-pending /> Only “game test pending”</label>
+          <span class="kiln-rm-tools-gap"></span>
+          <div class="kiln-rm-seg" role="group" aria-label="Order" data-order-group>
+            <button type="button" data-order="upcoming" aria-pressed="true">Upcoming first</button>
+            <button type="button" data-order="oldest" aria-pressed="false">Oldest first</button>
+          </div>
+          <button type="button" class="kiln-rm-plain" data-expand>Expand all</button>
+          <button type="button" class="kiln-rm-plain" data-collapse>Collapse all</button>
+        </div>
+        <div class="kiln-rm-status-bar">
+          <p class="kiln-rm-count" aria-live="polite" data-count></p>
+          <button type="button" class="kiln-rm-clear-inline" data-clear-inline hidden>Reset filters</button>
+        </div>
+      </div>
+
+      <div class="kiln-rm-timeline" data-panel="timeline">
+        <section class="kiln-rm-part" aria-labelledby="kiln-rm-coming" data-part="coming">
+          <h2 id="kiln-rm-coming">Coming up</h2>
+          <ol class="kiln-rm-releases" data-releases data-reveal-group data-reveal-selector=":scope > .kiln-rm-item:nth-child(-n+6)" data-reveal-stagger="30" data-reveal-y="14">
+            {upcomingReleases.map((r) => {
+              const areas = areasOf(r.features);
+              return (
+                <>
+                  <li class="kiln-rm-item" data-item data-status={r.status} data-patch={r.patch ? '' : undefined}>
                     <span class="kiln-rm-node" aria-hidden="true"></span>
-                    <span class="kiln-rm-when"><span class="kiln-rm-version">{r.short}</span><span class="kiln-rm-date">{statusLabel[r.status]}</span></span>
+                    <details
+                      class="kiln-rm-release"
+                      id={r.id}
+                      data-release
+                      data-status={r.status}
+                      data-patch={r.patch ? '' : undefined}
+                      open={r.status === 'next'}
+                      data-default-open={r.status === 'next' ? '' : undefined}
+                    >
+                      <summary data-glimmer>
+                        <span class="kiln-rm-when">
+                          <span class="kiln-rm-version">{r.short}</span>
+                          <span class="kiln-rm-date">{statusLabel[r.status]}</span>
+                        </span>
+                        <span class="kiln-rm-head">
+                          <h3>{r.title}</h3>
+                          <span class="kiln-rm-summary">{r.summary}</span>
+                          <span class="kiln-rm-meta">
+                            <span class="kiln-badge" data-status={r.status === 'next' ? 'partial' : 'pending'}>
+                              {r.status === 'next' ? (r.patch ? `Next minor patch · ${r.patchOf}` : 'Next release') : r.patch ? `Planned minor patch · ${r.patchOf}` : 'Planned'}
+                            </span>
+                            <span>{plural(r.features.length, 'item')}</span>
+                            {areas.length > 0 && (
+                              <span class="kiln-rm-area-dots" title={`Areas: ${areas.map((a) => a.label).join(', ')}`}>
+                                {areas.map((a) => <span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>)}
+                              </span>
+                            )}
+                            <span class="kiln-rm-match" data-match hidden></span>
+                          </span>
+                        </span>
+                        <span class="kiln-rm-chev" aria-hidden="true"><Icon name="next" /></span>
+                      </summary>
+                      <div class="kiln-rm-body">
+                        <p class="kiln-rm-body-note">
+                          {r.note ?? (r.status === 'next' ? 'The release being built now. What is ready when it is cut ships; the rest moves on, and this plan can still change.' : 'Planned, and this plan can still change: what is ready when this release is cut ships; the rest moves on.')}
+                        </p>
+                        <ul class="kiln-rm-features">{r.features.map((f) => <KilnRoadmapFeature feature={f} status="coming" where={where(r)} />)}</ul>
+                        <p class="kiln-rm-body-foot"><span>Kiln {r.version}</span><a href={`#${r.id}`}>Link to this release</a></p>
+                      </div>
+                    </details>
+                  </li>
+                  {after(r).map((m) => (
+                    <li class="kiln-rm-item kiln-rm-milestone" id={`milestone-${milestones.indexOf(m)}`} data-item data-milestone>
+                      <span class="kiln-rm-node" aria-hidden="true"></span>
+                      <div data-glimmer><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
+                    </li>
+                  ))}
+                </>
+              );
+            })}
+            {looseMilestones.map((m) => (
+              <li class="kiln-rm-item kiln-rm-milestone" id={`milestone-${milestones.indexOf(m)}`} data-item data-milestone>
+                <span class="kiln-rm-node" aria-hidden="true"></span>
+                <div data-glimmer><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
+              </li>
+            ))}
+            {laterFeatures.length > 0 && (
+              <li class="kiln-rm-item" data-item data-status="later">
+                <span class="kiln-rm-node" aria-hidden="true"></span>
+                <details class="kiln-rm-release" id="later" data-release data-status="later">
+                  <summary data-glimmer>
+                    <span class="kiln-rm-when">
+                      <span class="kiln-rm-version">Later</span>
+                      <span class="kiln-rm-date">No release yet</span>
+                    </span>
                     <span class="kiln-rm-head">
-                      <h3>{r.title}</h3>
-                      <span class="kiln-rm-summary">{r.summary}</span>
+                      <h3>Planned, not scheduled</h3>
+                      <span class="kiln-rm-summary">Features that are planned but not in a release yet.</span>
                       <span class="kiln-rm-meta">
-                        <span class="kiln-badge" data-status={r.status === 'next' ? 'partial' : 'pending'}>{r.status === 'next' ? (r.patch ? `Next minor patch · ${r.patchOf}` : 'Next release') : r.patch ? `Planned minor patch · ${r.patchOf}` : 'Planned'}</span>
-                        <span>{plural(r.features.length, 'item')}</span>
+                        <span class="kiln-badge" data-status="pending">Planned</span>
+                        <span>{plural(laterFeatures.length, 'item')}</span>
+                        {laterAreas.length > 0 && (
+                          <span class="kiln-rm-area-dots" title={`Areas: ${laterAreas.map((a) => a.label).join(', ')}`}>
+                            {laterAreas.map((a) => <span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>)}
+                          </span>
+                        )}
                         <span class="kiln-rm-match" data-match hidden></span>
                       </span>
                     </span>
+                    <span class="kiln-rm-chev" aria-hidden="true"><Icon name="next" /></span>
                   </summary>
                   <div class="kiln-rm-body">
-                    <p class="kiln-rm-body-note">
-                      {r.note ?? (r.status === 'next' ? 'The release being built now. What is ready when it is cut ships; the rest moves on, and this plan can still change.' : 'Planned, and this plan can still change: what is ready when this release is cut ships; the rest moves on.')}
-                    </p>
-                    <ul class="kiln-rm-features">{r.features.map((f) => <KilnRoadmapFeature feature={f} status="coming" where={where(r)} />)}</ul>
-                    <p class="kiln-rm-body-foot"><span>Kiln {r.version}</span><a href={`#${r.id}`}>Link to this release</a></p>
+                    <ul class="kiln-rm-features">{laterFeatures.map((f) => <KilnRoadmapFeature feature={f} status="later" where="later planned not scheduled" />)}</ul>
                   </div>
                 </details>
               </li>
-              {after(r).map((m) => (
-                <li class="kiln-rm-item kiln-rm-milestone" id={`milestone-${milestones.indexOf(m)}`} data-item data-milestone>
-                  <span class="kiln-rm-node" aria-hidden="true"></span>
-                  <div><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
-                </li>
-              ))}
-            </>
-          ))}
-          {looseMilestones.map((m) => (
-            <li class="kiln-rm-item kiln-rm-milestone" id={`milestone-${milestones.indexOf(m)}`} data-item data-milestone>
-              <span class="kiln-rm-node" aria-hidden="true"></span>
-              <div><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
-            </li>
-          ))}
-          {laterFeatures.length > 0 && (
-            <li class="kiln-rm-item" data-item>
-              <details class="kiln-rm-release" id="later" data-release data-status="later">
-                <summary>
-                  <span class="kiln-rm-node" aria-hidden="true"></span>
-                  <span class="kiln-rm-when"><span class="kiln-rm-version">Later</span><span class="kiln-rm-date">No release yet</span></span>
-                  <span class="kiln-rm-head">
-                    <h3>Planned, not scheduled</h3>
-                    <span class="kiln-rm-summary">Features that are planned but not in a release yet.</span>
-                    <span class="kiln-rm-meta"><span>{plural(laterFeatures.length, 'item')}</span><span class="kiln-rm-match" data-match hidden></span></span>
-                  </span>
-                </summary>
-                <div class="kiln-rm-body">
-                  <ul class="kiln-rm-features">{laterFeatures.map((f) => <KilnRoadmapFeature feature={f} status="later" where="later planned not scheduled" />)}</ul>
-                </div>
-              </details>
-            </li>
-          )}
-        </ol>
-      </section>
+            )}
+          </ol>
+        </section>
 
-      <div class="kiln-rm-now" data-now-marker>
-        <span class="kiln-rm-node" aria-hidden="true"></span>
-        <p><strong>You are here.</strong> Kiln {latestRelease.short} is the current release, out since {shortDate(latestRelease.date!)}. <a href="/kiln/download">Download {release.version}</a></p>
+        <div class="kiln-rm-now" data-now-marker>
+          <span class="kiln-rm-node" aria-hidden="true"></span>
+          <p><strong>You are here.</strong> Kiln {latestRelease.short} is the current release, out since {shortDate(latestRelease.date!)}.</p>
+          <a class="kiln-rm-now-cta" href="/kiln/download">Download {release.version} <Icon name="arrow" /></a>
+        </div>
+
+        <section class="kiln-rm-part" aria-labelledby="kiln-rm-released" data-part="released">
+          <h2 id="kiln-rm-released">Released</h2>
+          <ol class="kiln-rm-releases" data-releases data-reveal-group data-reveal-selector=":scope > .kiln-rm-item:nth-child(-n+6)" data-reveal-stagger="28" data-reveal-y="14">
+            {releasedReleases.map((r, i) => {
+              const areas = areasOf(r.features);
+              return (
+                <li
+                  class="kiln-rm-item"
+                  data-item
+                  data-status="released"
+                  data-now={i === 0 ? '' : undefined}
+                  data-patch={r.patch ? '' : undefined}
+                >
+                  <span class="kiln-rm-node" aria-hidden="true"></span>
+                  <details
+                    class="kiln-rm-release"
+                    id={r.id}
+                    data-release
+                    data-status="released"
+                    data-current={i === 0 ? '' : undefined}
+                    data-patch={r.patch ? '' : undefined}
+                    open={i === 0}
+                    data-default-open={i === 0 ? '' : undefined}
+                  >
+                    <summary data-glimmer>
+                      <span class="kiln-rm-when">
+                        <span class="kiln-rm-version">{r.short}</span>
+                        <span class="kiln-rm-date"><time datetime={r.date}>{shortDate(r.date!)}</time></span>
+                      </span>
+                      <span class="kiln-rm-head">
+                        <h3>{r.title}</h3>
+                        <span class="kiln-rm-summary">{r.summary}</span>
+                        <span class="kiln-rm-meta">
+                          {i === 0 && <span class="kiln-badge">Current</span>}
+                          {r.patch && <span class="kiln-badge" data-kind="patch">Minor patch · {r.patchOf}</span>}
+                          {featureCount(r) > 0 && <span>{plural(featureCount(r), 'feature')}</span>}
+                          {fixCount(r) > 0 && <span>{plural(fixCount(r), 'fix', 'fixes')}</span>}
+                          {areas.length > 0 && (
+                            <span class="kiln-rm-area-dots" title={`Areas: ${areas.map((a) => a.label).join(', ')}`}>
+                              {areas.map((a) => <span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>)}
+                            </span>
+                          )}
+                          <span class="kiln-rm-match" data-match hidden></span>
+                        </span>
+                      </span>
+                      <span class="kiln-rm-chev" aria-hidden="true"><Icon name="next" /></span>
+                    </summary>
+                    <div class="kiln-rm-body">
+                      <ul class="kiln-rm-features">{r.features.map((f) => <KilnRoadmapFeature feature={f} status="shipped" where={where(r)} />)}</ul>
+                      <p class="kiln-rm-body-foot"><span>Kiln {r.version}</span><a href={github(r)}>Release notes on GitHub <span aria-hidden="true">↗</span></a></p>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       </div>
 
-      <section class="kiln-rm-part" aria-labelledby="kiln-rm-released" data-part="released">
-        <h2 id="kiln-rm-released">Released</h2>
-        <ol class="kiln-rm-releases" data-releases>
-          {releasedReleases.map((r, i) => (
-            <li class="kiln-rm-item" data-item data-patch={r.patch ? '' : undefined}>
-              <details class="kiln-rm-release" id={r.id} data-release data-status="released" data-patch={r.patch ? '' : undefined} open={i === 0} data-default-open={i === 0 ? '' : undefined}>
-                <summary>
-                  <span class="kiln-rm-node" aria-hidden="true"></span>
-                  <span class="kiln-rm-when"><span class="kiln-rm-version">{r.short}</span><span class="kiln-rm-date"><time datetime={r.date}>{shortDate(r.date!)}</time></span></span>
-                  <span class="kiln-rm-head">
-                    <h3>{r.title}</h3>
-                    <span class="kiln-rm-summary">{r.summary}</span>
-                    <span class="kiln-rm-meta">
-                      {i === 0 && <span class="kiln-badge">Current</span>}
-                      {r.patch && <span class="kiln-badge" data-kind="patch">Minor patch · {r.patchOf}</span>}
-                      {featureCount(r) > 0 && <span>{plural(featureCount(r), 'feature')}</span>}
-                      {fixCount(r) > 0 && <span>{plural(fixCount(r), 'fix', 'fixes')}</span>}
-                      <span class="kiln-rm-match" data-match hidden></span>
-                    </span>
-                  </span>
-                </summary>
-                <div class="kiln-rm-body">
-                  <ul class="kiln-rm-features">{r.features.map((f) => <KilnRoadmapFeature feature={f} status="shipped" where={where(r)} />)}</ul>
-                  <p class="kiln-rm-body-foot"><span>Kiln {r.version}</span><a href={github(r)}>Release notes on GitHub <span aria-hidden="true">↗</span></a></p>
+      <div class="kiln-rm-byarea" data-panel="areas" hidden>
+        {roadmapAreas.map((a) => {
+          const coming = sortedForArea.filter((r) => r.status !== 'released').flatMap((r) => r.features.filter((f) => f.area === a.id).map((f) => ({ f, r })));
+          const later = laterFeatures.filter((f) => f.area === a.id);
+          const shipped = releasedReleases.flatMap((r) => r.features.filter((f) => f.area === a.id).map((f) => ({ f, r })));
+          return (
+            <section class="kiln-rm-area" data-area={a.id} aria-labelledby={`kiln-rm-area-${a.id}`} data-area-section={a.id}>
+              <h2 id={`kiln-rm-area-${a.id}`}><span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>{a.label}<span>{a.about}</span></h2>
+              <div class="kiln-rm-area-cols">
+                <div data-area-group>
+                  <h3>Coming up <span data-group-count>{coming.length + later.length}</span></h3>
+                  <ul class="kiln-rm-features">
+                    {coming.map(({ f, r }) => <KilnRoadmapFeature feature={f} status="coming" release={r} where={where(r)} />)}
+                    {later.map((f) => <KilnRoadmapFeature feature={f} status="later" where="later planned not scheduled" />)}
+                  </ul>
                 </div>
-              </details>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </div>
-
-    <div class="kiln-rm-byarea" data-panel="areas" hidden>
-      {roadmapAreas.map((a) => {
-        const coming = sortedForArea.filter((r) => r.status !== 'released').flatMap((r) => r.features.filter((f) => f.area === a.id).map((f) => ({ f, r })));
-        const later = laterFeatures.filter((f) => f.area === a.id);
-        const shipped = releasedReleases.flatMap((r) => r.features.filter((f) => f.area === a.id).map((f) => ({ f, r })));
-        return (
-          <section class="kiln-rm-area" aria-labelledby={`kiln-rm-area-${a.id}`} data-area-section={a.id}>
-            <h2 id={`kiln-rm-area-${a.id}`}><span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>{a.label}<span>{a.about}</span></h2>
-            <div class="kiln-rm-area-cols">
-              <div data-area-group>
-                <h3>Coming up <span data-group-count>{coming.length + later.length}</span></h3>
-                <ul class="kiln-rm-features">
-                  {coming.map(({ f, r }) => <KilnRoadmapFeature feature={f} status="coming" release={r} where={where(r)} />)}
-                  {later.map((f) => <KilnRoadmapFeature feature={f} status="later" where="later planned not scheduled" />)}
-                </ul>
+                <div data-area-group>
+                  <h3>Shipped <span data-group-count>{shipped.length}</span></h3>
+                  <ul class="kiln-rm-features">{shipped.map(({ f, r }) => <KilnRoadmapFeature feature={f} status="shipped" release={r} where={where(r)} />)}</ul>
+                </div>
               </div>
-              <div data-area-group>
-                <h3>Shipped <span data-group-count>{shipped.length}</span></h3>
-                <ul class="kiln-rm-features">{shipped.map(({ f, r }) => <KilnRoadmapFeature feature={f} status="shipped" release={r} where={where(r)} />)}</ul>
-              </div>
-            </div>
-          </section>
-        );
-      })}
-    </div>
+            </section>
+          );
+        })}
+      </div>
 
-    <div class="kiln-rm-empty" data-empty hidden>
-      <p>Nothing on the roadmap matches.</p>
-      <button type="button" class="product-button secondary" data-clear>Clear the filters</button>
-    </div>
+      <div class="kiln-rm-empty" data-empty hidden>
+        <p>Nothing on the roadmap matches.</p>
+        <button type="button" class="kh-btn-ghost" data-clear>Clear the filters</button>
+      </div>
 
-    <p class="kiln-rm-foot">What works today, feature by feature, is on the wiki’s <a href="/kiln/wiki/status">status page</a>. Ideas and requests: <a href="https://github.com/frostdev-ops/kiln/issues">GitHub issues</a>.</p>
+      <p class="kiln-rm-foot">What works today, feature by feature, is on the wiki’s <a href="/kiln/wiki/status">status page</a>. Ideas and requests: <a href="https://github.com/frostdev-ops/kiln/issues">GitHub issues</a>.</p>
+    </div>
   </div>
 </KilnLayout>
 
 <script>
-  // Search, filters, the by-area view, the order switch and links that keep them. Everything is in the page already;
-  // this only hides, shows, opens and reorders it.
+  import {
+    animateDetailsToggle,
+    animateSwitch,
+    move,
+    prefersReducedMotion,
+    sparks,
+  } from '../../scripts/kiln/kiln-motion';
+
+  // Search, filters, the by-area view, the order switch, wiki-grade WAAPI motion, and links that keep them.
+  // Everything is in the page already; this only hides, shows, opens, animates, and reorders it.
   const root = document.querySelector<HTMLElement>('[data-roadmap]');
   if (root) {
     const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel);
@@ -288,21 +480,82 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
     const fixes = $<HTMLInputElement>('[data-fixes]')!;
     const pendingOnly = $<HTMLInputElement>('[data-pending]')!;
     const count = $<HTMLElement>('[data-count]')!;
+    const clearInline = $<HTMLButtonElement>('[data-clear-inline]');
     const empty = $<HTMLElement>('[data-empty]')!;
+    const railEl = $<HTMLElement>('.kiln-rm-rail');
     const panels = { timeline: $<HTMLElement>('[data-panel="timeline"]')!, areas: $<HTMLElement>('[data-panel="areas"]')! };
     const areaIds = $$<HTMLButtonElement>('[data-area]').filter((b) => b.tagName === 'BUTTON').map((b) => b.dataset.area!);
     const total = $$('[data-panel="timeline"] [data-feature]').length;
+    const releaseDetails = $$<HTMLDetailsElement>('[data-panel="timeline"] [data-release]');
 
     type View = 'timeline' | 'areas';
+    type Show = 'all' | 'shipped' | 'coming';
+    type Order = 'upcoming' | 'oldest';
     const state = {
       q: '',
       areas: new Set<string>(),
-      show: 'all' as 'all' | 'shipped' | 'coming',
+      show: 'all' as Show,
       fixes: true,
       pending: false,
       view: 'timeline' as View,
-      order: 'upcoming' as 'upcoming' | 'oldest',
+      order: 'upcoming' as Order,
     };
+
+    const showIndex: Record<Show, number> = { all: 0, shipped: 1, coming: 2 };
+    const viewIndex: Record<View, number> = { timeline: 0, areas: 1 };
+    const orderIndex: Record<Order, number> = { upcoming: 0, oldest: 1 };
+
+    // Bulk programmatic open/close skips per-card height animations so Expand all, search, and hash restore stay instant.
+    const bulkTimers = new WeakMap<HTMLDetailsElement, number>();
+    const setDetailsOpenBulk = (d: HTMLDetailsElement, shouldOpen: boolean) => {
+      if (d.open === shouldOpen) return;
+      const prevTimer = bulkTimers.get(d);
+      if (prevTimer) clearTimeout(prevTimer);
+      d.setAttribute('data-bulk-open', '');
+      d.open = shouldOpen;
+      bulkTimers.set(
+        d,
+        window.setTimeout(() => {
+          d.removeAttribute('data-bulk-open');
+          bulkTimers.delete(d);
+        }, 180),
+      );
+    };
+
+    // Wire smooth WAAPI <details> expand + staggered feature reveal on user-triggered toggles.
+    for (const details of releaseDetails) {
+      animateDetailsToggle(details, ':scope:not([data-bulk-open]) > .kiln-rm-body');
+      details.addEventListener('toggle', () => {
+        if (details.hasAttribute('data-bulk-open')) {
+          details.removeAttribute('data-bulk-open');
+          const timer = bulkTimers.get(details);
+          if (timer) {
+            clearTimeout(timer);
+            bulkTimers.delete(details);
+          }
+          return;
+        }
+        const features = details.querySelectorAll<HTMLElement>('[data-feature]:not([hidden])');
+        if (!details.open) {
+          for (const li of features) {
+            if (typeof li.getAnimations === 'function') {
+              li.getAnimations().forEach((anim) => anim.cancel());
+            }
+          }
+          return;
+        }
+        if (prefersReducedMotion()) return;
+        let idx = 0;
+        for (const li of features) {
+          if (idx >= 12) break;
+          if (typeof li.getAnimations === 'function') {
+            li.getAnimations().forEach((anim) => anim.cancel());
+          }
+          move(li, { opacity: 0, transform: 'translateY(10px)' }, 210, 24 + idx * 18);
+          idx++;
+        }
+      });
+    }
 
     // The state from the address: ?q=&area=api,tools&show=coming&fixes=0&pending=1&view=areas&order=oldest
     const readUrl = () => {
@@ -318,6 +571,7 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
       state.order = params.get('order') === 'oldest' ? 'oldest' : 'upcoming';
     };
     readUrl();
+
     // The release a #fragment names; a malformed one names nothing.
     const fragment = () => {
       try {
@@ -384,12 +638,33 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
       return words.every((w) => d.search!.includes(w));
     };
 
+    // Order: upcoming first (the page's own order), or oldest first (the whole timeline reversed).
+    const timeline = panels.timeline;
+    const parts = {
+      coming: $<HTMLElement>('[data-part="coming"]')!,
+      now: $<HTMLElement>('[data-now-marker]')!,
+      released: $<HTMLElement>('[data-part="released"]')!,
+    };
+    const lists = {
+      coming: parts.coming.querySelector<HTMLElement>('[data-releases]')!,
+      released: parts.released.querySelector<HTMLElement>('[data-releases]')!,
+    };
+    const initial = { coming: [...lists.coming.children], released: [...lists.released.children] };
+
+    const order = () => {
+      const oldest = state.order === 'oldest';
+      for (const part of oldest ? [parts.released, parts.now, parts.coming] : [parts.coming, parts.now, parts.released]) timeline.append(part);
+      lists.released.append(...(oldest ? [...initial.released].reverse() : initial.released));
+      lists.coming.append(...initial.coming);
+    };
+
     const apply = () => {
       const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
       const active = filtering();
       let shown = 0;
+
       // The timeline: features, then their releases.
-      for (const details of $$<HTMLDetailsElement>('[data-panel="timeline"] [data-release]')) {
+      for (const details of releaseDetails) {
         const items = [...details.querySelectorAll<HTMLElement>('[data-feature]')];
         let n = 0;
         for (const li of items) {
@@ -405,11 +680,21 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
           badge.hidden = !active || n === 0;
           badge.textContent = `${n} of ${items.length} match`;
         }
-        if (active && n > 0) details.open = true;
-        const rail = root.querySelector<HTMLElement>(`[data-rail="${details.id}"]`);
-        if (rail) rail.toggleAttribute('data-dim', active && n === 0);
+        if (active && n > 0) setDetailsOpenBulk(details, true);
+        const railNode = root.querySelector<HTMLElement>(`[data-rail="${details.id}"]`);
+        if (railNode) railNode.toggleAttribute('data-dim', active && n === 0);
       }
+
       for (const m of $$<HTMLElement>('[data-milestone]')) m.hidden = active;
+      for (const railMilestone of $$<HTMLElement>('[data-rail-milestone]')) railMilestone.toggleAttribute('data-dim', active);
+
+      // Hide timeline sections that have zero matching items when filtering.
+      const comingVisible = [...parts.coming.querySelectorAll<HTMLElement>('[data-item]')].some((el) => !el.hidden);
+      const releasedVisible = [...parts.released.querySelectorAll<HTMLElement>('[data-item]')].some((el) => !el.hidden);
+      parts.coming.hidden = !comingVisible;
+      parts.released.hidden = !releasedVisible;
+      parts.now.hidden = !comingVisible || !releasedVisible;
+
       // The by-area view.
       for (const section of $$<HTMLElement>('[data-area-section]')) {
         let inSection = 0;
@@ -426,9 +711,12 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
         }
         section.hidden = inSection === 0;
       }
+
       highlight(words);
       count.textContent = active ? `${shown} of ${total} items match.` : `${total} items: every feature and fix on the roadmap.`;
+      if (clearInline) clearInline.hidden = !active;
       empty.hidden = shown > 0;
+
       // The controls.
       q.value !== state.q && (q.value = state.q);
       fixes.checked = state.fixes;
@@ -444,24 +732,68 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
       root.toggleAttribute('data-filtering', active);
     };
 
-    // Order: upcoming first (the page's own order), or oldest first (the whole timeline reversed).
-    const timeline = panels.timeline;
-    const parts = { coming: $<HTMLElement>('[data-part="coming"]')!, now: $<HTMLElement>('[data-now-marker]')!, released: $<HTMLElement>('[data-part="released"]')! };
-    const lists = { coming: parts.coming.querySelector<HTMLElement>('[data-releases]')!, released: parts.released.querySelector<HTMLElement>('[data-releases]')! };
-    const initial = { coming: [...lists.coming.children], released: [...lists.released.children] };
-    const order = () => {
-      const oldest = state.order === 'oldest';
-      for (const part of oldest ? [parts.released, parts.now, parts.coming] : [parts.coming, parts.now, parts.released]) timeline.append(part);
-      lists.released.append(...(oldest ? [...initial.released].reverse() : initial.released));
-      lists.coming.append(...initial.coming);
+    const runPanelSwitch = (direction: -1 | 0 | 1) => {
+      if (prefersReducedMotion()) return;
+      const targets =
+        state.view === 'areas'
+          ? $$<HTMLElement>('[data-panel="areas"] [data-area-section]:not([hidden])').slice(0, 10)
+          : $$<HTMLElement>('[data-panel="timeline"] [data-item]:not([hidden])').slice(0, 12);
+      if (!targets.length) return;
+      animateSwitch(targets, direction, {
+        duration: 225,
+        stagger: 18,
+        distance: direction === 0 ? 16 : 32,
+        maxStaggerIndex: 10,
+      });
     };
 
     const update = (save = true) => {
       apply();
       if (save) saveUrl();
     };
+
     const restoreOpen = () => {
-      for (const d of $$<HTMLDetailsElement>('[data-panel="timeline"] [data-release]')) d.open = d.dataset.defaultOpen !== undefined;
+      for (const d of releaseDetails) setDetailsOpenBulk(d, d.dataset.defaultOpen !== undefined);
+    };
+
+    const clearFilters = () => {
+      Object.assign(state, { q: '', show: 'all', fixes: true, pending: false });
+      state.areas.clear();
+      update();
+      restoreOpen();
+      runPanelSwitch(0);
+    };
+
+    // Rail centering and arrival highlight glow when jumping to a release or milestone.
+    const centerRailNode = (id: string, smooth: boolean) => {
+      if (!railEl) return;
+      for (const li of railEl.querySelectorAll<HTMLElement>('li[data-active]')) li.removeAttribute('data-active');
+      const node = railEl.querySelector<HTMLElement>(`[data-rail="${CSS.escape(id)}"]`);
+      if (!node) return;
+      node.setAttribute('data-active', '');
+      const left = Math.max(0, node.offsetLeft - railEl.clientWidth / 2 + node.clientWidth / 2);
+      if (smooth && !prefersReducedMotion()) {
+        railEl.scrollTo({ left, behavior: 'smooth' });
+      } else {
+        railEl.scrollLeft = left;
+      }
+    };
+
+    const pulseArrival = (target: HTMLElement) => {
+      if (prefersReducedMotion()) return;
+      const card = target.matches('.kiln-rm-milestone')
+        ? target.querySelector<HTMLElement>(':scope > div')
+        : target;
+      if (!card || typeof card.animate !== 'function') return;
+      card.animate(
+        [
+          { boxShadow: '0 10px 28px rgba(5, 3, 3, 0.28), 0 0 0 0 rgba(255, 165, 107, 0)' },
+          { boxShadow: '0 14px 36px rgba(5, 3, 3, 0.48), 0 0 0 3px rgba(255, 165, 107, 0.62), 0 0 34px rgba(255, 106, 26, 0.36)', offset: 0.3 },
+          { boxShadow: '0 10px 28px rgba(5, 3, 3, 0.28), 0 0 0 0 rgba(255, 165, 107, 0)' },
+        ],
+        { duration: 760, easing: 'cubic-bezier(.2, .78, .2, 1)' },
+      );
+      sparks(card);
     };
 
     let typing = 0;
@@ -474,6 +806,7 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
         if (was && !filtering()) restoreOpen();
       }, 120);
     });
+
     q.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && q.value) {
         e.preventDefault();
@@ -483,52 +816,91 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
         if (!filtering()) restoreOpen();
       }
     });
+
+    // "/" focuses roadmap search without firing while typing in inputs, inside the Kiln palette, or when a modal dialog is open.
     document.addEventListener('keydown', (e) => {
-      const t = e.target as HTMLElement;
-      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !t.isContentEditable) {
-        e.preventDefault();
-        q.focus();
-      }
+      if (e.defaultPrevented || e.isComposing || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const win = window as Window & { kilnPalette?: { isOpen?: () => boolean } };
+      if (win.kilnPalette?.isOpen?.() || document.querySelector('dialog[open]')) return;
+      const target = (e.composedPath()[0] ?? e.target) as HTMLElement | null;
+      if (!target || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable || target.tagName === 'KILN-PALETTE' || target.closest('dialog')) return;
+      e.preventDefault();
+      q.focus();
+      q.select();
     });
+
     tools.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b) return;
+      if (b.hasAttribute('data-clear-inline')) {
+        clearFilters();
+        return;
+      }
+      if (b.hasAttribute('data-expand')) {
+        for (const d of releaseDetails) setDetailsOpenBulk(d, true);
+        return;
+      }
+      if (b.hasAttribute('data-collapse')) {
+        for (const d of releaseDetails) setDetailsOpenBulk(d, false);
+        return;
+      }
+
       const was = filtering();
-      if (b.hasAttribute('data-area-all')) state.areas.clear();
-      else if (b.dataset.area) state.areas.has(b.dataset.area) ? state.areas.delete(b.dataset.area) : state.areas.add(b.dataset.area);
-      else if (b.dataset.show) state.show = b.dataset.show as typeof state.show;
-      else if (b.dataset.view) state.view = b.dataset.view as View;
-      else if (b.dataset.order) {
-        state.order = b.dataset.order as typeof state.order;
-        order();
-      } else if (b.hasAttribute('data-expand')) {
-        for (const d of $$<HTMLDetailsElement>('[data-panel="timeline"] [data-release]')) d.open = true;
+      let switchDir: -1 | 0 | 1 | null = null;
+
+      if (b.hasAttribute('data-area-all')) {
+        if (state.areas.size > 0) {
+          state.areas.clear();
+          switchDir = 0;
+        }
+      } else if (b.dataset.area) {
+        state.areas.has(b.dataset.area) ? state.areas.delete(b.dataset.area) : state.areas.add(b.dataset.area);
+        switchDir = 0;
+      } else if (b.dataset.show) {
+        const next = b.dataset.show as Show;
+        if (next !== state.show) {
+          switchDir = showIndex[next] > showIndex[state.show] ? 1 : -1;
+          state.show = next;
+        }
+      } else if (b.dataset.view) {
+        const next = b.dataset.view as View;
+        if (next !== state.view) {
+          switchDir = viewIndex[next] > viewIndex[state.view] ? 1 : -1;
+          state.view = next;
+        }
+      } else if (b.dataset.order) {
+        const next = b.dataset.order as Order;
+        if (next !== state.order) {
+          switchDir = orderIndex[next] > orderIndex[state.order] ? 1 : -1;
+          state.order = next;
+          order();
+        }
+      } else {
         return;
-      } else if (b.hasAttribute('data-collapse')) {
-        for (const d of $$<HTMLDetailsElement>('[data-panel="timeline"] [data-release]')) d.open = false;
-        return;
-      } else return;
+      }
+
       update();
       if (was && !filtering()) restoreOpen();
+      if (switchDir !== null) runPanelSwitch(switchDir);
     });
+
     fixes.addEventListener('change', () => {
       state.fixes = fixes.checked;
       update();
+      runPanelSwitch(0);
     });
+
     pendingOnly.addEventListener('change', () => {
       const was = filtering();
       state.pending = pendingOnly.checked;
       update();
       if (was && !filtering()) restoreOpen();
-    });
-    $<HTMLButtonElement>('[data-clear]')!.addEventListener('click', () => {
-      Object.assign(state, { q: '', show: 'all', fixes: true, pending: false });
-      state.areas.clear();
-      update();
-      restoreOpen();
+      runPanelSwitch(0);
     });
 
-    // A link to a release (the rail, the next-release card, a chip in the by-area view): the timeline, that release
+    $<HTMLButtonElement>('[data-clear]')!.addEventListener('click', clearFilters);
+
+    // A link to a release (the rail, the spotlight card, a chip in the by-area view): the timeline, that release
     // open, and shown even when the filters hide it.
     const reveal = (id: string, scroll: 'smooth' | 'instant' | false) => {
       const target = document.getElementById(id);
@@ -543,9 +915,20 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
         state.areas.clear();
         update();
       }
-      if (target instanceof HTMLDetailsElement) target.open = true;
-      if (scroll) target.scrollIntoView({ block: 'start', behavior: scroll === 'smooth' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+      if (target instanceof HTMLDetailsElement) {
+        if (scroll === 'smooth') target.open = true;
+        else setDetailsOpenBulk(target, true);
+      }
+      centerRailNode(id, scroll === 'smooth');
+      if (scroll) {
+        target.scrollIntoView({
+          block: 'start',
+          behavior: scroll === 'smooth' && !prefersReducedMotion() ? 'smooth' : 'instant',
+        });
+      }
+      if (scroll === 'smooth') pulseArrival(target);
     };
+
     root.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-goto]');
       if (!a) return;
@@ -553,7 +936,9 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
       history.pushState(history.state, '', `${location.pathname}${location.search}#${a.dataset.goto}`);
       reveal(a.dataset.goto!, 'smooth');
     });
+
     addEventListener('hashchange', () => reveal(fragment(), 'instant'));
+
     // Back and Forward: the filters of that entry.
     addEventListener('popstate', () => {
       readUrl();
@@ -564,21 +949,26 @@ const anyPending = sortedForArea.some((r) => r.features.some((f) => f.gamePendin
       if (id) reveal(id, false);
     });
 
-    // A release scrolled to sits below the toolbar while the toolbar sticks to the top (wider screens).
+    // A release scrolled to sits cleanly below the sticky header and sticky toolbar.
+    const headerEl = document.querySelector<HTMLElement>('.kiln-shell > .head');
     const offset = () => {
+      const headH = headerEl ? headerEl.offsetHeight : 0;
       const sticky = getComputedStyle(tools).position === 'sticky';
-      root.style.setProperty('--kiln-rm-offset', `${sticky ? tools.offsetHeight + 24 : 24}px`);
+      root.style.setProperty('--kiln-rm-offset', `${sticky ? headH + 8 + tools.offsetHeight + 18 : headH + 20}px`);
     };
-    new ResizeObserver(offset).observe(tools);
+    const ro = new ResizeObserver(offset);
+    ro.observe(tools);
+    if (headerEl) ro.observe(headerEl);
 
     tools.hidden = false;
     offset();
     if (state.order === 'oldest') order();
     update(false);
     if (location.hash) requestAnimationFrame(() => reveal(fragment(), 'instant'));
-    // The rail starts at "now".
-    const rail = root.querySelector<HTMLElement>('.kiln-rm-rail');
-    const now = rail?.querySelector<HTMLElement>('[data-now]');
-    if (rail && now) rail.scrollLeft = now.offsetLeft - rail.clientWidth / 2 + now.clientWidth / 2;
+    // The rail starts centered at "now".
+    const now = railEl?.querySelector<HTMLElement>('[data-now]');
+    if (railEl && now && !location.hash) {
+      railEl.scrollLeft = Math.max(0, now.offsetLeft - railEl.clientWidth / 2 + now.clientWidth / 2);
+    }
   }
 </script>

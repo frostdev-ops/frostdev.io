@@ -4,14 +4,25 @@
 ---
 
 <div class="c-bar">
-  <a class="c-brand" href="/kiln/crucible">
+  <a class="c-brand" href="/kiln/crucible" aria-label="Crucible home">
     <img class="mark" src="/projects/crucible/mark-64.png" width="64" height="64" alt="" />
     <img class="word" src="/projects/crucible/wordmark-dark.webp" width="640" height="140" alt="Crucible" />
   </a>
   <form class="c-code" id="c-code-form" action="/kiln/crucible" method="get" novalidate>
     <label class="visually-hidden" for="c-code-input">Got a code? Enter a pack or blueprint code</label>
-    <input id="c-code-input" type="text" name="code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="Got a code?" aria-describedby="c-code-error" />
-    <button class="c-btn secondary small" type="submit">Open</button>
+    <input
+      id="c-code-input"
+      type="text"
+      name="code"
+      inputmode="text"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      maxlength="16"
+      placeholder="Got a code?"
+      aria-describedby="c-code-error"
+    />
+    <button class="c-btn secondary small" type="submit" data-glimmer>Open</button>
   </form>
   <div class="c-account" id="c-account" aria-live="polite"></div>
   <p class="c-error c-status" id="c-code-error" role="alert"></p>

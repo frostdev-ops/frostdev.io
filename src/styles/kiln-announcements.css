@@ -1,0 +1,668 @@
+/* Page-specific styles for /kiln/announcements. Uses KilnLayout's twilight hearth tokens from kiln-hearth.css. */
+.kiln-shell {
+  .ann-page {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-bottom: 84px;
+    color: var(--fg);
+  }
+  .ann-page :is(h1, h2) {
+    font: 540 1em/1.1 var(--serif);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  .ann-page .eyebrow {
+    font: 700 12px/1.4 system-ui, sans-serif;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  /* Subtle valley silhouette matching the Kiln wiki home & reading paths */
+  .ann-backdrop {
+    position: absolute;
+    inset: 0 0 auto;
+    height: clamp(320px, 34vw, 440px);
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .ann-valley {
+    position: absolute;
+    inset: -70px -4% 0;
+    background: url('/projects/kiln/wiki-valley.svg') center top / cover no-repeat;
+    opacity: .68;
+  }
+  .ann-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 68% 72% at 24% 8%, #ff6a1a22, transparent 62%),
+      linear-gradient(180deg, #120e0cbd 0%, #140f0c85 42%, var(--bg) 100%);
+  }
+
+  .ann-wrap {
+    max-width: 1120px;
+    width: 89%;
+    margin: 0 auto;
+  }
+
+  /* Top breadcrumb bar */
+  .ann-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    padding: 20px 0 16px;
+    border-bottom: 1px solid #453a3488;
+  }
+
+  /* Compact masthead so the featured announcement starts above the fold */
+  .ann-masthead {
+    padding: 28px 0 30px;
+    max-width: 760px;
+  }
+  .ann-masthead h1 {
+    font-size: clamp(38px, 4.1vw, 56px);
+    font-weight: 550;
+    margin: 10px 0 12px;
+    text-shadow: 0 3px 22px #140a07;
+  }
+  .ann-masthead .ann-lead {
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 60ch;
+  }
+
+  /* Two-column editorial layout */
+  .ann-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 292px;
+    gap: clamp(28px, 4vw, 52px);
+    align-items: start;
+  }
+
+  /* Featured announcement card */
+  .ann-post {
+    background: linear-gradient(180deg, #1d1511 0%, #151110 210px, #141110 100%);
+    border: 1px solid #6b432a;
+    border-radius: 16px;
+    box-shadow: 0 20px 54px #06040370, inset 0 1px #ffc28e26;
+    padding: clamp(24px, 3.3vw, 42px);
+  }
+
+  .ann-post-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .ann-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .01em;
+    border: 1px solid #f9c74f55;
+    background: #f9c74f1a;
+    color: var(--gold);
+  }
+  .ann-status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+    flex: none;
+  }
+  .ann-status[data-kind="live"],
+  .ann-status[data-kind="resolved"] {
+    border-color: #8eda9255;
+    background: #8eda9218;
+    color: var(--ok);
+  }
+  .ann-status[data-kind="info"] {
+    border-color: #ffa56b55;
+    background: #ffa56b18;
+    color: var(--accent);
+  }
+  .ann-date {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ann-post h2 {
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 560;
+    line-height: 1.12;
+    color: var(--fg);
+    margin: 0 0 18px;
+  }
+
+  .ann-intro {
+    display: grid;
+    gap: 14px;
+    font-size: 17px;
+    line-height: 1.72;
+    color: #e4dad1;
+  }
+  .ann-intro p:first-child {
+    font-size: 18px;
+    color: var(--fg);
+  }
+
+  .ann-post :is(p, li) code {
+    font: .88em/1.45 var(--mono);
+    color: var(--accent);
+    background: #ffffff09;
+    padding: 1px 5px;
+    border-radius: 4px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    white-space: nowrap;
+  }
+  .ann-post :is(p, li) strong {
+    color: var(--fg);
+    font-weight: 640;
+  }
+  .ann-post :is(p, li) a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ann-post :is(p, li) a:hover {
+    color: var(--gold);
+  }
+
+  /* Section blocks inside the announcement */
+  .ann-section {
+    margin-top: 34px;
+    padding-top: 28px;
+    border-top: 1px solid #352b26;
+  }
+  .ann-section h3 {
+    font: 550 clamp(22px, 2.2vw, 28px)/1.18 var(--serif);
+    letter-spacing: -.02em;
+    color: var(--fg);
+    margin: 0 0 10px;
+  }
+  .ann-section-lead {
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.62;
+    margin-bottom: 18px;
+  }
+
+  /* Scannable hearth list of fixes & features (echoes wiki-paths .steps) */
+  .ann-changes {
+    display: grid;
+    background: #100d0c;
+    border: 1px solid #3d302a;
+    border-radius: 13px;
+    overflow: hidden;
+  }
+  .ann-change {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 20px;
+    border-top: 1px solid #2e2521;
+    align-items: start;
+    transition: background .2s, border-color .2s;
+    --glimmer-x: 34px;
+    --glimmer-y: 34px;
+  }
+  .ann-change:hover {
+    background: linear-gradient(90deg, #ff701710, transparent 70%);
+  }
+  .ann-change:first-child {
+    border-top: 0;
+    background: linear-gradient(115deg, #341c1188, #19131044 72%);
+  }
+  .ann-num {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font: 550 12.5px/1 var(--mono);
+    color: #ffb778;
+    background: #271b15;
+    border: 1px solid #6b432b;
+    margin-top: 1px;
+  }
+  .ann-change:first-child .ann-num {
+    background: #ff8b3a;
+    border-color: #ff8b3a;
+    color: #1f1009;
+    font-weight: 700;
+  }
+  .ann-change-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 5px;
+  }
+  .ann-change-head h4 {
+    font: 560 19px/1.24 var(--serif);
+    letter-spacing: -.015em;
+    color: var(--fg);
+  }
+  .ann-change-head h4 code {
+    font-size: .82em;
+  }
+  .ann-tag {
+    font: 550 12px/1.3 var(--mono);
+    color: var(--gold);
+    background: #f9c74f16;
+    border: 1px solid #f9c74f38;
+    border-radius: 5px;
+    padding: 1px 6px;
+  }
+  .ann-change p {
+    color: #d9cec4;
+    font-size: 15.5px;
+    line-height: 1.62;
+  }
+
+  /* Mod API compatibility strip */
+  .ann-compat {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: #1a211b;
+    border: 1px solid #35543a;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: #dce7dd;
+  }
+  .ann-compat-badge {
+    flex: none;
+    font: 700 11px/1.3 system-ui;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ok);
+    background: #8eda921c;
+    border: 1px solid #8eda9244;
+    border-radius: 999px;
+    padding: 3px 9px;
+  }
+  .ann-compat p {
+    margin: 0;
+  }
+  .ann-compat code {
+    color: var(--ok);
+    border-color: #8eda9233;
+  }
+
+  /* Best-guess timing callout (echoes wiki-article blockquote / .follow) */
+  .ann-timing {
+    margin-top: 32px;
+    padding: 22px 24px;
+    border-radius: 12px;
+    background: linear-gradient(125deg, #2a1a12, #1c1512 75%);
+    border: 1px solid #8f512b;
+    border-left: 4px solid var(--ember);
+  }
+  .ann-timing .eyebrow {
+    margin-bottom: 6px;
+  }
+  .ann-timing h3 {
+    font: 560 clamp(22px, 2.2vw, 27px)/1.18 var(--serif);
+    letter-spacing: -.02em;
+    color: var(--fg);
+    margin: 0 0 12px;
+  }
+  .ann-timing p {
+    font-size: 16px;
+    line-height: 1.68;
+    color: #e9ded4;
+    margin: 0;
+  }
+  .ann-timing p + p {
+    margin-top: 10px;
+  }
+
+  /* In the meantime practical tips */
+  .ann-tips {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .ann-tip {
+    position: relative;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: #1b1614;
+    border: 1px solid #3c312b;
+    transition: border-color .2s;
+    --glimmer-x: 82%;
+    --glimmer-y: 26%;
+  }
+  .ann-tip:hover {
+    border-color: #8f5734;
+  }
+  .ann-tip-label {
+    display: block;
+    font: 700 11.5px/1.4 system-ui;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .ann-tip p {
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: #dfd4ca;
+    margin: 0;
+  }
+
+  /* Sticky right sidebar */
+  .ann-rail {
+    position: sticky;
+    top: 98px;
+    display: grid;
+    gap: 20px;
+  }
+  .ann-card {
+    position: relative;
+    isolation: isolate;
+    background: #171311;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    transition: border-color .2s;
+    --glimmer-x: 78%;
+    --glimmer-y: 18%;
+  }
+  .ann-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at 50% 0, #ff761e26, transparent 78%);
+    box-shadow: inset 0 1px 0 0 #ffb55980;
+    transition: opacity .2s;
+  }
+  .ann-card:hover {
+    border-color: #8f5734;
+  }
+  .ann-card:hover::after {
+    opacity: 1;
+  }
+  .ann-card .eyebrow {
+    margin-bottom: 14px;
+  }
+  .ann-facts {
+    display: grid;
+    gap: 11px;
+    font-size: 14px;
+  }
+  .ann-facts > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2c2420;
+  }
+  .ann-facts > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .ann-facts dt {
+    color: var(--muted);
+  }
+  .ann-facts dd {
+    color: var(--fg);
+    font-weight: 560;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .ann-facts dd.mono {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .ann-facts dd a {
+    color: var(--accent);
+  }
+  .ann-facts dd a:hover {
+    color: var(--gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ann-cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 11px 15px;
+    border-radius: 10px;
+    background: linear-gradient(120deg, #ff7b2d, #e86016);
+    color: #1c0f08;
+    font-weight: 700;
+    font-size: 14.5px;
+    box-shadow: 0 8px 24px #ff6a1a28;
+    transition: filter .16s ease, transform .16s ease;
+    --glimmer-x: 70%;
+    --glimmer-y: 45%;
+  }
+  .ann-cta:hover {
+    color: #140a05;
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
+  .ann-cta .i {
+    width: 17px;
+    height: 17px;
+    transition: transform .2s cubic-bezier(.2, .78, .2, 1);
+  }
+  .ann-cta:hover .i,
+  .ann-cta:focus-visible .i {
+    transform: translateX(4px);
+  }
+
+  .ann-rail-links {
+    display: grid;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #2c2420;
+  }
+  .ann-rail-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .ann-rail-links a:hover {
+    color: var(--accent);
+  }
+  .ann-rail-links .i {
+    width: 15px;
+    color: var(--accent);
+  }
+
+  .ann-toc-list {
+    display: grid;
+  }
+  .ann-toc-list a {
+    display: block;
+    padding: 7px 11px;
+    color: var(--muted);
+    border-left: 2px solid var(--line);
+    font-size: 14px;
+    line-height: 1.38;
+  }
+  .ann-toc-list a:hover {
+    color: var(--accent);
+    background: var(--soft);
+    border-color: var(--accent);
+  }
+
+  .ann-archive-note {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  /* Earlier announcements archive (renders cleanly whenever older posts exist) */
+  .ann-archive {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  .ann-archive > h2 {
+    font-size: clamp(24px, 2.5vw, 32px);
+    margin-bottom: 18px;
+  }
+  .ann-archive-list {
+    display: grid;
+    gap: 14px;
+  }
+  .ann-archive-item {
+    background: #161210;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 22px;
+  }
+  .ann-archive-item h3 {
+    font: 550 22px/1.2 var(--serif);
+    margin: 8px 0 8px;
+  }
+  .ann-archive-item p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.58;
+  }
+
+  /* Responsive breakpoints matching wiki.css */
+  @media (max-width: 1020px) {
+    .ann-grid {
+      grid-template-columns: 1fr;
+    }
+    .ann-rail {
+      position: static;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .ann-wrap {
+      width: 91%;
+    }
+    .ann-topbar {
+      padding: 18px 0 14px;
+    }
+    .ann-masthead {
+      padding: 20px 0 22px;
+    }
+    .ann-masthead .ann-lead {
+      font-size: 15.5px;
+    }
+    .ann-rail {
+      grid-template-columns: 1fr;
+    }
+    .ann-change {
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 12px;
+      padding: 14px 15px;
+    }
+    .ann-num {
+      width: 26px;
+      height: 26px;
+      font-size: 11.5px;
+    }
+    .ann-compat {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ann-timing {
+      padding: 18px;
+    }
+  }
+  @media (max-width: 620px) {
+    .ann-valley {
+      inset: -40px -25% 0;
+      opacity: .5;
+    }
+    .ann-post {
+      padding: 20px 18px;
+      border-radius: 13px;
+    }
+    .ann-intro {
+      font-size: 16px;
+    }
+    .ann-intro p:first-child {
+      font-size: 16.5px;
+    }
+    .ann-change-head h4 {
+      font-size: 17.5px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ann-cta:hover,
+    .ann-cta:hover .i,
+    .ann-cta:focus-visible .i {
+      transform: none;
+    }
+  }
+
+  @media print {
+    .ann-backdrop,
+    .ann-topbar,
+    .ann-rail {
+      display: none;
+    }
+    .ann-wrap {
+      width: auto;
+      max-width: none;
+    }
+    .ann-grid {
+      display: block;
+    }
+    .ann-post {
+      background: none;
+      box-shadow: none;
+      padding: 0;
+      border: 0;
+    }
+    .ann-changes,
+    .ann-change:first-child,
+    .ann-compat,
+    .ann-timing,
+    .ann-tip {
+      background: none;
+      color: var(--fg);
+    }
+    .ann-change,
+    .ann-timing,
+    .ann-tip {
+      break-inside: avoid;
+    }
+    .ann-post :is(p, li) code {
+      background: none;
+      border-color: var(--line);
+    }
+  }
+}

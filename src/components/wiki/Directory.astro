@@ -1,6 +1,7 @@
 ---
 import { homeUrl, topics, topicUrl, type Slug, type TopicId } from '../../data/kilnWiki';
-import { kilnApi, kilnWikiOrder } from '../../data/kiln';
+import { kilnWikiOrder } from '../../data/kiln';
+import { wikiDirectorySiteLinks } from '../../data/kilnNav';
 import Chapters from './Chapters.astro';
 import Icon from './Icon.astro';
 
@@ -16,7 +17,7 @@ const { current, topic = 'modding' } = Astro.props;
     <div class="switcher">
       <div class="tools">
         <a href={homeUrl}><Icon name="home" /> Home</a>
-        <button type="button" data-search><Icon name="search" /> Search wiki</button>
+        <button type="button" data-search><Icon name="search" /> Search Kiln</button>
       </div>
       <p class="eyebrow">{topics.length} topics · {kilnWikiOrder.length} pages</p>
       {topics.map(({ id, title, pages }) => (
@@ -25,7 +26,7 @@ const { current, topic = 'modding' } = Astro.props;
         </button>
       ))}
       <nav class="siteLinks" aria-label="Kiln">
-        <a href="/kiln">Kiln home</a><a href="/kiln/download">Download</a><a href="/kiln/discord">Discord</a><a href={kilnApi}>API reference</a>
+        {wikiDirectorySiteLinks.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
     </div>
     {topics.map((entry) => (

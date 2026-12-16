@@ -4,6 +4,7 @@
 import { $, api, ApiError, h, pageData, say, signInUrl, skeletonCards } from './api.ts';
 import { me } from './account.ts';
 import { type Blueprint, blueprintCard, bpPath, ownerControls } from './bp.ts';
+import { animateSwitch, bindGlimmer, move, sparks } from '../kiln/kiln-motion.ts';
 import {
   BP_BEST, BP_FILTER_KEYS, BP_MAX_FILE, BP_MAX_PICTURE, BP_SORTS, BP_TAGS, bpCleanState, bpCountLine, bpEmpty, bpErrorText, bpSortSent, bpSortShown, isPng, readBlueprintFile, tagLabel, toBase64,
 } from '../../lib/crucibleBlueprints.ts';
@@ -102,7 +103,20 @@ function show(r: Results, s: State, append: boolean) {
   list.removeAttribute('aria-busy');
   const firstNew = list.children.length;
   if (!append) list.replaceChildren();
-  for (const b of r.blueprints) list.append(blueprintCard(b));
+  const added: HTMLElement[] = [];
+  for (const b of r.blueprints) {
+    const item = blueprintCard(b);
+    list.append(item);
+    added.push(item);
+  }
+  bindGlimmer(list);
+  if (added.length) {
+    if (append) {
+      added.forEach((el, i) => move(el, { opacity: 0, transform: 'translateY(14px)' }, 230, Math.min(i, 10) * 24));
+    } else {
+      animateSwitch(added, 0, { duration: 240, stagger: 24, maxStaggerIndex: 12 });
+    }
+  }
   const n = list.children.length;
   $('c-empty').hidden = n > 0;
   if (!n) {
@@ -144,6 +158,8 @@ async function loadMine() {
     loadMine();
     if (next?.visibility !== b.visibility || !next) load(readState());
   }, { eligible: a.eligible }) })));
+  bindGlimmer($('c-mine-list'));
+  if (mine.length) animateSwitch($('c-mine-list').children, 0, { duration: 230, stagger: 24, maxStaggerIndex: 10 });
   if (location.hash === '#c-mine' && mine.length) $('c-mine').scrollIntoView();
 }
 
@@ -253,7 +269,8 @@ async function renderUpload() {
       h('p', { class: 'c-note good' }, h('strong', { text: 'Shared. ' }),
         b.visibility === 'public' ? 'It is listed on Crucible for everyone.' : 'Only people with its Crucible code can open it.'),
       h('p', {}, 'Crucible code ', code, ' ',
-        h('button', { class: 'c-btn ghost small', type: 'button', text: 'Copy code', onclick: async () => {
+        h('button', { class: 'c-btn ghost small', type: 'button', text: 'Copy code', onclick: async (e: Event) => {
+          sparks(e.currentTarget as Element);
           try { await navigator.clipboard.writeText(b.code); say(copied, 'Copied.'); } catch { say(copied, `Copy this code: ${b.code}`); }
         } }), ' ', copied),
       h('p', {}, h('a', { class: 'c-btn secondary', href: bpPath(b), text: 'Open its page' })));

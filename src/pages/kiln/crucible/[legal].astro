@@ -1,7 +1,9 @@
 ---
 import KilnLayout from '../../../layouts/KilnLayout.astro';
+import Icon from '../../../components/wiki/Icon.astro';
 import CrucibleBar from '../../../components/crucible/CrucibleBar.astro';
 import CrucibleFooter from '../../../components/crucible/CrucibleFooter.astro';
+import '../../../styles/kiln-pages.css';
 import '../../../styles/crucible.css';
 
 // Crucible's copyright page (DESIGN.md 10.3), approved by the owner on 2026-11-20. The Crucible service answers
@@ -10,51 +12,125 @@ import '../../../styles/crucible.css';
 export function getStaticPaths() {
   return [{ params: { legal: 'copyright' } }];
 }
+
+const sections = [
+  { id: 'notice', label: 'Sending a notice' },
+  { id: 'what-happens', label: 'What happens next' },
+  { id: 'counter', label: 'Counter-notices' },
+  { id: 'repeat', label: 'Repeat infringers' },
+  { id: 'authors', label: 'For mod authors' },
+];
 ---
 
 <KilnLayout
   title="Copyright on Crucible"
   description="How mod authors and other rights holders ask for a pack on Crucible to be taken down, and how creators answer."
   path="/kiln/crucible/copyright"
+  palette={false}
 >
-  <div class="crucible">
-    <CrucibleBar />
-    <article class="product-page reading-page">
-      <p class="article-meta"><a href="/kiln/crucible">Crucible</a> · Updated <time datetime="2026-11-20">November 20, 2026</time></p>
-      <h1>Copyright on Crucible.</h1>
-      <p>Crucible is where Enshrouded players share modpacks. A pack carries the files of the mods in it, uploaded by the pack's creator, and every public pack credits each mod's author with a link to where the mod comes from. If a pack shares your work without your permission, tell us and we take it down.</p>
+  <div class="crucible-page kp-page" data-page="copyright">
+    <section class="kh-hero c-hero-band c-hero-compact" aria-labelledby="c-copyright-title">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
 
-      <h2 id="notice">Sending a notice</h2>
-      <p>Write to our designated agent at <a href="mailto:admin@frostdev.io">admin@frostdev.io</a>. Please include:</p>
-      <ul>
-        <li>the work you own or represent (for example, your mod and where you publish it);</li>
-        <li>the address of the pack on Crucible (frostdev.io/kiln/crucible/…) or its share code, and which mod in it;</li>
-        <li>your name, and an email address or other way to reach you;</li>
-        <li>a statement that you believe in good faith that the use is not allowed by you, your agent or the law;</li>
-        <li>a statement that the information in your notice is accurate and, under penalty of perjury, that you are the owner or allowed to act for the owner;</li>
-        <li>your physical or electronic signature (typing your full name is fine).</li>
-      </ul>
-      <p>Designated agent: James Kueller, 46 Jamesburg Rd, Hewitt, NJ 07421, <a href="mailto:admin@frostdev.io">admin@frostdev.io</a>. Registered with the U.S. Copyright Office's DMCA Designated Agent Directory, registration DMCA-1087004.</p>
+      <div class="crucible c-hero-inner">
+        <div class="c-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <a href="/kiln/crucible">Crucible</a>
+            <Icon name="next" />
+            <span>Copyright</span>
+          </nav>
+          <span class="c-topbar-meta">
+            Updated <time datetime="2026-11-20">November 20, 2026</time>
+          </span>
+        </div>
 
-      <h2 id="what-happens">What happens next</h2>
-      <ul>
-        <li>We take down the pack version that holds the work, usually within a day. Its files are blocked, so they can't be uploaded to Crucible again.</li>
-        <li>We tell the pack's creator, with the reason and a copy of your notice (we leave out your contact details if you ask).</li>
-        <li>People who installed the pack keep the copy on their computer; Crucible stops offering it and its updates.</li>
-      </ul>
+        <CrucibleBar />
 
-      <h2 id="counter">Counter-notices</h2>
-      <p>If you made the pack and think it was taken down by mistake, or you have the mod author's permission, write to the same address with: the pack's address and the files taken down; a statement under penalty of perjury that you believe in good faith they were removed by mistake or misidentification; your name, address and phone number; a statement that you consent to the jurisdiction of the federal court for your address (or, outside the United States, any judicial district where Frostdev may be found) and will accept service from the person who sent the notice; and your signature. We forward it to the person who sent the notice and may restore the files after 10 to 14 business days unless they tell us they have filed a court action.</p>
+        <header class="kp-masthead c-legal-head" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="14">
+          <p class="kh-eyebrow">Crucible · Copyright &amp; DMCA</p>
+          <h1 id="c-copyright-title">Copyright on <em>Crucible</em>.</h1>
+          <p class="kp-lead">
+            How mod authors and other rights holders ask for a pack on Crucible to be taken down, and how creators answer.
+          </p>
+        </header>
+      </div>
+    </section>
 
-      <h2 id="repeat">Repeat infringers</h2>
-      <p>An account whose packs are taken down for copyright again and again loses the ability to share packs on Crucible.</p>
+    <div class="crucible c-body-wrap">
+      <details class="kp-acc kh-legal-toc-mobile" data-animate-details>
+        <summary>
+          <span class="kp-acc-chev" aria-hidden="true"><Icon name="next" /></span>
+          <span class="kh-eyebrow">On this page</span>
+        </summary>
+        <nav class="kh-toc-list c-legal-toc-mobile-list" aria-label="On this page">
+          {sections.map((section) => <a href={`#${section.id}`}>{section.label}</a>)}
+        </nav>
+      </details>
 
-      <h2 id="authors">For mod authors</h2>
-      <p>If you'd rather your mod were not shared in packs at all, say so in the notice or in your mod's description; we add its files to Crucible's blocklist. If you are fine with packs but the credit is wrong, write to us or report the pack on its page, and we correct it.</p>
-    </article>
-    <CrucibleFooter />
+      <div class="kh-legal-grid">
+        <article class="kh-legal-article">
+          <div class="kh-legal-prose">
+            <p>Crucible is where Enshrouded players share modpacks. A pack carries the files of the mods in it, uploaded by the pack's creator, and every public pack credits each mod's author with a link to where the mod comes from. If a pack shares your work without your permission, tell us and we take it down.</p>
+
+            <h2 id="notice">Sending a notice</h2>
+            <p>Write to our designated agent at <a href="mailto:admin@frostdev.io">admin@frostdev.io</a>. Please include:</p>
+            <ul>
+              <li>the work you own or represent (for example, your mod and where you publish it);</li>
+              <li>the address of the pack on Crucible (frostdev.io/kiln/crucible/…) or its share code, and which mod in it;</li>
+              <li>your name, and an email address or other way to reach you;</li>
+              <li>a statement that you believe in good faith that the use is not allowed by you, your agent or the law;</li>
+              <li>a statement that the information in your notice is accurate and, under penalty of perjury, that you are the owner or allowed to act for the owner;</li>
+              <li>your physical or electronic signature (typing your full name is fine).</li>
+            </ul>
+            <p>Designated agent: James Kueller, 46 Jamesburg Rd, Hewitt, NJ 07421, <a href="mailto:admin@frostdev.io">admin@frostdev.io</a>. Registered with the U.S. Copyright Office's DMCA Designated Agent Directory, registration DMCA-1087004.</p>
+
+            <h2 id="what-happens">What happens next</h2>
+            <ul>
+              <li>We take down the pack version that holds the work, usually within a day. Its files are blocked, so they can't be uploaded to Crucible again.</li>
+              <li>We tell the pack's creator, with the reason and a copy of your notice (we leave out your contact details if you ask).</li>
+              <li>People who installed the pack keep the copy on their computer; Crucible stops offering it and its updates.</li>
+            </ul>
+
+            <h2 id="counter">Counter-notices</h2>
+            <p>If you made the pack and think it was taken down by mistake, or you have the mod author's permission, write to the same address with: the pack's address and the files taken down; a statement under penalty of perjury that you believe in good faith they were removed by mistake or misidentification; your name, address and phone number; a statement that you consent to the jurisdiction of the federal court for your address (or, outside the United States, any judicial district where Frostdev may be found) and will accept service from the person who sent the notice; and your signature. We forward it to the person who sent the notice and may restore the files after 10 to 14 business days unless they tell us they have filed a court action.</p>
+
+            <h2 id="repeat">Repeat infringers</h2>
+            <p>An account whose packs are taken down for copyright again and again loses the ability to share packs on Crucible.</p>
+
+            <h2 id="authors">For mod authors</h2>
+            <p>If you'd rather your mod were not shared in packs at all, say so in the notice or in your mod's description; we add its files to Crucible's blocklist. If you are fine with packs but the credit is wrong, write to us or report the pack on its page, and we correct it.</p>
+          </div>
+        </article>
+
+        <aside class="kh-legal-rail" aria-label="Copyright navigation">
+          <nav class="kh-rail-card kh-legal-toc-desktop" aria-label="On this page">
+            <p class="kh-eyebrow">On this page</p>
+            <div class="kh-toc-list">
+              {sections.map((section) => <a href={`#${section.id}`}>{section.label}</a>)}
+            </div>
+          </nav>
+
+          <nav class="kh-rail-card" aria-label="Related legal pages">
+            <p class="kh-eyebrow">Related</p>
+            <div class="kh-rail-links">
+              <a href="/kiln/terms"><span>Kiln &amp; Crucible terms</span><Icon name="next" /></a>
+              <a href="/kiln/privacy"><span>Privacy policy</span><Icon name="next" /></a>
+              <a href="/kiln/crucible"><span>Browse Crucible</span><Icon name="next" /></a>
+              <a href="mailto:admin@frostdev.io"><span>admin@frostdev.io</span><Icon name="next" /></a>
+            </div>
+          </nav>
+        </aside>
+      </div>
+
+      <CrucibleFooter />
+    </div>
   </div>
 </KilnLayout>
+
 <script>
   import '../../../scripts/crucible/missing.ts';
 </script>
