@@ -23,10 +23,10 @@ test.describe('static HTML', () => {
     await expect(page.locator('#wiki-topics a[href*="/topics/"]')).toHaveCount(topics.length);
     await page.getByRole('link', { name: 'I play with mods' }).click();
     await expect(page.locator('.choiceScene')).toBeHidden();
-    await expect(page.locator(visiblePath + ' .first')).toContainText('Install Kiln');
+    await expect(page.locator(visiblePath + ' .first')).toContainText('Your first mod in 5 minutes');
     await fits(page);
     await page.locator(visiblePath + ' .first').click();
-    await expect(page.locator('article h1')).toHaveText('Install Kiln');
+    await expect(page.locator('article h1')).toHaveText('Your first mod in 5 minutes');
     await expect(page.locator('.prose h2').first()).toBeVisible();
     await page.getByRole('link', { name: 'Browse topics' }).click();
     await page.locator('#wiki-modding a').click();
@@ -44,7 +44,7 @@ test('a shared page follows the chosen sequence across Back, Forward and reload'
   await page.locator('[data-path=play]').click();
   await page.locator(visiblePath + ' a[href="#/packs"]').click();
   await page.locator(visiblePath + ' .step').nth(1).click();
-  await expect(page.locator('article .follow:visible')).toHaveAttribute('href', '/kiln/wiki/crucible-share?path=packs');
+  await expect(page.locator('article .follow:visible')).toHaveAttribute('href', '/kiln/wiki/crucible-install?path=packs');
   await page.goBack();
   await expect(page.locator(visiblePath + ' h1')).toHaveText('I make modpacks');
   await page.goBack();
@@ -65,7 +65,7 @@ test('a shared fragment works with storage blocked and reduced motion', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw Error('disabled'); } }));
   await page.goto(home + '#/host');
-  await expect(page.locator(visiblePath + ' .first')).toContainText('Kiln on a dedicated server');
+  await expect(page.locator(visiblePath + ' .first')).toContainText('Your first modded server');
   await page.locator(visiblePath + ' a[href="#/make"]').click();
   await expect(page.locator(visiblePath + ' h1')).toHaveText('I make mods');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);

@@ -21,6 +21,20 @@ test('all readings and references are real pages and every page has one chapter'
   assert.equal(readingMinutes('word '.repeat(440)), 2);
 });
 
+test('the four paths start with short guides and lead to the right release steps', () => {
+  const starts = { play: 'quick-start', make: 'data-pack-or-code', packs: 'first-modpack', host: 'first-modded-server' };
+  for (const { id, items } of paths) {
+    const steps = items.map(([slug]) => slug);
+    assert.equal(steps[0], starts[id], id);
+    assert.ok(steps.length <= 7, id);
+    if (id === 'make') assert.deepEqual(steps.slice(-2), ['packages', 'release-your-mod']);
+    if (id === 'packs') assert.equal(steps[steps.indexOf('crucible-install') + 1], 'update-a-modpack');
+  }
+  for (const slug of [...Object.values(starts), 'release-your-mod', 'update-a-modpack']) {
+    assert.match(html(slug), />[2-5] min read</, slug);
+  }
+});
+
 test('published wiki URLs and heading IDs still resolve', () => {
   const baseline = JSON.parse(readFileSync(new URL('./kiln-wiki-headings.json', import.meta.url), 'utf8'));
   for (const [path, ids] of Object.entries(baseline)) {

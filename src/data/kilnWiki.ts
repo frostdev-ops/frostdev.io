@@ -47,53 +47,54 @@ export const paths: ReadingPath[] = [
   {
     id: 'play', label: 'I play with mods', step: 'Play', group: 'players',
     items: [
-      ['install', 'Install Kiln, add a downloaded mod and check that it loads.'],
+      ['quick-start', 'Install Kiln and check that Enshrouded loaded your first mod.'],
       ['profiles', 'Switch mods on or off and save a set you can return to.'],
       ['backups', 'Protect a modded world before changing your setup.'],
       ['modpacks', 'Check what a server requires and install its modpack.'],
       ['kiln-menu', 'Open the in-game menu and change a mod’s settings.'],
       ['launcher-notices', 'Find out why a mod failed to start and where to get help.'],
     ],
-    extras: ['crucible-install', 'debugging'],
+    extras: ['install', 'crucible-install', 'debugging'],
   },
   {
     id: 'make', label: 'I make mods', step: 'Make mods', group: 'modding',
     related: ['devkit', 'gameplay', 'looks', 'reference'],
     items: [
-      ['first-mod', 'Build a small mod from a template and run it on a test server.'],
-      ['data-packs', 'Change a recipe or an item with JSON when you only need a data edit.'],
-      ['code-mods', 'Use C# to react to events and add behavior that data alone can’t express.'],
+      ['data-pack-or-code', 'Choose a tool for your idea and find a starting example.'],
+      ['data-packs', 'For data edits, pick the items to change and set their values.'],
+      ['code-mods', 'For code, respond to a player joining or typing a command.'],
       ['manifest', 'Declare where your mod runs and which other mods it needs.'],
       ['testing', 'Check your changes with a repeatable test before you share them.'],
-      ['packages', 'Build the .kiln file and release ZIP that players install.'],
+      ['packages', 'Read files inside a .kiln package and keep saved data outside it.'],
+      ['release-your-mod', 'Test the download as a player and publish that ZIP on GitHub.'],
     ],
     extras: [
-      'hot-reload', 'debugging', 'hooks',
+      'first-mod', 'hot-reload', 'debugging', 'hooks',
       // 'share-a-game-function', // Extend Kiln
     ],
   },
   {
     id: 'packs', label: 'I make modpacks', step: 'Make modpacks', group: 'crucible',
     items: [
-      ['pack-studio', 'Build a pack, test it in a separate profile and check the credits before publishing.'],
+      ['first-modpack', 'Publish a pack by link and install a player copy with its code.'],
       ['profiles', 'Check the versions in your pack’s profile and roll back a mod if a test fails.'],
-      ['crucible-share', 'Share a link with friends and keep it when you publish updates.'],
-      ['crucible-install', 'Check the install preview and see how players take or undo an update.'],
-      ['crucible-website', 'Find your public listing and check what visitors can see.'],
+      ['crucible-install', 'Help friends install from a link or file and choose optional mods.'],
+      ['update-a-modpack', 'Test a change, publish the next version and check what players keep.'],
+      ['crucible-website', 'Check the credits and version history on your pack’s web page.'],
     ],
-    extras: ['backups', 'modpacks'],
+    extras: ['pack-studio', 'crucible-share', 'backups', 'modpacks'],
   },
   {
     id: 'host', label: 'Running a server?', step: 'Servers', group: 'servers',
     items: [
-      ['dedicated-servers', 'Pick the setup for your host and verify that Kiln starts.'],
+      ['first-modded-server', 'Run one mod on a Steam server and check that a friend joined.'],
       ['backups', 'Check what gets backed up before you disable mods on a server.'],
       ['servers', 'Manage server mods and choose who can join.'],
       ['modpacks', 'Set up the pack players need and understand a refused join.'],
       ['permissions', 'Decide who can use each admin or mod command.'],
       ['admin-pages', 'Inspect a running server and manage it from the launcher.'],
     ],
-    extras: ['server-characters', 'debugging'],
+    extras: ['dedicated-servers', 'server-characters', 'debugging'],
   },
 ];
 
