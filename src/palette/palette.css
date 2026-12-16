@@ -320,3 +320,21 @@ kbd {
   .kp-row[aria-selected="true"] { outline: 2px solid Highlight; }
   .kp-panel { border: 1px solid CanvasText; }
 }
+
+/* The wiki and DocFX share the directory's search treatment. Keep the preview, keyboard help and chat. */
+.kp-docs .kp-heading { padding: 1rem 1.25rem 0; color: var(--text); font: 600 1.5rem/1.1 var(--display); }
+.kp-docs .kp-search-view .kp-bar {
+  margin: 1rem; border: 1px solid var(--accent-text); border-radius: 10px; background: var(--raise); flex: none;
+}
+.kp-docs .kp-search-view .kp-bar:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); }
+.kp-docs .kp-group { border-top: 1px solid var(--line); padding: 0.45rem 0; }
+.kp-docs .kp-glabel { color: var(--gold); font-size: 0.75rem; letter-spacing: 0.12em; font-weight: 700; }
+.kp-docs .kp-row[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.kp-docs .kp-ic[data-k="page"], .kp-docs .kp-ic[data-k="section"] { color: var(--accent-text); background: transparent; border-color: transparent; }
+@media (max-width: 640px), (max-height: 540px) {
+  .kp-docs .kp-heading { display: none; }
+  .kp-docs .kp-search-view .kp-bar { margin: 0.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kp-docs .kp-spin { animation: none !important; }
+}

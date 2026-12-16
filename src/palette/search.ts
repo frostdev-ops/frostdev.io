@@ -16,13 +16,15 @@
 //   <api>/palette-members.json        the same tool: each member's declaration and summary, in palette-index.json's order
 
 export type Kind = 'page' | 'section' | 'namespace' | 'type' | 'member' | 'service' | 'guide' | 'heading' | 'command' | 'ask';
-export type Group = 'ask' | 'wiki' | 'api' | 'members' | 'guide' | 'commands';
+type Audience = 'players' | 'servers' | 'packs' | 'authors';
+export type Group = Audience | 'ask' | 'wiki' | 'api' | 'members' | 'guide' | 'commands';
 export type Site = 'wiki' | 'api';
 
 export interface Item {
   id: string;
   kind: Kind;
   group: Group;
+  audience?: Audience;
   title: string;
   /** the title in lower case */
   l: string;
@@ -300,15 +302,18 @@ export class SearchIndex {
   addWiki(doc: WikiDoc): void {
     if (!doc || doc.v !== 1 || !Array.isArray(doc.pages)) throw new Error('wiki index');
     for (const p of doc.pages) {
+      // Keep wiki as the source for scoring. A heading belongs to the same audience as its page.
+      const audience = p.s === 'Players' ? 'players' : p.s === 'Server admins' ? 'servers'
+        : p.s === 'Crucible modpacks' ? 'packs' : 'authors';
       const page = item({
-        id: `wiki:${p.u}`, kind: 'page', group: 'wiki', title: p.t, sub: p.s, summary: p.d, url: p.u, badge: 'wiki',
+        audience, id: `wiki:${p.u}`, kind: 'page', group: 'wiki', title: p.t, sub: p.s, summary: p.d, url: p.u, badge: 'wiki',
         t: `${p.s} ${p.d} ${(p.api ?? []).join(' ')}`, headings: p.h, meta: (p.api ?? []).join(' '), boost: p.st === 'pending' ? -4 : 0,
       });
       this.items.push(page);
       this.pageBySlug.set(p.u, page);
       for (const [text, id, depth, snippet] of p.h) {
         this.items.push(item({
-          id: `wiki:${p.u}#${id}`, kind: 'section', group: 'wiki', title: text, sub: p.t, summary: snippet, url: `${p.u}#${id}`,
+          audience, id: `wiki:${p.u}#${id}`, kind: 'section', group: 'wiki', title: text, sub: p.t, summary: snippet, url: `${p.u}#${id}`,
           badge: 'section', t: `${p.t} ${snippet}`, boost: depth > 2 ? -6 : 0,
         }));
       }
@@ -526,20 +531,25 @@ function item(p: Partial<Item> & Pick<Item, 'id' | 'kind' | 'group' | 'title'>):
 export interface GroupView { group: Group; label: string; hits: Hit[]; more: number }
 
 export const GROUP_LABEL: Record<Group, string> = {
+  players: 'Players', servers: 'Server admins', packs: 'Modpack makers', authors: 'Mod authors',
   ask: 'Kiln AI', wiki: 'Wiki', api: 'API reference', members: 'Members', guide: "Modder's guide", commands: 'Commands',
 };
-const GROUP_LIMIT: Record<Group, number> = { ask: 1, wiki: 6, api: 6, members: 6, guide: 4, commands: 4 };
+const GROUP_LIMIT: Record<Group, number> = { players: 2, servers: 2, packs: 2, authors: 2, ask: 1, wiki: 6, api: 6, members: 6, guide: 4, commands: 4 };
 
 /** Hits in groups, the group with the best hit first; each group cut to its limit unless expanded. */
-export function groupHits(hits: Hit[], expanded: ReadonlySet<Group> = new Set()): GroupView[] {
+export function groupHits(hits: Hit[], expanded: ReadonlySet<Group> = new Set(), docs?: Site): GroupView[] {
   const by = new Map<Group, Hit[]>();
   for (const h of hits) {
-    let list = by.get(h.item.group);
-    if (!list) by.set(h.item.group, (list = []));
+    const group = docs && h.item.audience ? h.item.audience : h.item.group;
+    let list = by.get(group);
+    if (!list) by.set(group, (list = []));
     list.push(h);
   }
+  // Leave room for the reading groups on the wiki, even when a prefix also matches many types.
+  const mixed = docs === 'wiki' && hits.some((hit) => hit.item.audience);
   const groups = [...by.entries()].map(([group, list]) => {
-    const limit = expanded.has(group) ? 50 : GROUP_LIMIT[group];
+    const compact = mixed && (group === 'api' || group === 'members');
+    const limit = expanded.has(group) ? 50 : compact ? 2 : GROUP_LIMIT[group];
     return { group, label: GROUP_LABEL[group], hits: list.slice(0, limit), more: Math.max(0, Math.min(list.length, 50) - limit), top: list[0].score };
   });
   groups.sort((a, b) => b.top - a.top);

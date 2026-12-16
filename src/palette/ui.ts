@@ -149,6 +149,10 @@ class Palette extends HTMLElement {
   private stick = true;
   private streamFrame = 0;
 
+  private get docs(): boolean {
+    return this.ctx.site === 'api' || /^\/kiln\/wiki(?:\/|$)/.test(this.ctx.page);
+  }
+
   init(ctx: Context): void {
     this.ctx = ctx;
     this.root = this.attachShadow({ mode: 'open' });
@@ -156,7 +160,7 @@ class Palette extends HTMLElement {
     style.textContent = css;
     this.root.append(style);
     const wrap = document.createElement('div');
-    wrap.className = 'kp-theme';
+    wrap.className = this.docs ? 'kp-theme kp-docs' : 'kp-theme';
     wrap.innerHTML = this.template();
     this.root.append(wrap);
     const $ = <T extends HTMLElement>(sel: string) => wrap.querySelector(sel) as T;
@@ -190,6 +194,7 @@ class Palette extends HTMLElement {
     <h2 class="kp-sr" id="kp-title">Search the Kiln docs</h2>
     <p class="kp-sr" id="kp-help">Type to search the wiki and the API reference, or ask Kiln AI a question. Arrow keys move through the results, Enter opens one, Tab jumps to the next group, Escape closes.</p>
     <div class="kp-search-view">
+      ${this.docs ? '<strong class="kp-heading">Search wiki and API</strong>' : ''}
       <div class="kp-bar">
         ${icon('search')}
         <input class="kp-input" type="text" role="combobox" aria-label="Search the Kiln wiki and API reference, or ask a question" aria-expanded="true" aria-controls="kp-list" aria-autocomplete="list" aria-haspopup="listbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="600" placeholder="Search the wiki and API, or ask a question…">
@@ -398,7 +403,7 @@ class Palette extends HTMLElement {
       const more = this.index.related(q, this.ctx.site);
       if (more.length) { hits = more; related = true; }
     }
-    const groups = groupHits(hits, this.expanded);
+    const groups = groupHits(hits, this.expanded, this.docs ? this.ctx.site : undefined);
     const sections: Section[] = groups.map((g, n) => {
       const entries: Entry[] = g.hits.map((h) => ({ key: h.item.id, item: h.item, ranges: h.ranges }));
       if (g.more > 0) {

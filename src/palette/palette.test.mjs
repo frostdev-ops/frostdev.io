@@ -360,3 +360,18 @@ test('the owner\'s picker: shown only when HQ answers with the owner\'s list; te
     () => ask('/hq/api/kiln-ai/chat', { messages: [] }, {}, undefined, { csrf: 'tok' }).catch((x) => x));
   assert.equal(model.code, 'model');
 });
+
+test('wiki pages and headings group by audience with independent expansion', () => {
+  const ix = new SearchIndex();
+  ix.addWiki({ v: 1, pages: ['Players', 'Server admins', 'Crucible modpacks', 'Modding', 'Gameplay'].map((s, i) => ({
+    t: 'Server ' + i, u: '/kiln/wiki/server-' + i, d: '', s, h: [['Server requirements', 'requires', 2, '']],
+  })) });
+  const hits = ix.search('server', 'wiki');
+  const grouped = groupHits(hits, new Set(), 'wiki');
+  assert.deepEqual(grouped.map((g) => g.label).sort(), ['Mod authors', 'Modpack makers', 'Players', 'Server admins']);
+  assert.ok(grouped.every((g) => g.hits.length === 2));
+  assert.equal(grouped.find((g) => g.group === 'authors').more, 2);
+  const expanded = groupHits(hits, new Set(['authors']), 'wiki');
+  assert.equal(expanded.find((g) => g.group === 'authors').hits.length, 4);
+  assert.ok(hits.every((hit) => hit.item.group === 'wiki'));
+});
