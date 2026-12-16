@@ -123,3 +123,26 @@ test('the API reference opens the same search and finds a wiki page', async ({ p
     .locator('.kp-row[href="/kiln/wiki/install"]').click();
   await expect(page.locator('.dochead h1')).toHaveText('Install Kiln');
 });
+
+test('a second click on a path card does not open the article that replaces it', async ({ page }) => {
+  await page.setViewportSize(phone);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(home);
+  await page.locator('[data-path=play]').dblclick();
+  await expect(page).toHaveURL(/\/wiki#\/play$/);
+  await expect(page.locator(visiblePath + ' h1')).toHaveText('I play with mods');
+});
+
+test('the topic directory can be used and dismissed from the keyboard', async ({ page }) => {
+  await page.goto(home);
+  const browse = page.locator('header [data-browse]:visible');
+  await browse.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.directoryPanel .x')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.choose').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.shelfTop a:visible')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(browse).toBeFocused();
+});

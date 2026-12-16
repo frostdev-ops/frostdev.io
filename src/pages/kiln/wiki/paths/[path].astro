@@ -27,7 +27,7 @@ const others = readings.filter((slug) => !groups.some((topic) => topic.pages.inc
     {groups.map((topic) => (
       <section class="allGroup">
         <h2><a href={topicUrl(topic.id)}>{topic.title} <Icon name="arrow" /></a></h2>
-        <Chapters topic={topic} />
+        <Chapters topic={topic} path={path.id} />
       </section>
     ))}
     {others.length > 0 && (

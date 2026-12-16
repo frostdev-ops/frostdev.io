@@ -96,6 +96,12 @@
       position: sticky; top: 74px; background: #0f0d0cfa; z-index: 2; justify-content: space-between;
       padding: 6px 0; border-block: 1px solid var(--line); gap: 7px;
     }
+    @media (scripting: none) {
+      .phonebar:has(.sections[open]) { position: static; flex-wrap: wrap; }
+      .sections[open] { width: 100%; }
+      .sections .jumpList { position: static; }
+      .track { display: none; }
+    }
     .phonebar :is(summary, .inChapter) { min-height: 38px; }
     .phonebar .i { width: 17px; }
     .phonebar summary .i:last-child { display: none; }

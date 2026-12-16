@@ -161,6 +161,10 @@
     .card:hover .badge, .card:focus-visible .badge, .card:hover > .i, .card:focus-visible > .i { transform: none; }
   }
   .pathTitle { z-index: 3; pointer-events: none; }
+  .path-shell {
+    position: absolute; inset: -6px -12px; transform-origin: left top; z-index: -1;
+    background: linear-gradient(145deg, #382014, #201915); border: 1px solid #ad6536; border-radius: 13px;
+  }
   .step .outcome strong { position: relative; z-index: 1; }
   @media (max-width: 620px) {
     .choiceScene .land:after { background: linear-gradient(180deg,transparent,#190b07c9 34%,#160b07a1 49%,transparent 62%,var(--bg)); }

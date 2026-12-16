@@ -27,6 +27,18 @@ function slide(el: Element | null, start?: DOMRect) {
   move(el, { transform: `translate(${x}px,${y}px) scale(${scale})`, opacity: .85 }, 305);
 }
 
+// Shrink the selected card behind its independently moving label and badge.
+function shrinkCard(title: Element, start: DOMRect) {
+  const shell = document.createElement('i');
+  shell.className = 'path-shell';
+  title.prepend(shell);
+  const end = shell.getBoundingClientRect();
+  const transform = `translate(${start.left - end.left}px, ${start.top - end.top}px) scale(${start.width / end.width}, ${start.height / end.height})`;
+  const motion = shell.animate([{ opacity: .97, transform }, { opacity: .9, offset: .36 }, { opacity: 0, transform: 'none' }],
+    { duration: 310, easing: 'cubic-bezier(.2,.78,.2,1)' });
+  motion.onfinish = motion.oncancel = () => shell.remove();
+}
+
 function show(next: HTMLElement, initial = false) {
   if (!initial && active === next) return;
   const previous = active;
@@ -35,6 +47,7 @@ function show(next: HTMLElement, initial = false) {
   const card = root.querySelector(`[data-path="${(leaving ? previous : next).id.slice(1)}"]`);
   const origin = choosing ? card : previous.querySelector('.pathTitle');
   const start = !initial && !reduce.matches && (choosing || leaving);
+  const outline = start && choosing ? box(card) : undefined;
   const label = start ? box(origin?.querySelector('span,h1') ?? null) : undefined;
   const badge = start ? box(origin?.querySelector('.badge') ?? null) : undefined;
   active = next;
@@ -42,8 +55,8 @@ function show(next: HTMLElement, initial = false) {
   root.classList.add('ready');
   document.title = leaving ? homeTitle : next.querySelector('h1')!.textContent + ' · Kiln wiki';
   try {
-    if (leaving) localStorage.removeItem(key);
-    else localStorage.setItem(key, next.id.slice(1));
+    if (!leaving) localStorage.setItem(key, next.id.slice(1));
+    else if (!initial || location.hash === '#/') localStorage.removeItem(key);
   } catch { /* Private browsing can disable storage. */ }
   if (initial) return;
   main.focus({ preventScroll: true });
@@ -60,6 +73,7 @@ function show(next: HTMLElement, initial = false) {
     return;
   }
   const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
+  if (target && outline) shrinkCard(target, outline);
   if (target) sparks(target);
   if (choosing) move(next.querySelector('.pathNav'), { opacity: 0, transform: 'translateY(-10px)' }, 225);
   else move(target, { opacity: .15, transform: `translateX(${direction * 70}px)` }, 280);
@@ -78,13 +92,20 @@ if (!location.hash && (performance.getEntriesByType('navigation')[0] as Performa
   } catch { /* Fragment links still work. */ }
 }
 show(initial ?? views[0], true);
+let lastSwitch: MouseEvent | undefined;
 root.addEventListener('click', (event) => {
+  // A double click can hit a newly revealed reading directly behind the original card.
+  if (event.detail > 1 && lastSwitch && Math.hypot(event.clientX - lastSwitch.clientX, event.clientY - lastSwitch.clientY) < 5) {
+    event.preventDefault();
+    return;
+  }
   const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#/"]');
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
   const next = find(link.hash.slice(1));
   if (!next) return;
   event.preventDefault();
   if (active === next) return;
+  lastSwitch = event;
   try { history.pushState(null, '', link.hash); } catch { location.hash = link.hash; }
   show(next);
 });
