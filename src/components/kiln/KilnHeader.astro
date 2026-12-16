@@ -1,0 +1,112 @@
+---
+import Icon from '../wiki/Icon.astro';
+import { isNavActive, kilnDrawerGroups, kilnPrimaryNav } from '../../data/kilnNav';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+---
+<header class="head">
+  <a class="logo" href="/kiln" aria-label="Kiln home" aria-current={path === '/kiln' ? 'page' : undefined}>
+    <img src="/projects/kiln/kiln-mark.svg" width="38" height="38" alt="" /><b>Kiln</b>
+  </a>
+  <nav aria-label="Kiln">
+    {kilnPrimaryNav.map((item) => (
+      <a href={item.href} aria-current={isNavActive(item, path) ? 'page' : undefined}>{item.label}</a>
+    ))}
+  </nav>
+  <button
+    class="find"
+    type="button"
+    data-kiln-palette
+    aria-label="Search Kiln or ask Kiln AI"
+    aria-haspopup="dialog"
+    aria-keyshortcuts="Control+K Meta+K /"
+  >
+    <Icon name="search" /><span>Search Kiln</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
+  </button>
+  <a class="menu" data-kiln-menu href="#kiln-nav-footer" aria-label="Open Kiln menu">
+    <Icon name="menu" /><span class="shortMenu">Menu</span><span class="longMenu">Kiln menu</span>
+  </a>
+</header>
+
+<dialog class="kiln-drawer" aria-label="Kiln navigation">
+  <div class="dialogTop">
+    <span class="drawerBrand">
+      <img src="/projects/kiln/kiln-mark.svg" width="28" height="28" alt="" />
+      <strong>Kiln</strong>
+    </span>
+    <button type="button" class="x" aria-label="Close" autofocus><Icon name="close" /></button>
+  </div>
+  <div class="drawerBody">
+    <div class="drawerTools">
+      <a href="/"><Icon name="home" /> Frostdev home</a>
+      <button type="button" data-drawer-search><Icon name="search" /> Search Kiln</button>
+    </div>
+    {kilnDrawerGroups.map((group) => (
+      <nav class="drawerGroup" aria-labelledby={`kiln-drawer-${group.id}`}>
+        <p class="drawerHeading" id={`kiln-drawer-${group.id}`}>{group.title}</p>
+        <div class="drawerLinks">
+          {group.links.map((item) => (
+            <a href={item.href} aria-current={isNavActive(item, path) ? 'page' : undefined}>
+              <span>{item.label}</span><Icon name="next" />
+            </a>
+          ))}
+        </div>
+      </nav>
+    ))}
+  </div>
+</dialog>
+
+<script>
+  const drawer = document.querySelector<HTMLDialogElement>('.kiln-drawer');
+  const triggers = document.querySelectorAll<HTMLAnchorElement>('[data-kiln-menu]');
+  const paletteBtn = document.querySelector<HTMLButtonElement>('.kiln-shell > .head [data-kiln-palette]');
+  if (drawer && triggers.length > 0) {
+    let opener: HTMLElement | null = null;
+    let handoffToSearch = false;
+
+    triggers.forEach((link) => {
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        opener = link;
+        handoffToSearch = false;
+        drawer.scrollTop = 0;
+        drawer.showModal();
+      });
+    });
+
+    drawer.querySelector('.x')?.addEventListener('click', () => drawer.close());
+
+    drawer.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest('a');
+      if (event.target === drawer || (link?.hash && link.pathname === location.pathname)) drawer.close();
+    });
+
+    drawer.querySelector('[data-drawer-search]')?.addEventListener('click', () => {
+      handoffToSearch = true;
+      drawer.close();
+      paletteBtn?.click();
+    });
+
+    drawer.addEventListener('keydown', (event) => {
+      if (event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
+        handoffToSearch = true;
+        drawer.close();
+      }
+    });
+
+    drawer.addEventListener('close', () => {
+      if (!handoffToSearch) opener?.focus();
+      handoffToSearch = false;
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (drawer.open) drawer.close();
+    });
+  }
+</script>

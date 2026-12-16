@@ -1,0 +1,21 @@
+---
+import { frostdevFooterLinks, isNavActive, kilnFooterLinks } from '../../data/kilnNav';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const siteLinks = frostdevFooterLinks();
+---
+<footer class="kiln-footer wrap" id="kiln-nav-footer">
+  <nav aria-label="Kiln">
+    {kilnFooterLinks.map((item) => (
+      <a href={item.href} aria-current={!item.external && isNavActive(item, path) ? 'page' : undefined}>{item.label}</a>
+    ))}
+  </nav>
+  <nav aria-label="Footer navigation">
+    {siteLinks.map((item) => <a href={item.href}>{item.label}</a>)}
+  </nav>
+  <p>Enshrouded is a trademark of Keen Games GmbH. Kiln is unofficial.</p>
+</footer>

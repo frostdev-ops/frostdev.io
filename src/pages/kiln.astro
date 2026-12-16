@@ -1,8 +1,11 @@
 ---
 import KilnLayout from '../layouts/KilnLayout.astro';
+import Icon from '../components/wiki/Icon.astro';
 import { kilnSource } from '../data/kiln';
+import { kilnAnnouncements } from '../data/kilnAnnouncements';
 import { fileHref, release } from '../lib/kilnDownloads';
 import { latestRelease, nextRelease, upcomingReleases } from '../lib/kilnRoadmap';
+import '../styles/kiln-pages.css';
 
 // Kiln is in early access: the downloads come from /kiln/downloads/<version>/ (src/data/kilnRelease.json, written from the
 // release folder by scripts/kiln-release-data.mjs), also on GitHub and Nexus Mods. The #download section below shows the
@@ -23,26 +26,77 @@ const features: { title: string; text: string; link?: { href: string; label: str
   { title: 'World edits', text: 'Terrain, props and schematics, saved by the game. Players without Kiln see them too.' },
   { title: 'Creatures, quests and talents', text: 'Creature variants and abilities. Quests and NPCs in the game’s own journal. New talent nodes, or a tree of your own.' },
 ];
-// The hero's code panel: real Kiln API.
+
+// The hero's interactive code showcase: real Kiln API.
 const k = (text: string) => `<span class="t-k">${text}</span>`;
 const t = (text: string) => `<span class="t-t">${text}</span>`;
 const q = (text: string) => `<span class="t-s">${text}</span>`;
 const snippets = [
-  { name: 'Welcome.cs', kind: 'cs', html: [
-    `${k('public sealed class')} ${t('Welcome')} : ${t('Mod')}`,
-    '{',
-    `    [${t('Subscribe')}]`,
-    `    ${k('void')} OnJoin(${t('PlayerJoinedEvent')} e) =&gt;`,
-    `        Log.Info(${q('$"{e.Player.Name} joined"')});`,
-    '}',
-  ].join('\n') },
-  { name: 'content/stacks.json', kind: 'json', html: [
-    `{ ${q('"format"')}: 1,`,
-    `  ${q('"items"')}: { ${q('"Material_T1_Wood_Logs"')}:`,
-    `             { ${q('"maxStackSize"')}: 1000 } } }`,
-  ].join('\n') },
-  { name: 'terminal', kind: 'shell', html: '<span class="t-c">$</span> kiln deploy --reload' },
+  {
+    id: 'cs',
+    name: 'Welcome.cs',
+    kind: 'cs',
+    caption: 'Real Kiln C# API · Subscribe to game events',
+    href: '/kiln/wiki/first-mod',
+    cta: 'First mod guide',
+    raw: [
+      'public sealed class Welcome : Mod',
+      '{',
+      '    [Subscribe]',
+      '    void OnJoin(PlayerJoinedEvent e) =>',
+      '        Log.Info($"{e.Player.Name} joined");',
+      '}',
+    ].join('\n'),
+    html: [
+      `${k('public sealed class')} ${t('Welcome')} : ${t('Mod')}`,
+      '{',
+      `    [${t('Subscribe')}]`,
+      `    ${k('void')} OnJoin(${t('PlayerJoinedEvent')} e) =&gt;`,
+      `        Log.Info(${q('$"{e.Player.Name} joined"')});`,
+      '}',
+    ].join('\n'),
+  },
+  {
+    id: 'json',
+    name: 'content/stacks.json',
+    kind: 'json',
+    caption: 'Data pack JSON · Override stacks without code',
+    href: '/kiln/datapack-generator',
+    cta: 'Data Pack Generator',
+    raw: [
+      '{ "format": 1,',
+      '  "items": { "Material_T1_Wood_Logs":',
+      '             { "maxStackSize": 1000 } } }',
+    ].join('\n'),
+    html: [
+      `{ ${q('"format"')}: 1,`,
+      `  ${q('"items"')}: { ${q('"Material_T1_Wood_Logs"')}:`,
+      `             { ${q('"maxStackSize"')}: 1000 } } }`,
+    ].join('\n'),
+  },
+  {
+    id: 'shell',
+    name: 'terminal',
+    kind: 'shell',
+    caption: 'Dev kit CLI · Build & hot reload on a running server',
+    href: '/kiln/wiki/hot-reload',
+    cta: 'Hot reload docs',
+    raw: 'kiln deploy --reload',
+    html: '<span class="t-c">$</span> <span class="t-a">kiln</span> deploy --reload',
+  },
 ];
+
+const destinations = [
+  { title: 'Wiki', href: '/kiln/wiki', note: 'Reading paths, gameplay systems & modding reference.' },
+  { title: 'Roadmap', href: '/kiln/roadmap', note: 'Every shipped release and what is planned next.' },
+  { title: 'Live build', href: '/kiln/build', note: 'Follow the active release build stage by stage.' },
+  { title: 'Announcements', href: '/kiln/announcements', note: 'Release updates, advisories and workarounds.' },
+  { title: 'Crucible', href: '/kiln/crucible', note: 'Share and install community modpacks & Blueprints.' },
+  { title: 'Data Pack Generator', href: '/kiln/datapack-generator', note: 'Tune items, recipes and loot right in your browser.' },
+  { title: 'Agent skill', href: '/kiln/agents', note: 'Teach Claude Code and MCP agents to build Kiln mods.' },
+  { title: 'Discord', href: '/kiln/discord', note: 'Support, release pings, playtests and community.' },
+];
+
 // The real gaps on the wiki's partly built pages (models, impact, steam-messages) and Kiln's modding docs. The owner
 // confirmed the built features are tested in real games (2026-12-05), so there is no "game test pending" list.
 const partlyBuilt = [
@@ -51,7 +105,9 @@ const partlyBuilt = [
   'Steam messages: native plugins can’t open a lease yet',
 ];
 const notBuilt = ['Ragdoll deaths: creatures have a death state only'];
+
 const download = fileHref;
+const latestNotice = kilnAnnouncements[0];
 ---
 
 <KilnLayout
@@ -59,142 +115,448 @@ const download = fileHref;
   description="Kiln is an open-source mod framework and launcher for Enshrouded: one-click mod installs, an in-game mod menu, mod sharing with Crucible codes, dedicated servers and admin tools, and C# mods and data packs for modders. Early access."
   path="/kiln"
 >
-  <div class="product-page kiln-page">
-    <section class="product-hero" aria-labelledby="kiln-title">
-      <div class="product-intro">
-        <p class="product-eyebrow">Kiln · Enshrouded</p>
-        <img class="product-logo" src="/projects/kiln/kiln-lockup.svg" width="320" height="96" alt="Kiln" />
-        <h1 class="product-title" id="kiln-title">Mods for Enshrouded.<br /><span>Server and client.</span></h1>
-        <p class="product-lead">A mod framework and launcher. Install mods in one click. Play them with friends and on dedicated servers. Make your own.</p>
-        <div class="product-actions">
-          <a class="product-button" href="/kiln/download">Download <span aria-hidden="true">↓</span></a>
-          <a class="product-button secondary" href="/kiln/wiki">Read the wiki <span aria-hidden="true">→</span></a>
-          <a class="product-button secondary" href={kilnSource}>View on GitHub <span aria-hidden="true">↗</span></a>
-        </div>
-        <p class="product-meta">Early access {release.version} · Windows, Linux and Steam Deck · Open source (MIT) · Free, and supported by players on <a href="https://ko-fi.com/frostdev_ops">Ko-fi</a></p>
+  <div class="kp-page">
+    <section class="kh-hero kh-home-hero" aria-labelledby="kiln-title">
+      <div class="kh-land" aria-hidden="true">
+        <div class="kh-valley"></div>
       </div>
-      <figure class="kiln-code-panel" aria-label="A small Kiln mod: a C# event handler, a data pack and the hot reload command">
-        {snippets.map((snippet) => (
-          <div class="kiln-code-file">
-            <div class:list={['kiln-code-name', snippet.kind]}>{snippet.name}</div>
-            <pre><code set:html={snippet.html} /></pre>
+
+      <div class="kh-wrap kh-home-grid">
+        <div class="kh-home-intro" data-reveal-group data-reveal-immediate data-reveal-stagger="42" data-reveal-y="16">
+          <div class="kh-home-brand">
+            <img class="kh-home-logo" src="/projects/kiln/kiln-lockup.svg" width="160" height="48" alt="Kiln" />
+            <p class="kh-eyebrow">Enshrouded · Server &amp; client</p>
           </div>
-        ))}
-      </figure>
-    </section>
 
-    <section class="product-section" aria-labelledby="works-title">
-      <div class="product-section-heading">
-        <p class="product-eyebrow">Works today</p>
-        <h2 id="works-title">The whole game, moddable.</h2>
-        <p>What players use most, then what modders build with. The wiki says how each part was tested.</p>
-      </div>
-      {/* shot: product-launcher | The launcher's Play page, or a modded scene in game */}
-      <div class="product-grid">
-        {features.map((feature, i) => (
-          <article class="product-card">
-            <span class="kiln-card-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{feature.title}</h3>
-            <p>{feature.text}</p>
-            {feature.link && <a class="product-text-link" href={feature.link.href}>{feature.link.label} <span aria-hidden="true">{feature.link.href.startsWith('https:') ? '↗' : '→'}</span></a>}
-          </article>
-        ))}
-      </div>
-    </section>
+          <h1 id="kiln-title">Modding for <em>Enshrouded</em>.</h1>
+          <p class="kp-lead">
+            An open-source mod framework and launcher. Install mods in one click, share modpacks with friends and dedicated servers, or build your own in C# and JSON.
+          </p>
 
-    <section class="product-section product-split" aria-labelledby="safe-title">
-      <div class="product-section-heading">
-        <p class="product-eyebrow">Safe by default</p>
-        <h2 id="safe-title">Mods come and go.<br />The world stays.</h2>
-        <p>A mod’s changes are its own layer. Unload it and the game’s values come back.</p>
-      </div>
-      <div class="product-panel">
-        <ul class="kiln-safe">
-          <li><strong>New game versions ask first</strong><span>The first time a new game version starts, Kiln backs up your saves. If Kiln hasn’t checked that version yet, the game asks before your mods run: Yes runs them for this session, No starts without them. The launcher asks the same with Continue and Cancel. Dedicated servers carry on with a warning.</span></li>
-          <li><strong>Managed errors are isolated</strong><span>Reports help identify a failing C# handler. Native mods can still crash the game or server.</span></li>
-          <li><strong>Other frameworks</strong><span>Mods for ShroudForge, EMF, EML, XHL and other loaders load next to Kiln mods, within the <a href="/kiln/wiki/other-mods">documented compatibility limits</a>. Stand-alone DLL mods load after Kiln.</span></li>
-          <li><strong>Code mods run with the game’s access</strong><span>Kiln doesn’t sandbox C# mods, so install them from their author’s own page. Worried about one? We read mods people ask about and publish what we find in our <a href="/security">security reviews</a>.</span></li>
-        </ul>
-      </div>
-    </section>
+          <div class="kp-actions">
+            <a class="kh-btn" href="/kiln/download" data-glimmer>
+              <span>Download Kiln</span>
+              <Icon name="arrow" />
+            </a>
+            <a class="kh-btn-ghost" href="/kiln/wiki">
+              <span>Open the wiki</span>
+              <Icon name="next" />
+            </a>
+            <a class="kh-btn-ghost" href="/kiln/crucible">
+              <span>Browse Crucible</span>
+              <Icon name="next" />
+            </a>
+          </div>
 
-    <section class="product-section" aria-labelledby="start-title">
-      <div class="product-section-heading">
-        <p class="product-eyebrow">Start here</p>
-        <h2 id="start-title">Pick your path.</h2>
-      </div>
-      <div class="product-grid">
-        <a class="product-card kiln-card-link" href="/kiln/wiki/install">
-          <span class="kiln-card-number" aria-hidden="true">Players</span>
-          <h3>Play with mods</h3>
-          <p>Install Kiln, keep mod profiles, join modded servers.</p>
-          <span class="product-text-link">Install Kiln <span aria-hidden="true">→</span></span>
-        </a>
-        <a class="product-card kiln-card-link" href="/kiln/wiki/servers">
-          <span class="kiln-card-number" aria-hidden="true">Server admins</span>
-          <h3>Run a server</h3>
-          <p>Install, update and run servers. Manage them live.</p>
-          <span class="product-text-link">Run a server <span aria-hidden="true">→</span></span>
-        </a>
-        <a class="product-card kiln-card-link" href="/kiln/wiki/first-mod">
-          <span class="kiln-card-number" aria-hidden="true">Modders</span>
-          <h3>Write a mod</h3>
-          <p>Templates, one command, hot reload, in-server tests, a linter and VS Code.</p>
-          <span class="product-text-link">Your first mod <span aria-hidden="true">→</span></span>
-        </a>
-      </div>
-    </section>
+          <div class="kh-status-strip" aria-label="Kiln live status">
+            <a class="kp-pill" href="/kiln/download" data-tone="ember">
+              <i aria-hidden="true"></i>
+              <span>Live <span class="mono">{release.version}</span></span>
+              <Icon name="next" />
+            </a>
+            {latestNotice && (
+              <a
+                class="kp-pill"
+                href="/kiln/announcements"
+                data-tone={latestNotice.statusKind === 'pending' ? 'pending' : undefined}
+              >
+                <i aria-hidden="true"></i>
+                <span>{latestNotice.statusLabel}</span>
+                <Icon name="next" />
+              </a>
+            )}
+            {nextRelease && (
+              <a class="kp-pill" href={`/kiln/roadmap#${nextRelease.id}`}>
+                <span>Roadmap · {nextRelease.short}</span>
+                <Icon name="next" />
+              </a>
+            )}
+          </div>
 
-    <section class="product-section" aria-labelledby="roadmap-title">
-      <div class="product-section-heading">
-        <p class="product-eyebrow">Roadmap</p>
-        <h2 id="roadmap-title">Where Kiln goes next.</h2>
-        <p>Every release so far with what it brought, and the plan after {latestRelease.short}, which can still change. Search it, or filter it by area.</p>
-      </div>
-      <div class="kiln-roadmap-teaser">
-        {nextRelease && (
-          <a class="product-card kiln-card-link" href={`/kiln/roadmap#${nextRelease.id}`}>
-            <span class="kiln-card-number" aria-hidden="true">{nextRelease.patch ? 'Next minor patch' : 'Next'} · {nextRelease.short}</span>
-            <h3>{nextRelease.title}</h3>
-            <p>{nextRelease.summary}</p>
-            <span class="product-text-link">What it brings <span aria-hidden="true">→</span></span>
-          </a>
-        )}
-        <div class="product-card">
-          <span class="kiln-card-number" aria-hidden="true">After that</span>
-          <ul>{upcomingReleases.filter((r) => r.status === 'planned').map((r) => <li><span>{r.short}</span>{r.title}</li>)}</ul>
-          <a class="product-text-link" href="/kiln/roadmap">The whole roadmap <span aria-hidden="true">→</span></a>
+          <p class="kp-meta-strip">
+            <span>Windows, Linux &amp; Steam Deck</span>
+            <span aria-hidden="true">·</span>
+            <span>Open source (MIT) on <a href={kilnSource}>GitHub</a></span>
+            <span aria-hidden="true">·</span>
+            <span>Free &amp; player-supported on <a href="https://ko-fi.com/frostdev_ops">Ko-fi</a></span>
+          </p>
         </div>
+
+        <figure
+          class="kh-showcase"
+          data-code-showcase
+          aria-label="A small Kiln mod: a C# event handler, a data pack and the hot reload command"
+        >
+          <div class="kh-showcase-head">
+            <div class="kh-showcase-tabs" role="tablist" aria-label="Kiln mod example files">
+              {snippets.map((snippet, index) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`kh-tab-${snippet.id}`}
+                  class="kp-tab"
+                  data-code-tab={index}
+                  data-kind={snippet.kind}
+                  aria-selected={index === 0 ? 'true' : 'false'}
+                  aria-controls={`kh-panel-${snippet.id}`}
+                  tabindex={index === 0 ? 0 : -1}
+                >
+                  <span class="kp-tab-dot" aria-hidden="true"></span>
+                  <span>{snippet.name}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" class="kp-copy-btn" data-code-copy aria-label="Copy active snippet">
+              <Icon name="copy" />
+              <span>Copy</span>
+            </button>
+          </div>
+
+          <div class="kh-showcase-body">
+            {snippets.map((snippet, index) => (
+              <div
+                role="tabpanel"
+                id={`kh-panel-${snippet.id}`}
+                aria-labelledby={`kh-tab-${snippet.id}`}
+                class="kh-showcase-panel"
+                data-code-panel={index}
+                data-raw={snippet.raw}
+                data-caption={snippet.caption}
+                data-href={snippet.href}
+                data-cta={snippet.cta}
+                hidden={index !== 0}
+              >
+                <span class="kh-showcase-noscr-label">{snippet.name}</span>
+                <pre><code set:html={snippet.html} /></pre>
+              </div>
+            ))}
+          </div>
+
+          <figcaption class="kh-showcase-foot">
+            <span data-code-caption>{snippets[0].caption}</span>
+            <a class="kp-arrow-nudge" href={snippets[0].href} data-code-link>
+              <span data-code-link-label>{snippets[0].cta}</span>
+              <Icon name="next" />
+            </a>
+          </figcaption>
+          <span class="sr-only" role="status" aria-live="polite" data-code-status></span>
+        </figure>
       </div>
     </section>
 
-    <section class="product-section" aria-labelledby="progress-title">
-      <div class="product-section-heading">
-        <p class="product-eyebrow">Not finished</p>
-        <h2 id="progress-title">What’s still open.</h2>
-        <p>Most built features are tested in real games. These are only partly built, or not built yet. Current limits are in <a href="/kiln/wiki/status">What works today</a>.</p>
-      </div>
-      <h3 class="kiln-progress-label">Partly built</h3>
-      <ul class="kiln-progress">{partlyBuilt.map((item) => <li>{item}</li>)}</ul>
-      <h3 class="kiln-progress-label">Not built yet</h3>
-      <ul class="kiln-progress">{notBuilt.map((item) => <li>{item}</li>)}</ul>
-    </section>
+    <div class="kh-wrap">
+      <section class="kp-section" aria-labelledby="works-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Works today</p>
+          <h2 id="works-title">The whole game, moddable.</h2>
+          <p>What players use most, then what modders build with. The <a href="/kiln/wiki">Kiln wiki</a> says how each part was tested.</p>
+        </div>
+        {/* shot: product-launcher | The launcher's Play page, or a modded scene in game */}
+        <div class="kh-feature-grid" data-reveal-group data-reveal-stagger="24" data-reveal-y="16">
+          {features.map((feature, i) => (
+            <article class="kh-card kh-feature-card" data-glimmer={feature.link ? '' : undefined}>
+              <span class="kh-card-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{feature.title}</h3>
+              <p>{feature.text}</p>
+              {feature.link && (
+                <a class="kh-card-link-row" href={feature.link.href}>
+                  <span>{feature.link.label}</span>
+                  <Icon name={feature.link.href.startsWith('https:') ? 'arrow' : 'next'} />
+                </a>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
 
-    <section class="product-cta" id="download" aria-labelledby="download-title">
-      <p class="product-eyebrow">Early access · {release.version}</p>
-      <h2 id="download-title">Download Kiln.</h2>
-      <div class="product-actions">
-        <a class="product-button" href={download(release.files.windows)}>Windows <span aria-hidden="true">↓</span></a>
-        <a class="product-button secondary" href={download(release.files.appimage)}>Linux AppImage <span aria-hidden="true">↓</span></a>
-        <a class="product-button secondary" href={download(release.files.deb)}>.deb <span aria-hidden="true">↓</span></a>
-        {release.files.rpm && <a class="product-button secondary" href={download(release.files.rpm)}>.rpm <span aria-hidden="true">↓</span></a>}
-        <a class="product-button secondary" href={download(release.files.server)}>Server pack <span aria-hidden="true">↓</span></a>
-      </div>
-      <p>Playing: the launcher for your system. Running a server: the server pack, a zip you unpack into the server folder. The runtime on its own, kilnctl, the SDK, the sample mods and every checksum are on the <a href="/kiln/download">download page</a>.</p>
-      <p class="product-meta">
-        <a href="/kiln/download">All downloads</a> · <a href={release.github}>GitHub</a> · <a href={release.nexus}>Nexus Mods</a> · <a href={download(release.files.sums)}>Checksums</a> · <a href="/kiln/wiki/install">Install</a> · <a href="https://ko-fi.com/frostdev_ops">Support Kiln on Ko-fi</a>
-      </p>
-      <p>Add mods with the Mod Manager Download button on Nexus Mods, or drop a mod’s zip on the launcher. The Windows launcher and the AppImage update themselves. The .deb and the launcher from Nexus Mods don’t: download the new version when one comes out.</p>
-    </section>
+      <section class="kp-section-ruled kh-safe-split" aria-labelledby="safe-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Safe by default</p>
+          <h2 id="safe-title">Mods come and go.<br /><em>The world stays.</em></h2>
+          <p>A mod’s changes are its own layer. Unload it and the game’s values come back.</p>
+        </div>
+        <ul class="kh-steps" data-reveal-group data-reveal-stagger="34" data-reveal-y="14">
+          <li class="kh-step kh-step-first kh-safe-row">
+            <span class="kh-safe-gem" aria-hidden="true"></span>
+            <div>
+              <strong>New game versions ask first</strong>
+              <p>The first time a new game version starts, Kiln backs up your saves. If Kiln hasn’t checked that version yet, the game asks before your mods run: Yes runs them for this session, No starts without them. The launcher asks the same with Continue and Cancel. Dedicated servers carry on with a warning.</p>
+            </div>
+          </li>
+          <li class="kh-step kh-safe-row">
+            <span class="kh-safe-gem" aria-hidden="true"></span>
+            <div>
+              <strong>Managed errors are isolated</strong>
+              <p>Reports help identify a failing C# handler. Native mods can still crash the game or server.</p>
+            </div>
+          </li>
+          <li class="kh-step kh-safe-row">
+            <span class="kh-safe-gem" aria-hidden="true"></span>
+            <div>
+              <strong>Other frameworks</strong>
+              <p>Mods for ShroudForge, EMF, EML, XHL and other loaders load next to Kiln mods, within the <a href="/kiln/wiki/other-mods">documented compatibility limits</a>. Stand-alone DLL mods load after Kiln.</p>
+            </div>
+          </li>
+          <li class="kh-step kh-safe-row">
+            <span class="kh-safe-gem" aria-hidden="true"></span>
+            <div>
+              <strong>Code mods run with the game’s access</strong>
+              <p>Kiln doesn’t sandbox C# mods, so install them from their author’s own page. Worried about one? We read mods people ask about and publish what we find in our <a href="/security">security reviews</a>.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="kp-section-ruled" aria-labelledby="start-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Start here</p>
+          <h2 id="start-title">Pick your <em>path</em>.</h2>
+        </div>
+        <div class="kh-path-grid" data-reveal-group data-reveal-stagger="44" data-reveal-y="16">
+          <a class="kh-card kh-card-featured kh-path-card" href="/kiln/wiki/install" data-glimmer>
+            <div class="kh-path-top">
+              <span class="kh-eyebrow">Players</span>
+              <span class="kh-path-icon" aria-hidden="true"><Icon name="players" /></span>
+            </div>
+            <h3>Play with mods</h3>
+            <p>Install Kiln, keep mod profiles, join modded servers.</p>
+            <span class="kh-card-link-row"><span>Install Kiln</span><Icon name="arrow" /></span>
+          </a>
+
+          <a class="kh-card kh-card-featured kh-path-card" href="/kiln/wiki/servers" data-glimmer>
+            <div class="kh-path-top">
+              <span class="kh-eyebrow">Server admins</span>
+              <span class="kh-path-icon" aria-hidden="true"><Icon name="servers" /></span>
+            </div>
+            <h3>Run a server</h3>
+            <p>Install, update and run servers. Manage them live.</p>
+            <span class="kh-card-link-row"><span>Run a server</span><Icon name="arrow" /></span>
+          </a>
+
+          <a class="kh-card kh-card-featured kh-path-card" href="/kiln/wiki/first-mod" data-glimmer>
+            <div class="kh-path-top">
+              <span class="kh-eyebrow">Modders</span>
+              <span class="kh-path-icon" aria-hidden="true"><Icon name="modding" /></span>
+            </div>
+            <h3>Write a mod</h3>
+            <p>Templates, one command, hot reload, in-server tests, a linter and VS Code.</p>
+            <span class="kh-card-link-row"><span>Your first mod</span><Icon name="arrow" /></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="kp-section-ruled" aria-labelledby="explore-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Explore Kiln</p>
+          <h2 id="explore-title">Everything around the forge.</h2>
+          <p>Jump straight to the wiki, community modpacks, live build telemetry, browser tools, or our AI agent skill.</p>
+        </div>
+        <nav class="kh-explore-grid" aria-label="Kiln destinations" data-reveal-group data-reveal-stagger="24" data-reveal-y="14">
+          {destinations.map((item) => (
+            <a class="kh-card kh-explore-tile" href={item.href} data-glimmer>
+              <div class="kh-explore-head">
+                <strong>{item.title}</strong>
+                <Icon name="next" />
+              </div>
+              <span>{item.note}</span>
+            </a>
+          ))}
+        </nav>
+      </section>
+
+      <section class="kp-section-ruled" aria-labelledby="roadmap-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Roadmap</p>
+          <h2 id="roadmap-title">Where Kiln goes next.</h2>
+          <p>Every release so far with what it brought, and the plan after {latestRelease.short}, which can still change. Search it, or filter it by area.</p>
+        </div>
+        <div class="kh-rm-teaser" data-reveal-group data-reveal-stagger="44" data-reveal-y="16">
+          {nextRelease && (
+            <a class="kh-card kh-card-featured kh-rm-card" href={`/kiln/roadmap#${nextRelease.id}`} data-glimmer>
+              <span class="kh-eyebrow">{nextRelease.patch ? 'Next minor patch' : 'Next release'} · {nextRelease.short}</span>
+              <h3>{nextRelease.title}</h3>
+              <p>{nextRelease.summary}</p>
+              <span class="kh-card-link-row"><span>What it brings</span><Icon name="arrow" /></span>
+            </a>
+          )}
+          <div class="kh-card kh-rm-card">
+            <span class="kh-eyebrow">After that</span>
+            <ul class="kh-rm-list">
+              {upcomingReleases.filter((r) => r.status === 'planned').map((r) => (
+                <li><span>{r.short}</span>{r.title}</li>
+              ))}
+            </ul>
+            <a class="kh-card-link-row" href="/kiln/roadmap">
+              <span>The whole roadmap</span>
+              <Icon name="arrow" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="kp-section-ruled" aria-labelledby="progress-title">
+        <div class="kp-section-head">
+          <p class="kh-eyebrow">Not finished</p>
+          <h2 id="progress-title">What’s still open.</h2>
+          <p>Most built features are tested in real games. These are only partly built, or not built yet. Current limits are in <a href="/kiln/wiki/status">What works today</a>.</p>
+        </div>
+        <div class="kh-open-grid" data-reveal-group data-reveal-stagger="40" data-reveal-y="14">
+          <div class="kh-card kh-open-box">
+            <h3>Partly built</h3>
+            <ul class="kh-open-list" data-tone="partial">
+              {partlyBuilt.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+          <div class="kh-card kh-open-box">
+            <h3>Not built yet</h3>
+            <ul class="kh-open-list">
+              {notBuilt.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="kp-section-ruled" id="download" aria-labelledby="download-title">
+        <div class="kh-card kh-card-featured kh-download-band">
+          <p class="kh-eyebrow kh-eyebrow-centered">Early access · {release.version}</p>
+          <h2 id="download-title">Download <em>Kiln</em>.</h2>
+          <div class="kp-actions">
+            <a class="kh-btn" href={download(release.files.windows)} data-glimmer>
+              <span>Windows</span>
+              <Icon name="down" />
+            </a>
+            <a class="kh-btn-ghost" href={download(release.files.appimage)} data-glimmer>
+              <span>Linux AppImage</span>
+              <Icon name="down" />
+            </a>
+            <a class="kh-btn-ghost" href={download(release.files.deb)} data-glimmer>
+              <span>.deb</span>
+              <Icon name="down" />
+            </a>
+            {release.files.rpm && (
+              <a class="kh-btn-ghost" href={download(release.files.rpm)} data-glimmer>
+                <span>.rpm</span>
+                <Icon name="down" />
+              </a>
+            )}
+            <a class="kh-btn-ghost" href={download(release.files.server)} data-glimmer>
+              <span>Server pack</span>
+              <Icon name="down" />
+            </a>
+          </div>
+          <p class="kh-download-copy">
+            Playing: the launcher for your system. Running a server: the server pack, a zip you unpack into the server folder. The runtime on its own, kilnctl, the SDK, the sample mods and every checksum are on the <a href="/kiln/download">download page</a>.
+          </p>
+          <p class="kp-meta-strip">
+            <a href="/kiln/download">All downloads</a>
+            <span aria-hidden="true">·</span>
+            <a href={release.github}>GitHub</a>
+            <span aria-hidden="true">·</span>
+            <a href={release.nexus}>Nexus Mods</a>
+            <span aria-hidden="true">·</span>
+            <a href={download(release.files.sums)}>Checksums</a>
+            <span aria-hidden="true">·</span>
+            <a href="/kiln/wiki/install">Install</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://ko-fi.com/frostdev_ops">Support Kiln on Ko-fi</a>
+          </p>
+          <p class="kh-download-copy">
+            Add mods with the Mod Manager Download button on Nexus Mods, or drop a mod’s zip on the launcher. The Windows launcher and the AppImage update themselves. The .deb and the launcher from Nexus Mods don’t: download the new version when one comes out.
+          </p>
+        </div>
+      </section>
+    </div>
   </div>
 </KilnLayout>
+
+<script>
+  import { animateSwitch } from '../scripts/kiln/kiln-motion';
+
+  const showcase = document.querySelector<HTMLElement>('[data-code-showcase]');
+  if (showcase) {
+    const tabs = Array.from(showcase.querySelectorAll<HTMLButtonElement>('[data-code-tab]'));
+    const panels = Array.from(showcase.querySelectorAll<HTMLElement>('[data-code-panel]'));
+    const caption = showcase.querySelector<HTMLElement>('[data-code-caption]');
+    const link = showcase.querySelector<HTMLAnchorElement>('[data-code-link]');
+    const linkLabel = showcase.querySelector<HTMLElement>('[data-code-link-label]');
+    const copyBtn = showcase.querySelector<HTMLButtonElement>('[data-code-copy]');
+    const status = showcase.querySelector<HTMLElement>('[data-code-status]');
+
+    let current = 0;
+    let copyTimer: number | undefined;
+
+    const activate = (nextIndex: number, moveFocus = false) => {
+      if (nextIndex === current || !panels[nextIndex]) return;
+      const direction: -1 | 1 = nextIndex > current ? 1 : -1;
+      current = nextIndex;
+
+      tabs.forEach((tab, idx) => {
+        const active = idx === nextIndex;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        if (active && moveFocus) tab.focus();
+      });
+
+      panels.forEach((panel, idx) => {
+        panel.hidden = idx !== nextIndex;
+      });
+
+      const activePanel = panels[nextIndex];
+      if (caption && activePanel.dataset.caption) caption.textContent = activePanel.dataset.caption;
+      if (link && activePanel.dataset.href) link.href = activePanel.dataset.href;
+      if (linkLabel && activePanel.dataset.cta) linkLabel.textContent = activePanel.dataset.cta;
+
+      animateSwitch([activePanel], direction, { distance: 26, duration: 220 });
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activate(index));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          activate((index + 1) % tabs.length, true);
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          activate((index - 1 + tabs.length) % tabs.length, true);
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          activate(0, true);
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          activate(tabs.length - 1, true);
+        }
+      });
+    });
+
+    if (copyBtn) {
+      const label = copyBtn.querySelector('span');
+      copyBtn.addEventListener('click', async () => {
+        const raw = panels[current]?.dataset.raw ?? '';
+        if (!raw) return;
+        try {
+          await navigator.clipboard.writeText(raw);
+          copyBtn.dataset.copied = 'true';
+          if (label) label.textContent = 'Copied';
+          if (status) status.textContent = 'Snippet copied to clipboard';
+        } catch {
+          const code = panels[current]?.querySelector('code');
+          if (code) {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            const sel = getSelection();
+            sel?.removeAllRanges();
+            sel?.addRange(range);
+          }
+          if (label) label.textContent = 'Selected';
+          if (status) status.textContent = 'Snippet selected';
+        }
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(() => {
+          delete copyBtn.dataset.copied;
+          if (label) label.textContent = 'Copy';
+          if (status) status.textContent = '';
+        }, 2000);
+      });
+    }
+  }
+</script>

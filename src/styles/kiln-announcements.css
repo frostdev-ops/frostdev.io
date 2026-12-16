@@ -1,10 +1,22 @@
-/* Page-specific styles for /kiln/announcements. Uses WikiLayout's twilight hearth tokens without modifying wiki.css. */
-.wiki {
+/* Page-specific styles for /kiln/announcements. Uses KilnLayout's twilight hearth tokens from kiln-hearth.css. */
+.kiln-shell {
   .ann-page {
     position: relative;
     isolation: isolate;
     overflow: clip;
     padding-bottom: 84px;
+    color: var(--fg);
+  }
+  .ann-page :is(h1, h2) {
+    font: 540 1em/1.1 var(--serif);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  .ann-page .eyebrow {
+    font: 700 12px/1.4 system-ui, sans-serif;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--gold);
   }
 
   /* Subtle valley silhouette matching the Kiln wiki home & reading paths */
@@ -37,35 +49,15 @@
     margin: 0 auto;
   }
 
-  /* Top breadcrumb + Kiln quick links bar (echoes wiki-paths .pathNav) */
+  /* Top breadcrumb bar */
   .ann-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px 24px;
-    padding: 24px 0 18px;
+    padding: 20px 0 16px;
     border-bottom: 1px solid #453a3488;
-  }
-  .ann-nav {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 20px;
-    font-size: 14px;
-    font-weight: 550;
-  }
-  .ann-nav a {
-    color: var(--muted);
-    padding: 4px 0;
-    border-bottom: 2px solid transparent;
-  }
-  .ann-nav a:hover {
-    color: var(--accent);
-  }
-  .ann-nav a[aria-current="page"] {
-    color: var(--fg);
-    border-color: var(--ember);
   }
 
   /* Compact masthead so the featured announcement starts above the fold */
@@ -219,12 +211,19 @@
     overflow: hidden;
   }
   .ann-change {
+    position: relative;
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
     gap: 14px;
     padding: 16px 20px;
     border-top: 1px solid #2e2521;
     align-items: start;
+    transition: background .2s, border-color .2s;
+    --glimmer-x: 34px;
+    --glimmer-y: 34px;
+  }
+  .ann-change:hover {
+    background: linear-gradient(90deg, #ff701710, transparent 70%);
   }
   .ann-change:first-child {
     border-top: 0;
@@ -345,10 +344,17 @@
     margin-top: 14px;
   }
   .ann-tip {
+    position: relative;
     padding: 14px 18px;
     border-radius: 10px;
     background: #1b1614;
     border: 1px solid #3c312b;
+    transition: border-color .2s;
+    --glimmer-x: 82%;
+    --glimmer-y: 26%;
+  }
+  .ann-tip:hover {
+    border-color: #8f5734;
   }
   .ann-tip-label {
     display: block;
@@ -373,10 +379,32 @@
     gap: 20px;
   }
   .ann-card {
+    position: relative;
+    isolation: isolate;
     background: #171311;
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 20px;
+    transition: border-color .2s;
+    --glimmer-x: 78%;
+    --glimmer-y: 18%;
+  }
+  .ann-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at 50% 0, #ff761e26, transparent 78%);
+    box-shadow: inset 0 1px 0 0 #ffb55980;
+    transition: opacity .2s;
+  }
+  .ann-card:hover {
+    border-color: #8f5734;
+  }
+  .ann-card:hover::after {
+    opacity: 1;
   }
   .ann-card .eyebrow {
     margin-bottom: 14px;
@@ -421,6 +449,7 @@
   }
 
   .ann-cta {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -434,6 +463,8 @@
     font-size: 14.5px;
     box-shadow: 0 8px 24px #ff6a1a28;
     transition: filter .16s ease, transform .16s ease;
+    --glimmer-x: 70%;
+    --glimmer-y: 45%;
   }
   .ann-cta:hover {
     color: #140a05;
@@ -443,6 +474,11 @@
   .ann-cta .i {
     width: 17px;
     height: 17px;
+    transition: transform .2s cubic-bezier(.2, .78, .2, 1);
+  }
+  .ann-cta:hover .i,
+  .ann-cta:focus-visible .i {
+    transform: translateX(4px);
   }
 
   .ann-rail-links {
@@ -582,14 +618,12 @@
     .ann-change-head h4 {
       font-size: 17.5px;
     }
-    .ann-nav {
-      gap: 4px 14px;
-      font-size: 13px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ann-cta:hover {
+    .ann-cta:hover,
+    .ann-cta:hover .i,
+    .ann-cta:focus-visible .i {
       transform: none;
     }
   }

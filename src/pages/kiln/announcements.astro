@@ -1,5 +1,5 @@
 ---
-import WikiLayout from '../../layouts/WikiLayout.astro';
+import KilnLayout from '../../layouts/KilnLayout.astro';
 import Icon from '../../components/wiki/Icon.astro';
 import {
   formatAnnouncementDate,
@@ -14,10 +14,10 @@ const pageTitle = 'Kiln announcements — Release updates & notices';
 const pageDescription =
   'Release updates, status notices, and known-issue workarounds for Kiln, the Enshrouded mod framework and launcher.';
 ---
-<WikiLayout title={pageTitle} description={pageDescription} path="/kiln/announcements">
+<KilnLayout title={pageTitle} description={pageDescription} path="/kiln/announcements">
   <div class="ann-page">
     <div class="ann-backdrop" aria-hidden="true">
-      <div class="ann-valley"></div>
+      <div class="ann-valley kh-valley"></div>
     </div>
 
     <div class="ann-wrap">
@@ -27,16 +27,9 @@ const pageDescription =
           <Icon name="next" />
           <span>Announcements</span>
         </nav>
-        <nav class="ann-nav" aria-label="Kiln sections">
-          <a href="/kiln">Kiln</a>
-          <a href="/kiln/wiki">Wiki</a>
-          <a href="/kiln/download">Download</a>
-          <a href="/kiln/roadmap">Roadmap</a>
-          <a href="/kiln/discord">Discord</a>
-        </nav>
       </div>
 
-      <header class="ann-masthead">
+      <header class="ann-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="42" data-reveal-y="14">
         <p class="eyebrow">Kiln · Announcements</p>
         <h1>Release updates &amp; notices</h1>
         <p class="ann-lead">Status updates, release notes previews, and practical workarounds for Kiln players, server hosts, and mod authors.</p>
@@ -70,9 +63,9 @@ const pageDescription =
                   {featured.changesIntro && (
                     <p class="ann-section-lead" set:html={renderAnnouncementInline(featured.changesIntro)} />
                   )}
-                  <ol class="ann-changes">
+                  <ol class="ann-changes" data-reveal-group data-reveal-stagger="24" data-reveal-y="14">
                     {featured.changes.map((item, idx) => (
-                      <li class="ann-change">
+                      <li class="ann-change" data-glimmer>
                         <span class="ann-num" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
                         <div>
                           <div class="ann-change-head">
@@ -106,9 +99,9 @@ const pageDescription =
               {featured.meantime && featured.meantime.length > 0 && (
                 <section class="ann-section" id="in-the-meantime" aria-labelledby="meantime-heading">
                   <h3 id="meantime-heading">{featured.meantimeHeading ?? 'In the meantime'}</h3>
-                  <div class="ann-tips">
+                  <div class="ann-tips" data-reveal-group data-reveal-stagger="30" data-reveal-y="14">
                     {featured.meantime.map((tip) => (
-                      <div class="ann-tip">
+                      <div class="ann-tip" data-glimmer>
                         <span class="ann-tip-label">{tip.label}</span>
                         <p set:html={renderAnnouncementInline(tip.body)} />
                       </div>
@@ -122,9 +115,9 @@ const pageDescription =
           {archived.length > 0 && (
             <section class="ann-archive" id="earlier" aria-labelledby="earlier-heading">
               <h2 id="earlier-heading">Earlier announcements</h2>
-              <div class="ann-archive-list">
+              <div class="ann-archive-list" data-reveal-group data-reveal-stagger="30">
                 {archived.map((post) => (
-                  <article class="ann-archive-item" id={post.slug}>
+                  <article class="ann-archive-item" id={post.slug} data-glimmer>
                     <div class="ann-post-meta">
                       <span class="ann-status" data-kind={post.statusKind}>
                         <i aria-hidden="true"></i>
@@ -143,8 +136,8 @@ const pageDescription =
           )}
         </div>
 
-        <aside class="ann-rail" aria-label="Release summary and links">
-          <section class="ann-card" aria-labelledby="status-summary-heading">
+        <aside class="ann-rail" aria-label="Release summary and links" data-reveal-group data-reveal-immediate data-reveal-delay="80" data-reveal-stagger="40">
+          <section class="ann-card" aria-labelledby="status-summary-heading" data-glimmer>
             <h2 class="eyebrow" id="status-summary-heading">At a glance</h2>
             <dl class="ann-facts">
               {featured?.targetVersion && (
@@ -170,7 +163,7 @@ const pageDescription =
                 </div>
               )}
             </dl>
-            <a class="ann-cta" href="/kiln/discord">
+            <a class="ann-cta" href="/kiln/discord" data-glimmer>
               <span>Join Discord for pings</span>
               <Icon name="arrow" />
             </a>
@@ -182,7 +175,7 @@ const pageDescription =
             </nav>
           </section>
 
-          <nav class="ann-card" aria-label="On this page">
+          <nav class="ann-card" aria-label="On this page" data-glimmer>
             <h2 class="eyebrow">On this page</h2>
             <div class="ann-toc-list">
               <a href="#what-happened">What happened</a>
@@ -200,7 +193,7 @@ const pageDescription =
           </nav>
 
           {archived.length === 0 && (
-            <section class="ann-card" aria-labelledby="archive-heading">
+            <section class="ann-card" aria-labelledby="archive-heading" data-glimmer>
               <h2 class="eyebrow" id="archive-heading">Past updates</h2>
               <p class="ann-archive-note">
                 Future status notices and release advisories will appear here, with older posts archived right below the latest update.
@@ -211,4 +204,4 @@ const pageDescription =
       </div>
     </div>
   </div>
-</WikiLayout>
+</KilnLayout>

@@ -31,13 +31,18 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .wrap { max-width: 1220px; width: 89%; margin: auto; }
   .reverse { display: inline-flex; transform: rotate(180deg); }
   .head {
-    height: 74px; gap: 42px; padding: 0 max(5.5vw, (100vw - 1220px) / 2);
+    height: 74px; gap: 28px; padding: 0 max(5.5vw, (100vw - 1220px) / 2);
     position: sticky; top: 0; background: #171413; z-index: 4; border-bottom: 1px solid var(--line);
     font-size: 14px; font-weight: 550;
   }
-  .logo { font: 26px/1 var(--serif); gap: 7px; letter-spacing: -.04em; white-space: nowrap; }
+  .logo { font: 26px/1 var(--serif); gap: 7px; letter-spacing: -.04em; white-space: nowrap; flex: none; }
   .logo span { color: var(--muted); font-weight: 430; }
-  .head nav { margin-left: 9px; }
+  .head nav { display: flex; align-items: center; gap: 18px; margin-left: 4px; }
+  .openTopics { white-space: nowrap; flex: none; }
+  .navSep { width: 1px; height: 18px; background: var(--line); flex: none; }
+  .wikiSiteNav { display: flex; align-items: center; gap: 18px; }
+  .wikiSiteNav a { color: var(--muted); white-space: nowrap; padding: 6px 0; transition: color .18s; }
+  .wikiSiteNav a:hover { color: var(--accent); }
   .openTopics .i:first-child { color: var(--ember); }
   .openTopics .i:last-child { width: 14px; }
   .menu, .find { display: none; }
@@ -63,6 +68,14 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .toPath:hover { color: var(--gold); }
   .toPath span { color: var(--muted); font-variant-numeric: tabular-nums; }
   .longMenu { display: none; }
+  @media (max-width: 1260px) {
+    .head { gap: 18px; }
+    .head nav, .wikiSiteNav { gap: 13px; }
+    .head .find { min-width: 204px; }
+  }
+  @media (max-width: 1140px) {
+    .navSep, .wikiSiteNav { display: none; }
+  }
   @media (max-width: 1120px) { .head { gap: 18px; } }
   @media (max-width: 1070px) {
     .head nav { display: none; }
@@ -117,8 +130,8 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .choose small { margin-left: auto; font: 13px var(--mono); }
   .choose .i:last-child { width: 14px; }
   .choose[aria-pressed=true], .choose:hover { color: var(--accent); background: #3a261d; }
-  .siteLinks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 18px 12px 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
-  .siteLinks a { display: flex; align-items: center; min-height: 40px; }
+  .siteLinks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; margin: 14px 8px 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+  .siteLinks a { display: flex; align-items: center; min-height: 36px; overflow-wrap: anywhere; }
   .shelf { padding: 27px 34px; }
   .shelfTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
   .shelfTop h2 { font-size: 36px; }
@@ -153,14 +166,16 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   @media (max-width: 760px) {
     .directoryPanel { margin: 0 0 0 auto; min-height: 100dvh; max-height: 100dvh; width: min(100%,420px); border-radius: 0; }
     .mapgrid { display: block; }
-    .switcher { background: none; border: none; padding: 0 14px 20px; }
-    .switcher .tools { display: flex; padding: 14px 6px; justify-content: space-between; margin-bottom: 24px; }
+    .switcher { background: none; border: none; padding: 0 14px 16px; }
+    .switcher .tools { display: flex; padding: 12px 6px; justify-content: space-between; margin-bottom: 12px; }
     .tools a { display: flex; align-items: center; gap: 8px; }
-    .switcher .choose { min-height: 61px; border-bottom: 1px solid var(--line); border-radius: 0; gap: 15px; font-size: 16px; }
+    .switcher .eyebrow { margin: 4px 12px 10px; }
+    .switcher .choose { min-height: 50px; border-bottom: 1px solid var(--line); border-radius: 0; gap: 14px; font-size: 15.5px; padding: 8px 12px; }
     .directoryPanel:not(.inside) .shelf, .directoryPanel.inside .switcher { display: none; }
     .directoryPanel:not(.inside) .choose[aria-pressed=true] { color: var(--muted); background: none; }
-    .directoryPanel .choose .i:first-child { color: var(--accent); width: 22px; height: 22px; }
-    .siteLinks { margin: 14px 6px 0; border: none; }
+    .directoryPanel .choose .i:first-child { color: var(--accent); width: 21px; height: 21px; }
+    .siteLinks { margin: 10px 6px 0; padding-top: 10px; border: none; }
+    .siteLinks a { min-height: 36px; }
     .directoryPanel.inside .back { display: flex; color: var(--accent); margin-bottom: 18px; font-size: 14px; }
     .indexes { grid-template-columns: 1fr; }
     .indexes a { min-height: 44px; }

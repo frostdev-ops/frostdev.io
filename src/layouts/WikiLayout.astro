@@ -2,13 +2,15 @@
 import BaseLayout from './BaseLayout.astro';
 import Directory from '../components/wiki/Directory.astro';
 import Icon from '../components/wiki/Icon.astro';
-import { kilnApi, kilnSource } from '../data/kiln';
+import { kilnApi } from '../data/kiln';
+import { frostdevFooterLinks, wikiFooterKilnLinks, wikiTopNav } from '../data/kilnNav';
 import { homeUrl, topics, topicUrl, type Slug, type TopicId } from '../data/kilnWiki';
 import '../styles/wiki.css';
 
 interface Props { title: string; description: string; path: string; current?: Slug; topic?: TopicId }
 const { title, description, path, current, topic } = Astro.props;
 const canonical = `https://frostdev.io${path}`;
+const siteLinks = frostdevFooterLinks();
 ---
 <BaseLayout title={title} description={description}>
   <link slot="head" rel="canonical" href={canonical} />
@@ -29,6 +31,10 @@ const canonical = `https://frostdev.io${path}`;
       </a>
       <nav aria-label="Wiki">
         <a href="#wiki-topics" data-browse class="openTopics"><Icon name="reference" /> Browse topics <Icon name="down" /></a>
+        <span class="navSep" aria-hidden="true"></span>
+        <div class="wikiSiteNav">
+          {wikiTopNav.map((item) => <a href={item.href}>{item.label}</a>)}
+        </div>
       </nav>
       <button class="find" type="button" data-kiln-palette aria-label="Search wiki or ask Kiln AI" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /">
         <Icon name="search" /><span>Search wiki</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
@@ -45,15 +51,10 @@ const canonical = `https://frostdev.io${path}`;
         <h2 id="wiki-agents"><a href="/kiln/agents">Agent skill</a></h2>
       </nav>
       <nav aria-label="Kiln">
-        <a href="/kiln">Kiln home</a><a href="/kiln/download">Download Kiln</a><a href="/kiln/crucible">Crucible</a>
-        <a href="/kiln/datapack-generator">Data Pack Generator</a><a href="/kiln/roadmap">Roadmap</a>
-        <a href="/kiln/wiki/status">What works today</a><a href={kilnSource}>Kiln on GitHub</a><a href="/kiln/discord">Discord</a>
+        {wikiFooterKilnLinks.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
       <nav aria-label="Footer navigation">
-        <a href="/">© {new Date().getFullYear()} Frostdev</a><a href="/#projects">Projects</a><a href="/guides">Guides</a>
-        <a href="/login">Sign in ↗</a><a href="https://github.com/frostdev-ops">GitHub</a>
-        <a href="https://ko-fi.com/frostdev_ops">Support us on Ko-fi</a><a href="/security">Security</a>
-        <a href="/privacy">Privacy</a><a href="mailto:admin@frostdev.io">Contact</a>
+        {siteLinks.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
       <p>Enshrouded is a trademark of Keen Games GmbH. Kiln is unofficial.</p>
     </footer>
