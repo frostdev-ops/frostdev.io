@@ -377,9 +377,9 @@ Discord.
 ## Antivirus (Windows)
 
 Kiln works by putting DLL files into the game folder. Kiln's `dinput8.dll` has the name of a Windows file, and Kiln
-loads its other DLLs into the game and changes the game's code while it runs. Some malware works the same way, and
-Kiln's files are new and not code signed yet, so some antivirus programs flag them and remove them or move them to
-quarantine. Kiln, or a part of it, then doesn't load.
+loads its other DLLs into the game and changes the game's code while it runs. Some malware works the same way. Kiln's
+files are digitally signed, but they are new with every version, so some antivirus programs still flag them and remove
+them or move them to quarantine. Kiln, or a part of it, then doesn't load.
 
 Since 0.2.0-dev.29.18 the launcher says so:
 
