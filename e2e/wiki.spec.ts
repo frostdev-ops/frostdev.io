@@ -154,7 +154,7 @@ test('the menu leads to the rest of Kiln and its Home link closes it', async ({ 
   await page.goto(home + '#/make');
   await page.locator('.menu').click();
   const menu = page.locator('.directoryPanel');
-  for (const [name, url] of [['Kiln home', '/kiln'], ['Download', '/kiln/download'], ['Discord', '/kiln/discord']]) {
+  for (const [name, url] of [['Kiln home', '/kiln'], ['Download', '/kiln/download'], ['Discord', '/kiln/discord'], ['API reference', '/kiln/api/']]) {
     await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute('href', url);
     await expect(menu.getByRole('link', { name, exact: true })).toBeInViewport();
   }
