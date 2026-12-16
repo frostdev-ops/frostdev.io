@@ -11,9 +11,9 @@ updated: "2026-12-05"
 Hooks are for the rare mod that [blocks](/kiln/wiki/blocks), data packs and services can't cover. A hook runs your code
 inside a game function. It depends on the game build, so prefer the typed APIs where they exist.
 
-For an event or rule that your own mod controls, see
-[Community libraries](/kiln/wiki/community-libraries#which-api-do-i-need). The 33.7 library
-examples also show how to share a result from a game observation.
+To let other mods call or hook the same action, [publish a game function](/kiln/wiki/community-libraries#share-a-game-function)
+in 33.8. Kiln orders the hooks, reports override conflicts and retires the entry on unload.
+The provider supplies the mapping for each supported game build.
 
 ## Check support
 

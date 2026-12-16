@@ -1,6 +1,6 @@
 ---
 title: "Community libraries"
-description: "Enable C# libraries, try the Market and Shop example, publish a contract for another author and choose between C#, Lua and game hooks in Kiln 33.7."
+description: "Use libraries in Kiln 33.8, try the Shop and Orchard examples, and share a game function that other mods can call or hook."
 status: "works"
 updated: "2026-12-15"
 ---
@@ -10,7 +10,7 @@ a price library for a quote. A loyalty mod can apply a discount and a ledger can
 The shop author needs only the public contract. The library author can change the calculation without
 making everyone copy new code.
 
-**In 0.2.0-dev.33.7, C# community libraries are experimental and off by default.**
+**Community libraries are on by default in Kiln 33.8.** Game functions require mod API 0.2.64.
 If you're installing a mod that uses one, start below. If you're writing a mod, skip to
 [the example](#try-the-shop-example) or [choosing an API](#which-api-do-i-need).
 
@@ -19,20 +19,17 @@ If you're installing a mod that uses one, start below. If you're writing a mod, 
 1. Check which packages the mod needs and where they run. Get the mod and its required libraries
    from sources you trust. Enable them together in the same profile. Each library runs code like
    any other mod. Kiln does not fetch missing dependencies for you.
-2. Stop the game or dedicated server. Open `kiln/kiln.json` in **that installation**.
-   Set `community_libraries` to the boolean `true` inside the existing `mods` object.
-   Keep your other settings and use just one `mods` object.
+2. Run **Doctor** to check the packages and versions. Restart the game or dedicated server,
+   enter a test world and check the current `kiln.log` for both the provider and the mod using it.
 
-```json
-{
-  "mods": {
-    "community_libraries": true
-  }
-}
-```
+**Upgrading from 33.7?** In 33.8 no configuration change is needed unless you explicitly
+set `"community_libraries": false`. Kiln respects that setting. To turn libraries back on,
+stop the game or server, remove that setting from the existing `mods` object in
+`kiln/kiln.json`, then restart. Leave other settings intact.
 
-3. Run **Doctor**, restart Kiln and enter a test world. Check the current `kiln.log` for the
-   provider and the mod using it. If you turn support off again, disable dependent mods too.
+**Still using 33.7?** That version needs `"community_libraries": true` under `mods` on the
+installation running the library. It supports Shop and the earlier C# and Lua contracts.
+Upgrade to 33.8 for Orchard and shared game functions.
 
 Calls stay on the same machine and in the same process. For server logic, enable the packages
 on the dedicated server or the player hosting the world. For client logic, enable them on the
@@ -40,9 +37,9 @@ client that uses them. A server-only library does not require every guest to ins
 
 ## Try the Shop example
 
-Use .NET 10, Python 3 and the [33.7 release](https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.7).
+Use .NET 10, Python 3 and the [33.8 release](https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.8).
 Put the matching `Kiln.Api`, `Kiln.Sdk`, `Kiln.TestKit` and `Kiln.Templates` NuGet packages in a folder named
-`sdk`. Extract the [library examples ZIP](https://github.com/frostdev-ops/kiln/releases/download/v0.2.0-dev.33.7/kiln-library-examples-0.2.0-dev.33.7.zip)
+`sdk`. Extract the [library examples ZIP](https://github.com/frostdev-ops/kiln/releases/download/v0.2.0-dev.33.8/kiln-library-examples-0.2.0-dev.33.8.zip)
 beside it. You should see `examples/selection.py` and `sdk/` under the same parent.
 In Bash, start in that parent folder and choose a fresh output directory.
 
@@ -69,20 +66,49 @@ packages. The expected quote is **95 gold**. The same Shop code works both times
 
 ## Which API do I need?
 
-| What you want | What to use in 33.7 |
+| What you want | What to use in 33.8 |
 | --- | --- |
 | Ask another C# mod a question and get an answer now | A typed call. Bind during `OnLoad` and call on the correct world tick. |
 | Let other mods vote on a decision or adjust a value | A decision or modifier. The provider chooses where to run it and uses the result. |
 | Tell other mods what happened | A notice. Listeners receive the fact after the provider publishes it. |
 | Let an EMF Lua script call C# or receive an event | [The Lua bridge](/kiln/wiki/code-mods#share-a-function-with-an-emf-lua-mod). The author explicitly exports each member. Replies arrive later. |
 | React to a game function in your own mod | Use Kiln's [game hooks](/kiln/wiki/hooks). Your mod owns the game integration and can expose a higher-level API to other mods. |
+| Share a game action so other mods can call it or hook it | Publish a [game function](#share-a-game-function) with the operations you want to allow. |
 
-**Can my library add a new game function for other mods to call or hook?** In 33.7, no.
-A provider can run its own code and publish a decision, value or event. For instance, it could
-keep the latest reading from its own game hook and answer a question about that reading on a world tick.
-That doesn't give the caller access to the underlying game function. The direct observation
-example in this release is limited to a copy of a [weather timestamp](/kiln/api/modding/community-libraries.html#observe-a-shared-game-operation)
-on a supported dedicated server. Two public names can refer to that one sample.
+## Share a game function
+
+A provider mod can add a game function to Kiln’s registry without waiting for a new Kiln
+release. The provider supplies the integration. A second mod can subscribe to the action
+even when the game itself starts it.
+
+1. Describe a `gameFunction` in your library contract. Choose the side, arguments, result
+   and allowed operations. You can let a mod observe something without letting it start it.
+2. Use `LibraryGameAdapter.Attach` for a supported game function with a checked mapping.
+   The provider maintains that mapping across game updates. To connect an existing checked
+   callback, use `LibraryGameAdapter.Create`. To supply your own C# action, use
+   `Context.Libraries.Define` and dispatch the returned source.
+3. Other authors import your contract. They can call the function, change arguments, cancel,
+   override, run code after it or observe the result, subject to the modes you enabled.
+4. Look up the name with `Registries.GameFunctions.Find`. Kiln orders subscribers and reports
+   competing overrides in **Conflicts**. The last eligible override wins and can run the
+   original once. When the provider unloads, its entry goes away.
+
+See the [C# registration guide](/kiln/api/modding/community-libraries.html#share-a-game-function)
+for supported signatures, package setup and what to do when a mapping fails.
+
+### Try Orchard
+
+Orchard is a simulated harvest shared by six example mods. It adds no trees to your game.
+From the same `examples` folder used for Shop, run the following command.
+
+```sh
+python3 -I selection.py build orchard ./orchard-packages
+```
+
+Enable the six packages in a fresh test profile on the host. Orchard starts with 3 trees.
+Fertilizer adds 2, CiderPress doubles 5 to 10, and the original returns 2 fruit per tree.
+The result is **20 fruit**. When Harvester asks for 10 trees, FrostGuard cancels
+the larger request. Tally still observes the final result of **0 fruit**.
 
 ## Publish your own library
 
@@ -114,8 +140,8 @@ the [Market contract](/kiln/api/modding/libraries/market.api.html) and the
 
 ## When a library doesn't work
 
-- **Doctor says support is off.** Check the installation you edited, the spelling, and the JSON
-  type. Use `true` without quotes. Restart that process.
+- **Doctor says support is off.** Check for an explicit opt-out in the installation running the
+  library. Follow the steps for your version under [Enable a library](#enable-a-library).
 - **Provider missing or incompatible.** Check the active profile, the package and member versions
   and the exact provider ID. An old folder can hide a newer archive with the same ID.
 - **Loaded but no reply.** Check the world, the role and the tick. A loaded package can still be

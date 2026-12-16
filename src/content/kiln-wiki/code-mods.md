@@ -161,10 +161,10 @@ Change the objects in place. They save with the world and survive a reload. `Pla
 
 ### Community libraries
 
-One mod can publish a typed API for another to use. In 33.7 the C# feature is **off by default**.
-Enable `mods.community_libraries` in `kiln/kiln.json` on the installation running the mods and restart it.
-The [Community libraries guide](/kiln/wiki/community-libraries) walks through setup, a five-mod shop
-example, the provider template and the difference between a library event and a game hook.
+Community libraries are on by default in 33.8. A mod can offer a typed API to another
+mod or register a game function that others can call and hook. The
+[Community libraries guide](/kiln/wiki/community-libraries) covers setup, the older 33.7
+opt-in, the provider template and two examples you can build.
 
 ### Share a function with an EMF Lua mod
 
