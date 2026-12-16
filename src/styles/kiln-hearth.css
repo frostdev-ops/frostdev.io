@@ -558,8 +558,9 @@ html:has(.kiln-shell dialog.kiln-drawer[open]) {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 30%, #170c08ad, transparent 52%),
-    linear-gradient(180deg, #120e0c99 0%, transparent 34%, transparent 56%, var(--bg, #0f0d0c) 100%);
+    radial-gradient(ellipse 58% 68% at 28% 42%, #120b09eb 0%, #120b09bd 48%, transparent 78%),
+    linear-gradient(90deg, #100c0ae6 0%, #130e0cbf 46%, #140f0c44 78%, transparent 100%),
+    linear-gradient(180deg, #120e0cb8 0%, transparent 32%, transparent 56%, var(--bg, #0f0d0c) 100%);
 }
 .kh-land-compact::after {
   background:

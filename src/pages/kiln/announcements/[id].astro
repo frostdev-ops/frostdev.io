@@ -1,0 +1,185 @@
+---
+import type { GetStaticPaths } from 'astro';
+import KilnLayout from '../../../layouts/KilnLayout.astro';
+import Icon from '../../../components/wiki/Icon.astro';
+import KilnReleaseArticle from '../../../components/KilnReleaseArticle.astro';
+import { release as currentDownload } from '../../../lib/kilnDownloads';
+import {
+  allReleaseSummaries,
+  formatReleaseDate,
+  formatReleaseDateShort,
+  getAdjacentReleases,
+  getReleaseDetail,
+  latestReleaseDetail,
+  releaseNotesPath,
+} from '../../../lib/kilnReleaseNotes';
+import '../../../styles/kiln-announcements.css';
+
+export const getStaticPaths: GetStaticPaths = () =>
+  allReleaseSummaries.map((entry) => ({ params: { id: entry.id } }));
+
+const id = Astro.params.id!;
+const detail = getReleaseDetail(id);
+if (!detail) {
+  throw new Error(`Unknown Kiln release notes id: ${id}`);
+}
+
+const isLatest = detail.id === latestReleaseDetail.id;
+const { newer, older } = getAdjacentReleases(detail.id);
+const sameSeries = allReleaseSummaries.filter((r) => r.series === detail.series).slice(0, 12);
+
+const pageTitle = `Kiln ${detail.version} — Release notes`;
+const pageDescription =
+  detail.summary
+    ? `Kiln ${detail.version} release notes: ${detail.summary.slice(0, 155)}`
+    : `Full release notes for Kiln ${detail.version} for Enshrouded.`;
+---
+<KilnLayout title={pageTitle} description={pageDescription} path={releaseNotesPath(detail.id)}>
+  <div class="ann-page">
+    <div class="ann-backdrop" aria-hidden="true">
+      <div class="ann-valley kh-valley"></div>
+    </div>
+
+    <div class="ann-wrap">
+      <div class="ann-topbar">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/kiln">Kiln</a>
+          <Icon name="next" />
+          <a href="/kiln/announcements">Release notes</a>
+          <Icon name="next" />
+          <span class="mono">{detail.short}</span>
+        </nav>
+        <a class="ann-back-link" href="/kiln/announcements">
+          <span>All {allReleaseSummaries.length} releases</span>
+          <Icon name="next" />
+        </a>
+      </div>
+
+      <header class="ann-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="14">
+        <p class="eyebrow">Kiln · Release notes · {detail.seriesLabel}</p>
+        <h1>
+          Kiln <em>{detail.short}</em>
+        </h1>
+        {detail.title && detail.title !== `Kiln ${detail.version}` && (
+          <p class="ann-lead">{detail.title}</p>
+        )}
+      </header>
+
+      <div class="ann-grid">
+        <div class="ann-main">
+          {!isLatest && (
+            <div class="ann-newer-banner" role="note">
+              <span>
+                You’re reading archived notes for <strong class="mono">Kiln {detail.version}</strong>.
+              </span>
+              <a href="/kiln/announcements">
+                Latest is {latestReleaseDetail.short} <Icon name="next" />
+              </a>
+            </div>
+          )}
+
+          <KilnReleaseArticle entry={detail} isLatest={isLatest} mode="detail" />
+
+          <nav class="ann-pager" aria-label="Adjacent releases">
+            {newer ? (
+              <a class="ann-pager-card" href={releaseNotesPath(newer.id)} data-glimmer>
+                <span class="ann-pager-dir">← Newer release</span>
+                <strong class="mono">Kiln {newer.short}</strong>
+                <span>{newer.title}</span>
+              </a>
+            ) : (
+              <a class="ann-pager-card" href="/kiln/announcements" data-glimmer>
+                <span class="ann-pager-dir">← All updates</span>
+                <strong>Release notes home</strong>
+                <span>Browse all {allReleaseSummaries.length} Kiln releases</span>
+              </a>
+            )}
+            {older && (
+              <a class="ann-pager-card ann-pager-next" href={releaseNotesPath(older.id)} data-glimmer>
+                <span class="ann-pager-dir">Earlier release →</span>
+                <strong class="mono">Kiln {older.short}</strong>
+                <span>{older.title}</span>
+              </a>
+            )}
+          </nav>
+        </div>
+
+        <aside class="ann-rail" aria-label="Release details and links" data-reveal-group data-reveal-immediate data-reveal-delay="80" data-reveal-stagger="40">
+          <section class="ann-card" aria-labelledby="rel-facts-heading" data-glimmer>
+            <h2 class="eyebrow" id="rel-facts-heading">Release details</h2>
+            <dl class="ann-facts">
+              <div>
+                <dt>Version</dt>
+                <dd class="mono">{detail.version}</dd>
+              </div>
+              {detail.date && (
+                <div>
+                  <dt>Published</dt>
+                  <dd>{formatReleaseDate(detail.date)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Series</dt>
+                <dd class="mono">{detail.seriesLabel}</dd>
+              </div>
+              {detail.apiVersion && (
+                <div>
+                  <dt>Mod API</dt>
+                  <dd class="mono">{detail.apiVersion}{detail.apiUnchanged ? ' · unchanged' : ''}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Current live</dt>
+                <dd class="mono"><a href="/kiln/download">{currentDownload.version}</a></dd>
+              </div>
+            </dl>
+            <a class="ann-cta" href="/kiln/download" data-glimmer>
+              <span>Download {isLatest ? detail.version : `latest (${currentDownload.version})`}</span>
+              <Icon name="arrow" />
+            </a>
+            <nav class="ann-rail-links" aria-label="Related links">
+              <a href="/kiln/announcements">All release notes <Icon name="next" /></a>
+              <a href={`/kiln/roadmap#${detail.id}`}>View on roadmap <Icon name="next" /></a>
+              <a href={detail.githubUrl} rel="noopener noreferrer">GitHub release <Icon name="next" /></a>
+              <a href="/kiln/discord">Join Discord <Icon name="next" /></a>
+            </nav>
+          </section>
+
+          {detail.sections.length > 0 && (
+            <nav class="ann-card" aria-label="On this page" data-glimmer>
+              <h2 class="eyebrow">On this page</h2>
+              <div class="ann-toc-list">
+                {detail.lead.length > 0 && <a href="#overview">Overview</a>}
+                {detail.sections.map((sec) => (
+                  <a href={`#${sec.id}`}>{sec.title}</a>
+                ))}
+              </div>
+            </nav>
+          )}
+
+          {sameSeries.length > 1 && (
+            <nav class="ann-card" aria-label={`Releases in ${detail.seriesLabel}`} data-glimmer>
+              <h2 class="eyebrow">In {detail.seriesLabel}</h2>
+              <div class="ann-rail-series">
+                {sameSeries.map((r) => (
+                  <a
+                    href={releaseNotesPath(r.id)}
+                    aria-current={r.id === detail.id ? 'page' : undefined}
+                  >
+                    <span class="mono">{r.short}</span>
+                    {r.date && <span class="ann-rail-count">{formatReleaseDateShort(r.date)}</span>}
+                  </a>
+                ))}
+              </div>
+            </nav>
+          )}
+        </aside>
+      </div>
+    </div>
+  </div>
+</KilnLayout>
+
+<script>
+  import { initReleaseNotesPage } from '../../../scripts/kiln/release-notes';
+  initReleaseNotesPage();
+</script>

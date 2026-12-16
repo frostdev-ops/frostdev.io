@@ -1,4 +1,5 @@
-/* Page-specific styles for /kiln/announcements. Uses KilnLayout's twilight hearth tokens from kiln-hearth.css. */
+/* Page-specific styles for /kiln/announcements and /kiln/announcements/[id].
+   Uses KilnLayout's twilight hearth tokens from kiln-hearth.css. */
 .kiln-shell {
   .ann-page {
     position: relative;
@@ -7,16 +8,33 @@
     padding-bottom: 84px;
     color: var(--fg);
   }
+  .ann-page :is(section, article, aside, nav, div, li, details, summary) {
+    min-width: 0;
+  }
   .ann-page :is(h1, h2) {
     font: 540 1em/1.1 var(--serif);
     letter-spacing: -.035em;
     text-wrap: balance;
+  }
+  .ann-page h1 em,
+  .ann-page h2 em {
+    font-style: normal;
+    color: #ff904a;
   }
   .ann-page .eyebrow {
     font: 700 12px/1.4 system-ui, sans-serif;
     letter-spacing: .14em;
     text-transform: uppercase;
     color: var(--gold);
+  }
+  .ann-page .mono {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .ann-page :is(a, button, summary, input):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   /* Subtle valley silhouette matching the Kiln wiki home & reading paths */
@@ -31,20 +49,21 @@
   .ann-valley {
     position: absolute;
     inset: -70px -4% 0;
-    background: url('/projects/kiln/wiki-valley.svg') center top / cover no-repeat;
-    opacity: .68;
+    background: url('/projects/kiln/wiki-valley.svg') 60% top / cover no-repeat;
+    opacity: .64;
   }
   .ann-backdrop::after {
     content: "";
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(ellipse 68% 72% at 24% 8%, #ff6a1a22, transparent 62%),
-      linear-gradient(180deg, #120e0cbd 0%, #140f0c85 42%, var(--bg) 100%);
+      radial-gradient(ellipse 68% 72% at 24% 8%, #ff6a1a1f, transparent 62%),
+      linear-gradient(90deg, #100c0ad9 0%, #120e0ca6 48%, #120e0c55 100%),
+      linear-gradient(180deg, #120e0cc4 0%, #140f0c85 42%, var(--bg) 100%);
   }
 
   .ann-wrap {
-    max-width: 1120px;
+    max-width: 1140px;
     width: 89%;
     margin: 0 auto;
   }
@@ -59,11 +78,37 @@
     padding: 20px 0 16px;
     border-bottom: 1px solid #453a3488;
   }
+  .ann-topbar-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .ann-topbar-meta strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .ann-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 560;
+    color: var(--accent);
+  }
+  .ann-back-link:hover {
+    color: var(--gold);
+  }
+  .ann-back-link .i {
+    width: 15px;
+    height: 15px;
+  }
 
-  /* Compact masthead so the featured announcement starts above the fold */
+  /* Compact masthead so the latest release starts above the fold */
   .ann-masthead {
     padding: 28px 0 30px;
-    max-width: 760px;
+    max-width: 780px;
   }
   .ann-masthead h1 {
     font-size: clamp(38px, 4.1vw, 56px);
@@ -72,10 +117,76 @@
     text-shadow: 0 3px 22px #140a07;
   }
   .ann-masthead .ann-lead {
-    color: var(--muted);
+    color: #e4d8cf;
     font-size: 17px;
     line-height: 1.6;
-    max-width: 60ch;
+    max-width: 62ch;
+    text-shadow: 0 1px 12px #0f0a08;
+  }
+
+  /* Optional pinned active operational advisory banner */
+  .ann-advisories {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .ann-advisory {
+    padding: 20px 24px;
+    border-radius: 14px;
+    background: linear-gradient(125deg, #2d1b12, #1b1411 72%);
+    border: 1px solid #965730;
+    border-left: 4px solid var(--ember);
+    box-shadow: 0 12px 34px #06040355;
+  }
+  .ann-advisory h2 {
+    font-size: clamp(22px, 2.2vw, 28px);
+    margin: 0 0 8px;
+  }
+  .ann-advisory p {
+    color: #e6dbd1;
+    font-size: 15.5px;
+    line-height: 1.62;
+  }
+  .ann-advisory p + p {
+    margin-top: 8px;
+  }
+  .ann-advisory a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Newer-release notice on archived permalink pages */
+  .ann-newer-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-bottom: 18px;
+    padding: 13px 18px;
+    border-radius: 12px;
+    background: #1a1512;
+    border: 1px solid #594439;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .ann-newer-banner strong {
+    color: var(--fg);
+  }
+  .ann-newer-banner a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .ann-newer-banner a:hover {
+    color: var(--gold);
+  }
+  .ann-newer-banner .i {
+    width: 15px;
+    height: 15px;
   }
 
   /* Two-column editorial layout */
@@ -85,8 +196,11 @@
     gap: clamp(28px, 4vw, 52px);
     align-items: start;
   }
+  .ann-main {
+    min-width: 0;
+  }
 
-  /* Featured announcement card */
+  /* Featured / detail release card */
   .ann-post {
     background: linear-gradient(180deg, #1d1511 0%, #151110 210px, #141110 100%);
     border: 1px solid #6b432a;
@@ -95,15 +209,70 @@
     padding: clamp(24px, 3.3vw, 42px);
   }
 
+  .ann-post-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin-bottom: 18px;
+  }
   .ann-post-meta {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px 16px;
-    margin-bottom: 18px;
+    gap: 8px 12px;
     font-size: 14px;
     color: var(--muted);
   }
+  .ann-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 560;
+    color: var(--muted);
+    background: #231c18;
+    border: 1px solid #3f332c;
+  }
+  .ann-post-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ann-link-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid #4d3d34;
+    background: #1b1614;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 560;
+    cursor: pointer;
+    transition: border-color .16s, color .16s, background .16s;
+    --glimmer-x: 50%;
+    --glimmer-y: 35%;
+  }
+  .ann-link-btn:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+    background: #261d18;
+  }
+  .ann-link-btn[data-copied="true"] {
+    border-color: #6ab870;
+    color: var(--ok);
+  }
+  .ann-link-btn .i {
+    width: 14px;
+    height: 14px;
+  }
+
   .ann-status {
     display: inline-flex;
     align-items: center;
@@ -141,65 +310,105 @@
   }
 
   .ann-post h2 {
-    font-size: clamp(28px, 3vw, 40px);
+    font-size: clamp(26px, 2.8vw, 38px);
     font-weight: 560;
-    line-height: 1.12;
+    line-height: 1.14;
     color: var(--fg);
     margin: 0 0 18px;
+  }
+  .ann-ver-prefix {
+    color: #ff9c5a;
+  }
+  .ann-title-sub {
+    color: var(--fg);
   }
 
   .ann-intro {
     display: grid;
     gap: 14px;
-    font-size: 17px;
-    line-height: 1.72;
+    font-size: 16.5px;
+    line-height: 1.7;
     color: #e4dad1;
   }
   .ann-intro p:first-child {
-    font-size: 18px;
+    font-size: 17.5px;
     color: var(--fg);
   }
+  .ann-intro-inline {
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .ann-intro-inline p:first-child {
+    font-size: 16px;
+  }
 
-  .ann-post :is(p, li) code {
-    font: .88em/1.45 var(--mono);
+  .ann-post :is(p, li) code,
+  .ann-rel-body :is(p, li) code {
+    font: .87em/1.45 var(--mono);
     color: var(--accent);
     background: #ffffff09;
     padding: 1px 5px;
     border-radius: 4px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
-  .ann-post :is(p, li) strong {
+  .ann-post :is(p, li) strong,
+  .ann-rel-body :is(p, li) strong {
     color: var(--fg);
     font-weight: 640;
   }
-  .ann-post :is(p, li) a {
+  .ann-post :is(p, li) a:not(.ann-tag),
+  .ann-rel-body :is(p, li) a:not(.ann-tag) {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .ann-post :is(p, li) a:hover {
+  .ann-post :is(p, li) a:not(.ann-tag):hover,
+  .ann-rel-body :is(p, li) a:not(.ann-tag):hover {
     color: var(--gold);
   }
 
-  /* Section blocks inside the announcement */
+  /* Section blocks inside release notes */
   .ann-section {
-    margin-top: 34px;
-    padding-top: 28px;
+    margin-top: 32px;
+    padding-top: 26px;
     border-top: 1px solid #352b26;
   }
+  .ann-section-inline {
+    margin-top: 22px;
+    padding-top: 18px;
+  }
   .ann-section h3 {
-    font: 550 clamp(22px, 2.2vw, 28px)/1.18 var(--serif);
+    font: 550 clamp(21px, 2.1vw, 27px)/1.18 var(--serif);
     letter-spacing: -.02em;
     color: var(--fg);
-    margin: 0 0 10px;
+    margin: 0 0 12px;
+  }
+  .ann-section-inline h3 {
+    font-size: clamp(19px, 1.8vw, 23px);
   }
   .ann-section-lead {
     color: var(--muted);
     font-size: 15.5px;
     line-height: 1.62;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
+  }
+  .ann-subhead {
+    font: 600 17px/1.3 var(--serif);
+    letter-spacing: -.01em;
+    color: #ffd5a8;
+    margin: 22px 0 10px;
+  }
+  .ann-code {
+    margin: 12px 0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #0d0a09;
+    border: 1px solid #362c27;
+    overflow-x: auto;
+    font: 13.5px/1.55 var(--mono);
+    color: #f0dfd1;
   }
 
   /* Scannable hearth list of fixes & features (echoes wiki-paths .steps) */
@@ -209,6 +418,7 @@
     border: 1px solid #3d302a;
     border-radius: 13px;
     overflow: hidden;
+    margin-top: 12px;
   }
   .ann-change {
     position: relative;
@@ -221,6 +431,10 @@
     transition: background .2s, border-color .2s;
     --glimmer-x: 34px;
     --glimmer-y: 34px;
+  }
+  .ann-changes-compact .ann-change {
+    padding: 13px 16px;
+    gap: 12px;
   }
   .ann-change:hover {
     background: linear-gradient(90deg, #ff701710, transparent 70%);
@@ -255,25 +469,45 @@
     margin-bottom: 5px;
   }
   .ann-change-head h4 {
-    font: 560 19px/1.24 var(--serif);
+    font: 560 18.5px/1.24 var(--serif);
     letter-spacing: -.015em;
     color: var(--fg);
+  }
+  .ann-changes-compact .ann-change-head h4 {
+    font-size: 17px;
   }
   .ann-change-head h4 code {
     font-size: .82em;
   }
   .ann-tag {
+    display: inline-flex;
+    align-items: center;
     font: 550 12px/1.3 var(--mono);
     color: var(--gold);
     background: #f9c74f16;
     border: 1px solid #f9c74f38;
     border-radius: 5px;
     padding: 1px 6px;
+    text-decoration: none;
+  }
+  a.ann-tag:hover {
+    background: #f9c74f2a;
+    border-color: var(--gold);
   }
   .ann-change p {
     color: #d9cec4;
-    font-size: 15.5px;
+    font-size: 15px;
     line-height: 1.62;
+  }
+  .ann-sublist {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+    padding-left: 18px;
+    list-style: disc;
+    color: #d0c4ba;
+    font-size: 14.5px;
+    line-height: 1.56;
   }
 
   /* Mod API compatibility strip */
@@ -281,7 +515,7 @@
     display: flex;
     align-items: baseline;
     gap: 12px;
-    margin-top: 16px;
+    margin-top: 18px;
     padding: 13px 16px;
     border-radius: 10px;
     background: #1a211b;
@@ -304,44 +538,53 @@
   .ann-compat p {
     margin: 0;
   }
-  .ann-compat code {
-    color: var(--ok);
-    border-color: #8eda9233;
-  }
 
-  /* Best-guess timing callout (echoes wiki-article blockquote / .follow) */
+  /* Pending / verification callout */
   .ann-timing {
-    margin-top: 32px;
-    padding: 22px 24px;
+    margin-top: 30px;
+    padding: 20px 24px;
     border-radius: 12px;
     background: linear-gradient(125deg, #2a1a12, #1c1512 75%);
     border: 1px solid #8f512b;
     border-left: 4px solid var(--ember);
   }
+  .ann-timing-inline {
+    margin-top: 20px;
+    padding: 16px 18px;
+  }
   .ann-timing .eyebrow {
     margin-bottom: 6px;
   }
   .ann-timing h3 {
-    font: 560 clamp(22px, 2.2vw, 27px)/1.18 var(--serif);
+    font: 560 clamp(20px, 2vw, 25px)/1.18 var(--serif);
     letter-spacing: -.02em;
     color: var(--fg);
-    margin: 0 0 12px;
+    margin: 0 0 10px;
   }
   .ann-timing p {
-    font-size: 16px;
-    line-height: 1.68;
+    font-size: 15px;
+    line-height: 1.65;
     color: #e9ded4;
     margin: 0;
   }
-  .ann-timing p + p {
-    margin-top: 10px;
+  .ann-callout-list {
+    display: grid;
+    gap: 10px;
+    padding-left: 18px;
+    list-style: disc;
+    color: #e6dbd0;
+    font-size: 15px;
+    line-height: 1.62;
+  }
+  .ann-callout-list .ann-tag {
+    margin-left: 6px;
   }
 
-  /* In the meantime practical tips */
+  /* Mod authors / secondary card items */
   .ann-tips {
     display: grid;
-    gap: 12px;
-    margin-top: 14px;
+    gap: 10px;
+    margin-top: 12px;
   }
   .ann-tip {
     position: relative;
@@ -356,19 +599,433 @@
   .ann-tip:hover {
     border-color: #8f5734;
   }
-  .ann-tip-label {
-    display: block;
-    font: 700 11.5px/1.4 system-ui;
-    letter-spacing: .13em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 4px;
+  .ann-tip-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 5px;
+  }
+  .ann-tip-title {
+    font: 600 16px/1.3 var(--serif);
+    color: #ffd7b2;
   }
   .ann-tip p {
-    font-size: 15.5px;
+    font-size: 15px;
     line-height: 1.6;
     color: #dfd4ca;
     margin: 0;
+  }
+
+  .ann-post-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1px solid #352b26;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .ann-post-foot-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+  }
+  .ann-post-foot a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .ann-post-foot a:hover {
+    color: var(--gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ==========================================================================
+     Historical Changelog Archive (on /kiln/announcements)
+     ========================================================================== */
+  .ann-history {
+    margin-top: 48px;
+    padding-top: 34px;
+    border-top: 1px solid var(--line);
+  }
+  .ann-history-head h2 {
+    font-size: clamp(26px, 2.8vw, 36px);
+    margin: 8px 0 8px;
+  }
+  .ann-history-lead {
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.6;
+    max-width: 60ch;
+  }
+
+  .ann-toolbar {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: #171311;
+    border: 1px solid #42362f;
+    display: grid;
+    gap: 12px;
+  }
+  .ann-toolbar-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  .ann-search {
+    flex: 1 1 260px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #110e0d;
+    border: 1px solid #4c3e36;
+    color: var(--muted);
+    transition: border-color .16s;
+  }
+  .ann-search:focus-within {
+    border-color: var(--accent);
+  }
+  .ann-search .i {
+    width: 17px;
+    height: 17px;
+    flex: none;
+  }
+  .ann-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font: 14.5px/1.4 system-ui, sans-serif;
+    outline: none;
+  }
+  .ann-search input::placeholder {
+    color: #9b8c81;
+  }
+  .ann-search kbd {
+    font: 12px/1.3 var(--mono);
+    padding: 2px 6px;
+    border: 1px solid #433731;
+    border-radius: 5px;
+    color: var(--muted);
+  }
+  .ann-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .ann-toggle input {
+    accent-color: var(--ember);
+    width: 16px;
+    height: 16px;
+  }
+
+  .ann-series-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .ann-series-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid #463932;
+    background: #130f0e;
+    color: var(--muted);
+    font: 550 13px/1.2 var(--mono);
+    cursor: pointer;
+    transition: border-color .16s, color .16s, background .16s;
+  }
+  .ann-series-pill span {
+    font-size: 11.5px;
+    opacity: .75;
+  }
+  .ann-series-pill:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .ann-series-pill[aria-pressed="true"] {
+    border-color: #d97a3a;
+    background: #3a2214;
+    color: #ffd5a8;
+  }
+
+  .ann-toolbar-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ann-clear-btn {
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: 600 13px/1.3 system-ui, sans-serif;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+  .ann-clear-btn:hover {
+    color: var(--gold);
+    text-decoration: underline;
+  }
+
+  .ann-series-list {
+    display: grid;
+    gap: 30px;
+    margin-top: 24px;
+  }
+  .ann-series-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+  }
+  .ann-series-head h3 {
+    font: 560 22px/1.2 var(--serif);
+    color: var(--fg);
+  }
+  .ann-series-meta {
+    font: 550 12.5px/1.3 var(--mono);
+    color: var(--gold);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f9c74f14;
+    border: 1px solid #f9c74f33;
+  }
+  .ann-series-dates {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .ann-release-stack {
+    display: grid;
+    gap: 10px;
+  }
+  .ann-rel-card {
+    background: #151110;
+    border: 1px solid #3c312b;
+    border-radius: 13px;
+    transition: border-color .18s;
+  }
+  .ann-rel-card:hover {
+    border-color: #7c5035;
+  }
+  .ann-rel-card[open] {
+    border-color: #8f5634;
+    background: linear-gradient(180deg, #1b1512 0%, #141110 180px);
+  }
+  .ann-rel-summary {
+    position: relative;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr) 22px;
+    gap: 14px 16px;
+    align-items: start;
+    padding: 16px 18px;
+    cursor: pointer;
+    --glimmer-x: 42%;
+    --glimmer-y: 26%;
+  }
+  .ann-rel-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ann-rel-when {
+    display: grid;
+    gap: 3px;
+    padding-top: 2px;
+  }
+  .ann-rel-ver {
+    font: 650 14.5px/1.2 var(--mono);
+    color: var(--accent);
+  }
+  .ann-rel-date {
+    font-size: 12.5px;
+    color: #aa9b91;
+    font-variant-numeric: tabular-nums;
+  }
+  .ann-rel-head {
+    display: grid;
+    gap: 6px;
+  }
+  .ann-rel-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .ann-rel-title-row h4 {
+    font: 560 18px/1.25 var(--serif);
+    color: var(--fg);
+  }
+  .ann-rel-badge {
+    font: 650 11px/1.3 system-ui, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #281f1b;
+    border: 1px solid #4b3d35;
+    color: var(--muted);
+  }
+  .ann-rel-badge[data-kind="major"] {
+    background: #ff6a1a1f;
+    border-color: #ff8a3d55;
+    color: #ffb978;
+  }
+  .ann-rel-blurb {
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.54;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ann-rel-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 12.5px;
+    color: #b4a59a;
+  }
+  .ann-rel-chip {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #1e1815;
+    border: 1px solid #352b26;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ann-rel-chev {
+    display: grid;
+    place-items: center;
+    margin-top: 3px;
+    color: var(--accent);
+    transition: transform .2s cubic-bezier(.2, .78, .2, 1);
+  }
+  .ann-rel-chev .i {
+    width: 16px;
+    height: 16px;
+  }
+  .ann-rel-card[open] .ann-rel-chev {
+    transform: rotate(90deg);
+  }
+
+  .ann-rel-body {
+    padding: 0 20px 20px;
+    border-top: 1px solid #2e2521;
+    padding-top: 18px;
+  }
+  .ann-lazy-placeholder,
+  .ann-load-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .ann-lazy-placeholder a,
+  .ann-load-error a {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .ann-inline-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid #322823;
+    font-size: 13.5px;
+  }
+  .ann-inline-foot a {
+    color: var(--accent);
+    font-weight: 560;
+    text-decoration: none;
+  }
+  .ann-inline-foot a:hover {
+    color: var(--gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ann-empty {
+    margin-top: 20px;
+    padding: 28px 20px;
+    text-align: center;
+    border-radius: 14px;
+    border: 1px dashed #4d3e36;
+    color: var(--muted);
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+  }
+
+  /* Previous / Next release pager on /kiln/announcements/[id] */
+  .ann-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .ann-pager-card {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    border-radius: 13px;
+    background: #171311;
+    border: 1px solid #42362f;
+    transition: border-color .18s, background .18s;
+  }
+  .ann-pager-card:hover {
+    border-color: #9e623d;
+    background: #1e1714;
+  }
+  .ann-pager-next {
+    text-align: right;
+  }
+  .ann-pager-dir {
+    font: 700 11px/1.3 system-ui, sans-serif;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .ann-pager-card strong {
+    font-size: 16px;
+    color: var(--fg);
+  }
+  .ann-pager-card > span:last-child {
+    font-size: 13.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* Sticky right sidebar */
@@ -520,40 +1177,30 @@
     border-color: var(--accent);
   }
 
-  .ann-archive-note {
+  .ann-rail-series {
+    display: grid;
+    gap: 2px;
+  }
+  .ann-rail-series a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
     color: var(--muted);
     font-size: 13.5px;
-    line-height: 1.55;
+    transition: background .16s, color .16s;
   }
-
-  /* Earlier announcements archive (renders cleanly whenever older posts exist) */
-  .ann-archive {
-    margin-top: 48px;
-    padding-top: 32px;
-    border-top: 1px solid var(--line);
+  .ann-rail-series a:hover,
+  .ann-rail-series a[aria-current="page"] {
+    background: #2b1d16;
+    color: #ffd5a8;
   }
-  .ann-archive > h2 {
-    font-size: clamp(24px, 2.5vw, 32px);
-    margin-bottom: 18px;
-  }
-  .ann-archive-list {
-    display: grid;
-    gap: 14px;
-  }
-  .ann-archive-item {
-    background: #161210;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 18px 22px;
-  }
-  .ann-archive-item h3 {
-    font: 550 22px/1.2 var(--serif);
-    margin: 8px 0 8px;
-  }
-  .ann-archive-item p {
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.58;
+  .ann-rail-count {
+    font-size: 12px;
+    color: #9e8f85;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Responsive breakpoints matching wiki.css */
@@ -599,6 +1246,30 @@
     .ann-timing {
       padding: 18px;
     }
+    .ann-rel-summary {
+      grid-template-columns: minmax(0, 1fr) 20px;
+      gap: 8px 12px;
+    }
+    .ann-rel-when {
+      grid-column: 1 / 2;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .ann-rel-head {
+      grid-column: 1 / 2;
+    }
+    .ann-rel-chev {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+    .ann-pager {
+      grid-template-columns: 1fr;
+    }
+    .ann-pager-next {
+      text-align: left;
+    }
   }
   @media (max-width: 620px) {
     .ann-valley {
@@ -616,22 +1287,29 @@
       font-size: 16.5px;
     }
     .ann-change-head h4 {
-      font-size: 17.5px;
+      font-size: 17px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ann-cta:hover,
     .ann-cta:hover .i,
-    .ann-cta:focus-visible .i {
+    .ann-cta:focus-visible .i,
+    .ann-rel-card[open] .ann-rel-chev {
       transform: none;
+    }
+    .ann-rel-card[open] .ann-rel-chev {
+      transform: rotate(90deg);
     }
   }
 
   @media print {
     .ann-backdrop,
     .ann-topbar,
-    .ann-rail {
+    .ann-rail,
+    .ann-toolbar,
+    .ann-post-actions,
+    .ann-pager {
       display: none;
     }
     .ann-wrap {

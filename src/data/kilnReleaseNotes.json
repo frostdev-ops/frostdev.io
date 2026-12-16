@@ -1,0 +1,3497 @@
+{
+  "latestVersion": "0.2.0-dev.33.9",
+  "latestId": "dev-33-9",
+  "totalCount": 138,
+  "series": [
+    {
+      "id": "dev-33",
+      "label": "dev.33",
+      "count": 10,
+      "latest": "0.2.0-dev.33.9",
+      "latestId": "dev-33-9",
+      "latestDate": "2026-12-16",
+      "oldest": "0.2.0-dev.33",
+      "oldestDate": "2026-12-13"
+    },
+    {
+      "id": "dev-32",
+      "label": "dev.32",
+      "count": 39,
+      "latest": "0.2.0-dev.32.38",
+      "latestId": "dev-32-38",
+      "latestDate": "2026-12-12",
+      "oldest": "0.2.0-dev.32",
+      "oldestDate": "2026-11-30"
+    },
+    {
+      "id": "dev-31",
+      "label": "dev.31",
+      "count": 36,
+      "latest": "0.2.0-dev.31.35",
+      "latestId": "dev-31-35",
+      "latestDate": "2026-11-29",
+      "oldest": "0.2.0-dev.31",
+      "oldestDate": "2026-11-23"
+    },
+    {
+      "id": "dev-30",
+      "label": "dev.30",
+      "count": 10,
+      "latest": "0.2.0-dev.30.9",
+      "latestId": "dev-30-9",
+      "latestDate": "2026-11-23",
+      "oldest": "0.2.0-dev.30",
+      "oldestDate": "2026-11-20"
+    },
+    {
+      "id": "dev-29",
+      "label": "dev.29",
+      "count": 24,
+      "latest": "0.2.0-dev.29.23",
+      "latestId": "dev-29-23",
+      "latestDate": "2026-11-20",
+      "oldest": "0.2.0-dev.29",
+      "oldestDate": "2026-11-15"
+    },
+    {
+      "id": "dev-21-28",
+      "label": "dev.21–28",
+      "count": 8,
+      "latest": "0.2.0-dev.28",
+      "latestId": "dev-28",
+      "latestDate": "2026-11-14",
+      "oldest": "0.2.0-dev.21",
+      "oldestDate": "2026-11-09"
+    },
+    {
+      "id": "dev-10-20",
+      "label": "dev.10–20",
+      "count": 11,
+      "latest": "0.2.0-dev.20",
+      "latestId": "dev-20",
+      "latestDate": "2026-11-09",
+      "oldest": "0.2.0-dev.10",
+      "oldestDate": "2026-11-06"
+    }
+  ],
+  "releases": [
+    {
+      "version": "0.2.0-dev.33.9",
+      "id": "dev-33-9",
+      "short": "dev.33.9",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-16",
+      "title": "Runtime performance, boot-mod fix and skill bridges",
+      "summary": "A performance and fixes patch for players, server admins and mod authors. Kiln cuts per-frame overhead across the native and managed runtime, fixes boot-phase .kiln package loading, makes shadow-to-game skill tree bridges work both ways, raises shared player storage fourfold, and pairs settings companions under a single mod entry in the launcher. Update the client and dedicated server together. Mod API 0.2.64 is unchanged, so the 0.2.0-dev.33.8 SDK stays current.",
+      "apiVersion": "0.2.64",
+      "apiUnchanged": true,
+      "changeCount": 10,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Smoother gameplay and fewer frame hitches",
+        "Boot-phase .kiln mods load reliably again",
+        "Four times more shared mod storage per player",
+        "One mod entry for paired settings companions"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.9"
+    },
+    {
+      "version": "0.2.0-dev.33.8",
+      "id": "dev-33-8",
+      "short": "dev.33.8",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-16",
+      "title": "Shared game functions and building fixes",
+      "summary": "Community libraries are on by default. Kiln now provides the framework for mods to add game functions to Kiln’s registry so other mods can call or hook them. Update the client and dedicated server together. Authors using these features need mod API 0.2.64 and the 33.8 SDK.",
+      "apiVersion": "0.2.64",
+      "apiUnchanged": false,
+      "changeCount": 12,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Community libraries",
+        "Character and villager previews",
+        "Custom building tools",
+        "Props placed in the same session"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.8"
+    },
+    {
+      "version": "0.2.0-dev.33.7",
+      "id": "dev-33-7",
+      "short": "dev.33.7",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-15",
+      "title": "Community libraries and the HUD editor",
+      "summary": "This update adds an in-game HUD editor and community libraries for mod authors. Update the client and dedicated server together. Authors using the new APIs need mod API 0.2.63 and the 33.7 SDK.",
+      "apiVersion": "0.2.63",
+      "apiUnchanged": false,
+      "changeCount": 55,
+      "sectionKinds": [
+        "players",
+        "authors"
+      ],
+      "highlights": [
+        "Server Characters",
+        "Reopening your own world",
+        "EML and ShroudForge after a Steam update",
+        "Character Editor"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.7"
+    },
+    {
+      "version": "0.2.0-dev.33.6",
+      "id": "dev-33-6",
+      "short": "dev.33.6",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-15",
+      "title": "Support for Enshrouded Hotfix 9",
+      "summary": "Kiln now supports Enshrouded Hotfix 9 (1.0.2.5, December 15). Install this update on clients and dedicated servers. Keep the signed game executable as Steam installed it.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "players",
+        "authors"
+      ],
+      "highlights": [
+        "This release includes the game data for client 27410447 and dedicated server 27410843. It als…",
+        "Large skill trees",
+        "Mods can open chests, altars, workshops and NPC screens again. Modded ammunition, perk toolti…",
+        "The bundled ShroudForge runtime includes the new profiles for both the client and the dedicat…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.6"
+    },
+    {
+      "version": "0.2.0-dev.33.5",
+      "id": "dev-33-5",
+      "short": "dev.33.5",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-14",
+      "title": "Hotfix: mod items no longer turn into empty slots after joining",
+      "summary": "A hotfix for Kiln, the framework for Enshrouded mods. A player whose game took a few seconds for its first world step after joining could see every mod item in their bag as an empty slot. Only players need this update; a server or host on 0.2.0-dev.33.4 needs nothing. Mod API 0.2.62 (unchanged).",
+      "apiVersion": "0.2.62",
+      "apiUnchanged": true,
+      "changeCount": 1,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "Fixed mod items showing as empty bag slots after joining a server"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.5"
+    },
+    {
+      "version": "0.2.0-dev.33.4",
+      "id": "dev-33-4",
+      "short": "dev.33.4",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-14",
+      "title": "Fixes for a summoning crash, rough joins, hammer flight, hidden gear and skill sections",
+      "summary": "A bug-fix update for Kiln, the framework for Enshrouded mods. The Summoning Staff no longer crashes the game when mods add many villagers. Server windows, button answers and NPC lines now arrive after a join that lost network messages. Flying with the Construction Hammer out can fly down and fly faster again, hidden gear stays hidden on a hosted world, and the \"new item\" diamond clears on every mod item. For mod authors, the SKILLS page gains labels and node colours, and skill sections that link to the game's own nodes work.",
+      "changeCount": 23,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Fixed a crash when opening the Summoning Staff with lots of modded villagers",
+        "Server windows show up after a rough join",
+        "A server window's button no longer gets stuck on \"Sending…\"",
+        "NPC lines and topics show up after a rough join"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.4"
+    },
+    {
+      "version": "0.2.0-dev.33.3",
+      "id": "dev-33-3",
+      "short": "dev.33.3",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-14",
+      "title": "Building blocks for villagers, maps, scenes and controllers",
+      "summary": "Server hosts can now run their Kiln server from another PC: the control port lets the Kiln Launcher start, stop, update and manage a linked server with a password and roles, without SSH or Docker access. For mod authors, Kiln, the framework for Enshrouded mods, gains eleven sets of building blocks: villagers that walk to a point or fight from range, one creature's attack speed, the world's preferred respawn altar, a minimap from the game's own map, live pictures of the world on surfaces in it, game models as VFX particles, prop boxes and creature attachment lists, one game item's own name, a say in what an explosion and the Grounding Hook can do, windows that remember their corner, and rumble and touchpad on a wired DualSense. Each one does what a mod asks and nothing more: the behaviour stays the mod's.",
+      "changeCount": 28,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Run your Kiln server from another PC: the control port",
+        "Linking is safe by design",
+        "Logins with roles",
+        "Operators can change mods, and mods run as code on the server"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.3"
+    },
+    {
+      "version": "0.2.0-dev.33.2",
+      "id": "dev-33-2",
+      "short": "dev.33.2",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-14",
+      "title": "Server update marks, a save backup switch and fixes",
+      "summary": "A server's Mods page now marks mods that have a newer version, and Settings has a switch to stop Play from copying your saves. The \"SET tools\" menu entry shows only when a SET mod is installed, \"not in this game\" messages name the game build, and a mod file opened by double-click no longer opens twice on Windows. Kiln, the framework for Enshrouded mods, also gives mods a tool's harvest swing, faction answers for one creature, skill build checks for respec mods, a list of kept terrain chunks and more control over their windows and tables.",
+      "changeCount": 19,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Update marks on a server's Mods page (SirVulpin's ask)",
+        "\"SET tools\" only with SET mods",
+        "\"Not in this game\" messages name the game build",
+        "Back up saves at Play: your switch (AFKpioneer's ask)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.2"
+    },
+    {
+      "version": "0.2.0-dev.33.1",
+      "id": "dev-33-1",
+      "short": "dev.33.1",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-13",
+      "title": "Launcher tabs, controller keys and upscalers",
+      "summary": "Every Kiln key binding can now have a keyboard key and a controller button, and AMD FSR and Intel XeSS work again after the game's December 1 patch. The launcher gets a tidier top row: you choose which tabs show, and four start hidden. This patch also makes Steam Deck setup clearer, lets the Docker server run with any user and group ids, and gives mods the game's own HUD parts.",
+      "changeCount": 9,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Choose the launcher's tabs",
+        "Keyboard and controller keys side by side",
+        "Upscalers work again after the December 1 patch",
+        "Steam Deck setup"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.1"
+    },
+    {
+      "version": "0.2.0-dev.33",
+      "id": "dev-33",
+      "short": "dev.33",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": false,
+      "date": "2026-12-13",
+      "title": "Riding framework, equipment slots and creature models",
+      "summary": "Kiln now provides the framework for riding, mount, controlled-creature and flight mods. Mods can also add equipment slots and fit models to creatures. You’ll see those features when you install a mod that uses them. This release also brings EMF commands into Kiln chat, keeps inventory rules active during transfers and improves the launcher’s update notice. The launcher also gains Kiln Doctor, which finds common install problems and fixes them with your OK.",
+      "changeCount": 45,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Riding and flight still have limits",
+        "Kiln Doctor",
+        "Equipment and creature mods",
+        "Hosting a local world"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33"
+    },
+    {
+      "version": "0.2.0-dev.32.38",
+      "id": "dev-32-38",
+      "short": "dev.32.38",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-12",
+      "title": "Server characters and starting profiles",
+      "summary": "Kiln now lets a server keep its own characters. Kiln returns the character and knowledge data exactly as the game uploads them, so your progress on that server stays there.",
+      "apiVersion": "0.2.57",
+      "apiUnchanged": false,
+      "changeCount": 29,
+      "sectionKinds": [
+        "players",
+        "authors"
+      ],
+      "highlights": [
+        "Give everyone a fresh start",
+        "Back up older characters before joining",
+        "Choose how progress works",
+        "Set up profiles in the launcher"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.38"
+    },
+    {
+      "version": "0.2.0-dev.32.37",
+      "id": "dev-32-37",
+      "short": "dev.32.37",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-12",
+      "title": "Server-locked mod settings, flight key take-off, buff events and immunity, launcher side filter and details column, and Mod API 0.2.56",
+      "summary": "Server owners can lock mod settings for the players who join, Kiln's creative flight can take off with a flight key, and this release fixes hitches in hosted worlds, allied summons that gave experience and loot, and a \"?\" in the What's new window. For modders, Kiln now provides the framework for spell, buff, tamed-animal, skill-tree and rumble mods (aimed effects, teleports, summons, beams, explosions, shields and invisibility, many of them More Spells' asks), with all 307 game attributes by name and Mod API 0.2.56.",
+      "apiVersion": "0.2.56",
+      "apiUnchanged": false,
+      "changeCount": 161,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Shields show on health bars",
+        "Server owners can lock mod settings for joined players (requested by Pawz)",
+        "Creative character flight: take off with a flight key (requested by ewabsgm)",
+        "Kiln's creative mode now runs beside the Creative Mode mod"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.37"
+    },
+    {
+      "version": "0.2.0-dev.32.36",
+      "id": "dev-32-36",
+      "short": "dev.32.36",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-10",
+      "title": "Unified gameFunctions registry & performance pass, slow-drive stall fix, optional GreenEye part, colour previews, EMF settings page, and Mod API 0.2.55",
+      "summary": "Kiln is a modding framework for Enshrouded. This release ships Mod API 0.2.55 and the full 0.2.0-dev.32.36 SDK: the unified gameFunctions registry and performance pass across all 575 catalogued game functions (faster than pre-change detours on both native Windows and Wine/Proton, with coalesced client UI reads and lazy idle hooks), a server-step disk-stall fix eliminating periodic multi-second freezes on slow drives, an optional greeneye runtime part for players whose antivirus flags kiln-greeneye.dll, a ShroudForge antivirus temp-file fix (KR-FTXE), an autosave rubberbanding hotfix (eliminating 30-second server tick freezes from kept prop scales) plus a once-a-second item-holder scan stall fix, a hosted-world missing-mod placeholder race fix, unredacted and summarized launcher MCP output (200 KiB valid-JSON cap while keeping support reports fully redacted), hardened launcher saved mod source URLs, custom armour colours in character previews with keyboard/D-pad colour-picker support, a villager downed-recovery movement fix, fixes for CombatPreview.PreviewSpell (#253) and mod-item \"new item\" diamonds (#254), an in-game EMF mod settings page (#222), EMF conformance test suites and API fixes (#228, #229, #231, #233, #234, #235, #237), and Docker/Kilnwarden reverse-proxy fixes and documentation.",
+      "apiVersion": "0.2.55",
+      "apiUnchanged": false,
+      "changeCount": 22,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "GreenEye support is now its own optional part on the Runtime page",
+        "Fixed periodic multi-second stalls on slow drives",
+        "Unified gameFunctions hook registry and performance pass",
+        "ShroudForge no longer drops all asset mods when an antivirus briefly holds a just-deleted tem…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.36"
+    },
+    {
+      "version": "0.2.0-dev.32.35",
+      "id": "dev-32-35",
+      "short": "dev.32.35",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-10",
+      "title": "Launcher MCP server, quiet mode, villager combat & visuals polish, dual-pane scroll fix, container blocks, and Mod API 0.2.54",
+      "summary": "Kiln is a modding framework for Enshrouded. This release ships Mod API 0.2.54 and the full 0.2.0-dev.32.35 SDK: an opt-in launcher MCP server for AI assistants, a quiet setting to hide Kiln's in-game menu entry, a fix for dual-pane transfer-screen mouse-wheel scrolling (#206), fuller support reports and tick-stats hook breakdowns, four villager combat and visuals upgrades (same-level HealthFactor rescaling, held weapons on villagers, downed poses, and running animations), container block fixes and fields (#245), a Kiln.Blocks Tint red/blue fix, armour colour overrides with UiDraw.ColorPicker, and persistent item IDs, crash-recoverable paid item changes, and instance-aware tooltips (#247, #248, #249).",
+      "apiVersion": "0.2.54",
+      "apiUnchanged": false,
+      "changeCount": 14,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Built-in launcher MCP server (off by default)",
+        "Confirmation prompts for risky MCP actions",
+        "Quiet mode: hide Kiln's in-game menu entry",
+        "Fixed mouse-wheel scrolling moving both panes on chest and station screens"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.35"
+    },
+    {
+      "version": "0.2.0-dev.32.34",
+      "id": "dev-32-34",
+      "short": "dev.32.34",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-09",
+      "title": "Docker server image, save export/import, Windows start fix, scrolling fix and enemy bar controls",
+      "summary": "Kiln is a modding framework for Enshrouded. This release ships Mod API 0.2.53 and the full 0.2.0-dev.32.34 SDK: a ready-to-run Docker image for Kiln dedicated servers, save export and import between machines, fixes for Kiln not starting on some Windows PCs (#241) and for backpack and chest scrolling (#206), new enemy health bar and damage label controls for mods (#243), and working ClientItems.Move/Equip on joined clients.",
+      "apiVersion": "0.2.53",
+      "apiUnchanged": false,
+      "changeCount": 15,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln-ready Docker image for dedicated servers",
+        "Export and import saves between machines",
+        "Fixed Kiln not starting on some Windows PCs",
+        "Fixed the backpack and chest scrolling"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.34"
+    },
+    {
+      "version": "0.2.0-dev.32.33",
+      "id": "dev-32-33",
+      "short": "dev.32.33",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-09",
+      "title": "RTSS High Vulkan fix, character preview fix, live launcher notices, window position and ClientItems.Equip",
+      "summary": "Kiln is a modding framework for Enshrouded. This release ships Mod API 0.2.52 and the full 0.2.0-dev.32.33 SDK alongside six fixes and features across the runtime, overlay, and launcher: RTSS High detection crash protection on Vulkan hooks, the ui.character_preview waiting fix (#167), faster update and announcement notifications via frostdev.io, desktop window position persistence, the replaced-versions cleanup fix, and client-side ClientItems.Equip.",
+      "apiVersion": "0.2.52",
+      "apiUnchanged": false,
+      "changeCount": 9,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Fixed crash on startup with RivaTuner Statistics Server (RTSS) Application detection level se…",
+        "Fixed 3D character previews staying blank (Waiting) in mod menus",
+        "Faster update notifications and frostdev.io announcement banners in the launcher",
+        "Launcher remembers window position across restarts"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.33"
+    },
+    {
+      "version": "0.2.0-dev.32.32",
+      "id": "dev-32-32",
+      "short": "dev.32.32",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-09",
+      "title": "Windowed cursor alignment and mouse feel fix",
+      "summary": "This patch fixes overlay mouse sensitivity, pointer acceleration, and windowed-mode cursor misalignment in Kiln's in-game UI screens (reported by JaceTheGrayOne while testing EMBER in windowed mode). The launcher, runtime, kilnctl, and server pack ship here; Mod API 0.2.51 is unchanged from 32.30.",
+      "apiVersion": "0.2.51",
+      "apiUnchanged": true,
+      "changeCount": 4,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Windowed-mode cursor alignment fixed after switching display modes or resizing",
+        "Mouse sensitivity and pointer speed now match Windows inside Kiln menus",
+        "Cleaner cursor masking, frame-0 cursor sync, and drag capture",
+        "No API change"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.32"
+    },
+    {
+      "version": "0.2.0-dev.32.31",
+      "id": "dev-32-31",
+      "short": "dev.32.31",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-09",
+      "title": "Enshrouded build 1321983 support",
+      "summary": "This patch adds verified support for the December 9 Enshrouded update (game build 1321983: dedicated server 27235125 and game client 27234833), including updated symbol definitions, ShroudForge and kiln.engine profiles, registry maps, and VFX bindings. The launcher, runtime, kilnctl, and server pack ship here; Mod API 0.2.51 is unchanged from 32.30.",
+      "apiVersion": "0.2.51",
+      "apiUnchanged": true,
+      "changeCount": 4,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Full support for Enshrouded game build 1321983 (client 27234833 and dedicated server 27235125)",
+        "Build pack live for 32.30",
+        "No API change",
+        "Game build 1321983 type and program catalog"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.31"
+    },
+    {
+      "version": "0.2.0-dev.32.30",
+      "id": "dev-32-30",
+      "short": "dev.32.30",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-09",
+      "title": "Visual overrides, combat attribution, Vulkan overlay and launcher fixes",
+      "summary": "This patch builds on 32.29 with fixes for Vulkan overlay freezes and stuttering, exFAT/FAT32 .kiln loading on Windows, Greeneye/foreign-mod settings preservation on updates, wrapped mod tooltips, isolated per-profile saves and archive slots, and EMF Lua and chat improvements. It also expands Mod API 0.2.51 with Kiln's framework for visual overrides and transmog (Kiln.Visuals), rotatable character previews, native Backpack scrolling, custom damage numbers, summon/totem and gem damage attribution, linked-chest Shroud Forge and Flame Altar costs, and in-place equipment swaps.",
+      "apiVersion": "0.2.51",
+      "apiUnchanged": false,
+      "changeCount": 19,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other",
+        "known"
+      ],
+      "highlights": [
+        "No more Vulkan overlay stall or freeze when the game opens a new window or uploads icons",
+        "Windows exFAT and FAT32 drives load .kiln mods cleanly",
+        "Greeneye and other foreign-engine mod settings and progress files survive updates (thanks Had…",
+        "Long mod tooltips wrap cleanly instead of stretching across the screen (thanks HadToRegister)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.30"
+    },
+    {
+      "version": "0.2.0-dev.32.29",
+      "id": "dev-32-29",
+      "short": "dev.32.29",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-07",
+      "title": "Kiln's menus on 4 GB graphics cards",
+      "summary": "This patch follows up on 32.28. Kiln's menus no longer switch themselves off on 4 GB graphics cards, and a new setting turns the graphics-memory check off completely.",
+      "apiVersion": "0.2.50",
+      "apiUnchanged": false,
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "other",
+        "authors",
+        "known"
+      ],
+      "highlights": [
+        "Kiln's menus no longer switch off on 4 GB graphics cards",
+        "No API change"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.29"
+    },
+    {
+      "version": "0.2.0-dev.32.28",
+      "id": "dev-32-28",
+      "short": "dev.32.28",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-07",
+      "title": "Discord links, clearer refusals, chat and Keys fixes",
+      "summary": "This patch follows up on 32.27. The Discord Join buttons open the Discord app, and when Kiln support turns a report down, the launcher now says why instead of \"isn't answering\". Typed chat commands work again when another mod hooks the game's chat in front of Kiln (Greeneye mods' hooks now run inside Kiln's own hook chain), mods that look up game items and templates by name now work on a ShroudForge start (kiln#200), and Kiln no longer takes a mod's own shroudtopia.dll for Shroudtopia's loader (kiln#201). A map layer's first tile upload no longer crashes the game (kiln#184), through-walls outlines no longer cost frame rate (kiln#202), and building at a base with its chests linked is no longer refused for missing materials (kiln#204). The Keys page gets a scroll bar you can drag and a search box (thanks HTR), the Admin Spawn page gets Level, Health and Damage, and Kiln provides the framework for map actions to know who clicked. Mod API 0.2.50, with a few additions: the player's SteamID on map actions, Kiln.Queries' Crops (kiln#199), ModInfo.Changelog, LightBlock.Fog (kiln#203), and the loot slot count on the registry and in Content.OnRoll.",
+      "apiVersion": "0.2.50",
+      "apiUnchanged": false,
+      "changeCount": 37,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "The Discord Join buttons open the Discord app",
+        "When Kiln support turns your report down, you see its reason",
+        "Through-walls outlines no longer cost frame rate",
+        "No more crash the first time a mod puts a map layer on the map"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.28"
+    },
+    {
+      "version": "0.2.0-dev.32.27",
+      "id": "dev-32-27",
+      "short": "dev.32.27",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-07",
+      "title": "Graphics in support reports, mods that say what they change",
+      "summary": "This patch follows up on 32.25 and 32.26. A server item from a mod your game doesn't have now shows as a \"Missing mod item\" instead of an empty slot. Support reports show which graphics card the game found, and a mod can say for itself that it changes your characters or the world when players join. Map layers get a new draw step, a vanilla player who joins a server with Kiln-only items sees look-alikes from the first moment, and a reloaded mod's \"content ready\" code runs again. Mod API 0.2.49, unchanged.",
+      "apiVersion": "0.2.49",
+      "apiUnchanged": true,
+      "changeCount": 16,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "\"Missing mod item\" instead of an empty slot",
+        "Support reports show your graphics card and driver",
+        "Mods can say they change your characters or the world",
+        "Server owners and operators: kiln cook waits for the server"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.27"
+    },
+    {
+      "version": "0.2.0-dev.32.26",
+      "id": "dev-32-26",
+      "short": "dev.32.26",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-07",
+      "title": "No freeze from many data changes",
+      "summary": "This minor patch fixes one thing: a load-time freeze in mods that change a lot of game data one entry at a time through GameData. Mod API 0.2.49, unchanged.",
+      "apiVersion": "0.2.49",
+      "apiUnchanged": true,
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "No more freeze while loading mods that change many game data entries",
+        "Gate mods' GameDataEntry.Set writes are grouped"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.26"
+    },
+    {
+      "version": "0.2.0-dev.32.25",
+      "id": "dev-32-25",
+      "short": "dev.32.25",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-06",
+      "title": "Follow-ups to 32.24",
+      "summary": "This patch follows up on 32.24. Modpacks update much faster and without starting the game. A server's Mods page now shows your Library beside it, with drag and drop, right-click actions and a warning before a change that would reset players' talent trees, and putting a modpack on a server backs up the mods it takes off. Mods installed as a single .kiln file now read the game's data at startup, get their models and materials, and work with server admin tools. Short freezes from the mod folder check, long loading freezes from mods that change many items, and a crash from modded hotbar items are fixed. The launcher and the in-game Kiln menu are complete in Italian and Polish. Mod authors get drop tables of their own, map layers and a spell combat preview. Mod API 0.2.49.",
+      "apiVersion": "0.2.49",
+      "apiUnchanged": false,
+      "changeCount": 32,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Italian and Polish, complete",
+        "Mods packed as .kiln files can read the game's data at startup",
+        "Models and materials for .kiln mods",
+        "Server operators: cook a packaged mod"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.25"
+    },
+    {
+      "version": "0.2.0-dev.32.24",
+      "id": "dev-32-24",
+      "short": "dev.32.24",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-06",
+      "title": "Fixes after 32.23",
+      "summary": "This patch fixes what players reported after 32.23: ShroudForge refusing its clean copy after a game update, rented servers whose host hides the server program, a false \"needs a newer Kiln\" banner, DLL mods mistaken for ShroudForge, creature changes not reaching joining players, and linked mod folders on Windows. .kiln mods and modpacks get their own file icons, and the launcher finds items by the names you see, written by FujiGear. \"Play once without mods\" puts the clean game data back, and the chat gets a usage hint under Tab, a way to clear its Up/Down history, and keeps no lines of password commands. Mods can also make a station fill refuse when the station changed, mark commands that take a secret, and use new UiKit pieces (a stepper, scaled sliders, an item picker, list captions, crafting-panel focus and window shortcuts). Mod API 0.2.48; full SDK included.",
+      "apiVersion": "0.2.48",
+      "apiUnchanged": false,
+      "changeCount": 53,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Find items by the names you see, written by FujiGear",
+        "Building from linked chests works again",
+        "ShroudForge starts again after a game update",
+        "Play once without mods puts the clean game data back"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.24"
+    },
+    {
+      "version": "0.2.0-dev.32.23",
+      "id": "dev-32-23",
+      "short": "dev.32.23",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-06",
+      "title": "EMF mods on Kiln",
+      "summary": "This release runs EMF mods on Kiln itself, with most of EMF's functions now working, stops chaining EMF's own loader, which could stop Kiln features from working, and adds single-file .kiln mod packages. Mod API 0.2.47.",
+      "apiVersion": "0.2.47",
+      "apiUnchanged": false,
+      "changeCount": 9,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "EMF mods run on Kiln, without EMF's loader",
+        "More EMF mods work fully",
+        "One file per mod",
+        "Kiln is the framework for EMF mods"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.23"
+    },
+    {
+      "version": "0.2.0-dev.32.22",
+      "id": "dev-32-22",
+      "short": "dev.32.22",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-05",
+      "title": "Worlds that load again",
+      "summary": "Fixes worlds that stopped loading with \"game creation failed\" after Kiln tools edited far underground or past the edge of the map. Mod API 0.2.46, unchanged.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Saves the game can load back"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.22"
+    },
+    {
+      "version": "0.2.0-dev.32.21",
+      "id": "dev-32-21",
+      "short": "dev.32.21",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-05",
+      "title": "Hosting, chest history and menu fixes",
+      "summary": "This patch fixes hosting stutter, chest Undo and Redo, graphics-setting freezes and profiles starting without mods, and improves HDR menus and low-memory handling. Mod API 0.2.46, unchanged.",
+      "apiVersion": "0.2.46",
+      "apiUnchanged": true,
+      "changeCount": 26,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Smoother world hosting",
+        "Safer chest Undo and Redo",
+        "Low graphics memory",
+        "V-sync freeze"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.21"
+    },
+    {
+      "version": "0.2.0-dev.32.20",
+      "id": "dev-32-20",
+      "short": "dev.32.20",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-05",
+      "title": "Server windows wrap and resize",
+      "summary": "This patch makes server windows wrap their long lines and lets players resize them. Fixes kiln#185. Mod API 0.2.46, unchanged.",
+      "apiVersion": "0.2.46",
+      "apiUnchanged": true,
+      "changeCount": 1,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "Server windows (like Kilnwarden's setup) now wrap long lines instead of running off the edge,…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.20"
+    },
+    {
+      "version": "0.2.0-dev.32.19",
+      "id": "dev-32-19",
+      "short": "dev.32.19",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-04",
+      "title": "ShroudForge spawning fix",
+      "summary": "This patch makes ShroudForge mods that place or remove things work again while Kiln changes the game's code for other mods. Mod API 0.2.46, unchanged.",
+      "apiVersion": "0.2.46",
+      "apiUnchanged": true,
+      "changeCount": 1,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "ShroudForge mods that place or remove things (for example SpiderHook's grappling hook) work a…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.19"
+    },
+    {
+      "version": "0.2.0-dev.32.18",
+      "id": "dev-32-18",
+      "short": "dev.32.18",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-04",
+      "title": "Building undo, item data, protection and FTP fixes",
+      "summary": "This patch fixes undo in building mods (removed props come back with their size, items and loot settings, and big edits and undos no longer freeze the server), keeps mods' item changes such as Reward Overhaul's affixes after a single-player quit, extends base protection to item, container and Flame Altar actions, and fixes Kiln installs over FTP on rented servers such as G-Portal. Kiln now also provides the framework for building mods that write large edits in bulk and never destroy a chest's items, and for web panels such as Kilnwarden that remove Flame Altars.",
+      "changeCount": 35,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Undo in building mods brings removed props back as they were",
+        "Big build edits and undos no longer freeze the server for a moment",
+        "Item changes made by mods, such as Reward Overhaul's affixes, are kept when you leave a world…",
+        "Base protection now also applies to item moves, discards, container actions (sort, area depos…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.18"
+    },
+    {
+      "version": "0.2.0-dev.32.17",
+      "id": "dev-32-17",
+      "short": "dev.32.17",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-04",
+      "title": "Safe teleports, glider boost strength and more EMF support",
+      "summary": "Kiln now also provides the framework for mods that teleport players safely (the player waits until the ground at the destination has loaded, then lands without fall damage), place and remove the game's own water, place props at a bigger or smaller size, undo a loot chest's settings, check a spot the way the game's build cursor does, add entries to players' map menus from the server, harvest plants, trees and ore for a player with the game's own drops, refill the game's UI images at the right frame, see which XP the experience guard held back, id by id, tell map discoveries apart, open a Flame Altar's pages directly, suggest a command's arguments as a player types and see the item a player holds; Greeneye mods can reach Kiln's services. Creative's glider boost gets a strength slider, EMF mods see players join, leave and die, show item names in your language and can check a player's game permissions, and Kiln's menus follow a Windows display-scale change. Protected bases now also guard their production stations' buttons, and crafting screens a mod opens are checked by the server first. Kiln Admin's creature forms lose their strength limits, and web panels such as Kilnwarden can place and remove Flame Altars, read the ground height anywhere on the map and add their own creature browser and map entries. It fixes base water that came back half a block over at each restart, water lost on restart inside Kiln's save areas, clicks in Kiln's menus that landed away from Kiln's cursor, an error box over the game from a small mistake in a mod's menu, short freezes from the background-task watchdog, a short server pause every 10 seconds with many mods loaded, a long loading pause on slow drives, Back during a queued screen switch, Creative presses from the pause menu of a world you host (they now apply when the game resumes), and a Windows dedicated server that could start without Kiln after a launcher update. The launcher's server overview shows one Build & features block for the current run, mods built before the latest game update are marked, and the Library can remove a mod's replaced version.",
+      "changeCount": 69,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "EMF Villager Jobs can now ask Kiln for a player's game permissions instead of always getting…",
+        "EMF mods now see who joins, leaves and dies",
+        "EMF mods show item names in your game's language",
+        "Safer teleports with mods that use them"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.17"
+    },
+    {
+      "version": "0.2.0-dev.32.16",
+      "id": "dev-32-16",
+      "short": "dev.32.16",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-03",
+      "title": "Framework for building mods, /build for admins and sturdier updates",
+      "summary": "This patch brings the framework for building and world-editing mods: grouped edits with redo, large edits that run over several ticks, previews and see-through shapes in the world, // commands, a building cursor that can place in mid-air, any material for the hammer, bigger shapes and tool reach, base owners and members, rule zones, loot chests, buildings placed from data packs, and Flame Altars that don't count, can't be travelled to or are hidden (you see these only with a mod that uses them). Hosts and admins get /build without any extra mod. Mods that slow or stop falls now work in a game that joined a server, Remove on a mod's map pin takes that pin off your map, mods can put their own entries in a crafting screen's top bar, Enshrouded Mod Loader mod zips are read with a safer zip library, the server admin map has readability settings, and the mouse cursor shows in Kiln's menus again at UI sizes below 100 %. It also makes Kiln sturdier across game updates: much more of what Kiln and its bundled EMF and Shrouded Engine Tweaks support read from the game now comes from the game itself or from Kiln's signature data instead of fixed numbers in Kiln.",
+      "changeCount": 72,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "/build is available to hosts and admins without any extra mod",
+        "/build redo, and large edits a bit at a time",
+        "Mods that slow or stop falls now work in a game that joined a server",
+        "Remove on a mod's map pin removes it"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.16"
+    },
+    {
+      "version": "0.2.0-dev.32.15",
+      "id": "dev-32-15",
+      "short": "dev.32.15",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-03",
+      "title": "Altar rows, sturdier game updates and feature status",
+      "summary": "This patch gives mods the framework to add their own rows to the Flame Altar's pages (you see them only with a mod that uses it), makes Kiln sturdier across game updates (it checks where it attaches to the game before it does, more of what a new game version needs is now data instead of code, and that data can now arrive as a small download without a new Kiln), lets the Kiln Launcher show which features are off and why, and lets Creative mode take back what it built on a Flame Altar's platform.",
+      "changeCount": 26,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Mods can now add their own rows to the Flame Altar pages",
+        "Safer after a game update",
+        "Fewer features wait for a new Kiln after a game update",
+        "Game updates can be supported without a new Kiln"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.15"
+    },
+    {
+      "version": "0.2.0-dev.32.14",
+      "id": "dev-32-14",
+      "short": "dev.32.14",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-03",
+      "title": "Altar menus, game-update fixes and render textures",
+      "summary": "This patch backs up your saves the first time a new game version starts, keeps a dedicated server started from the launcher manageable after the launcher updates or restarts itself, closes the Kiln menu with Esc and controller B on the first press again after moving through it with a controller, lets other mods' skill points for Shroud Roots and Elixir Wells count again, and brings back on the current game version the Shroud Forge's chest gems, linked storage counts in the crafting menu and on the respec tree, and the game client's guard for server mods you don't have. Bases with more than 32 Flame Altars keep working base menus on every supported game version. Kiln now also provides the framework for mods that capture the game's picture and show it again on screen or on a plane in the world, work on the game's own skill-tree page, keep a far area loaded on the server, read the server's water and relax chosen building checks inside an active Flame Altar: players see these only with a mod that uses them.",
+      "changeCount": 21,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Other mods' skill points for roots and wells count again",
+        "Esc and B close the Kiln menu on the first press again",
+        "Chest gems at the Shroud Forge work again on the current game version",
+        "Linked storage counts show again in the crafting menu and on the respec tree's Rune row on th…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.14"
+    },
+    {
+      "version": "0.2.0-dev.32.13",
+      "id": "dev-32-13",
+      "short": "dev.32.13",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-03",
+      "title": "Chat choices, map tools and shared progression",
+      "summary": "This patch makes Kiln work with Enshrouded's December 3 hotfix (game client 27093864 and dedicated server 27094742). It also shows a chat line's choices in a small list where \"Click for N choices\" used to be, and removes the empty box that covered the last chat line. Kiln now also provides the framework for mods that read and move the player's items from the game client on any server, add entries to the game's key-hint bar and marks to its compass, read and reveal the explored map, add zoom steps and hide, re-type or show the game's own map markers, outline things through walls in their own shape, and share quest, lore and map progress between players, telling what each piece of progress is for: players see these only with a mod that uses them. Mod API 0.2.41; full SDK included.",
+      "apiVersion": "0.2.41",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Kiln works with Enshrouded's December 3 hotfix",
+        "Chat lines show their choices instead of \"Click for 3 choices\"",
+        "Client-side item reads and moves that work on any server",
+        "Entries in the game's own key-hint bar, and marks on the game's own compass (Kiln.Ui, client)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.13"
+    },
+    {
+      "version": "0.2.0-dev.32.12",
+      "id": "dev-32-12",
+      "short": "dev.32.12",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-02",
+      "title": "Building Tools placement, kept map reveal and client reads",
+      "summary": "This patch makes Building Tools' exact object placement work with Kiln again, keeps the creative map reveal per world and character, makes saves lighter on slow disks, fixes clickable chat lines and the chat's command suggestions, and has the launcher warn when two other mods change the same game code. Kiln now also provides the framework for mods that read the client's own time of day and the game's words for item categories and rarities, see doors in line of sight, take items only when they have not moved, tell which mod spawned a picked-up item, read the game's map marker under the cursor, keep the glider closed, slow a character's fall and move a playing effect: players see these only with a mod that uses them. Mod API 0.2.40; full SDK included.",
+      "apiVersion": "0.2.40",
+      "apiUnchanged": false,
+      "changeCount": 23,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Clicking a chat line no longer just closes the chat",
+        "Chat command suggestions show in full",
+        "Saves are lighter on slow disks",
+        "Player storage saves again for characters without a backpack"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.12"
+    },
+    {
+      "version": "0.2.0-dev.32.11",
+      "id": "dev-32-11",
+      "short": "dev.32.11",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-02",
+      "title": "Rich chat, offline chat and item events",
+      "summary": "This patch fixes the four known issues of 32.10 (tracked world writes, NPC crafting screens, data pack rules on a mod's own items, mod particles on the updated client), brings the game's chat to offline worlds, adds controller buttons in the chat and steadies the menu backdrop. Kiln now also provides the framework for mods that send rich, coloured and clickable chat lines, raise creatures' maximum health, control the world map, react to items a player receives, and price or plan skill respecs: players see these only with a mod that uses them. Mod API 0.2.39; full SDK included.",
+      "apiVersion": "0.2.39",
+      "apiUnchanged": false,
+      "changeCount": 31,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Tracked world writes work again",
+        "Mod particles show on the updated game client",
+        "The game's own chat works in offline worlds",
+        "Rich chat lines"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.11"
+    },
+    {
+      "version": "0.2.0-dev.32.10",
+      "id": "dev-32-10",
+      "short": "dev.32.10",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-02",
+      "title": "Skill-point rewards and website data-pack install",
+      "summary": "Data packs can set skill-point rewards for Shroud Roots, Elixir Wells and level-ups. The launcher can review and install a pack from the website's Data Pack Generator. This release also restores the spell and ammo picker hooks and corrects the map API's ground search. Mod API 0.2.38; full SDK included.",
+      "apiVersion": "0.2.38",
+      "apiUnchanged": false,
+      "changeCount": 6,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "other"
+      ],
+      "highlights": [
+        "Set skill-point rewards without code",
+        "Keep the full skill-point total",
+        "Add a data pack from the website",
+        "Spell and ammo picker hooks are restored for the updated client"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.10"
+    },
+    {
+      "version": "0.2.0-dev.32.9",
+      "id": "dev-32-9",
+      "short": "dev.32.9",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Damage and attack-speed APIs, Kiln's UI kit for mods, and a launcher that tells you more",
+      "summary": "Mods can change the game's damage, set attack speed per weapon type and build windows that look exactly like Kiln's own menus; Flamebound Ledger's new look and Creative's fixed item list are built on that. The launcher gets a tray icon and desktop notices, tells you when a mod did not start, and guards All on / All off with a real Undo. Dedicated servers back up the save before a start without mods and can keep sending while the network falls behind. This release also fixes a security problem in the launcher's support-reply notices on Windows. Mod API 0.2.37.",
+      "apiVersion": "0.2.37",
+      "apiUnchanged": false,
+      "changeCount": 27,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending",
+        "other"
+      ],
+      "highlights": [
+        "You get it through the launcher on the release channel",
+        "Security fix (Windows launcher)",
+        "The launcher tells you when mods did not start",
+        "All on and All off moved into the mod list's \"…\" menu"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.9"
+    },
+    {
+      "version": "0.2.0-dev.32.8",
+      "id": "dev-32-8",
+      "short": "dev.32.8",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Item screens back, Patch #2 content, and a safe start without mods",
+      "summary": "Kiln's item screens are back on the updated game client, chest screens opened by mods and the confirm dialog work on the current client build, Kiln knows Patch #2's new content, and starting without mods now warns you and backs up your saves first, because a modded world loaded without mods loses what mods added. Bundled ShroudForge 1.8.2 no longer touches the game's files after a game update. Mod API 0.2.36, unchanged.",
+      "apiVersion": "0.2.36",
+      "apiUnchanged": true,
+      "changeCount": 19,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending",
+        "other"
+      ],
+      "highlights": [
+        "You get it through the launcher on the release channel",
+        "Starting without mods warns you and backs up your saves first",
+        "Kiln's item screens work on the updated client again",
+        "On the current client (27063612) the confirm dialog and chest, factory and Flame Altar screen…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.8"
+    },
+    {
+      "version": "0.2.0-dev.32.7",
+      "id": "dev-32-7",
+      "short": "dev.32.7",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Hotfix: ShroudForge's profile for the current client",
+      "summary": "A hotfix for 0.2.0-dev.32.6: Kiln's bundled ShroudForge had no profile for the current game client (build 27063612) and kept looking for one at every start. This release bundles ShroudForge with the 27063612 client profile. Mod API 0.2.36, unchanged.",
+      "apiVersion": "0.2.36",
+      "apiUnchanged": true,
+      "changeCount": 6,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending",
+        "other"
+      ],
+      "highlights": [
+        "Kiln's bundled ShroudForge finds its profile for the current game client at once",
+        "Linux: if the game stops at its first loading screen since today's game update,",
+        "Answer Yes for modded worlds when the game asks whether to continue with mods",
+        "ShroudForge mods' in-game features work on client build 27063612"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.7"
+    },
+    {
+      "version": "0.2.0-dev.32.6",
+      "id": "dev-32-6",
+      "short": "dev.32.6",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Kiln on the second client update, and a choice on unverified versions",
+      "summary": "Kiln runs on the game client Steam installed at 12:18 pm on 2026-12-01 (build 27063612), and a game version Kiln has not verified no longer turns your mods off: Kiln asks whether to continue with mods anyway. More of Kiln works on the updated client, mods can set enemy targets again on updated dedicated servers, and the launcher no longer stops at a dead end. Mod API 0.2.36, unchanged. What is still off on the updated client comes back in the next patch.",
+      "apiVersion": "0.2.36",
+      "apiUnchanged": true,
+      "changeCount": 25,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending",
+        "other"
+      ],
+      "highlights": [
+        "You get it through the launcher on the release channel",
+        "Kiln knows the second game client update of 2026-12-01 (build 27063612)",
+        "A game version Kiln has not verified asks instead of turning mods off",
+        "Dedicated servers never stop on an unverified game version"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.6"
+    },
+    {
+      "version": "0.2.0-dev.32.5",
+      "id": "dev-32-5",
+      "short": "dev.32.5",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Kiln on the updated Enshrouded client",
+      "summary": "Kiln runs again on the updated Enshrouded game client (build 27054636): your Kiln mods load and Kiln's menu is back. Terraforming tool mods and SET mods that change combat XP work again on updated dedicated servers (build 27054986). Mod API 0.2.36, unchanged. This is a fast patch: some client features stay off until the next one, listed below.",
+      "apiVersion": "0.2.36",
+      "apiUnchanged": true,
+      "changeCount": 9,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "You get it through the launcher on the release channel",
+        "Kiln runs on the updated game client",
+        "Some client features stay off until the next patch",
+        "Terraforming tool mods work on updated dedicated servers again"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.5"
+    },
+    {
+      "version": "0.2.0-dev.32.4",
+      "id": "dev-32-4",
+      "short": "dev.32.4",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Kiln on the updated Enshrouded server, and a command browser",
+      "summary": "Kiln runs again on dedicated servers that took today's Enshrouded update (dedicated server build 27054986), EML mods load again on Windows 10, and Kiln's menu gets a command browser, written by bisdat. Mod API 0.2.36, unchanged from 0.2.0-dev.32.3. The updated game client (build 27054636) follows in the next patch: until then, an updated game client runs without Kiln's mods.",
+      "apiVersion": "0.2.36",
+      "apiUnchanged": true,
+      "changeCount": 28,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending",
+        "other"
+      ],
+      "highlights": [
+        "You get it through the launcher on the release channel",
+        "Dedicated servers on the new Enshrouded build run with Kiln again",
+        "The updated game client is not supported yet",
+        "Mods built on the game's data work on the updated server"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.4"
+    },
+    {
+      "version": "0.2.0-dev.32.3",
+      "id": "dev-32-3",
+      "short": "dev.32.3",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-12-01",
+      "title": "Mods' own menu sections, villagers who follow and box zones",
+      "summary": "Mods can now add their own sections to Kiln's menu, its settings rows are more compact, villagers of mods such as Living Legends follow you out of bed, over bridges and into other bases, zones can be boxes, a whole modpack drops onto a server, mods can open a chest's, a station's or a Flame Altar's screen for you after the server's check, and the launcher shows which config.txt your EML, XHL and ShroudForge mods really use. Mod API 0.2.36; Kiln provides the framework for pet, taming and NPC dialogue mods, not those gameplay features by itself.",
+      "apiVersion": "0.2.36",
+      "apiUnchanged": false,
+      "changeCount": 64,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending",
+        "other"
+      ],
+      "highlights": [
+        "Mods decide what happens",
+        "The launcher now counts game starts, and sends nothing else",
+        "Mods can add their own sections to Kiln's menu",
+        "Settings rows are more compact"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.3"
+    },
+    {
+      "version": "0.2.0-dev.32.2",
+      "id": "dev-32-2",
+      "short": "dev.32.2",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-11-30",
+      "title": "The in-game menu in the game's look",
+      "summary": "Kiln's in-game menu is rebuilt in the game's own look, with your mods, settings, keys, server and conflicts in one place and full controller support, and mods can now use the game's own confirmation dialog and crafting screens, your own map pins and a live picture of your character. Mod API 0.2.35; Kiln provides the framework for pet, taming and NPC dialogue mods, not those gameplay features by itself.",
+      "apiVersion": "0.2.35",
+      "apiUnchanged": false,
+      "changeCount": 79,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mods decide what happens",
+        "One menu in the game's own look",
+        "The world behind is blurred",
+        "As large as the game's menus"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.2"
+    },
+    {
+      "version": "0.2.0-dev.32.1",
+      "id": "dev-32-1",
+      "short": "dev.32.1",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": true,
+      "date": "2026-11-30",
+      "title": "Report fixes and more mod tools",
+      "summary": "dev.32 plus fixes from your reports and new mod tools for calm and heal zones, equipment layouts, spell previews and movement. Mod API 0.2.34; Kiln provides the framework for pet, taming and NPC dialogue mods, not those gameplay features by itself.",
+      "apiVersion": "0.2.34",
+      "apiUnchanged": false,
+      "changeCount": 93,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Windows frame rate with mods made for older Kiln is back",
+        "Building tools keep their names in mod windows",
+        "The improved tools show as their tool too, as the game shows them.",
+        "Every player gets the same names. A player who joined someone else's world gets them from the…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32.1"
+    },
+    {
+      "version": "0.2.0-dev.32",
+      "id": "dev-32",
+      "short": "dev.32",
+      "series": "dev-32",
+      "seriesLabel": "dev.32",
+      "patch": false,
+      "date": "2026-11-30",
+      "title": "Pets, taming and more registries",
+      "summary": "Everything from the two dev.32 betas, for everyone, plus the Gate. Kiln now provides the framework for pet, taming, NPC dialogue and world-map mods: players see nothing new until they install a mod that uses it. Mods and data packs can change much more of the game's data by Kiln's names (creatures, enemy attacks, perks, buffs, spells, stations, skills, world rules, limits, loot, materials and spawners), so after a game update only Kiln needs an update. Every change a mod makes while you play now goes through the Gate: it is saved with the world, named after its mod on the Conflicts page, and undone when you remove the mod. The mods you play today keep their numbers. The Conflicts page and the admin pickers show names instead of ids, opening a pack you made yourself offers your own profile, and the Save Editor only sets item levels the game keeps. Mod API 0.2.33.",
+      "apiVersion": "0.2.33",
+      "apiUnchanged": false,
+      "changeCount": 36,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mods made for this build need it",
+        "Your numbers stay the same",
+        "Kiln provides the framework for pet, taming, NPC dialogue and world-map mods. Players see not…",
+        "Mods can change much more of the game's data, and keep working after game updates"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.32"
+    },
+    {
+      "version": "0.2.0-dev.31.35",
+      "id": "dev-31-35",
+      "short": "dev.31.35",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-29",
+      "title": "Names players see, finished admin pickers and notices in the game's HUD",
+      "summary": "The admin pages' pickers look finished and show the names players see, and every game thing in Kiln's API has a name for players. In the server admin pages (in the Kiln Launcher, and in Kilnwarden's web panel once it takes this build's pages) a name is never cut to a letter in a narrow list, and an item, a creature or a recipe is shown as \"Copper Ore\", not \"Material_T2_Ore_Copper\". The pictures and names come from your own game in the launcher, and from Kiln's new public asset API (assets.kiln.nexus) in Kilnwarden. A \"(restart)\" setting in the in-game Mod Manager no longer looks thrown away after Apply, and the modpack Studio's Capture says which profile it reads and can take the settings of an installed copy of your pack. Quest XP given while you talk to an NPC now shows its +XP line once the dialogue closes. Mods get the next pieces Living Legends asked for: notices in the game's own HUD (a line under the +XP line, or a banner like LEVEL UP!), the game's named places, a bed only if it is free, buff grants a mod owns, and word when a fight order is dropped. Mod API 0.2.32.",
+      "apiVersion": "0.2.32",
+      "apiUnchanged": false,
+      "changeCount": 33,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Apply in the Mod Manager keeps what you set, also for \"(restart)\" settings",
+        "The Studio's Capture says which profile it reads",
+        "Settings you changed in an installed copy of your own pack can go into the pack",
+        "Names no longer vanish in narrow lists"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.35"
+    },
+    {
+      "version": "0.2.0-dev.31.34",
+      "id": "dev-31-34",
+      "short": "dev.31.34",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-29",
+      "title": "Saved world settings that stick, and Living Legends' next asks",
+      "summary": "A patch with four asks from Living Legends and a few fixes. A mod's Settings.Save() in a hosted or single-player world now stays with the world after it closes. A villager following you no longer lands in mid-air while you glide. Mods learn when a villager appears, can renew a buff with no gap and can show a server notice in another corner of the screen. A held pickaxe reads as a tool in game input, a mod that lists Stations no longer gets a false KILN108 for server windows, and the dedicated server guide lists the rented hosts players have tried. The server admin pages (in the Kiln Launcher, and in Kilnwarden's web panel once it takes this build's pages) no longer ask you to type ids: wherever a box wanted a creature, an item, a player, an entry or a number with a meaning, there is now a list to pick from or a control to click, and a raw id still works everywhere. Mod API 0.2.31.",
+      "apiVersion": "0.2.31",
+      "apiUnchanged": false,
+      "changeCount": 24,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A hosted world now keeps a mod's saved settings",
+        "Followers wait for you to land",
+        "Rented hosts in the server guide",
+        "Pick a creature from a list"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.34"
+    },
+    {
+      "version": "0.2.0-dev.31.33",
+      "id": "dev-31-33",
+      "short": "dev.31.33",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-29",
+      "title": "PvP, private bases, villagers who fight and a fuller admin panel",
+      "summary": "A big release for server owners and villager mods. Kiln provides the framework for player-versus-player fights, private bases, villager companions that fight, and windows a server offers its players in the Kiln menu. Kiln.Admin gains the server side of a much fuller admin panel: teams and PvP, protected bases and locked objects, spawners and raids, powers for one player, kept item edits, a level cap and cheaper skills, server stats and a combat tally. Kilnwarden 0.2.0 is the panel that shows these pages; the Kiln Launcher's own admin pages don't. The launcher links a rented server over SFTP, FTPS or FTP and installs its mods and Kiln. Kiln also fixes the game's own Chain Lightning leak that fills the impact memory (kiln#116) and names what leaves the other leaked hits behind. Mod API 0.2.30.",
+      "apiVersion": "0.2.30",
+      "apiUnchanged": false,
+      "changeCount": 85,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A Server section",
+        "Password fields you can trust",
+        "Links ask first",
+        "Your switch"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.33"
+    },
+    {
+      "version": "0.2.0-dev.31.32",
+      "id": "dev-31-32",
+      "short": "dev.31.32",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-29",
+      "title": "A readable creative menu, free crafting and altars on the map",
+      "summary": "A fixes release: the creative menu reads in plain words, free crafting works without the materials on hand, god mode given from an admin page ends with its player, and the server pack has no .exe files, so hosts that block them take it. The admin map shows your Flame Altars and makes zones and teleports from a click, a mod's map pin can take one of the game's 8 pin colours, attack speed mods take full effect on bows, pickaxes, tool skills and joined players, and a villager a mod has following you keeps his home and his bed. There is no mod API change.",
+      "apiVersion": "0.2.28",
+      "apiUnchanged": false,
+      "changeCount": 44,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "The creative menu's Rules page is now Powers, in plain words",
+        "Powers say what they do and why they can't",
+        "A switch you click answers at once",
+        "The items and the world pages read plainly too"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.32"
+    },
+    {
+      "version": "0.2.0-dev.31.31",
+      "id": "dev-31-31",
+      "short": "dev.31.31",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "Server drag and drop, restarts and melee hits",
+      "summary": "Servers you run from the Kiln Launcher take mods by drag and drop and come back after a requested restart or a crash, and Kiln provides the framework for melee hits at high attack speed, a hosted world's own saved settings and a web panel's staged mod removal. Mod authors' AI agents get a Kiln MCP server; there is no mod API change.",
+      "apiVersion": "0.2.28",
+      "apiUnchanged": false,
+      "changeCount": 28,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Drop mods on a server's Mods page",
+        "See what goes where first",
+        "Mods a server can't use are refused, with the reason",
+        "Your own profile, too"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.31"
+    },
+    {
+      "version": "0.2.0-dev.31.30",
+      "id": "dev-31-30",
+      "short": "dev.31.30",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "Settings cleanup, map names and action speed",
+      "summary": "The Configs window now marks the settings of mods you removed and can clear them, and Flamebound Ledger no longer needs its own Kiln host setup. For mods, at mod API 0.2.28, Kiln provides the framework for attack speed mods (Kiln.ActionSpeed, for melee, bow and tool), input mods (Kiln.GameInput), checked item moves and map markers with their own names.",
+      "apiVersion": "0.2.28",
+      "apiUnchanged": false,
+      "changeCount": 31,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Removed mods' settings are marked \"Not installed\"",
+        "Clear settings",
+        "Your installed mods' settings are never touched",
+        "Flamebound Ledger without a host setup"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.30"
+    },
+    {
+      "version": "0.2.0-dev.31.29",
+      "id": "dev-31-29",
+      "short": "dev.31.29",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "Windows 11 main menu fix",
+      "summary": "Windows 11 players with a mod that has its own models, materials or textures (Flamebound Ledger, for one) could crash in the main menu, a few seconds after it appeared. This release fixes it. Windows 10, Linux and Steam Deck players were not affected.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 12,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "No more main-menu crash on Windows 11 with content mods",
+        "On an older Kiln",
+        "The trade-off",
+        "Support reports spot this crash"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.29"
+    },
+    {
+      "version": "0.2.0-dev.31.28",
+      "id": "dev-31-28",
+      "short": "dev.31.28",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "Steady map icons",
+      "summary": "Map icons that mods place with Kiln.Markers now stay on the world map in every frame, at any frame rate. Before, they showed in some frames and not in others whenever the game ran faster than 60 fps.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mod markers on the world map no longer flicker",
+        "Thanks to cykel-far for the report and the careful reading of the code that pointed at the ma…",
+        "No mod API change: mod API 0.2.26, as in 0.2.0-dev.31.27, and no signature or enum change. Th…",
+        "The cause"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.28"
+    },
+    {
+      "version": "0.2.0-dev.31.27",
+      "id": "dev-31-27",
+      "short": "dev.31.27",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "ShroudForge 1.8 mods with grouped choices",
+      "summary": "ShroudForge 1.8 mods whose settings sort their choices into groups, such as Gear Up, can be added again. When Kiln does refuse a ShroudForge mod, the message names the setting, the field and what ShroudForge expects.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 14,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Gear Up and other ShroudForge 1.8 mods can be added again",
+        "Grouped choices in the Mods page",
+        "A refusal says what is wrong",
+        "Kiln refuses what ShroudForge refuses"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.27"
+    },
+    {
+      "version": "0.2.0-dev.31.26",
+      "id": "dev-31-26",
+      "short": "dev.31.26",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "Greeneye mods beside other hooks",
+      "summary": "Greeneye Loader mods such as Hollow Halls Progression now read the same game code they found, also where Kiln or another mod has hooked the game. When a Greeneye mod still does not start, kiln.log says what it asked for.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Hollow Halls Progression should start again next to Kiln's newer hooks",
+        "When a Greeneye mod does not start, kiln.log says more",
+        "Thanks to Dark-Thoughts for the report and the support report zip (kiln#157).",
+        "No mod API change: mod API 0.2.26, as in 0.2.0-dev.31.25, and no signature or enum change. Th…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.26"
+    },
+    {
+      "version": "0.2.0-dev.31.25",
+      "id": "dev-31-25",
+      "short": "dev.31.25",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "Cameras anywhere, Kiln's overlay by choice",
+      "summary": "Mod cameras can now go anywhere in the world instead of staying within 250 m of your character, and players with an NVIDIA Streamline or OptiScaler frame generation mod can choose to draw Kiln's overlay anyway. The launcher's AppImage shows up once in the app menu under Gear Lever, Install and Repair no longer refuse Ultimate ASI Loader under two names, EML mods wait for a file the game you just quit still holds, and a mod's Settings window opens the settings file the mod reads.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mod cameras can now go anywhere",
+        "A mod camera keeps going through a hitch",
+        "Both ends need this version for the bigger numbers",
+        "Draw Kiln's overlay anyway, from the launcher"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.25"
+    },
+    {
+      "version": "0.2.0-dev.31.24",
+      "id": "dev-31-24",
+      "short": "dev.31.24",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-28",
+      "title": "ShroudForge mods in the right place",
+      "summary": "A ShroudForge mod that Kiln also counted as an EML mod, such as Mineral Production Boxes, is now one row under ShroudForge in the Kiln menu, and its switch and settings change the copy of the mod that ShroudForge runs. Chinese, Japanese and Korean text in mods no longer shows as ????.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 12,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "One row under ShroudForge, with its switch and settings",
+        "The settings you change are the ones ShroudForge uses",
+        "If the launcher says the mod \"was changed in its folder\"",
+        "When only EML runs such a mod, the menu says so"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.24"
+    },
+    {
+      "version": "0.2.0-dev.31.23",
+      "id": "dev-31-23",
+      "short": "dev.31.23",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-27",
+      "title": "Spell picker without the flicker",
+      "summary": "A spell or arrow you pick from a mod's HUD list, such as Grimoire's, now stays under the cursor instead of flickering back to the one before it for a moment. Testers can switch on a pick trace that follows each pick in kiln.log.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 5,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A mod's spell or arrow no longer flickers back to the previous one after you pick it",
+        "New for testers: a pick trace in kiln.log",
+        "No mod API change: mod API 0.2.26, as in 0.2.0-dev.31.22. The MDK packs are 0.2.0-dev.31.23.",
+        "A Ui.AmmoList row's pick keeps the cursor until its swap arrives"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.23"
+    },
+    {
+      "version": "0.2.0-dev.31.22",
+      "id": "dev-31-22",
+      "short": "dev.31.22",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-27",
+      "title": "Settings past the slider and exact asset hashes",
+      "summary": "A mod's setting can now go past the end of its slider when the mod allows it, on the Kiln menu's config page and in the launcher. A mod asset whose hash Kiln cannot read is now an error in kiln.log that names the file, instead of content the game never finds.",
+      "apiVersion": "0.2.26",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A mod's setting can go past the end of its slider when the mod allows it",
+        "A mod asset with a hash Kiln cannot read now says so",
+        "Soft range sides for configs",
+        "kiln.assets reads a blob's hash exactly"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.22"
+    },
+    {
+      "version": "0.2.0-dev.31.21",
+      "id": "dev-31-21",
+      "short": "dev.31.21",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-27",
+      "title": "Building tools, spell lists and ShroudForge in multiplayer",
+      "summary": "Fixes for mods' building tools (the brush picker, each brush's preview, tools that add terrain) and for a mod's spell or arrow list while you scroll. A ShroudForge mod that changes blocks now tells you why it does nothing in a game you joined.",
+      "apiVersion": "0.2.25",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Picking another brush keeps your tool",
+        "A brush's preview matches its size more closely",
+        "A building tool that adds terrain works from the second start",
+        "Spell and arrow lists stay put while you scroll"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.21"
+    },
+    {
+      "version": "0.2.0-dev.31.20",
+      "id": "dev-31-20",
+      "short": "dev.31.20",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-26",
+      "title": "The festive season",
+      "summary": "A festive season look for the launcher, from the Monday after Thanksgiving to 7 January, a switch that keeps a server's web panel opening on this computer, and a fix for the server map's route panel.",
+      "apiVersion": "0.2.25",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Warm wishes for the season",
+        "Always open the web panel on this computer",
+        "The route panel on a server's Map can be closed again",
+        "No mod API change: mod API 0.2.25, as in 0.2.0-dev.31.19. The MDK packs are 0.2.0-dev.31.20."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.20"
+    },
+    {
+      "version": "0.2.0-dev.31.19",
+      "id": "dev-31-19",
+      "short": "dev.31.19",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-26",
+      "title": "Thanksgiving turkey, smoother registry, ShroudForge news",
+      "summary": "A turkey roasts over the launcher's fire over Thanksgiving weekend, big registry packs hitch less after the world loads, ShroudForge mods' messages show in game, and the server Map page and Open web panel get fixes.",
+      "apiVersion": "0.2.25",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Happy Thanksgiving",
+        "Big registry packs hitch much less after the world loads",
+        "registry.json is still written when the server stops right after such a change (Kiln waits up…",
+        "A quieter kiln.log"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.19"
+    },
+    {
+      "version": "0.2.0-dev.31.18",
+      "id": "dev-31-18",
+      "short": "dev.31.18",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-26",
+      "title": "Respec from linked chests, ShroudForge block writes",
+      "summary": "Skill respecs pay Runes from linked chests, ShroudForge mods can change the world's blocks under Kiln again, ShroudForge shortcuts are set by pressing them, and the launcher and registry get several fixes.",
+      "apiVersion": "0.2.25",
+      "apiUnchanged": false,
+      "changeCount": 27,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Respec with Runes from your linked chests",
+        "ShroudForge mods can change the world's blocks again",
+        "A ShroudForge mod with one failed change no longer shows as not loaded",
+        "Set a ShroudForge mod's shortcut by pressing it"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.18"
+    },
+    {
+      "version": "0.2.0-dev.31.17",
+      "id": "dev-31-17",
+      "short": "dev.31.17",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-26",
+      "title": "Registry edits take effect, roll back and keep saves safe",
+      "summary": "Mods' loot, drop, item and balance changes through Kiln's registries take effect on this game build, can be rolled back, never damage saves, and joining checks you made the server's balance changes.",
+      "apiVersion": "0.2.24",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Registry edits now take effect for more fields",
+        "Mods can remove items",
+        "Roll back registry changes",
+        "Registry edits can no longer damage saves"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.17"
+    },
+    {
+      "version": "0.2.0-dev.31.16",
+      "id": "dev-31-16",
+      "short": "dev.31.16",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-26",
+      "title": "NPC speech, docked windows, linked-chest building",
+      "summary": "Mods can make NPCs speak and dock their windows together; building and station fills use linked chests; removed mods leave nothing behind in your game data.",
+      "apiVersion": "0.2.23",
+      "apiUnchanged": false,
+      "changeCount": 15,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Typing T in Kiln's search no longer adds a \"b\"",
+        "Automated stations: the per-ingredient +1 / +n now use your linked chests",
+        "Building from linked chests works, with or without Building Tools",
+        "Mods can make villagers and craftspeople say things in their own speech bubbles"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.16"
+    },
+    {
+      "version": "0.2.0-dev.31.15",
+      "id": "dev-31-15",
+      "short": "dev.31.15",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Lock prompts count linked chests",
+      "summary": "A lock's \"Required\" line turns green when a linked chest holds the item.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A lock's \"Required: Lockpick\" line turns green when a linked chest has the pick",
+        "No API change (mod API stays 0.2.22). The line's hook site locks/client.LockRowCount (sigdb c…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.15"
+    },
+    {
+      "version": "0.2.0-dev.31.14",
+      "id": "dev-31-14",
+      "short": "dev.31.14",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Kilnwarden's web panel and a font-cache fix",
+      "summary": "Open web panel works with Kilnwarden, and the Linux launcher gets a way out of a broken font cache.",
+      "changeCount": 3,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Linux: a black launcher window from a broken font cache gets a way out",
+        "Open web panel works with Kilnwarden",
+        "No API change (mod API stays 0.2.22). Kiln's analyzers' generated tables catch up: Crosshair.…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.14"
+    },
+    {
+      "version": "0.2.0-dev.31.13",
+      "id": "dev-31-13",
+      "short": "dev.31.13",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "FSR 4 on RX 6000, Beastmaster on Kiln, XHL's APIs",
+      "summary": "FSR 4 on more AMD cards, Building Tools next to Kiln, Beastmaster without EMF, and four new APIs from XHL's requests.",
+      "apiVersion": "0.2.22",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "AMD FSR 4 on RX 6000 and RX 7000 cards",
+        "Building Tools works next to Kiln again (thanks XHL)",
+        "More of Building Tools works next to Kiln",
+        "Dedicated servers stop cleaner"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.13"
+    },
+    {
+      "version": "0.2.0-dev.31.12",
+      "id": "dev-31-12",
+      "short": "dev.31.12",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Crafting from linked chests, everywhere",
+      "summary": "Crafting menus, station fills, building and locks can use chests a mod links in other bases.",
+      "apiVersion": "0.2.21",
+      "apiUnchanged": false,
+      "changeCount": 12,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Crafting from linked chests works in every crafting menu",
+        "Mod spell and arrow rows re-show the HUD list",
+        "Fast spell switches keep the slot in Append mode too",
+        "Map markers reach players on dedicated servers"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.12"
+    },
+    {
+      "version": "0.2.0-dev.31.11",
+      "id": "dev-31-11",
+      "short": "dev.31.11",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Mods place their windows",
+      "summary": "Mods can open their screens and windows where they belong and remember where you moved them.",
+      "apiVersion": "0.2.20",
+      "apiUnchanged": false,
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mod windows can open where they belong",
+        "Screen and window placement (mod API 0.2.20)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.11"
+    },
+    {
+      "version": "0.2.0-dev.31.10",
+      "id": "dev-31-10",
+      "short": "dev.31.10",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Fast spell switches keep the Spell slot",
+      "summary": "A fast spell or arrow switch right after a mod's swap no longer empties the slot.",
+      "changeCount": 3,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "The Spell slot no longer empties after a fast switch",
+        "HUD spell and arrow lists",
+        "Not covered"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.10"
+    },
+    {
+      "version": "0.2.0-dev.31.9",
+      "id": "dev-31-9",
+      "short": "dev.31.9",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Inventory marks stay out of the game's menus",
+      "summary": "Mod marks on inventory slots no longer cover the game's item menu, drop-downs or context menus.",
+      "apiVersion": "0.2.19",
+      "apiUnchanged": false,
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Inventory marks stay out of the game's menus",
+        "GameScreen.PopupOpen (mod API 0.2.19)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.9"
+    },
+    {
+      "version": "0.2.0-dev.31.8",
+      "id": "dev-31-8",
+      "short": "dev.31.8",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Packs install again after a mod changed its folder",
+      "summary": "A pack install puts back a Library mod that changed its own files and keeps the player's copy aside.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "pending"
+      ],
+      "highlights": [
+        "Packs install again when a mod changed its own Library folder",
+        "Good to know"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.8"
+    },
+    {
+      "version": "0.2.0-dev.31.7",
+      "id": "dev-31-7",
+      "short": "dev.31.7",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Download missing mods for a pack",
+      "summary": "An installed Crucible pack that is missing mods says so and downloads only what is missing.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players",
+        "known",
+        "pending"
+      ],
+      "highlights": [
+        "Download missing mods for a pack"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.7"
+    },
+    {
+      "version": "0.2.0-dev.31.6",
+      "id": "dev-31-6",
+      "short": "dev.31.6",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Quieter saves on slow PCs",
+      "summary": "A slow Kiln save writer is logged as a delay, not an error at every autosave.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "No more save errors from a slow writer",
+        "Player storage faults"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.6"
+    },
+    {
+      "version": "0.2.0-dev.31.5",
+      "id": "dev-31-5",
+      "short": "dev.31.5",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Links that open the launcher, repair kits for mods",
+      "summary": "Crucible and Nexus links work again when they start the launcher, and mods can use repair kits and pay item costs.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Crucible and Nexus links open the launcher again",
+        "One window per link",
+        "Links for other games",
+        "Packs with two mods of the same name install again"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.5"
+    },
+    {
+      "version": "0.2.0-dev.31.4",
+      "id": "dev-31-4",
+      "short": "dev.31.4",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-25",
+      "title": "Crucible codes without a profile",
+      "summary": "Got a code and an empty local profile when no profile is loaded, and new profiles never take over another folder’s profile.",
+      "changeCount": 3,
+      "sectionKinds": [
+        "players",
+        "pending"
+      ],
+      "highlights": [
+        "Got a code works without a profile",
+        "Create an empty local profile",
+        "A new profile never takes over another folder's profile"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.4"
+    },
+    {
+      "version": "0.2.0-dev.31.3",
+      "id": "dev-31-3",
+      "short": "dev.31.3",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-24",
+      "title": "Korean review, EMF Lua host and kiln new fix",
+      "summary": "A native-speaker review of the Korean translation, EMF Lua mods without a separate Lua mod, and kiln new installing its templates again.",
+      "changeCount": 3,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Korean translation reviewed",
+        "EMF Lua mods work without EMF's Lua mod",
+        "kiln new installs missing templates again"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.3"
+    },
+    {
+      "version": "0.2.0-dev.31.2",
+      "id": "dev-31-2",
+      "short": "dev.31.2",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-24",
+      "title": "Creative effect toggles, sharing without a login",
+      "summary": "A patch for 0.2.0-dev.31.1: creative mode's effects can now be switched on and off one by one, Crucible packs can be shared by link without a Discord login (and saved to a file on the Steam Deck), the launcher opens Kiln Web Admin for a server, and Kiln supports EMF 0.6.22. Mod API 0.2.18.",
+      "apiVersion": "0.2.18",
+      "apiUnchanged": false,
+      "changeCount": 9,
+      "sectionKinds": [
+        "players",
+        "servers",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Creative mode, one effect at a time",
+        "Share a pack without a Discord login",
+        "Steam Deck: save a pack as a file",
+        "Mod checks against the game's own Kiln"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.2"
+    },
+    {
+      "version": "0.2.0-dev.31.1",
+      "id": "dev-31-1",
+      "short": "dev.31.1",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": true,
+      "date": "2026-11-24",
+      "title": "No false \"Will not run\", crafting diagnostics",
+      "summary": "A patch for 0.2.0-dev.31: mods that need a recent Kiln no longer show \"Will not run\", and new log lines help us find why crafting from linked storage still fails for some players (#132). Mod API stays 0.2.17.",
+      "apiVersion": "0.2.17",
+      "apiUnchanged": true,
+      "changeCount": 4,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "No more false \"Will not run\"",
+        "Crafting with linked storage (#132): clearer logs",
+        "Other mods that patch the same game code"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31.1"
+    },
+    {
+      "version": "0.2.0-dev.31",
+      "id": "dev-31",
+      "short": "dev.31",
+      "series": "dev-31",
+      "seriesLabel": "dev.31",
+      "patch": false,
+      "date": "2026-11-23",
+      "title": "Registries, values, UI, network and NPCs",
+      "summary": "Kiln adds a shared registry stage for mods and data packs, richer in-game UI, and tools for building multiplayer mods and NPCs. Mod API: 0.2.17.",
+      "changeCount": 15,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Registry conflicts",
+        "Richer mod UI",
+        "Survivor recruiting",
+        "Camera control"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.31"
+    },
+    {
+      "version": "0.2.0-dev.30.9",
+      "id": "dev-30-9",
+      "short": "dev.30.9",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-23",
+      "title": "Fewer fake Flame Altars, server restarts and staged updates",
+      "summary": "A patch for 0.2.0-dev.30.8. Kiln's terrain saves stop adding fake Flame Altars and fake base areas, servers can restart and take mod and Kiln updates on their own, \"Check now\" in the launcher says what it found, and the runtime on Nexus Mods comes as a plain folder. Mod API stays 0.2.16.",
+      "apiVersion": "0.2.16",
+      "apiUnchanged": true,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "servers",
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Fewer fake Flame Altars",
+        "Big bases keep Kiln's terrain edits",
+        "After a game update",
+        "\"Check now\" says what it found"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.9"
+    },
+    {
+      "version": "0.2.0-dev.30.8",
+      "id": "dev-30-8",
+      "short": "dev.30.8",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-23",
+      "title": "Player storage on, building tools change terrain, EMF 0.6.20",
+      "summary": "A patch for 0.2.0-dev.30.7. Player storage starts again on dedicated servers and hosted worlds, building tools from Kiln mods can now actually change terrain in a real game, EMF mods built with EMF 0.6.20 load, and crafting from linked containers shows in the crafting menus' ingredient rows too. Mod API stays 0.2.16.",
+      "apiVersion": "0.2.16",
+      "apiUnchanged": true,
+      "changeCount": 7,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Player storage starts again",
+        "Building tools from Kiln mods change terrain",
+        "EMF 0.6.20 mods load",
+        "Crafting counts"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.8"
+    },
+    {
+      "version": "0.2.0-dev.30.7",
+      "id": "dev-30-7",
+      "short": "dev.30.7",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-23",
+      "title": "Player storage, Unlimited Flight, brushes in the picker",
+      "summary": "A patch for 0.2.0-dev.30.6. Mod API 0.2.16 adds player storage (Fuzen777's request): mods can give players bags, quivers and spellbooks of their own that are saved with the character, protected against item loss and duplication, and kept safe when Kiln or the mod is removed. Kiln now has its own Unlimited Flight (/unlimitedflight). Kiln tasks are no longer experimental. Building tools from Kiln mods show their brushes in the game's brush picker. Fixes for a blank launcher on Linux with NVIDIA, ShroudForge mods that walk very large game assets, a stale ShroudForge backup, and saving support reports on the Steam Deck.",
+      "apiVersion": "0.2.16",
+      "apiUnchanged": false,
+      "changeCount": 17,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Unlimited Flight, built in",
+        "Player storage from mods",
+        "Brushes for mods' building tools",
+        "Building tools with only brushes load"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.7"
+    },
+    {
+      "version": "0.2.0-dev.30.6",
+      "id": "dev-30-6",
+      "short": "dev.30.6",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-22",
+      "title": "EMF blocks, block operations and crafting sources",
+      "summary": "A patch for 0.2.0-dev.30.5. EMF mods built with the current EMF SDK load again, and EMF's block functions work on Kiln, so mods such as Night Raids can read and break blocks. Mod API 0.2.15 adds block operations for Kiln mods (read a block, find a wall, break a box) and Fuzen777's requests: crafting sources, so mods can let players craft and dye from linked containers, items given straight into an equipment slot, and rows of their own in the HUD's arrow and spell lists. Two rare hosted-world crashes in mod content are fixed. The save editor shows item, skill and knowledge names in your game's language. The Simplified Chinese translation covers everything new in 30.5.",
+      "apiVersion": "0.2.15",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors"
+      ],
+      "highlights": [
+        "EMF mods built with the current EMF SDK load again",
+        "EMF mods can read and break blocks",
+        "The save editor speaks your game's language",
+        "Craft and dye from linked chests, through mods"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.6"
+    },
+    {
+      "version": "0.2.0-dev.30.5",
+      "id": "dev-30-5",
+      "short": "dev.30.5",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-22",
+      "title": "Servers and Settings redesigned, building-tool APIs",
+      "summary": "A patch for 0.2.0-dev.30.4. The Servers pages are redesigned, and every server action shows what it's doing. Settings is redesigned too, with sections and a search. Mod API 0.2.14 adds custom building tools, which run the game's own terrain tools with Kiln's limits (filtered removal, paid placement, a material picker, build-area checks and the game's own undo), and Fuzen777's requests: controller support for mod UIs, the game's item detail, and outlines through walls. The save editor can add dyes and got a polish pass. Launcher updates take one click. Kiln mode's first start is much faster, and a leftover backup no longer stops EML mods. The Steam Deck's Play page has room for the mod list again. There are fixes for gamepads in Kiln's screens and for cleanup after mod updates.",
+      "apiVersion": "0.2.14",
+      "apiUnchanged": false,
+      "changeCount": 33,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Servers, redesigned",
+        "Servers: every action shows what it's doing",
+        "Settings, redesigned",
+        "The save editor can add dyes"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.5"
+    },
+    {
+      "version": "0.2.0-dev.30.4",
+      "id": "dev-30-4",
+      "short": "dev.30.4",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-21",
+      "title": "Kiln mode starts again",
+      "summary": "A small patch for 0.2.0-dev.30.3: kiln mode starts again. Kiln's interpreter for ShroudForge mods was refused at every start in 0.2.0-dev.30.2 and 30.3, so no ShroudForge mod ran in kiln mode. Kiln's bundled ShroudForge, the default, was not affected.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "Kiln mode starts",
+        "Switching to kiln mode after the bundled ShroudForge"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.4"
+    },
+    {
+      "version": "0.2.0-dev.30.3",
+      "id": "dev-30-3",
+      "short": "dev.30.3",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-21",
+      "title": "EMF hits, more of ShroudForge on Kiln's engine, and new mod APIs",
+      "summary": "EMF mods that react to hits now get them, kiln mode runs many more ShroudForge mods, and EML mods that a ShroudForge server keeps off are named in the log. For mod authors, mod API 0.2.13 adds building input, Steam messages, game textures, using an item for a player, container names, the pointer and drag and drop, and recipe tank water. It also fixes item loss in Items.Move and the inventory marks at 1440p and 4K.",
+      "apiVersion": "0.2.13",
+      "apiUnchanged": false,
+      "changeCount": 43,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "fixed",
+        "other"
+      ],
+      "highlights": [
+        "EMF mods that react to hits get them now",
+        "Chat history search",
+        "EML mods on a ShroudForge server are no longer silently off",
+        "A server's Mods page says when a mod talks to other players over Steam"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.3"
+    },
+    {
+      "version": "0.2.0-dev.30.2",
+      "id": "dev-30-2",
+      "short": "dev.30.2",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-21",
+      "title": "ShroudForge mods on Kiln's own engine and Crucible polish",
+      "summary": "Kiln can now run ShroudForge mods itself, as a new choice in Settings that is off by default. This patch also makes Crucible look and read like the rest of Kiln, lets you install a pack without starting the game, fixes Kiln's overlay next to ReShade, and has Pack Studio read the game's items by itself.",
+      "changeCount": 26,
+      "sectionKinds": [
+        "other"
+      ],
+      "highlights": [
+        "Choose how ShroudForge mods run",
+        "A warning before Play, when it matters",
+        "\"Do not save\" when a mod with save data is off",
+        "The mod menu key works in kiln mode"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.2"
+    },
+    {
+      "version": "0.2.0-dev.30.1",
+      "id": "dev-30-1",
+      "short": "dev.30.1",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "Clipboard prompt and ShroudForge's glider pitch",
+      "summary": "A small patch for 0.2.0-dev.30: the launcher no longer asks for clipboard access after an update, and ShroudForge 1.8's glider pitch works under Kiln.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "No clipboard prompt after updating",
+        "ShroudForge's glider pitch works under Kiln"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.1"
+    },
+    {
+      "version": "0.2.0-dev.30",
+      "id": "dev-30",
+      "short": "dev.30",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": false,
+      "date": "2026-11-20",
+      "title": "Crucible modpacks, equipment and the game's UI",
+      "summary": "This release brings Crucible, modpacks for Enshrouded on frostdev.io: share your mods with a friend as a link or an eight-letter code, install a pack in two clicks as a profile of its own, and get its updates without losing your own changes. Pack Studio in the launcher is for people who make packs. For mod authors there is an equipment API (an item's rarity, its values, lines in the game's own tooltips, rarity upgrades and rolls), hooks into the game's own inventory screens (marks and clicks on slots, panels beside the backpack and chests), client hooks as an advanced tier, and Kiln tasks that can run in the main menu. Kiln tasks stay experimental. Kiln's own save writing now runs on Kiln's task pool. The mod API is 0.2.12.",
+      "changeCount": 32,
+      "sectionKinds": [
+        "players",
+        "other",
+        "servers",
+        "fixed",
+        "pending",
+        "known"
+      ],
+      "highlights": [
+        "Kiln's Windows files are signed",
+        "Joining a server with mod buffs works again",
+        "Crucible: share your mods as a link",
+        "Crucible: install a pack from a code or a link"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30"
+    },
+    {
+      "version": "0.2.0-dev.29.23",
+      "id": "dev-29-23",
+      "short": "dev.29.23",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "A safer save editor",
+      "summary": "This patch changes only the launcher's save editor: it speaks the launcher's languages, it no longer shows or writes over a backpack it could not read for sure, it shows another mod's hidden items as locked tiles, and its Available skill points are the game's own count. Kiln's game side is the same as in 0.2.0-dev.29.22.",
+      "changeCount": 4,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "The save editor speaks your language",
+        "The editor no longer guesses where a backpack is",
+        "Other mods' hidden items show as locked tiles",
+        "Available skill points are the game's own count"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.23"
+    },
+    {
+      "version": "0.2.0-dev.29.22",
+      "id": "dev-29-22",
+      "short": "dev.29.22",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "Chat completion and clearer reports",
+      "summary": "This patch brings Tab completion for Kiln's commands in the game's chat, by bisdat, on by default. Before you save or send a support report you now see what is in it, and you can leave other mods' logs out. Reports also take out other players' names and more personal details. Removing a mod keeps its settings unless you ask. ShroudLink's chest names no longer scan the game's memory over and over, mods for Enshrouded ModLoader start in that loader's order, and the Linux launcher draws lighter where WebKit cannot composite. Everything else is as in 0.2.0-dev.29.21.",
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "Tab completion in the game's chat, by bisdat",
+        "See what is in a support report before it leaves your PC",
+        "Support reports take out more personal details",
+        "Removing a mod keeps its settings"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.22"
+    },
+    {
+      "version": "0.2.0-dev.29.21",
+      "id": "dev-29-21",
+      "short": "dev.29.21",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "FSR 4 without the extra extensions",
+      "summary": "This patch gives AMD FSR 4 a new try at dark scenes: Kiln no longer adds six Vulkan extensions to the game's graphics device for it. It also fixes a moment in which a Kiln task's crash could let its mod start another task. Everything else is as in 0.2.0-dev.29.20.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "fixed"
+      ],
+      "highlights": [
+        "AMD FSR 4 should no longer draw dark scenes too dark",
+        "A Kiln task's crash stops its mod first"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.21"
+    },
+    {
+      "version": "0.2.0-dev.29.20",
+      "id": "dev-29-20",
+      "short": "dev.29.20",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "AMD FSR 3.1 by default",
+      "summary": "This patch makes AMD FSR's \"Auto\" run FSR 3.1 until FSR 4 is confirmed in this game. FSR 4 stays a choice of its own, \"FSR 4 (experimental)\". Everything else is as in 0.2.0-dev.29.19.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "AMD FSR \"Auto\" runs FSR 3.1 for now, FSR 4 is \"FSR 4 (experimental)\""
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.20"
+    },
+    {
+      "version": "0.2.0-dev.29.19",
+      "id": "dev-29-19",
+      "short": "dev.29.19",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "Other loaders and languages",
+      "summary": "This patch brings Kiln in nine more languages and runs mods for AndyPimms' Enshrouded ModLoader (CarryOn, Belt Lantern) without that loader. Kiln's line in the main menu makes room for XHL-Core's warnings, and station screens count the finished items other stations lend (GitHub #68). AMD FSR now runs on AMD graphics cards, with a new try at FSR 4's dark scenes. The Linux launcher draws with the GPU's compositing again, kiln.log warns before the game's impact memory runs out, and support reports include more mods' logs. A new SDK (mod API 0.2.11) brings Kiln's language and key presses for mods and hooks inside another mod's DLL, and for native plugins resident tasks and the game's original code. Everything else is as in 0.2.0-dev.29.18.",
+      "apiVersion": "0.2.11",
+      "apiUnchanged": false,
+      "changeCount": 36,
+      "sectionKinds": [
+        "players",
+        "servers",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Kiln in nine more languages: Deutsch, Español, Français, Italiano, 日本語, 한국어, Polski, Portuguê…",
+        "Mods for AndyPimms' Enshrouded ModLoader run in Kiln",
+        "Kiln with XHL-Core",
+        "XHL's mods in the Library"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.19"
+    },
+    {
+      "version": "0.2.0-dev.29.18",
+      "id": "dev-29-18",
+      "short": "dev.29.18",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-19",
+      "title": "Graphics tools, Kiln tasks and Discord",
+      "summary": "This patch brings Kiln in Simplified Chinese and Kiln's own graphics tools: a frame cap, DLSS settings and a readout. Behind the game's FSR 3 option, Kiln can now run AMD FSR 4, FSR 3.1 or Intel XeSS. The launcher gets Kiln's Discord (Send to Kiln support, your posts and their replies, Rich Presence), all of it optional. Kiln's overlay steps aside for OptiScaler, and the game no longer dies when the overlay cannot draw. ShroudForge's startup pass keeps going when one mod fails. EMF's Lua mods come in with EMF's download, mod settings stick in copy mode and on a Steam Deck, and the launcher offers Repair when an antivirus removed one of Kiln's files. A new SDK (mod API 0.2.10) brings Kiln tasks for a mod's heavy work off the game thread, the game's own texts in the player's language, and wraps in the prediction storage. Everything else is as in 0.2.0-dev.29.17.",
+      "apiVersion": "0.2.10",
+      "apiUnchanged": false,
+      "changeCount": 47,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Kiln in Simplified Chinese, translated by XiaoHuLi666 (XHL)",
+        "Kiln's own graphics tools: a frame cap, DLSS settings and a readout",
+        "A better upscaler behind the game's FSR 3: AMD FSR 4, FSR 3.1 or Intel XeSS",
+        "The upscaler files are no longer a preview"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.18"
+    },
+    {
+      "version": "0.2.0-dev.29.17",
+      "id": "dev-29-17",
+      "short": "dev.29.17",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-18",
+      "title": "Custom game folders",
+      "summary": "Play a copy of the game Steam doesn't know, without Steam; production stations' finished items as stock for fills and crafts; a fix for stutters on hard drives; and a new SDK (mod API 0.2.9) with resource patches that copy components and replace lists, and more native calls for production stations. Everything else is as in 0.2.0-dev.29.16.",
+      "apiVersion": "0.2.9",
+      "apiUnchanged": false,
+      "changeCount": 14,
+      "sectionKinds": [
+        "players",
+        "fixed",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Custom game folders, started without Steam",
+        "Other mods' slash commands reach their mods",
+        "Stutters of about 2 seconds every few minutes when hosting from a hard drive",
+        "EMF mods that ask why breaking blocks is unavailable"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.17"
+    },
+    {
+      "version": "0.2.0-dev.29.16",
+      "id": "dev-29-16",
+      "short": "dev.29.16",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-17",
+      "title": "The game's look and your language",
+      "summary": "Kiln's in-game menus in the game's own look, Kiln in your language, the launcher's icon on Linux taskbars, faster starts on hard drives, and a new SDK (mod API 0.2.8) with themes for mods' windows. Everything else is as in 0.2.0-dev.29.15.",
+      "apiVersion": "0.2.8",
+      "apiUnchanged": false,
+      "changeCount": 19,
+      "sectionKinds": [
+        "players",
+        "fixed",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Kiln's menus look like the game",
+        "Kiln in your language",
+        "The launcher's icon on Linux taskbars and menus",
+        "Chat history, by bisdat"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.16"
+    },
+    {
+      "version": "0.2.0-dev.29.15",
+      "id": "dev-29-15",
+      "short": "dev.29.15",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-17",
+      "title": "Item icons and chest gems",
+      "summary": "Item icons and names for mod windows, mod panels at production stations, chest gems at the Shroud Forge (GitHub #61) and new kinds of boot patches, with a new SDK (mod API 0.2.7). Everything else is as in 0.2.0-dev.29.14.",
+      "apiVersion": "0.2.7",
+      "apiUnchanged": false,
+      "changeCount": 14,
+      "sectionKinds": [
+        "players",
+        "fixed",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Nothing changes until a mod asks",
+        "Chest gems at the Shroud Forge",
+        "Mod panels at kilns, smelters and other production stations",
+        "Mods can show the game's own item icons and names"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.15"
+    },
+    {
+      "version": "0.2.0-dev.29.14",
+      "id": "dev-29-14",
+      "short": "dev.29.14",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-17",
+      "title": "Production stations",
+      "summary": "Production stations for mods, with a new SDK (mod API 0.2.6): mods can now keep a base's kilns, smelters, looms and other production stations going, filling them from the base's Magic chests the way the game's own button does, stopping and starting them, picking their recipe and collecting what they made. Everything else is as in 0.2.0-dev.29.13.",
+      "apiVersion": "0.2.6",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Nothing changes until a mod asks",
+        "Mods can now run your base's production stations",
+        "A production station's craft counts once",
+        "The mod API is 0.2.6"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.14"
+    },
+    {
+      "version": "0.2.0-dev.29.13",
+      "id": "dev-29-13",
+      "short": "dev.29.13",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Skill Search and the Ping System",
+      "summary": "A patch for 0.2.0-dev.29.12: Skill Search's search box and the In Game Ping System's markers work again. The SDK stays at 0.2.0-dev.29.11. Everything else is as in 0.2.0-dev.29.12.",
+      "apiVersion": "0.2.5",
+      "apiUnchanged": false,
+      "changeCount": 2,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "Skill Search and the In Game Ping System work again",
+        "0.2.0-dev.29.13 ships the launcher and the runtime only; keep using the 0.2.0-dev.29.11 SDK (…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.13"
+    },
+    {
+      "version": "0.2.0-dev.29.12",
+      "id": "dev-29-12",
+      "short": "dev.29.12",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "EMF 0.6.14 and linked game folders",
+      "summary": "A patch for 0.2.0-dev.29.11: Kiln works with a game folder that is a link again, mods for EMF 0.6.14 start (EMF's Lua mod among them, and with it every Lua mod), Kiln's windows no longer take stray clicks from play or lose the cursor after a hitch, and support reports name the game's own Steam DLL. The SDK stays at 0.2.0-dev.29.11. Everything else is as in 0.2.0-dev.29.11.",
+      "apiVersion": "0.2.5",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "A game folder that is a link or junction works again",
+        "Mods for EMF 0.6.14 start on Kiln",
+        "Kiln's windows take no clicks from play",
+        "The cursor in Kiln's windows no longer jumps after a hitch"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.12"
+    },
+    {
+      "version": "0.2.0-dev.29.11",
+      "id": "dev-29-11",
+      "short": "dev.29.11",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Gems",
+      "summary": "The gem system for mods and Kiln on the main menu, with a new SDK (mod API 0.2.5): mods can read gems, make new ones, run the Shroud Forge's actions from code and give rings, armour and shields a gem socket. Everything else is as in 0.2.0-dev.29.10.",
+      "apiVersion": "0.2.5",
+      "apiUnchanged": false,
+      "changeCount": 16,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "fixed",
+        "other"
+      ],
+      "highlights": [
+        "Kiln on the main menu",
+        "Nothing changes until a mod asks",
+        "The Shroud Forge lists rings and armour that have a socket",
+        "A mod's gem no longer turns into its base gem when the mod is removed"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.11"
+    },
+    {
+      "version": "0.2.0-dev.29.10",
+      "id": "dev-29-10",
+      "short": "dev.29.10",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Mods for CharosDX's loader",
+      "summary": "A patch for 0.2.0-dev.29.9: mods made for CharosDX's dinput8.dll loader (Sparkworks Enhanced, Cross-Base Storage, Craft From Stations) are added to the Library as mods, and you can read again what an add left out. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.9.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "Sparkworks Enhanced, Cross-Base Storage and Craft From Stations are added as mods",
+        "What Add mods left out can be read again",
+        "0.2.0-dev.29.10 ships the launcher and the runtime only; keep using the 0.2.0-dev.29 SDK (mod…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.10"
+    },
+    {
+      "version": "0.2.0-dev.29.9",
+      "id": "dev-29-9",
+      "short": "dev.29.9",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Unbind keys",
+      "summary": "A patch for 0.2.0-dev.29.8: keys can be unbound in Kiln's menu, and kiln.log records what EMF mod windows do. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.8.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "Keys can be unbound in Kiln's menu",
+        "kiln.log records what EMF mod windows do",
+        "0.2.0-dev.29.9 ships the launcher and the runtime only; keep using the 0.2.0-dev.29 SDK (mod…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.9"
+    },
+    {
+      "version": "0.2.0-dev.29.8",
+      "id": "dev-29-8",
+      "short": "dev.29.8",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Clearer reports",
+      "summary": "A patch for 0.2.0-dev.29.7: clearer XHL and EML lines, and support reports that show where other mods changed the game's code. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.7.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 4,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "XHL plugins no longer say \"Requires XHL-Core\" when XHL-Core is running",
+        "The support report no longer lists a skipped EML mod as \"off\"",
+        "Support reports show where another mod changed the game's code",
+        "0.2.0-dev.29.8 ships the launcher and the runtime only; keep using the 0.2.0-dev.29 SDK (mod…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.8"
+    },
+    {
+      "version": "0.2.0-dev.29.7",
+      "id": "dev-29-7",
+      "short": "dev.29.7",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Creative menu for the host",
+      "summary": "A patch for 0.2.0-dev.29.6: the Creative menu is there for the host again, a clearer note when ShroudForge is switched off, and game-folder mods no longer show \"Will not run\". The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.6.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 4,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "The Creative menu is there for the host from the start",
+        "Mods that Kiln places in the game folder show as running",
+        "EML mods that need ShroudForge say why they are skipped when KILN_SHROUDFORGE=0 is set",
+        "0.2.0-dev.29.7 ships the launcher and the runtime only; keep using the 0.2.0-dev.29 SDK (mod…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.7"
+    },
+    {
+      "version": "0.2.0-dev.29.6",
+      "id": "dev-29-6",
+      "short": "dev.29.6",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Item Skill Descriptions beside Auto Doors",
+      "summary": "A patch for 0.2.0-dev.29.5: Item Skill Descriptions and Auto Doors now work side by side. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.5.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "Item Skill Descriptions works beside Auto Doors, and Auto Doors keeps working",
+        "0.2.0-dev.29.6 ships the launcher and the runtime only; keep using the 0.2.0-dev.29 SDK (mod…",
+        "native/core/compat-rules.json has a new action, original-code, for a Shroudtopia mod: Kiln po…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.6"
+    },
+    {
+      "version": "0.2.0-dev.29.5",
+      "id": "dev-29-5",
+      "short": "dev.29.5",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Auto Doors",
+      "summary": "A quick fix for 0.2.0-dev.29.4: Auto Doors works again next to Item Skill Descriptions. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.4.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "Auto Doors works again when Item Skill Descriptions is on",
+        "0.2.0-dev.29.5 ships the launcher and the runtime only; keep using the 0.2.0-dev.29 SDK (mod…",
+        "The compat rules' defer action stays; Kiln no longer ships a rule that uses it."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.5"
+    },
+    {
+      "version": "0.2.0-dev.29.4",
+      "id": "dev-29-4",
+      "short": "dev.29.4",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Loaders from the game folder",
+      "summary": "A patch for 0.2.0-dev.29.3: plugin-loader and Ultimate ASI Loader mods run from the game folder, Item Skill Descriptions works beside Auto Doors, and Kiln names the Shroudlink core file that stops your Shroudlink mods. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.3.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "Item Skill Descriptions works beside Auto Doors",
+        "Mods that only work from the game folder now get there",
+        "Ultimate ASI Loader and .asi mods work next to Kiln",
+        "Shroudlink singleplayer: Kiln names the file that stops your Shroudlink mods"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.4"
+    },
+    {
+      "version": "0.2.0-dev.29.3",
+      "id": "dev-29-3",
+      "short": "dev.29.3",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "Autosaves and keys",
+      "summary": "A patch for 0.2.0-dev.29.2: autosaves no longer hitch on a hard drive, one key press counts once, Quick Deposit's keys work under Kiln, Shroudlink's K tab works beside Auto Doors, a mod's own log no longer shows as a change, and Kiln's overlay comes back after a frame-generation mod is removed. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.2.",
+      "apiVersion": "0.2.4",
+      "apiUnchanged": false,
+      "changeCount": 10,
+      "sectionKinds": [
+        "fixed",
+        "authors"
+      ],
+      "highlights": [
+        "The last autosave hitches on hard drives",
+        "One key press counts once, also when the game loses the keyboard focus for a moment",
+        "A key's release reaches a mod also while a text field has the focus",
+        "Quick Deposit's keys (G G, K) work when Kiln runs Greeneye's mods"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.3"
+    },
+    {
+      "version": "0.2.0-dev.29.2",
+      "id": "dev-29-2",
+      "short": "dev.29.2",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-16",
+      "title": "XHL mods stay off",
+      "summary": "A patch for 0.2.0-dev.29.1: switched-off XHL mods stay off, the first open of Kiln's mods page no longer stalls the game on a hard drive, and the launcher's text no longer suggests copying a loader over Kiln. The SDK stays at 0.2.0-dev.29. Everything else is as in 0.2.0-dev.29.1.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "fixed"
+      ],
+      "highlights": [
+        "Opening Kiln's mods page the first time no longer stalls the game on a hard drive",
+        "The launcher no longer tells you to copy a loader named dinput8.dll into the game folder",
+        "Switching an XHL mod off in Kiln stops it",
+        "Kiln says when it cannot stop an XHL mod"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.2"
+    },
+    {
+      "version": "0.2.0-dev.29.1",
+      "id": "dev-29-1",
+      "short": "dev.29.1",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": true,
+      "date": "2026-11-15",
+      "title": "Joining a Kiln world",
+      "summary": "A quick fix for 0.2.0-dev.29: players with Kiln could not join a world run by Kiln. Everything else is as in 0.2.0-dev.29.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "fixed"
+      ],
+      "highlights": [
+        "Joining a Kiln world with Kiln works again"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29.1"
+    },
+    {
+      "version": "0.2.0-dev.29",
+      "id": "dev-29",
+      "short": "dev.29",
+      "series": "dev-29",
+      "seriesLabel": "dev.29",
+      "patch": false,
+      "date": "2026-11-15",
+      "title": "Hooks, events and limits",
+      "summary": "OnBoot now runs in a player's game, not only on a dedicated server. In 0.2.0-dev.28 a mod with \"boot\" (for example More Flame Altars) loaded on a dedicated server but not in a game that hosts a world or joins a server, unless \"preview\" was set in kiln.json. That was a mistake in the release: the capability had been tested in a real game and should have shipped on.",
+      "changeCount": 116,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "fixed",
+        "pending",
+        "known"
+      ],
+      "highlights": [
+        "Boot mods load in your game",
+        "Server owners: when Kiln stops a server's start",
+        "A dedicated server that runs a boot mod its players need no longer turns away players who hav…",
+        "When ShroudForge's own loader is in the game folder, Kiln says so"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.29"
+    },
+    {
+      "version": "0.2.0-dev.28",
+      "id": "dev-28",
+      "short": "dev.28",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-14",
+      "title": "OnBoot",
+      "summary": "OnBoot: a mod's content, and its changes to the game's own data, are in place before the game reads them, on the very first start. A boot mod can now raise the number of Flame Altars a base may have, or change the experience each level needs, and the game uses the new values from the first start. Also new: questions about the world and paths, terrain overlays, follow-up moves for weapons, tool wear, values in the game's own UI, block kinds of your own, creature control, update checks in the launcher, and kiln publish. Kiln mods keep working next to another loader that patched the game first. What only a real game can confirm ships switched off until the guided client pass confirms it.",
+      "changeCount": 104,
+      "sectionKinds": [
+        "authors",
+        "players",
+        "servers",
+        "fixed",
+        "other",
+        "known"
+      ],
+      "highlights": [
+        "The mod API is 0.2.3",
+        "Set \"boot\": true in kiln.mod.json and stage statuses, effects, items, spells and talents in M…",
+        "\"boot\": \"required\" makes a start stop with a clear message when that mod's boot content canno…",
+        "\"required\" covers the mod's own files too: one bad entry in its assets.json, blocks/.json, sk…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.28"
+    },
+    {
+      "version": "0.2.0-dev.27",
+      "id": "dev-27",
+      "short": "dev.27",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-13",
+      "title": "NoClip and EMF v40",
+      "summary": "NoClip as a rule of its own, asked for on GitHub (issue 25), and the calls mods were missing: take a buff off, see where a player looks, kick and ban, hear only the hits you care about, put an item on a player, choose the weather, show a value of one item in players' games, roll affixes onto an item. EMF mods built for EMF 0.6.3 and later start again. All of it works on a test server with no player; what a player's own game shows waits for the guided client pass, which has a check for each.",
+      "changeCount": 125,
+      "sectionKinds": [
+        "authors",
+        "players",
+        "servers",
+        "fixed",
+        "known"
+      ],
+      "highlights": [
+        "The mod API is 0.2.2",
+        "One call shape no longer compiles: Events.On<T>(handler, default). The second argument can no…",
+        "PlayerRules.NoClip is a new rule: the player's character flies through terrain, building bloc…",
+        "NoClip.Set(player, on) is Kiln's own switch for a player and returns a result with Ok, On, a…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.27"
+    },
+    {
+      "version": "0.2.0-dev.26",
+      "id": "dev-26",
+      "short": "dev.26",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-12",
+      "title": "Item data and weapon moves",
+      "summary": "The first of the releases that complete the mod API: data that stays with one item, weapons with attacks of their own, typed reads of the game's data, offline tests for mods, and a launcher that can move its data folder to another drive. Almost all of it works on test servers and in Kiln's tests. One session in a real game (Linux, Proton, one player on a test server) has seen the launcher and the game start, item data, mod creatures and the sample weapons' own attacks; the rest waits for a game test (see \"Known limits\").",
+      "changeCount": 60,
+      "sectionKinds": [
+        "authors",
+        "players",
+        "servers",
+        "fixed",
+        "known"
+      ],
+      "highlights": [
+        "Lab and test members are a build error now (KILNX001)",
+        "The mod API is 0.2.1",
+        "InstanceData.Key<T>(\"name\") and item.Get(key) keep a value on one particular item through mov…",
+        "When Kiln cannot tell which of two identical items a value belongs to, it sets the value asid…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.26"
+    },
+    {
+      "version": "0.2.0-dev.25",
+      "id": "dev-25",
+      "short": "dev.25",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-12",
+      "title": "ShroudForge and XHL hotfix",
+      "summary": "A hotfix for 0.2.0-dev.24: ShroudForge mods and EML mods together, XHL mods, Skill Search's search box, and a launcher window that stayed black on some Linux machines.",
+      "changeCount": 7,
+      "sectionKinds": [
+        "players",
+        "known"
+      ],
+      "highlights": [
+        "ShroudForge's data mods apply again next to EML mods",
+        "XHL mods import again",
+        "XHL-Core 2.x is recognised",
+        "XHL-Core starts its XHL mods under Kiln"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.25"
+    },
+    {
+      "version": "0.2.0-dev.24",
+      "id": "dev-24",
+      "short": "dev.24",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-11",
+      "title": "One list of all mods",
+      "summary": "Most of this release comes from players' reports on Nexus and GitHub: a launcher that shows all of your mods in one list, mods of other loaders that really run, and nothing of yours deleted along the way.",
+      "changeCount": 28,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other",
+        "known"
+      ],
+      "highlights": [
+        "One list of all your mods",
+        "No profile to set up",
+        "Removing a mod is one click",
+        "Play works when Steam is closed (Linux AppImage)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.24"
+    },
+    {
+      "version": "0.2.0-dev.23",
+      "id": "dev-23",
+      "short": "dev.23",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-10",
+      "title": "Server page and Shroudlink fixes",
+      "summary": "Launcher fixes for dedicated servers, a Shroudlink client compatibility fix, and an Enshwick update.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "players",
+        "known"
+      ],
+      "highlights": [
+        "The Servers page no longer fails after a start",
+        "Two admin mods in one folder are reported",
+        "No more rewrite loop after an update",
+        "Shroudlink MODS tab compatibility"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.23"
+    },
+    {
+      "version": "0.2.0-dev.22",
+      "id": "dev-22",
+      "short": "dev.22",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-10",
+      "title": "Mods that did not load",
+      "summary": "This build is about mods that did not load. Players reported that mods made for other frameworks were refused by the Library, were invisible in the launcher, or sat in a profile and never ran. It also adds a mod manager inside the game, takes a 48 GiB read out of the first start, and makes the launcher lighter.",
+      "changeCount": 24,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "pending"
+      ],
+      "highlights": [
+        "The Library takes mods the way they are shared",
+        "7z and rar",
+        "Packages shaped like the game folder",
+        "Mods in the game folder are listed"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.22"
+    },
+    {
+      "version": "0.2.0-dev.21",
+      "id": "dev-21",
+      "short": "dev.21",
+      "series": "dev-21-28",
+      "seriesLabel": "dev.21–28",
+      "patch": false,
+      "date": "2026-11-09",
+      "title": "Hook registry and faster EML",
+      "summary": "This build fixes the problems found in the dev.20 review, stops the launcher from removing mods while Enshrouded runs, makes EML mods start much faster, moves the hooks Kiln places on the game into one registry, and helps closed-source DLL mods (XHL, trainers) work next to Kiln.",
+      "changeCount": 34,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "known",
+        "pending"
+      ],
+      "highlights": [
+        "The launcher no longer removes a Library version while Enshrouded runs. Remove and Clean up s…",
+        "EML mods: a mod whose src/mod.lua cannot be read is switched off before the long game-data st…",
+        "EML starts read far less game data: each file at most once per start, and not at all while th…",
+        "The first start after this update still reads all game files once (about 48 GiB on a full cli…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.21"
+    },
+    {
+      "version": "0.2.0-dev.20",
+      "id": "dev-20",
+      "short": "dev.20",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-09",
+      "title": "Windows profiles and EMF 0.6",
+      "summary": "This build fixes Windows profile activation and expands the mod API, building blocks, and compatibility with other Enshrouded mod frameworks.",
+      "changeCount": 12,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Fix profile activation failing on Windows with inspecting \\\\?\\C:: Incorrect function. (os err…",
+        "Update EMF compatibility to 0.6 / API 27, including the official hidden-chat networking proto…",
+        "Fix ShroudForge startup asset publication on Windows, including open archive handles, failed…",
+        "Fix portrait generation on Wine/Proton libraries stored on mounted volumes while retaining ch…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.20"
+    },
+    {
+      "version": "0.2.0-dev.19",
+      "id": "dev-19",
+      "short": "dev.19",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Frame rate and update fixes",
+      "summary": "A fix release for dev.18: a large frame rate drop with an active profile, and updates that skipped new parts.",
+      "changeCount": 4,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Fixed: 0.2.0-dev.18 could drop the game to about 10 fps whenever a profile was active (playin…",
+        "Fixed: updating Kiln skipped parts that are new or became default in the update. Since dev.18…",
+        "If you updated to dev.18 and other frameworks' mods don't load, open the launcher's Runtime p…",
+        "Low frame rate in a world while another game runs at the same time (for example World of Warc…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.19"
+    },
+    {
+      "version": "0.2.0-dev.18",
+      "id": "dev-18",
+      "short": "dev.18",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Other frameworks' mods run",
+      "summary": "Mods made for other Enshrouded frameworks run on Kiln, unchanged, without their own loader installed. Creative mode grows, and dedicated servers get a server pack.",
+      "changeCount": 9,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Mods for other frameworks now run on Kiln, unchanged. Kiln loads them through its own compati…",
+        "The launcher manages mods for every framework like Kiln mods: drop them in or import them in…",
+        "Creative mode, now with everything from the \"Creative Mode\" mod: a creative menu with items,…",
+        "The creative glider: hold S to pitch up and W to dive. The mouse stays free to look around."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.18"
+    },
+    {
+      "version": "0.2.0-dev.17",
+      "id": "dev-17",
+      "short": "dev.17",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Steam Deck white window fix",
+      "summary": "Fixes the game hanging on a white window on Steam Deck, and makes Kiln's overlay attach to the graphics more carefully everywhere.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Steam Deck: the game no longer hangs on a white window when it starts with Kiln. Kiln's in-ga…",
+        "Kiln's overlay now attaches to the graphics more carefully on every system: each function is…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.17"
+    },
+    {
+      "version": "0.2.0-dev.16",
+      "id": "dev-16",
+      "short": "dev.16",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Nexus in the launcher",
+      "summary": "Brings Nexus Mods browsing into the launcher, Steam Deck fixes, and many new tools for mod authors: drawing, creature AI and particle shaders.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Nexus Mods in the launcher: browse and search Kiln mods on Nexus, install and update them fro…",
+        "When Steam starts the game without Kiln, the launcher now says \"No Kiln\" and shows what to do…",
+        "Steam Deck mode: focus no longer gets lost after dialogs or on disabled buttons, B always clo…",
+        "Dropped mods and archives are checked more carefully (no files outside the mod, size and dept…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.16"
+    },
+    {
+      "version": "0.2.0-dev.15",
+      "id": "dev-15",
+      "short": "dev.15",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Nexus build updates",
+      "summary": "The launcher downloaded from Nexus Mods now gets new versions from the Nexus page instead of updating itself.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "The launcher from Nexus Mods no longer updates itself: new versions come from the Nexus page…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.15"
+    },
+    {
+      "version": "0.2.0-dev.14",
+      "id": "dev-14",
+      "short": "dev.14",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "Steam Deck mode and /creative",
+      "summary": "Adds a controller-friendly Steam Deck mode, a simpler first start, admin creative mode, and world progress and player rules for mod authors. Linux builds start again on most systems.",
+      "changeCount": 7,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Linux: the AppImage and .deb start again on Steam Deck and most distributions (they needed a…",
+        "Steam Deck mode: a controller-friendly launcher that starts by itself on a Steam Deck (D-pad,…",
+        "Simpler start: the launcher finds the game by itself, Install Kiln is on the Play page, a \"My…",
+        "Fixed: the game could freeze for minutes per frame when its camera broke (for example after a…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.14"
+    },
+    {
+      "version": "0.2.0-dev.13",
+      "id": "dev-13",
+      "short": "dev.13",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "New server fix",
+      "summary": "A launcher hotfix for creating dedicated servers.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Launcher: New server works again in the released launcher (it stopped with \"kiln.source must…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.13"
+    },
+    {
+      "version": "0.2.0-dev.12",
+      "id": "dev-12",
+      "short": "dev.12",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "Water containers",
+      "summary": "Adds water container items for mods and small launcher and server improvements.",
+      "changeCount": 7,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Mods can make water containers: item blocks for watering cans and water pouches with their ow…",
+        "The launcher's running clock counts from the game's real start, also when the game was starte…",
+        "Servers: Overview offers Install Kiln when a server has none; the menu says Update Kiln once…",
+        "The admin Players page shows players' health."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.12"
+    },
+    {
+      "version": "0.2.0-dev.11",
+      "id": "dev-11",
+      "short": "dev.11",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "Windows start fix",
+      "summary": "Fixes a Windows crash right after Kiln starts and gets the in-game overlay working on Windows.",
+      "changeCount": 3,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Windows: the game no longer crashes right after Kiln starts.",
+        "Windows: the Kiln overlay works (Insert, and the Mods entries on the main and pause menus).",
+        "The overlay logs its input statistics once per opening instead of every 2 seconds."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.11"
+    },
+    {
+      "version": "0.2.0-dev.10",
+      "id": "dev-10",
+      "short": "dev.10",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "First public build",
+      "summary": "Changes since the start of the project:",
+      "changeCount": 10,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Launcher self-update, release tooling and launcher fixes",
+        "Name mods that need a newer runtime; quieter, more accurate logs",
+        "Fix the build-menu crash, hot-load race, creature rules and more",
+        "Fix stations, on-hit statuses, item texts, VFX colours and launcher status"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.10"
+    }
+  ]
+}

@@ -1,0 +1,1843 @@
+{
+  "series": "dev-30",
+  "label": "dev.30",
+  "count": 10,
+  "releases": {
+    "dev-30-9": {
+      "version": "0.2.0-dev.30.9",
+      "id": "dev-30-9",
+      "short": "dev.30.9",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-23",
+      "title": "Fewer fake Flame Altars, server restarts and staged updates",
+      "summary": "A patch for 0.2.0-dev.30.8. Kiln's terrain saves stop adding fake Flame Altars and fake base areas, servers can restart and take mod and Kiln updates on their own, \"Check now\" in the launcher says what it found, and the runtime on Nexus Mods comes as a plain folder. Mod API stays 0.2.16.",
+      "apiVersion": "0.2.16",
+      "apiUnchanged": true,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "servers",
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Fewer fake Flame Altars",
+        "Big bases keep Kiln's terrain edits",
+        "After a game update",
+        "\"Check now\" says what it found"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.9",
+      "lead": [
+        "A patch for 0.2.0-dev.30.8. Kiln's terrain saves stop adding fake Flame Altars and fake base areas, servers can restart and take mod and Kiln updates on their own, \"Check now\" in the launcher says what it found, and the runtime on Nexus Mods comes as a plain folder. Mod API stays 0.2.16.",
+        "**Not checked in a real game yet.** Everything passed Kiln's tests, on Windows where it matters. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Fewer fake Flame Altars",
+                  "body": "Kiln's terrain save adds far fewer extra Flame Altars to the world list and no longer creates fake base areas. Before, crafting stations, storage and beds could act as if those areas were bases. Edits inside a base are saved with that base and add nothing. Edits outside every base, or at a base's edge, still get their own save area, which still counts as an altar in the world list. Worlds drop their redundant altars at their next save. Thanks bisdat (kiln#136, PR #137).",
+                  "tags": [
+                    {
+                      "label": "#136"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Big bases keep Kiln's terrain edits",
+                  "body": "The game saves at most 4,096 terrain chunks per base. Kiln now gives edits in bases bigger than that (about 240 m and up, as with altar-size mods) their own save area, so they can't be skipped at a save."
+                },
+                {
+                  "lead": "After a game update",
+                  "body": "If Kiln can't find the game's save code after an update, it keeps saving every edit rather than risk losing one, and says so in `kiln.log` and in its capability report."
+                },
+                {
+                  "lead": "\"Check now\" says what it found",
+                  "body": "About, Settings and the Deck now say \"Checking for updates…\", then \"Kiln is up to date (version) · checked <time>\", the version available, or why the check failed. Before, a current launcher looked like nothing had happened. Thanks HadToRegister."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "server-owners",
+          "kind": "servers",
+          "title": "Server owners",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Restart from admin tools",
+                  "body": "Kiln.Admin can restart the server: a countdown in chat, a save, then a clean stop. Servers run with kilnctl's systemd unit come back on their own. If you use your own unit, add `SuccessExitStatus=75` and `RestartForceExitStatus=75`."
+                },
+                {
+                  "lead": "Staged updates",
+                  "body": "Mod and Kiln updates can be staged and are applied at the next start, before anything loads them. Checksums are checked, the swap is crash-safe, the previous version is kept for one rollback, and an update that fails to load is rolled back once on its own. A free-space guard (2 GiB plus the world's save size) protects your saves."
+                },
+                {
+                  "lead": "No more rare step stalls",
+                  "body": "Kiln.Admin's file bridge no longer touches the disk on the server's tick thread. That caused rare stalls of up to a second while a save forced files to disk."
+                },
+                {
+                  "lead": "Runtime on Nexus Mods",
+                  "body": "The \"Kiln runtime (manual install)\" file holds the runtime as a folder instead of a zip inside the zip. `kilnctl bundle install kiln-runtime-<version> --dir ...` installs from that folder with the same checks as from the zip. GitHub and frostdev.io keep the zip."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modders-and-tool-authors",
+          "kind": "other",
+          "title": "Modders and tool authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "**Mod API 0.2.16**, unchanged."
+                },
+                {
+                  "lead": "Kiln.Admin (KAP/1)",
+                  "body": "New ops and topics:",
+                  "children": [
+                    {
+                      "body": "`metrics` topic;"
+                    },
+                    {
+                      "body": "`server_restart` and `server_restart_cancel`;"
+                    },
+                    {
+                      "body": "`login_mint` and `login_redeem` (one-time, 60 s);"
+                    },
+                    {
+                      "body": "`update_list`, `update_stage`, `update_cancel` and `update_rollback`."
+                    },
+                    {
+                      "body": "`commands_describe` returns form data for every command (argument types, ranges, options, defaults, the owning mod, the permission node and level)."
+                    },
+                    {
+                      "body": "`command_run` takes a named `source` with a `level` cap. Send both: a line without them still runs as the full-admin dashboard, for older tools."
+                    }
+                  ]
+                },
+                {
+                  "lead": "@kiln/admin-ui",
+                  "body": "The launcher's server admin pages are now a package with Tauri and WebSocket transports, ready for Kiln Web Admin. The launcher itself works as before."
+                },
+                {
+                  "lead": "sigport",
+                  "body": "A must-port list (`tools/sigport/must_port.json`) makes a re-port fail, or warn, when it drops a listed game address."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Flame Altar count in the world list after a save, in a world with Kiln terrain edits inside, outside and at the edge of bases."
+                },
+                {
+                  "body": "A base over 240 m (altar-size mods) keeping Kiln's edits across saves."
+                },
+                {
+                  "body": "Saving with another mod hooking the game's save code."
+                },
+                {
+                  "body": "A restart under kilnctl's real systemd unit, and on a Windows server."
+                },
+                {
+                  "body": "A staged mod and Kiln update applied on a real server, and on Windows."
+                },
+                {
+                  "body": "Installing the Nexus runtime folder with kilnctl.exe on Windows."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-8": {
+      "version": "0.2.0-dev.30.8",
+      "id": "dev-30-8",
+      "short": "dev.30.8",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-23",
+      "title": "Player storage on, building tools change terrain, EMF 0.6.20",
+      "summary": "A patch for 0.2.0-dev.30.7. Player storage starts again on dedicated servers and hosted worlds, building tools from Kiln mods can now actually change terrain in a real game, EMF mods built with EMF 0.6.20 load, and crafting from linked containers shows in the crafting menus' ingredient rows too. Mod API stays 0.2.16.",
+      "apiVersion": "0.2.16",
+      "apiUnchanged": true,
+      "changeCount": 7,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Player storage starts again",
+        "Building tools from Kiln mods change terrain",
+        "EMF 0.6.20 mods load",
+        "Crafting counts"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.8",
+      "lead": [
+        "A patch for 0.2.0-dev.30.7. Player storage starts again on dedicated servers and hosted worlds, building tools from Kiln mods can now actually change terrain in a real game, EMF mods built with EMF 0.6.20 load, and crafting from linked containers shows in the crafting menus' ingredient rows too. Mod API stays 0.2.16.",
+        "**Not checked in a real game yet.** Everything passed Kiln's tests, on Windows where it matters. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Player storage starts again",
+                  "body": "30.7 switched player storage off at start (\"client inventory guard is unavailable\") on dedicated servers and hosted worlds, so mods couldn't register storage. Fixed. The capability text now says which check failed, and when another mod hooked the game function first, which module did it and what to do. Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#135"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Building tools from Kiln mods change terrain",
+                  "body": "Every stroke of a Kiln building tool was refused before the game's terraform ran, and a Remove on the primary button also failed the game's material check. Both are fixed; `kiln.log` and the `tools.actions` capability now say why a stroke did nothing. Thanks bisdat.",
+                  "tags": [
+                    {
+                      "label": "#133"
+                    }
+                  ]
+                },
+                {
+                  "lead": "EMF 0.6.20 mods load",
+                  "body": "Kiln now speaks EMF 0.6.20 (API v48), so mods that ask for it start. A Lua script that plans a path as a given creature (`as`) gets no path, like every EMF path query on Kiln, instead of a script error. Thanks to matenm."
+                },
+                {
+                  "lead": "Crafting counts",
+                  "body": "Crafting menus now count linked containers and opted-in station outputs in their ingredient rows too, not only in the craft count. A production station's screen (Forge, Kiln, Smelter...) shows the game's own counts in its ingredient rows again, because their transfer buttons move only what your bag and Magic chests hold; its \"+1\" / \"+10\" still use station outputs, so a row can read 0 while \"+1\" lights. Linked dyes are listed with the dyes you have. Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#132"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modders",
+          "kind": "authors",
+          "title": "Modders",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "**Mod API 0.2.16**, unchanged."
+                },
+                {
+                  "lead": "EMF (kiln-emf)",
+                  "body": "EmfApi v48: `EmfPathQuery` and `EmfPathResult` grew (56 and 48 bytes); `path_find` still reports unavailable. Mods built with the EMF 0.6.19 and 0.6.20 SDKs both start."
+                },
+                {
+                  "lead": "Crafting stock",
+                  "body": "`set_craft_stock` keeps a count-0 row as \"this item, none\" (it used to drop it). Kiln.Blocks and kiln-items.dll ship together; a half-updated install loses only the output-based fill on station screens."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Player storage on a dedicated server and a hosted world with a mod that registers storage."
+                },
+                {
+                  "body": "EMF Lua 1.41 and Beastmaster 1.20 on Kiln."
+                },
+                {
+                  "body": "Kiln building tools in a real game: a stroke removing terrain, an Add with too little material on each input, the brush radius, yields, undo and Add payment."
+                },
+                {
+                  "body": "Crafting-menu ingredient rows with linked sources at a station, in the inventory and at NPCs; station-screen rows with \"+1\" lit; the dye order."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-7": {
+      "version": "0.2.0-dev.30.7",
+      "id": "dev-30-7",
+      "short": "dev.30.7",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-23",
+      "title": "Player storage, Unlimited Flight, brushes in the picker",
+      "summary": "A patch for 0.2.0-dev.30.6. Mod API 0.2.16 adds player storage (Fuzen777's request): mods can give players bags, quivers and spellbooks of their own that are saved with the character, protected against item loss and duplication, and kept safe when Kiln or the mod is removed. Kiln now has its own Unlimited Flight (/unlimitedflight). Kiln tasks are no longer experimental. Building tools from Kiln mods show their brushes in the game's brush picker. Fixes for a blank launcher on Linux with NVIDIA, ShroudForge mods that walk very large game assets, a stale ShroudForge backup, and saving support reports on the Steam Deck.",
+      "apiVersion": "0.2.16",
+      "apiUnchanged": false,
+      "changeCount": 17,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Unlimited Flight, built in",
+        "Player storage from mods",
+        "Brushes for mods' building tools",
+        "Building tools with only brushes load"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.7",
+      "lead": [
+        "A patch for 0.2.0-dev.30.6. Mod API 0.2.16 adds player storage (Fuzen777's request): mods can give players bags, quivers and spellbooks of their own that are saved with the character, protected against item loss and duplication, and kept safe when Kiln or the mod is removed. Kiln now has its own Unlimited Flight (`/unlimitedflight`). Kiln tasks are no longer experimental. Building tools from Kiln mods show their brushes in the game's brush picker. Fixes for a blank launcher on Linux with NVIDIA, ShroudForge mods that walk very large game assets, a stale ShroudForge backup, and saving support reports on the Steam Deck.",
+        "**Not checked in a real game yet.** Everything passed Kiln's tests, on Windows where it matters. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Unlimited Flight, built in",
+                  "body": "As the host or a server admin, `/unlimitedflight on` gives your own glider unlimited stamina and S/W steering (S climbs, W dives), without Creative Mode. `/unlimitedflight off` turns it off, `/unlimitedflight status` shows what works here. Off by default, and the server's `rules.json` limits still apply."
+                },
+                {
+                  "lead": "Player storage from mods",
+                  "body": "Mods can now give you storage of their own (an extra bag, a quiver, a spellbook) that is saved with your character. Its contents are kept when you remove a mod or Kiln, and come back when you add them again. Your game shows a read-only copy of your own storages, and a quiver or spellbook from a mod can show its arrows and spells in the HUD's ammunition lists. The save editor shows a character's mod storage, and for a local character it can put base-game items back into the character, with an automatic backup; a server that later sees that character holds its own copy instead of handing it back, so nothing is doubled. Admins list and release held storage with `/playerstorage list <player>` and `/playerstorage release <player> <key>`. Thanks to Fuzen777 (#128)."
+                },
+                {
+                  "lead": "Brushes for mods' building tools",
+                  "body": "Building tools from Kiln mods now list their own brushes in the game's brush picker (the first 16, in the mod's order), at their declared sizes. If the picker still shows none, `kiln.log` says why. Thanks to bisdat (#130)."
+                },
+                {
+                  "lead": "Building tools with only brushes load",
+                  "body": "A mod whose building tool has only brushes or tool material pools now gets its tool items and recipes at startup. Thanks to bisdat (#129)."
+                },
+                {
+                  "lead": "A blank launcher on Linux with NVIDIA recovers",
+                  "body": "A launcher that started blank recovers on the next start by drawing through shared memory, remembers what worked and never loops. The switch is under Settings > Advanced > Drawing the launcher."
+                },
+                {
+                  "lead": "ShroudForge mods",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Mods that walk very large game assets (for example Forged and Found 0.16.1) no longer stop startup with \"cannot create a Lua reference, out of auxiliary stack space\". Thanks to Somamint."
+                    },
+                    {
+                      "body": "A stale or incomplete game-data backup is never restored over your current game files, and restoring the backup pair can be undone if it stops halfway."
+                    },
+                    {
+                      "body": "An installed ShroudForge app older than the one Kiln runs no longer opens its broken Modloader and World Editor windows; `kiln.log` says to update it, and mods still load. If the app's version can't be read, its windows open as before, with one `kiln.log` line saying they may fail if the app is old."
+                    },
+                    {
+                      "body": "EML mods whose manifest leaves optional fields empty load."
+                    },
+                    {
+                      "body": "When ShroudForge's startup pass fails inside, `kiln.log` has one plain line naming the mod that was running."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Support reports on the Steam Deck",
+                  "body": "can be saved straight to Downloads, with fallbacks when the Save dialog fails. Reports now also say when a ShroudForge mod is older than the copy Kiln brings."
+                },
+                {
+                  "lead": "EMF mods in big bases",
+                  "body": "Kiln lists entities 5 to 12 times faster for EMF mods, and `kiln.log` says when an EMF mod costs the server more than 2 ms per step, and what it does each step."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modders",
+          "kind": "authors",
+          "title": "Modders",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Mod API 0.2.16",
+                  "body": "Mods built for 0.2.16 need this Kiln; mods for 0.2.15 and earlier keep working."
+                },
+                {
+                  "lead": "Player storage",
+                  "body": "`Items.RegisterPlayerStorage(key, slots, filter, death)` gives each player a storage of your own, saved with their character (`PlayerStorage`, `PlayerStorageInfo`, `Items.PlayerStorages.Of`, `ReturnOrphans`). Contents a player can't use right now are parked, never dropped (`PlayerStorageParkReason`: `Unregistered`, `Overflow`, `Filter`, `Requested`, `Stale`, `Locked`, `ReturnedOutsideKiln`), and come back when the storage registers again; events `PlayerStorageParkedEvent`, `PlayerStorageRestoredEvent`, `PlayerStorageDeathEvent`, `PlayerStorageClientChangedEvent`. A quota of 32 eight-slot pages per player, at most 64 parked items per storage (more go to quarantine). The client copy is trusted by default, with a per-server switch (`storage.trustClient` in `kiln/config/characters.json`). Check `PlayerStorage.Available` before registering. The player's own game gets a read-only copy over channel `kiln:storage` (`PlayerStorage.Client.Rows`, `PlayerStorageClientChangedEvent`); `PlayerStorage.Client.ProvideAmmo` shows a storage's arrows and spells in the HUD's ammunition lists (`Ui.AmmoList`) and equips a pick on the server, and `PlayerStorage.Activate` swaps a stack into the backpack as a fallback; `QuiverSample` shows it all. Item mod data of parked items is kept as long as they stay parked; one player's storage problem no longer stops a world's mod data from saving (`Saves.PlayerStoragePersistenceFailure`, `CharacterSettings.Storage`, `PlayerStorageSettings`). Native: new table `kiln.items.storage` v1. TestKit fakes included. Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#128"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Kiln tasks are normal API",
+                  "body": "Task-thread world reads and compare-exchange writes (`WorldConcurrent` and its types) and TestKit's `FakeWorld.BusyReads`/`BusyWrites` are no longer experimental: no `KILNX003` opt-in is needed (an existing one is harmless). Threading, bounds and capability checks are unchanged."
+                },
+                {
+                  "lead": "Content blocks are checked like the schema and `kiln lint`",
+                  "body": "Values that 30.6 loaded without harm still load, with one warning per block in `kiln.log` and in `kiln blocks`; lint reports them as errors, so please fix them. Still refused, because they made the game misbehave: a hit clip with speed 0 or below, a blend position that isn't a finite number, and an attack or cone angle that isn't a number."
+                },
+                {
+                  "lead": "Behaviour change (Kiln.Blocks)",
+                  "body": "a creature attack's `angle` above 179 is no longer narrowed to 179: 180 to 359 reach that wide, 360 all around, and a 360° cone that affects friends includes the caster. Check creatures that set a wide angle."
+                },
+                {
+                  "lead": "HUD arrow and spell lists",
+                  "body": "After a player used up a stack the game had listed, a mod's row for that item was taken for the game's own, so the pick never reached the mod and the slot emptied until the list was reopened. The game's leftover count-0 row no longer counts, in both Append and Replace; the backpack decides. Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#131"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Building tools",
+                  "body": "Tool-only `blocks.tables.json` files load at startup (#129); the `\"blueprints\": {}` workaround is no longer needed. A required mod whose own tool-only blocks file is malformed is now refused with a clear error. Brushes appear in the picker with their impact config's radius, item tags resolve against the registry's tag list, and `terrainVoxelObject` resolves as a terrain voxel model (#130)."
+                },
+                {
+                  "lead": "EMF",
+                  "body": "`for_each_entity` / Lua `world:entities()` are 5 to 12 times faster in large bases. `state/emf.json` has a per-mod `cost` block, and `kiln.log` names a mod that costs over 2 ms per server step."
+                },
+                {
+                  "lead": "Docs",
+                  "body": "The API reference at https://frostdev.io/kiln/api/ is themed like the wiki, loads much faster and has a name search; nearly every public member has XML docs, each says which release added it, and the kiln-modding agent skill has a generated API index."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Player storage end to end: holders and pages staying out of the world save across a save and restart; paired join, save, leave, death and offline return; firing from a quiver storage debits exactly one arrow; HUD ammo rows from storage; item mod data across a park and restore; the game accepting a character file the launcher's return rewrote."
+                },
+                {
+                  "body": "Kiln's `/unlimitedflight` glide and steering on hosted and dedicated worlds."
+                },
+                {
+                  "body": "Mods' brushes in the brush picker, and Kiln brushes carrying `equipment.terrainVoxelObject` while stroking."
+                },
+                {
+                  "body": "The NVIDIA blank-launcher recovery on real hardware (Wayland and X11), the Steam Deck's real Save dialog, and the ShroudForge backup restore across a real game update."
+                },
+                {
+                  "body": "Forged and Found 0.16.1 starting with the ShroudForge Lua fix."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-6": {
+      "version": "0.2.0-dev.30.6",
+      "id": "dev-30-6",
+      "short": "dev.30.6",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-22",
+      "title": "EMF blocks, block operations and crafting sources",
+      "summary": "A patch for 0.2.0-dev.30.5. EMF mods built with the current EMF SDK load again, and EMF's block functions work on Kiln, so mods such as Night Raids can read and break blocks. Mod API 0.2.15 adds block operations for Kiln mods (read a block, find a wall, break a box) and Fuzen777's requests: crafting sources, so mods can let players craft and dye from linked containers, items given straight into an equipment slot, and rows of their own in the HUD's arrow and spell lists. Two rare hosted-world crashes in mod content are fixed. The save editor shows item, skill and knowledge names in your game's language. The Simplified Chinese translation covers everything new in 30.5.",
+      "apiVersion": "0.2.15",
+      "apiUnchanged": false,
+      "changeCount": 18,
+      "sectionKinds": [
+        "players",
+        "authors"
+      ],
+      "highlights": [
+        "EMF mods built with the current EMF SDK load again",
+        "EMF mods can read and break blocks",
+        "The save editor speaks your game's language",
+        "Craft and dye from linked chests, through mods"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.6",
+      "lead": [
+        "A patch for 0.2.0-dev.30.5. EMF mods built with the current EMF SDK load again, and EMF's block functions work on Kiln, so mods such as Night Raids can read and break blocks. Mod API 0.2.15 adds block operations for Kiln mods (read a block, find a wall, break a box) and Fuzen777's requests: crafting sources, so mods can let players craft and dye from linked containers, items given straight into an equipment slot, and rows of their own in the HUD's arrow and spell lists. Two rare hosted-world crashes in mod content are fixed. The save editor shows item, skill and knowledge names in your game's language. The Simplified Chinese translation covers everything new in 30.5.",
+        "**Not checked in a real game yet.** Everything passed Kiln's tests, on Windows where it matters. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "EMF mods built with the current EMF SDK load again",
+                  "body": "Kiln now speaks EMF 0.6.19 (API v47), so mods built with it, for example Night Raids 1.3.0, Beastmaster 1.19.0 and EMF Lua 1.40, pass the version check. Thanks to matenm (#124)."
+                },
+                {
+                  "lead": "EMF mods can read and break blocks",
+                  "body": "EMF's block functions (what is at a cell, finding a wall, and queued block breaking) now work on Kiln, including EMF's protection around ruins. Natural ground and unbreakable blocks are never removed. Breaks that would drop items aren't available yet, and mods that ask for them are told so. Breaks near the world's edge work, and a burst of heavy terrain damage no longer switches EMF block breaking off until a restart."
+                },
+                {
+                  "lead": "The save editor speaks your game's language",
+                  "body": "Item, skill and knowledge names come from your installed game's own translations, in all 15 of its languages. Search finds items by the translated name and by the English one. Thanks to MagicFox (XHL)."
+                },
+                {
+                  "lead": "Craft and dye from linked chests, through mods",
+                  "body": "Mods can now let you craft from chests they link for you, in another base or outside any base: station, NPC and inventory crafting show and use the counts, and the tinting screen offers the dyes in them. A recipe is paid all or nothing. Thanks to Fuzen777 (#125)."
+                },
+                {
+                  "lead": "Hosting a game with mod items is safer",
+                  "body": "When an item from a mod gets its model or icon a moment late, the host side now finishes it alone; your side no longer rewrites it while the host side reads it, which could rarely crash the game or break the item. Loot that two things roll at the same moment no longer reads a drop table while Kiln is still adding mod items to it, on dedicated servers too."
+                },
+                {
+                  "body": "**Simplified Chinese** covers everything new in 30.5, in the launcher and in the game. Thanks to MagicFox (XHL)."
+                },
+                {
+                  "lead": "Still investigating: AutoDoors and SF Unlimited Flight's glider pitch",
+                  "body": "The 30.5 notes said fixes would come in this update. We haven't found the cause yet: in the report, Kiln's glider hook never switched on, and Kiln passes each of AutoDoors' calls through exactly once. A trace from a run where it happens would settle it (the steps are in PepegaJedi's Discord thread). Until then, try SF Unlimited Flight 1.3.0 or switch AutoDoors off for manual doors. Thanks to PepegaJedi for the reports."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modders",
+          "kind": "authors",
+          "title": "Modders",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Mod API 0.2.15",
+                  "body": "Mods built for 0.2.15 need this Kiln; mods for 0.2.14 and earlier keep working."
+                },
+                {
+                  "lead": "Block operations (kiln.build)",
+                  "body": "`Build.BlockAt` reads what is at a cell: air, terrain or a building block, its material and fill, whether the world placed it or a player did (`BlockProvenance`), hardness and health. `Build.FindWall` finds the first wall between two points: buildings by default, with `FindWallFlags.PlayerTerrain` or `Terrain` also player-placed or any terrain. `Build.BreakBox` breaks the building blocks in a box with the game's own crack damage (`BlockBreakOptions`: instant or damage, an optional selection mask, materials, a protected sphere, terrain health scale and healing time), and with `BlockBreakFlags.PlayerTerrain` also player-placed terrain. Natural ground and unbreakable blocks are never removed. The whole box is read back after a break, and the result (`BlockBreakResult`) counts what was damaged, removed, protected or skipped. Terrain is cleared through Kiln's guarded writer. `BlockBreakFlags.Drops` refuses in this release. A full terrain damage map refuses with `BlockRefusal.DamageMapFull`, and nothing is written."
+                },
+                {
+                  "body": "Capabilities: `build.block_info`, `build.block_metadata`, `build.block_provenance`, `build.find_wall`, `build.break_building`, `build.break_damage`, `build.break_terrain` and `build.break_drops` (off in 30.6), each with its refusal reason."
+                },
+                {
+                  "lead": "Behaviour change (kiln.build)",
+                  "body": "an edit that asked for base or zone protection now refuses, instead of going ahead, when that protection can't be checked because the game's base or zone data is unavailable. Explicit `InBases` and `RespectZones = false` choices are unchanged."
+                },
+                {
+                  "body": "Native: kiln.build gains `block_at`, `find_wall` and `break_box` (table 184 bytes; records `KilnBuildBlockInfo` 64, `KilnBuildBreak` 184, `KilnBuildBreakResult` 136). Callers built against the older table are unchanged."
+                },
+                {
+                  "lead": "Crafting sources",
+                  "body": "`Crafting.AddSource(player, container, CraftSourceOptions)` links a player's container, in any base or in none, as extra crafting stock: `Order` puts it before or after the station outputs, `Filter` (`CraftSourceFilter.Allow` / `Deny`) with `Items` limits what it lends. A source lives as long as its `CraftSourceHandle` or the mod, and is tied to the player's current login (a new registration replaces that player's registrations from earlier logins). A recipe is paid all or nothing inside the game's own recipe transaction. Kiln clients show the counts in station, NPC and inventory crafting. Production stations can't be registered; they lend their outputs through `Stations.SetOutputSource`. Linked sources also feed dyes: the tinting screen lists the dyes in a player's linked sources, and the server takes from the dye bag first, then from the sources, inside the game's own tint step. A server without Kiln offers no source dyes. Capabilities `crafting.sources`, `crafting.source_ui`, `crafting.dye_sources`, `crafting.dye_ui`. Native: kiln.stations gains `add_source`, `remove_source`, `cancel_sources`, `source_stock` and `set_dye_stock` (table 288 bytes). TestKit: `KilnHarness.Crafting` (`Sources`, `Stock`, `Dyes`). Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#125"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Give items straight into equipment",
+                  "body": "`Items.GiveEquip` creates an item and equips it in one step, so no free backpack slot is needed and the item is never in two places or none. The slot's old item either goes to the backpack the game's way (`GiveEquipOptions` with `Replaced.Backpack`) or is destroyed and reported (`Replaced.Take`); `EquipResult.ReplacedItem` / `ReplacedCount` say what was replaced. It's all or nothing, with `DryRun` and `EquipChangedEvent`; `Items.GiveEquipAvailable` and capability `items.give_equip` tell whether it works here. Giving a backpack straight into the bag slot isn't supported yet. Native: kiln.items gains `give_equip` (table 392 bytes; `KilnItemsGiveEquipRequest` 24 bytes). Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#126"
+                    }
+                  ]
+                },
+                {
+                  "lead": "HUD arrow and spell lists",
+                  "body": "`Ui.AmmoList.Provide(kinds, rows, options)` adds rows to the HUD's arrow and spell lists (`AmmoListMode.Append`) or replaces them (`Replace`); the callback gets an `AmmoListContext` (player, held item, the game's own rows). Picks of rows the backpack doesn't hold go to `Ui.AmmoList.Picked`, so the mod's server side can do the swap; real backpack stacks keep the game's own equip. Capabilities `ui.ammo.list` and `ui.ammo.pick` (client). Native: new table `kiln.ui.ammo` v1 (32 bytes), served on Kiln's checked selector hook, so mods no longer each redirect the same game call. Thanks Fuzen777.",
+                  "tags": [
+                    {
+                      "label": "#127"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Content (modders)",
+                  "body": "Late kitbash references (`model`, `icon` and other names kiln.assets serves later) now resolve per clone; in a hosted game a clone the server world has is written only in server Pre, and a second clone of the same definition is no longer skipped once the first resolved. A drop table patched by `drops` or pack rules counts as seen only once the patch is in; other threads that fetch it meanwhile wait."
+                },
+                {
+                  "lead": "EMF (kiln-emf)",
+                  "body": "EmfApi v47 with `spawn_facing`. EMF spawns now check the world a call comes from and EMF's limit of 15 extra components, as EMF does. `block_at`, `find_wall`, `find_wall_ex` (`EMF_FIND_TERRAIN`) and queued `break_blocks` (`EMF_BREAK_WORLD`, `EMF_BREAK_TERRAIN`) run on kiln.build. Kiln clears only the selected cells, where EMF's own clearing can also remove loose terrain just outside the box. Marker bars and drop-producing breaks still report unavailable. EMF parity: 80 full, 19 partial, 45 not yet (docs/kiln/emf-parity.md)."
+                },
+                {
+                  "lead": "Client pass driver (testers)",
+                  "body": "An optional test-only mod, `mods/tests/client-pass-driver`: `/drive` does a check's in-game action (anvil, forge, well, crafting, provoking an enemy, stepping away) through the game's own requests, so the tester only does what needs the screen. Admins only, never packaged."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-5": {
+      "version": "0.2.0-dev.30.5",
+      "id": "dev-30-5",
+      "short": "dev.30.5",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-22",
+      "title": "Servers and Settings redesigned, building-tool APIs",
+      "summary": "A patch for 0.2.0-dev.30.4. The Servers pages are redesigned, and every server action shows what it's doing. Settings is redesigned too, with sections and a search. Mod API 0.2.14 adds custom building tools, which run the game's own terrain tools with Kiln's limits (filtered removal, paid placement, a material picker, build-area checks and the game's own undo), and Fuzen777's requests: controller support for mod UIs, the game's item detail, and outlines through walls. The save editor can add dyes and got a polish pass. Launcher updates take one click. Kiln mode's first start is much faster, and a leftover backup no longer stops EML mods. The Steam Deck's Play page has room for the mod list again. There are fixes for gamepads in Kiln's screens and for cleanup after mod updates.",
+      "apiVersion": "0.2.14",
+      "apiUnchanged": false,
+      "changeCount": 33,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Servers, redesigned",
+        "Servers: every action shows what it's doing",
+        "Settings, redesigned",
+        "The save editor can add dyes"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.5",
+      "lead": [
+        "A patch for 0.2.0-dev.30.4. The Servers pages are redesigned, and every server action shows what it's doing. Settings is redesigned too, with sections and a search. Mod API 0.2.14 adds custom building tools, which run the game's own terrain tools with Kiln's limits (filtered removal, paid placement, a material picker, build-area checks and the game's own undo), and Fuzen777's requests: controller support for mod UIs, the game's item detail, and outlines through walls. The save editor can add dyes and got a polish pass. Launcher updates take one click. Kiln mode's first start is much faster, and a leftover backup no longer stops EML mods. The Steam Deck's Play page has room for the mod list again. There are fixes for gamepads in Kiln's screens and for cleanup after mod updates.",
+        "**Not checked in a real game yet.** Everything passed Kiln's tests, on Windows where it matters. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Servers, redesigned",
+                  "body": "Each server now has one page with seven sections across the top (Overview, Console, Players, World, Mods, Backups and Settings), each with its own tabs, and a switcher in the header to move between servers. Overview shows the state in one word, the buttons that fit it, players online, the newest console lines and a \"Kiln update available\" banner with one-click Update. While a server starts, Overview shows each stage (preparing, Wine where it applies, the server process, loading the world, running), a clock, and about how long the last start took. The old admin pages' links still open the right section."
+                },
+                {
+                  "lead": "Servers: every action shows what it's doing",
+                  "body": "Start, Stop, Restart, Update the game and Install/Update Kiln show their progress the moment you click. You see each step, how long it has taken and the server's newest line, and \"Show details\" lists every line. When an action fails, the panel says why and offers Try again and the console. Stop works while a start is still waiting for the world. Updating Kiln or the game on a running server is one action: stop, install, start again. The servers list has Start and Stop on each row, with the running step and its time, and a Recent list of what happened to your servers."
+                },
+                {
+                  "lead": "Settings, redesigned",
+                  "body": "Settings is split into six sections (General, Mods & profiles, Game & Kiln, Graphics, Updates & online, and Advanced), each with short groups instead of one long page, and each section's first line says where things stand. A search finds any option by name and jumps to it. Every option from before is still there."
+                },
+                {
+                  "lead": "The save editor can add dyes",
+                  "body": "Dyes such as Shades Of Red or Snowfall were missing from Add item. They're listed now, with their own Dyes filter. Thanks to Wulfhram."
+                },
+                {
+                  "lead": "The save editor keeps upgrade levels valid",
+                  "body": "Upgrading a level-255 item could turn it into level 0 in the save. Levels, upgrades, rarity and gems now stay within what the game allows."
+                },
+                {
+                  "lead": "The save editor, polished",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "**Undo and redo** for your edits, up to 100 steps: the buttons at the top, Ctrl+Z and Ctrl+Shift+Z / Ctrl+Y, or the Deck's controls."
+                    },
+                    {
+                      "lead": "Safer saves and restores",
+                      "body": "A restore that fails halfway can no longer leave a half-written save: the current save is backed up first and a verified copy is swapped in. A second save or restore on the same file is refused while one runs. While a save, restore or character load runs, the editor shows it and holds further edits, so a late edit can't be lost silently. \"Read again\" asks before it throws away unsaved changes."
+                    },
+                    {
+                      "lead": "Backups stay with their save",
+                      "body": "Another account's or slot's backups no longer show under your character. Older backups of unknown origin are listed apart (\"Older backups (origin unknown)\") and can still be restored."
+                    },
+                    {
+                      "lead": "Keyboard",
+                      "body": "The whole editor works with the keyboard: skills, moving, swapping and removing items (M to move), and Add item's lists and filters. Durability and water bars work with the keyboard too."
+                    },
+                    {
+                      "lead": "Fixes",
+                      "body": "Clearing a number field and typing a new value no longer adds the digits to the old one (120 then 250 became 1250), and a value typed just before Ctrl+S is saved. Duplicating an item and pressing keys quickly could delete the neighbouring stack. Knowledge entries hidden by the filter can't be removed by accident, and removing several asks first. Gems from mods can go into sockets. A read-only save can't be edited. Add item names the real destination slot (\"Backpack slot 27\")."
+                    },
+                    {
+                      "lead": "Small windows and the Steam Deck",
+                      "body": "Long character names and missing pictures no longer squeeze Skills, the backpack keeps a full row, item details stack below the inventory on narrow windows, and focus outlines are never cut off."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Closing the launcher asks first",
+                  "body": "when Pack Studio, an editor or the save editor has unsaved changes, or the save editor is writing a save. Before, closing the window dropped them."
+                },
+                {
+                  "lead": "EML-R's loader is recognised",
+                  "body": "Kiln now tells EML-R's game-folder loader (`dbghelp.dll`) apart from ShroudForge's own loader. Before, it could call it ShroudForge's. Kiln doesn't run or switch EML-R mods; EML-R loads them itself."
+                },
+                {
+                  "lead": "Launcher updates take one click",
+                  "body": "After **Update**, the launcher restarts by itself after a 5-second countdown (**Later** stops it). It doesn't restart while you play, while Pack Studio or an editor has unsaved work, or while the save editor writes a save; then it says why it waited. After the restart, the new Kiln goes into the game as soon as the game is closed, with the usual backup. Thanks to HadToRegister and netjunk."
+                },
+                {
+                  "lead": "The \"Updated to\" card shows every time",
+                  "body": "After an update, the card sometimes showed only its title, or nothing, because the game's status was read before the new Kiln was in place. Thanks to netjunk for the report."
+                },
+                {
+                  "lead": "Room for the mod list on a Steam Deck",
+                  "body": "In desktop mode (or any short window), the OptiScaler note and ShroudForge's own-loader notice could leave Play's mod list with no rows. Both notices now fold to one line with **Hide**, and Kiln remembers that. The list always keeps three rows, and the column scrolls. Thanks to Somamint."
+                },
+                {
+                  "lead": "Gamepads in Kiln's screens",
+                  "body": "A stick let go is recorded as centred, so a Kiln window or an open list no longer keeps scrolling by itself. A second or virtual controller that sits idle no longer overrides the one you use. Thanks to Fuzen777 (#123)."
+                },
+                {
+                  "lead": "Cleanup after a mod update",
+                  "body": "Kiln now finishes removing the old copy of a mod even if Windows had a file in it open, and no longer leaves a hidden `.kiln-place-…` folder behind."
+                }
+              ]
+            },
+            {
+              "type": "subheading",
+              "id": "players-kiln-mode",
+              "text": "Kiln mode"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A much faster first start",
+                  "body": "The first kiln-mode start, and any start after you change ShroudForge mods, no longer re-reads all of the game's data files (about 50 GB) before writing. Kiln reads samples of them instead, and still checks everything it adds in full. The start bar names each step of the ShroudForge startup pass, so a slow start no longer looks like a hang. On one PC this first start took 2 min 40 s; in Kiln's tests the pass went from 30 s to 4 s."
+                },
+                {
+                  "lead": "A leftover backup no longer stops EML mods",
+                  "body": "A modded backup of the game's data files left by an earlier run (`enshrouded.kfc.bak`) made every EML start fail with \"staged content hash mismatch\". Kiln now checks the backup before it builds anything. If the backup is provably a leftover and the game's own files are untouched, Kiln makes a fresh backup; otherwise it asks you to verify the game files in Steam. When the last check before writing refuses a start, it now says what to do. Thanks to potter420 (#122)."
+                },
+                {
+                  "lead": "No warning about mods you switched off",
+                  "body": "Kiln mode no longer warns that mods are off this start when you switched them off yourself (for example ShroudForge 1.8 mods turned off in the mod list)."
+                },
+                {
+                  "lead": "Writes the game can't confirm",
+                  "body": "After a write the game can't confirm, kiln mode reports those writes as unavailable, as ShroudForge does, instead of failing again: asset writes until the game restarts, entity writes until the next world session."
+                },
+                {
+                  "lead": "Hosted worlds",
+                  "body": "On a hosted game, mod overrides in kiln mode follow the world you host, so the right values come back when a mod stops. While a hosted world is loading or closing, kiln-mode mods get \"not ready\" instead of reading the wrong world."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "modders",
+          "kind": "authors",
+          "title": "Modders",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Mod API 0.2.14",
+                  "body": "Mods built for 0.2.14 need this Kiln; mods for 0.2.13 and earlier keep working."
+                },
+                {
+                  "lead": "Custom building tools (kiln.tools)",
+                  "body": "`BuildingToolBlock` with `TerrainBrushBlock` brushes and an optional `ToolMaterialPoolBlock`. Primary and secondary are a declarative `TerrainToolAction` (`Mode` = `TerrainToolMode.Remove` | `Add`, a per-tool `RemoveMaterials` list of terrain cells, `TerrainOnly`). Tools run the game's own terraform, so the game's own payment (backpack, then connected magic chests), its own mining yields, its normal undo with exact refunds and its building-area permissions all apply. Kiln only narrows what a tool may remove or place: buildings and props are never touched, and a stroke crossing the Flame Altar edge is refused as a whole."
+                },
+                {
+                  "body": "Pool entries (`ToolMaterialPoolEntry`: item, terrain material, voxels per item) must be materials of the game's terrain pool. Kiln keeps the pool to itself and doesn't add rows to the game's material pools, so vanilla tools and magic-chest counts are unchanged."
+                },
+                {
+                  "body": "While a mod's tool is held, the game's material picker shows only that tool's pool and the brush list shows the tool's own brushes. Vanilla tools are unaffected."
+                },
+                {
+                  "body": "`BlockIdentity.Legacy(Guid | uint)` on items, recipes, tools, brushes and knowledge entries keeps the identity an item had in an older mod, so saves made with it keep their items."
+                },
+                {
+                  "body": "`RecipeBlock.MenuGroup` puts a recipe into an existing station tab (`CraftingGroups.<Station>.<Tab>`, for example `CraftingGroups.Carpenter.Essentials`, or a `CraftingGroupRef`). `RecipeBlock.TrackCrafted` marks a recipe as tracked when crafted."
+                },
+                {
+                  "body": "`KnowledgeBlock` (`Trigger` = `Pickup` | `Craft`) tracks picking up an item or crafting a recipe, like the game's own knowledge entries."
+                },
+                {
+                  "body": "Native: new table `kiln.tools` v1 (64 bytes: status, define/remove family, material snapshot, presentation status; `register_action` reserved, returning unavailable). Capabilities: tool actions, terrain carve, payment, history, picker and brush rows, each with its refusal reason."
+                },
+                {
+                  "body": "Mods with building tools can be loaded, unloaded and baked in the TestKit and SDK, so their items exist on a player's first start."
+                },
+                {
+                  "body": "Not yet: `ToolMaterials.TrySnapshot` (per-player stock counts) reports unavailable in this release. Tool actions are declarative only: there is no mod callback."
+                },
+                {
+                  "body": "Controller support for mod UIs (#119): bind actions to controller buttons and combinations (`Pad:A`, `Pad:LB+A`, ...), read the slot the game's controller selection is on (`Ui.Inventory.Selected`), and handle controller presses on that slot (`SlotClickOptions.Pad`). TestKit: `HarnessUiInventory.Select`, `PressPad`. Thanks Fuzen777."
+                },
+                {
+                  "body": "Visible slots and clicks carry rarity and level (#121), and player and open-container slots give the proven server item entity (`VisibleSlot.ServerEntity`); new `kiln.ui.slots` v1 table. The released 0.2.13 slot records are unchanged for existing mods. Thanks Fuzen777."
+                },
+                {
+                  "body": "Captured item detail (#120): the text and computed numbers of the game's own item panel after the player inspected the item (`Ui.Values.ItemDetail`, capability `ui.item_detail`, client only), with an explained miss instead of invented stats. Thanks Fuzen777."
+                },
+                {
+                  "body": "`OutlineOptions.ThroughWalls` (#111): an outlined entity can also be seen through walls as a screen-space silhouette that respects outline suppression, priority and lifetime (capability `ui.world_outline.through_walls`; kiln.render v3). Thanks Fuzen777."
+                },
+                {
+                  "body": "ABI note: outline status gains an optional position tail (24 to 56 bytes, alignment 4 to 8); existing 24-byte callers, including 4-byte-aligned ones, are supported unchanged."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coming-next",
+          "kind": "other",
+          "title": "Coming next",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Fixes for AutoDoors and Unlimited Flight's glider pitch under Kiln (thanks to PepegaJedi) are planned for 0.2.0-dev.30.6."
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-4": {
+      "version": "0.2.0-dev.30.4",
+      "id": "dev-30-4",
+      "short": "dev.30.4",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-21",
+      "title": "Kiln mode starts again",
+      "summary": "A small patch for 0.2.0-dev.30.3: kiln mode starts again. Kiln's interpreter for ShroudForge mods was refused at every start in 0.2.0-dev.30.2 and 30.3, so no ShroudForge mod ran in kiln mode. Kiln's bundled ShroudForge, the default, was not affected.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "Kiln mode starts",
+        "Switching to kiln mode after the bundled ShroudForge"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.4",
+      "lead": [
+        "A small patch for 0.2.0-dev.30.3: kiln mode starts again. Kiln's interpreter for ShroudForge mods was refused at every start in 0.2.0-dev.30.2 and 30.3, so no ShroudForge mod ran in kiln mode. Kiln's bundled ShroudForge, the default, was not affected.",
+        "**Not checked in a real game yet.** Both fixes passed Kiln's tests, including a Windows test with the real files. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln mode starts",
+                  "body": "In 0.2.0-dev.30.2 and 30.3, Kiln turned its own interpreter away at every start: the interpreter's file was missing the build mark Kiln checks before it hands it the ShroudForge mods (`kiln.log`: \"not the ShroudForge-dialect owner\"). So none of kiln mode's 30.2 and 30.3 additions could run in a game. Kiln mode starts now, and Kiln's release checks refuse a build where that mark is missing or differs."
+                },
+                {
+                  "lead": "Switching to kiln mode after the bundled ShroudForge",
+                  "body": "When you switched from Kiln's bundled ShroudForge to kiln mode, the start stopped at the game data the bundled ShroudForge had prepared (`kiln.log`: \"the live enshrouded.kfc is neither the BASE nor output Kiln can prove it published\"), and no ShroudForge mod ran. Kiln now puts the game's own data back when it can prove what the bundled ShroudForge wrote. When it can't, it tells you to verify the game files in Steam (Properties, Installed Files) and then start the game again from the Kiln launcher."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coming-next",
+          "kind": "other",
+          "title": "Coming next",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "The next launcher update installs the matching Kiln by itself after the launcher restarts, when the game is closed."
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-3": {
+      "version": "0.2.0-dev.30.3",
+      "id": "dev-30-3",
+      "short": "dev.30.3",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-21",
+      "title": "EMF hits, more of ShroudForge on Kiln's engine, and new mod APIs",
+      "summary": "EMF mods that react to hits now get them, kiln mode runs many more ShroudForge mods, and EML mods that a ShroudForge server keeps off are named in the log. For mod authors, mod API 0.2.13 adds building input, Steam messages, game textures, using an item for a player, container names, the pointer and drag and drop, and recipe tank water. It also fixes item loss in Items.Move and the inventory marks at 1440p and 4K.",
+      "apiVersion": "0.2.13",
+      "apiUnchanged": false,
+      "changeCount": 43,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "fixed",
+        "other"
+      ],
+      "highlights": [
+        "EMF mods that react to hits get them now",
+        "Chat history search",
+        "EML mods on a ShroudForge server are no longer silently off",
+        "A server's Mods page says when a mod talks to other players over Steam"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.3",
+      "lead": [
+        "EMF mods that react to hits now get them, kiln mode runs many more ShroudForge mods, and EML mods that a ShroudForge server keeps off are named in the log. For mod authors, mod API 0.2.13 adds building input, Steam messages, game textures, using an item for a player, container names, the pointer and drag and drop, and recipe tank water. It also fixes item loss in `Items.Move` and the inventory marks at 1440p and 4K.",
+        "**Not checked in a real game yet**, unless an entry says it was lab-tested. Everything passed Kiln's tests. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "EMF mods that react to hits get them now",
+                  "body": "EMF's `on_hit` and Lua's `emf.on_hit` report every hit the server applies to a creature, player or placed object, after the server's step, as on EMF. This is what Mage Skills' Quick Thinking needed. Fall, shroud, cold and drowning damage aren't reported yet, and changing hits (hit rules) and buffs are still to come. Lab-tested. Thanks to PepegaJedi for the report."
+                },
+                {
+                  "lead": "Chat history search",
+                  "body": "With chat history on, **Ctrl+R** searches your earlier chat lines in the HUD and Social chat. Type to filter, **Ctrl+R** or **Down** for older matches, **Ctrl+Shift+R** or **Up** for newer. **Enter** or **Tab** puts the line into the chat box without sending it, **Esc** gives your draft back. Thanks to bisdat, who wrote it (PR #106)."
+                },
+                {
+                  "lead": "EML mods on a ShroudForge server are no longer silently off",
+                  "body": "On a dedicated server that runs ShroudForge, an EML mod needs an `extended.mod.json` with `\"enabled\": true`, and a mod you unzip yourself has none. `kiln/logs/kiln.log` now names those mods at the start, and `kiln/state/eml.json` says what each one needs. The dedicated-server guide has the file to copy. EML mods in `kiln/eml/mods` don't run in such a start either (ShroudForge reads only its own folder), and the log says so. Thanks to sidelia for the report."
+                },
+                {
+                  "lead": "A server's Mods page says when a mod talks to other players over Steam",
+                  "body": ""
+                },
+                {
+                  "lead": "Clearer loader reports",
+                  "body": "`kiln.log` says how many EML mods ShroudForge runs from its folder (\"N of M\"), with their names. When you chain EMF's own loader on purpose, the report calls it info (\"EMF runs its own mods; that's how this setup works\") instead of a problem. An EMF mod you copied into `emf/mods` by hand no longer reads \"in Kiln's Library, so it does not load\": the reason now says EMF loads your copy. And Live Map (its `IPHLPAPI.DLL` in the game folder) is recognised: its hooks are logged as known and harmless, not as a warning. Thanks to PepegaJedi and sidelia for the reports."
+                }
+              ]
+            },
+            {
+              "type": "subheading",
+              "id": "players-kiln-mode",
+              "text": "Kiln mode"
+            },
+            {
+              "type": "paragraph",
+              "text": "Kiln mode is still a choice in Settings (the ShroudForge card, **Kiln's interpreter**), and Kiln's bundled ShroudForge stays the default. This update gives kiln mode many more of the parts ShroudForge mods use."
+            },
+            {
+              "type": "paragraph",
+              "text": "**Not checked in a real game yet.** These parts are tested on Kiln's test hosts only. The mods named below are what each part is for, not mods we have run in a game with it. Tell us what you see."
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Entities and components",
+                  "body": "Mods can find entities, read their components and change components the game does not track or save itself, in a world you host (single player included) or on a dedicated server."
+                },
+                {
+                  "lead": "Attributes",
+                  "body": "Mods can read and change attributes, with the game's own formulas (maxima, clamps) applied first. sf-unlimited-flight's \"Unlimited Glider Stamina\" needs this."
+                },
+                {
+                  "lead": "World settings",
+                  "body": "Mods can read and change the world's settings field by field and put them back when switched off, as SF Survival's \"Infinite Weapon Durability\" does."
+                },
+                {
+                  "lead": "The game's loaded resources",
+                  "body": "Mods can read the items, recipes and other resources the game has loaded, change their values in a world you host, and find a loaded resource by one of its fields (an item's id, for example), as sf-crafting-essentials' recipe changes do. An entity's template is found too."
+                },
+                {
+                  "lead": "Template components",
+                  "body": "Mods can read and change a component of the template an entity was spawned from, and put it back when switched off, as SF Survival's \"No Fall Damage\" does."
+                },
+                {
+                  "lead": "Building cursor and props",
+                  "body": "Mods can read your building cursor and find the props of an area with their positions. A prop's scale can be changed where the game allows it."
+                },
+                {
+                  "lead": "Voxel grid",
+                  "body": "Mods can read the voxel grid's size and cell size. Reading and changing voxels is not in kiln mode yet."
+                },
+                {
+                  "lead": "Mod shortcuts",
+                  "body": "A mod's keyboard and mouse shortcuts work in kiln mode now. Change them on Kiln's ShroudForge page."
+                },
+                {
+                  "lead": "Building for you",
+                  "body": "Mods that place or remove blocks for you use Kiln's new building input (below), on game client 26430625 only."
+                },
+                {
+                  "body": "**Without Kiln's menu**, kiln mode now shows its own \"do not save\" banner when a mod that keeps data in your saves is off."
+                },
+                {
+                  "body": "Clearer texts for the mods kiln mode holds back, and why."
+                },
+                {
+                  "body": "Anything that needs ShroudForge 1.8 stays off."
+                },
+                {
+                  "body": "Still not in kiln mode: reading and changing voxels, spawning, placing and destroying entities, the game's own functions, and impacts. Those calls answer \"unavailable\", as ShroudForge's own do. Whether a mod keeps working without them depends on the mod."
+                },
+                {
+                  "body": "For testers: a small test mod, the kiln-mode probe (`mods/tests/sf-kiln-probe` in Kiln's repository), writes one line per kiln-mode read to `kiln/logs/kiln.log`. [Testing kiln mode](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/shroudforge-kiln-mode-testing.md) says what to look for."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "Adapted from ShroudForge by bonsaibauer, MIT."
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "The mod API is **0.2.13**. It only adds: nothing was removed or changed."
+            },
+            {
+              "type": "subheading",
+              "id": "mod-authors-c",
+              "text": "C#"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "**Building input** (`BuildingInput`, Kiln.Client). Your mod can send the local player's ordinary building input: `Select`, `Place`, `Remove`, `Undo` and `Dismantle`, as if the player pressed the keys. The server still checks permissions, resources, range and placement. A first-class, supported API on game client 26430625. Kiln hooks the game's input only when a mod first uses it, so nothing changes for players without such a mod. One request at a time for the whole game (`Busy` otherwise), and `Ok` means queued, never \"built\": follow `Request.State`. Not checked in a real game yet. Guide: [Building as the local player](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/modding/building-input.md)."
+                },
+                {
+                  "body": "**Steam messages** (`SteamMessages`, Kiln.Network). A mod that sets `\"steamMessages\": true` in its `kiln.mod.json` (`<KilnSteamMessages>true</KilnSteamMessages>` in the project file writes it) can send and receive its own Steam peer-to-peer messages on leased channels, one session-answering lease per process. The opt-in is a declaration for trusted mods, not a sandbox. Not yet tried with real Steam: covered by automated tests only."
+                },
+                {
+                  "body": "**Game textures** (`GameTexture`, `GamePixelFormat`). Turn the game's texture data into RGBA8 pixels and back: BC1 to BC7, packed, 8 to 64-bit formats, mip chains (`Decode`, `DecodeMip`, `Encode`)."
+                },
+                {
+                  "lead": "Use an item for a player",
+                  "body": "(`Abilities.UseItem(player, slot)`, server, tick thread). The player uses the consumable in one of their own slots the way the game does from the hotbar: the item's sequence plays, one item is taken at the consume event, and the buff gets the item's own values and time. The answer is an `ItemUseResult` (`Started`, or why not: `NotConsumable`, `EmptySlot`, `Busy`...). Use it rather than `ApplyBuff` for food, whose buff types hold no numbers. Lab-tested (#110, thanks Fuzen777)."
+                },
+                {
+                  "body": "**Container names** (`Items.SetContainerName(container, name)`). Renames a chest or other container through the game's own rename, so the name replicates and saves; `\"\"` clears it. The Rename field's rules apply: at most `Items.ContainerNameMaxChars` (48) characters and `Items.ContainerNameMaxBytes` (64) bytes, no control characters. The task gives `true` when the game took the name. Lab-tested (#112, thanks Fuzen777)."
+                },
+                {
+                  "lead": "The pointer and drag and drop in Kiln windows",
+                  "body": "(`UiDraw`): `Pointer` (in the overlay's pixels), `ButtonHeld(UiMouseButton)`, `DragSource(kind, payload, preview)` and `DropTarget(kind)`. Kinds are your mod's own, so another mod's target never gets your payload. On an older kiln.ui they answer null or false. Not checked in a real game yet (#113, thanks Fuzen777)."
+                },
+                {
+                  "lead": "Where a slot click was",
+                  "body": "(`SlotClick.Pointer`): the press's position in the overlay's pixels, the space `UiDraw` draws in (#107, thanks Fuzen777)."
+                },
+                {
+                  "lead": "Tank water for recipes",
+                  "body": "A new recipe's `\"water\": n` now draws water from the station's tank (`\"waterCharges\"` in a change to a game recipe). In C#: `RecipeDefinition.Water` and `ContentEntry.CraftingWater`. Pack Studio's recipes have **Water from the tank**. The game's old \"Water\" item (`Food_T1_raw_hydration_Water_Pouch_Filled_DEPRECATED`) is a canteen item that a craft takes from the crafter, never tank water: Pack Studio gives it a note instead of passing it off as tank water, and the new lint **KL408** warns about it, and about water at a station without a tank. Thanks to netjunk for the report."
+                },
+                {
+                  "lead": "`GameEvents.Each` and `Post` by name are cheap now",
+                  "body": "They resolved the event name and rebuilt the event list on every call (about 60 ms each). The name is now looked up once, and new overloads take a `GameType`: `GameEvents.Each(GameType, handler)` and `GameEvents.Post(GameType, fields)` (#114, thanks Fuzen777)."
+                },
+                {
+                  "body": "**Outline an entity** (`Ui.World.Outline(entity, OutlineOptions)`, client only). Lights an entity's model with the game's own highlight, the outline the building cursor draws. `OutlineOptions` has `Color` (gold by default), `Pulse`, `Priority` and `Duration`; the `WorldOutline` you get back has `State`, `Reason` and `Dispose()`, and `Ui.World.ClearOutlines()` ends all of your mod's outlines. Two mod colours show at once (a third shares the nearest), and the game's own highlight comes first unless the player sets `\"ui\": {\"outlines\": \"mods-first\"}` in `kiln.json` (`\"off\"` turns mods' outlines off). It does not show through walls. Game client 26430625; ask `Ui.World.OutlinesAvailable` first. `Kiln.TestKit` records outlines in `KilnHarness.Outlines`. Not checked in a real game yet (#111, thanks Fuzen777)."
+                }
+              ]
+            },
+            {
+              "type": "subheading",
+              "id": "mod-authors-native",
+              "text": "Native"
+            },
+            {
+              "type": "paragraph",
+              "text": "New public members, each appended at the end of its table (check `header.size` before calling):"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "kiln.world",
+                  "body": "`named_service_open`, `named_service_snapshot`, `named_service_close`, `named_service_compare_exchange` (offsets 616 to 640), and `ecs_registration` (648) with `KilnEcsRegistrationDetail`; table 656 bytes."
+                },
+                {
+                  "lead": "kiln.assets",
+                  "body": "`loaded_snapshot` (232), `loaded_list` (240), `loaded_scalar_compare_exchange` (248) with `KilnLoadedInfo`; table 256 bytes."
+                },
+                {
+                  "lead": "kiln.build",
+                  "body": "`grid_for_session` (152) with `KilnBuildGridSpec`; table 160 bytes."
+                },
+                {
+                  "lead": "kiln.client",
+                  "body": "`building_input_submit`, `building_input_status`, `building_input_cancel` (56 to 72) with `KilnBuildingInput`; table 80 bytes."
+                },
+                {
+                  "lead": "kiln.net",
+                  "body": "the Steam message members (`steam_status` to `steam_accept`, 128 to 176; table 184 bytes) are in the SDK's headers now, every member but `steam_status` taking its owner first. A native plugin is never admitted to a lease: `steam_open` answers unavailable to it."
+                },
+                {
+                  "lead": "kiln.abilities",
+                  "body": "`item_use` (312); table 320 bytes."
+                },
+                {
+                  "lead": "kiln.items",
+                  "body": "v9, `container_rename` and `rename_status` (feature `items.rename`); table 384 bytes."
+                },
+                {
+                  "lead": "kiln.ui",
+                  "body": "`pointer`, `drag_source` and `drop_target`, a size-guarded tail at byte 1056; table 1080 bytes."
+                },
+                {
+                  "lead": "kiln.engine gate measurements",
+                  "body": "a gate hold now ends at the Scene word's release, and the priority restore is measured on its own (`restore_ns`). `KilnEngineGateStats` grows from 96 to 120 bytes (`restores`, `restore_ns_total`, `restore_ns_max`) and `KilnMutationReply` from 48 to 56. `gate_stats` still takes a 96-byte record. Validated on native Windows (#58, thanks bisdat)."
+                },
+                {
+                  "lead": "kiln.render",
+                  "body": "v2, outlines appended after v1's drawing and camera (`outline`, `outline_info`, `outline_remove`, `outline_clear`, `outline_status`; feature `ui.world_outline`); table 152 bytes."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixes",
+          "kind": "fixed",
+          "title": "Fixes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "`Items.Move` into a player no longer loses items",
+                  "body": "A move into a player or NPC without a target slot now lands only in the backpack, never in equipment or on the action bar (unless you pass `MoveOptions.ActionBar`). When nothing fits it answers `NoRoom` and nothing moves, an empty equipment slot as a target is refused (use `Items.Equip`), and a move that left items out of reach is rolled back (#109, thanks Fuzen777)."
+                },
+                {
+                  "lead": "Inventory marks and clicks land on the right slot at every resolution and UI scale",
+                  "body": "`Ui.Inventory` marks, clicks, `Hovered` and docked panels were scaled by the wrong size, so at 3840x2160 they sat at twice the slot's position (and off at 1440p, 1280x720 or a larger UI scale). (#107, thanks Fuzen777)."
+                },
+                {
+                  "lead": "Kiln's impact programs come back after a world change",
+                  "body": "When a new world's registry sat at the old one's address, Kiln's programs were missing and the next registration of the same program was refused as \"registered already\" (`ApplyBuff` and `RemoveBuff` too). Registering the same program again now succeeds, so a mod may register at every world start (#108, thanks Fuzen777)."
+                },
+                {
+                  "body": "An interrupted mod update no longer leaves its hidden temporary folder behind: Kiln records it first and removes it at the next update or uninstall. This covers interrupted updates from this version on; folders left by older versions are not touched."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coming-next",
+          "kind": "other",
+          "title": "Coming next",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Kiln's registries, one data stage for all mods, richer UI windows and more come in 0.2.0-dev.31. EMF hit rules, the missing hit kinds and buffs come in a later patch."
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-2": {
+      "version": "0.2.0-dev.30.2",
+      "id": "dev-30-2",
+      "short": "dev.30.2",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-21",
+      "title": "ShroudForge mods on Kiln's own engine and Crucible polish",
+      "summary": "Kiln can now run ShroudForge mods itself, as a new choice in Settings that is off by default. This patch also makes Crucible look and read like the rest of Kiln, lets you install a pack without starting the game, fixes Kiln's overlay next to ReShade, and has Pack Studio read the game's items by itself.",
+      "changeCount": 26,
+      "sectionKinds": [
+        "other"
+      ],
+      "highlights": [
+        "Choose how ShroudForge mods run",
+        "A warning before Play, when it matters",
+        "\"Do not save\" when a mod with save data is off",
+        "The mod menu key works in kiln mode"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.2",
+      "lead": [
+        "Kiln can now run ShroudForge mods itself, as a new choice in Settings that is off by default. This patch also makes Crucible look and read like the rest of Kiln, lets you install a pack without starting the game, fixes Kiln's overlay next to ReShade, and has Pack Studio read the game's items by itself.",
+        "**Not checked in a real game yet.** These changes passed Kiln's tests. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "kiln-mode-kiln-can-run-shroudforge-mods-itself",
+          "kind": "other",
+          "title": "Kiln mode: Kiln can run ShroudForge mods itself",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Kiln can now run ShroudForge mods itself. **Kiln mode** is a new backend for ShroudForge mods: Kiln reads and runs them on its own interpreter, with no separate ShroudForge runtime in the game. **It is off by default and stays off unless you turn it on**: Kiln's bundled ShroudForge remains the default for every install, new and existing."
+            },
+            {
+              "type": "paragraph",
+              "text": "**New, and not checked in a real game yet.** Kiln mode is new in this release. It passed Kiln's tests, but it has not been checked in a real game yet. To try it, choose **Kiln's interpreter** on the ShroudForge card in Settings; it applies from the next start, and your choice is per game. If something looks wrong, choose Kiln's bundled ShroudForge again and tell us on GitHub or Discord with `kiln/logs/kiln.log` and `kiln/state/sfi.json`. Want to help test it? [Testing kiln mode](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/shroudforge-kiln-mode-testing.md) lists seven things to try on a copied world and what to send us."
+            },
+            {
+              "type": "subheading",
+              "id": "kiln-mode-kiln-can-run-shroudforge-mods-itself-players",
+              "text": "Players"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Choose how ShroudForge mods run",
+                  "body": "Settings has a new **ShroudForge** card with three choices: **Kiln's bundled ShroudForge** (the default), **My installed ShroudForge** (replaces the old \"Use my installed ShroudForge\" switch, which keeps working) and **Kiln's interpreter** (kiln mode). The choice is per game and applies from the next start; the card also shows what the last start used."
+                },
+                {
+                  "lead": "A warning before Play, when it matters",
+                  "body": "In kiln mode the launcher checks your ShroudForge mods before the game starts. A mod Kiln cannot run whole is skipped for that start, with its reason, and a dialog lists it before the game opens. Cancel is the default; nothing is switched off or deleted."
+                },
+                {
+                  "lead": "\"Do not save\" when a mod with save data is off",
+                  "body": "Some mods keep data in your saves (Quiver & Spellbook's ammo, for example). If such a mod is off for a start, the warning before Play, a banner in the game, a badge on the mod's row and a marker on the pause menu's Mods entry say: do not save while this mod is off; restore it and restart first."
+                },
+                {
+                  "lead": "The mod menu key works in kiln mode",
+                  "body": "ShroudForge's menu key (F9 by default) opens Kiln's ShroudForge page in the game: the mods of this start, their settings and their action buttons. Settings changed there apply at the next start."
+                },
+                {
+                  "lead": "Switching back is one choice",
+                  "body": "Choose Kiln's bundled ShroudForge on the card. Your mods, their settings and your own mod folders stay as they were."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "What kiln mode does not do yet, so a few mods run with a feature off:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Mod keyboard shortcuts (`shroudforge.input`) answer \"not pressed\" in kiln mode for now."
+                },
+                {
+                  "body": "In-game world changes (entity queries and writes, props, voxels, in-game asset reads) answer \"unavailable\"; mods that check for them keep running without that feature."
+                },
+                {
+                  "body": "Mod DLLs load at the start; a DLL Kiln has no reviewed rule for is skipped with the reason."
+                },
+                {
+                  "body": "Kiln mode follows the ShroudForge 1.7.9 mod API; mods that need ShroudForge 1.8 keep working on the default backend."
+                }
+              ]
+            },
+            {
+              "type": "subheading",
+              "id": "kiln-mode-kiln-can-run-shroudforge-mods-itself-mod-authors",
+              "text": "Mod authors"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Your ShroudForge mods need no change for kiln mode. Kiln runs `mod.json` / `extended.mod.json` packages, their startup pass, their Lua runtime and their DLLs. Functions Kiln does not provide yet give ShroudForge's own \"unavailable\" answer (`nil`/`false` plus a reason), never a surprise `nil`: guard optional features with `runtime.has` or `pcall` as you would for ShroudForge."
+                },
+                {
+                  "body": "Differences you can see: a callback running over 10 s of Lua time ends that mod for the start; compute-heavy Lua is slower (a tight arithmetic loop about 2.5 times); live reload takes Lua-only mods, and an edited mod needs a restart; settings changed in kiln mode apply at the next start."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "Adapted from ShroudForge by bonsaibauer, MIT."
+            }
+          ]
+        },
+        {
+          "id": "also-in-this-patch",
+          "kind": "other",
+          "title": "Also in this patch",
+          "blocks": [
+            {
+              "type": "subheading",
+              "id": "also-in-this-patch-players",
+              "text": "Players"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Share to Crucible asks first",
+                  "body": "The first time you share a profile, Kiln shows what goes up (the mod list and the mods' files Crucible doesn't have yet, with about how much), what stays on your PC (your mod settings and your own data edits), and that your saves, worlds and characters are never sent. The pack is link-only: only people you give the link or code to can open it. **What is Crucible?** next to the button explains the rest. Updating a link you already shared doesn't ask again. Thanks to netjunk for the suggestion."
+                },
+                {
+                  "lead": "Install a pack without playing",
+                  "body": "The pack preview has **Install** next to **Install and play**: it adds the pack as its own profile without loading it or starting the game, so it works while Enshrouded is running."
+                },
+                {
+                  "lead": "No more two profiles with the same name",
+                  "body": "An installed pack's profile is named after the pack and its creator, like \"My mods (Felup's pack)\", and you can change the name before installing. A name you already use gets a number."
+                },
+                {
+                  "lead": "The pack preview shows Crucible's checks",
+                  "body": "\"Checks: passed\", things to look at, or \"still running on Crucible\" with **Refresh**, for packs from a code or link too (before, only for a dropped file)."
+                },
+                {
+                  "lead": "Crucible looks like Kiln",
+                  "body": "The share button, its popovers, pack codes, the \"Pack changed\" badge, the pack preview, the update screen, the Deck's code and Pack Studio now use Kiln's ember and gold instead of blue and purple."
+                },
+                {
+                  "lead": "A clearer pack preview",
+                  "body": "The pack's name shows once, the mod list no longer scrolls inside the dialog, and the preview says \"Tick \"I trust\" first.\" under the trust box so you know why Install waits. A pack that is still uploading no longer shows an empty download line, and \"Needs Kiln 0.2.0-dev.31 or newer\" no longer shows a stray \">=\"."
+                },
+                {
+                  "body": "**Sharing while offline** now says to check your internet or use **Save as file**. Before, it told the person sharing to ask a friend for the file."
+                },
+                {
+                  "body": "**Pack updates** show versions (1.0.0 → 1.1.0) on the Play banner as well as on the update screen, and the update screen says why Update waits (\"Choose for each setting first.\"). \"1 mods\" is now \"1 mod\", and \"+1 added\" is \"1 added\"."
+                },
+                {
+                  "lead": "A missing EMF mod is named before you play",
+                  "body": "An EMF mod whose required mod isn't installed (EMF's lua mod, for one) now says so on its row before you play, with how to get it: EMF's lua mod comes with EMF's release, so add EMF's zip with **Add mods**. Thanks to PepegaJedi for the report."
+                },
+                {
+                  "lead": "Kiln's overlay next to ReShade",
+                  "body": "Kiln's overlay crash guard no longer turns the overlay off after slow first frames (ReShade's Vulkan layer compiling its effects), and when nothing of Kiln's overlay reaches the screen, the Mods entry shows the game's own Mods rows instead of an invisible menu. When Kiln's drawing steps aside for another overlay (NVIDIA Streamline, OptiScaler), kiln.log names it. Thanks to Eris and netjunk for the reports."
+                },
+                {
+                  "lead": "The Community tab's docs link",
+                  "body": "opens Kiln's wiki. Before, it opened a page that doesn't exist. Thanks to netjunk for the report."
+                }
+              ]
+            },
+            {
+              "type": "subheading",
+              "id": "also-in-this-patch-mod-authors",
+              "text": "Mod authors"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Pack Studio reads the game's items by itself",
+                  "body": "When it opens, Pack Studio reads the game's items, so the Items, Recipes and Loot pickers list the game's entries without any command-line step. If Steam is updating the game it says so and offers a **Build the game catalog** button. Thanks to netjunk for the report."
+                },
+                {
+                  "lead": "Pack Studio hides the game's old and test entries",
+                  "body": "The Items, Recipes and Loot pickers leave out game entries whose names mark them as deprecated, unused, work in progress or test (Z_..., _DEPRECATED, DONOTPLACE, _TEST, _OLD...). Entries the game's own recipes and stations still use stay listed, and so does the game's **Water**, which is shown as \"station tank water\". **Show hidden game entries** lists the rest, and a hidden name you type or paste still works: the data check adds a note. Thanks to netjunk for the suggestion."
+                },
+                {
+                  "lead": "\"Any of a group\" recipe inputs",
+                  "body": "A recipe input in Pack Studio can now be any item of a group of the game's items, like any wood or any stone, as many of the game's own recipes do. Click **+ Any of a group**, type any item of the group (for example Pine or Limestone) and choose it; the chip shows the group's items, and its arrow lists them with the game recipes that already use the group. Outputs are always single items. Thanks to netjunk for the suggestion."
+                },
+                {
+                  "body": "Pack Studio's \"Lint\" line is now **Data check**, and the publish checks show as small badges."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coming-next",
+          "kind": "other",
+          "title": "Coming next",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Kiln's registries, one data stage for all mods, richer UI windows and more come in 0.2.0-dev.31."
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30-1": {
+      "version": "0.2.0-dev.30.1",
+      "id": "dev-30-1",
+      "short": "dev.30.1",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": true,
+      "date": "2026-11-20",
+      "title": "Clipboard prompt and ShroudForge's glider pitch",
+      "summary": "A small patch for 0.2.0-dev.30: the launcher no longer asks for clipboard access after an update, and ShroudForge 1.8's glider pitch works under Kiln.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players",
+        "other"
+      ],
+      "highlights": [
+        "No clipboard prompt after updating",
+        "ShroudForge's glider pitch works under Kiln"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30.1",
+      "lead": [
+        "A small patch for 0.2.0-dev.30: the launcher no longer asks for clipboard access after an update, and ShroudForge 1.8's glider pitch works under Kiln.",
+        "**Not checked in a real game yet.** These changes passed Kiln's tests, and the glider fix ran on a lab server with Kiln and ShroudForge 1.8.1. If something looks wrong, tell us on GitHub or Discord with `kiln/logs/launcher.log` or `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "No clipboard prompt after updating",
+                  "body": "After the update to 0.2.0-dev.30, Windows could show \"tauri.localhost wants to see text and images in the clipboard\". That was Crucible looking for a copied pack code, which it no longer does when the launcher starts or updates. **Got a code?** still fills in a code you copied, now without a prompt, and has a **Paste** button. It only ever picks up text that looks like a Crucible code or link. Thanks to netjunk for the report."
+                },
+                {
+                  "lead": "ShroudForge's glider pitch works under Kiln",
+                  "body": "ShroudForge 1.8's glider pitch patch, used by ShroudForge Unlimited Flight's \"Upward Gliding\", said \"Native glider pitch control is unavailable\" under Kiln. Kiln's own glide steering hook now goes in only when a mod asks for it, and ShroudForge now accepts the game file beside Kiln's hooks. With Kiln's Creative Mode glider in use, ShroudForge still declines its patch (the two would steer the same glider); nothing breaks."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coming-next",
+          "kind": "other",
+          "title": "Coming next",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "ShroudForge and EML mods on Kiln's own engine come in 0.2.0-dev.30.2."
+            }
+          ]
+        }
+      ]
+    },
+    "dev-30": {
+      "version": "0.2.0-dev.30",
+      "id": "dev-30",
+      "short": "dev.30",
+      "series": "dev-30",
+      "seriesLabel": "dev.30",
+      "patch": false,
+      "date": "2026-11-20",
+      "title": "Crucible modpacks, equipment and the game's UI",
+      "summary": "This release brings Crucible, modpacks for Enshrouded on frostdev.io: share your mods with a friend as a link or an eight-letter code, install a pack in two clicks as a profile of its own, and get its updates without losing your own changes. Pack Studio in the launcher is for people who make packs. For mod authors there is an equipment API (an item's rarity, its values, lines in the game's own tooltips, rarity upgrades and rolls), hooks into the game's own inventory screens (marks and clicks on slots, panels beside the backpack and chests), client hooks as an advanced tier, and Kiln tasks that can run in the main menu. Kiln tasks stay experimental. Kiln's own save writing now runs on Kiln's task pool. The mod API is 0.2.12.",
+      "changeCount": 32,
+      "sectionKinds": [
+        "players",
+        "other",
+        "servers",
+        "fixed",
+        "pending",
+        "known"
+      ],
+      "highlights": [
+        "Kiln's Windows files are signed",
+        "Joining a server with mod buffs works again",
+        "Crucible: share your mods as a link",
+        "Crucible: install a pack from a code or a link"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.30",
+      "lead": [
+        "This release brings **Crucible**, modpacks for Enshrouded on frostdev.io: share your mods with a friend as a link or an eight-letter code, install a pack in two clicks as a profile of its own, and get its updates without losing your own changes. Pack Studio in the launcher is for people who make packs. For mod authors there is an equipment API (an item's rarity, its values, lines in the game's own tooltips, rarity upgrades and rolls), hooks into the game's own inventory screens (marks and clicks on slots, panels beside the backpack and chests), client hooks as an advanced tier, and Kiln tasks that can run in the main menu. Kiln tasks stay experimental. Kiln's own save writing now runs on Kiln's task pool. The mod API is 0.2.12.",
+        "Also in this release: Kiln's Windows files are signed, which should stop most antivirus false positives. Joining a server with mod buffs works again: update Kiln on the server and on every player's game. A first start no longer freezes now and then under Wine or Proton while Kiln sets up its hooks, and \"Play once\" works again for a profile with Enshrouded ModLoader mods that run on ShroudForge. Launcher fixes from player reports (thanks to HadToRegister and Oryx593).",
+        "Kiln now bundles **ShroudForge 1.8.1** (was 1.7.9), so ShroudForge mods made for 1.8, like the current Unified Tweaks, run on Kiln. \"Use my installed ShroudForge\" accepts 1.8.0 and 1.8.1 too. ShroudForge and EML mods on Kiln's own engine are not in this release; they come in a dev.30.x patch in the next few days.",
+        "Nothing ships held: every capability is on. **Not all of it is checked in a real game yet.** This release passed Kiln's tests, and Crucible was tried end to end against a local copy of the service. The sections \"Seen in a real game\" and \"On, not yet confirmed in a real game\" below say which is which. If something looks or works wrong, tell us on GitHub or Discord with `kiln/logs/kiln.log`."
+      ],
+      "sections": [
+        {
+          "id": "players",
+          "kind": "players",
+          "title": "Players",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln's Windows files are signed",
+                  "body": "The launcher, its installer and Kiln's files for Windows now carry a digital signature (Authenticode, publisher Frostdev). That should stop most antivirus false positives: Kaspersky and ESET flagged `kiln-greeneye.dll` before. If your antivirus still flags a Kiln file, tell us which one and which antivirus."
+                },
+                {
+                  "lead": "Joining a server with mod buffs works again",
+                  "body": "On a server whose mods add buffs (a StatusBlock, for example), or which still keeps the placeholders of a removed mod's buffs, every Kiln player waited 25 seconds at the join and was then refused with \"Waiting for this game's content and added-buff capacity check\". This was on 0.2.0-dev.29 to 0.2.0-dev.29.23. A player who got in could still be refused with \"kiln.abilities did not register the programs (4)\" when such a mod loaded. Your game now answers the server's check right away, and the check is finished once your world is running. **Update Kiln on the server and on every player's game.** A dev.30 game is still refused by a 29.22 or 29.23 server with mod buffs until the server updates. Players on an older Kiln can play on a dev.30 server, and nothing refuses them for the programs error any more. Thanks to Roger de R'lyeh for the report. Details: `sync.md`."
+                },
+                {
+                  "lead": "Crucible: share your mods as a link",
+                  "body": "On Play, **Share to Crucible** turns your profile into a pack: every mod and the load order (your mod settings stay on your PC; Pack Studio can add them). The first share asks you to sign in with Discord; your friends don't need to. You get a link and a code like `H7QK-3MZP` to paste to them. Only the files Crucible doesn't have yet are uploaded, so a pack of popular mods goes up quickly, and you can close the window while it uploads. When you change the profile later, a \"Pack changed\" pill offers **Update link**, and your friends get the new version as an update. **Save as file instead** makes a `.kilnpack` file you can send any other way. A link-only pack that nobody uses for a year goes away; public packs stay."
+                },
+                {
+                  "lead": "Crucible: install a pack from a code or a link",
+                  "body": "Click a pack link, or use **Got a code?** on Play. Kiln shows the pack first: who made it, how much it downloads (mods already in your Library are not downloaded again), whether it fits your game build and your Kiln, and a warning that it contains mods, including code, from other people. Install makes a new profile for the pack and loads it; your other profiles stay as they are, and **Back to** puts your previous profile back. Your saves are backed up first. A game client downloads only what a player needs, not the pack's server-only mods. \"Always trust packs from <creator>\" saves the extra click for people you know."
+                },
+                {
+                  "lead": "Pack updates keep your changes",
+                  "body": "When the creator publishes a new version, a banner says what changed. The update keeps the settings you changed, the mods you added and the switches you flipped, and takes the creator's new values for everything you left alone. Where you and the creator changed the same setting, Kiln asks which one to keep before it changes anything. A settings file the creator renamed takes your values with it. Your saves are backed up first, and **Undo last update** in Settings > Profiles goes back one version. An update either completes or leaves the pack as it was."
+                },
+                {
+                  "lead": "Your own changes to a pack's data",
+                  "body": "Edits you make to a pack's game data (an item's stack size, a recipe) go into a layer of your own that loads after the pack, so they still win after an update. When an update changes the same value, Kiln shows both and offers **Drop my change**. Players who join your world need nothing for it."
+                },
+                {
+                  "lead": "Packs are checked",
+                  "body": "Crucible checks every version of every pack when it is uploaded: the file's structure and sizes, known-bad files, the mods' code, and data that two mods set differently. The launcher runs the same checks on a `.kilnpack` file you drop on it or open: problems that would break the install stop it (in red), things worth a look are shown in yellow, and \"Checks: passed\" otherwise. Checks are not a review: read the pack's comments, and report a pack that does harm."
+                },
+                {
+                  "lead": "Crucible on frostdev.io",
+                  "body": "<https://frostdev.io/kiln/crucible> lists public packs, with search and filters (tags, game build, for players or servers, number of mods) and sorting by top, new, updated and installs. Each pack has a page with its versions, what changed, the mods and who made them, comments, upvotes and a Report button. Sign in with Discord to comment, upvote or report; \"Sign out and forget me\" removes your account data. A pack link pasted into Discord shows a card with the pack's name and cover."
+                },
+                {
+                  "lead": "From the website to the game in one go",
+                  "body": "A pack page's **Get Kiln** button leads to the download with the pack's code in the file's name. The first time the launcher starts it opens that pack's preview (\"Kiln is ready. Here is <pack>, the pack you came for.\"). Nothing installs until you click."
+                },
+                {
+                  "lead": "Crucible on Discord",
+                  "body": "The Kiln app's `/modpack open <code>`, `/modpack find <words>` and `/modpack share` (your own packs) post a pack with an **Install in Kiln** button."
+                },
+                {
+                  "lead": "Show my Crucible pack on my Discord profile",
+                  "body": "With Rich Presence on, a second switch (off by default) shows the Crucible pack you are playing, \"Ember run (12 mods)\", and a **Get this modpack** button that opens its page. Packs made or opened from a file on your PC are never named, and still no server, world or character name is shown."
+                },
+                {
+                  "lead": "Count my installs (anonymous) is on by default",
+                  "body": "When it is on, Crucible counts one install per pack and day; nothing about you is sent. To turn it off, use the switch **Count my installs (anonymous)** in Settings > Launcher."
+                },
+                {
+                  "lead": "Steam Deck",
+                  "body": "Crucible works in the Deck layout: enter a code, install, update, and share with a code your friends can scan with a phone. Pack Studio is desktop only."
+                },
+                {
+                  "lead": "Mods can mark and use the slots in the game's own inventory screens",
+                  "body": "A mod can draw a mark on an item's slot (a border, a fill or a corner) that follows the item wherever the game draws it, react to a click with a key held (Ctrl+click, for example) on the item it means, and dock a small panel beside the backpack or a chest's screen with buttons of its own, such as a \"Salvage marked\" button next to a chest. Clicks count only on screens with a mouse pointer, never in the play view, and a click a mod does not ask for goes to the game as before."
+                },
+                {
+                  "lead": "Mods can show more in the game's item tooltips",
+                  "body": "Mods with the new equipment API can add lines to the game's own item detail view, in the game's colours and wrapped like the game's text, and show their changed numbers in its stats block. They are on for every player."
+                },
+                {
+                  "lead": "Gear with rarity of its own",
+                  "body": "With mods that use it, items you craft or loot can come out at a rolled rarity, an upgrade station can raise an item's rarity for a price, and single items can be stronger, tougher or longer lasting than others of their type, and keep it in your save. The game itself draws the rarity, its colour and the extra enhancement slot."
+                },
+                {
+                  "lead": "Kiln's own save writing runs on Kiln's task pool",
+                  "body": ", not on a thread of its own. Saves are written in the same order as before, and everything still queued is written whole when you quit. If the pool cannot run it, Kiln writes the old way and says so once in `kiln/logs/kiln.log`."
+                },
+                {
+                  "lead": "Linux: a smoother launcher when WebKit can't use your GPU",
+                  "body": "On some Linux systems WebKit, the engine that draws the launcher, can't use the GPU, so the whole window is painted on the CPU and lags on high-resolution screens. On those screens the launcher now restarts once through X11 (XWayland), which draws at a lower resolution: much smoother, slightly less sharp. It remembers the choice; your own `GDK_BACKEND` setting always wins, and you can turn this off in Settings > Appearance (\"Switch to X11 when drawing is slow on Wayland\"). launcher.log now says more about why the GPU wasn't used. Thanks to Oryx593 for the report and the logs."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-and-pack-makers",
+          "kind": "other",
+          "title": "Mod and pack makers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The mod API is 0.2.12",
+                  "body": "Everything new is additive: no public member of 0.2.0-dev.29 was removed or changed."
+                },
+                {
+                  "body": "**Pack Studio** (the launcher's Studio page) makes Crucible packs. Start from one of your profiles or an empty pack. **Mods**: required or optional (on or off by default), and whether each runs for players, on servers or both. **Settings**: \"Capture from my current settings\" offers the keys that differ from each mod's defaults; hotkeys are marked personal and left out unless you tick them, and anything that looks like a password, token or webhook can never be chosen. **Data**: editors for the pack's own data layer (items, recipes, loot, drops, new items, raw JSON) with the game's icons and Kiln's lint after every change. **Load order**: the order Kiln will use, the pack layer last, and every field two mods set differently, with **Set in the pack** to decide it. **Test this pack** installs a test copy and shows what the game logged at its start; use a new world for it. **Credits**: prefilled from the pack's analysis, confirmed by you. **Publish**: link only or public, and **Put on a server** for a published version. A publish that stops midway carries on with the same version the next time. Public packs need a credit (author and https link) for every mod, a short summary, and a Discord account in the Kiln Discord that is at least three days old; until then the pack stays link-only and the Studio says what is missing (**Make public** asks again without a new version). Details: [launcher/pack-studio.md](/kiln/wiki/pack-studio)."
+                },
+                {
+                  "lead": "`kilnctl pack`",
+                  "body": "`pack init`, `add`, `capture-settings`, `lint`, `credits`, `build` and `publish` do the Studio's work from a terminal on a pack folder; `pack install`, `update` (with `--resolve PATH#KEY=pack|mine`), `diff`, `undo`, `uninstall`, `list` and `server` handle installed packs, and `pack check` runs Crucible's checks on a `.kilnpack`. `install`, `update` and `server` need `--yes`: a pack runs code from other people. Details: `launcher/crucible.md`, `kilnctl.md`."
+                },
+                {
+                  "body": "**The pack format** (`kiln-modpack.json` format 2 in a `.kilnpack`) is documented with its schema (`schema/kiln-modpack.schema.json`, `schema/kiln-pack-instance.schema.json`). A build from the same profile gives the same bytes. Server modpacks (format 1) stay as they are, and each reader names the other's files."
+                },
+                {
+                  "lead": "New lint warning KL701 (data-conflict)",
+                  "body": "two mods linted together (`--profile`, or a pack's mods) set one field of one game entry to different values; the later mod wins. `kilnctl pack check` lists every such field of a pack. Details: [modding/lint.md](/kiln/wiki/lint#kl701-data-conflict)."
+                },
+                {
+                  "lead": "An item's rarity, enhancements and level",
+                  "body": "`Items.GearOf`, `RarityOf`, `SetRarity`, `SetEnhancements` and `SetLevel` read and write them in place on the server: the same item, with its item data, affixes and gem kept. The game then draws the rarity, the \"LEVEL x/y\" line and the damage itself. `GearRarityChangedEvent` and `GearEnhancedEvent` (also for a player's own workbench unlock). No tier above Legendary. Details: `services/items.md`."
+                },
+                {
+                  "lead": "Values of a single item",
+                  "body": "`Items.SetPower`, `SetArmor` (0.01 to 100 times), `SetDurabilityMax` and `SetLevel` with `AnyLevel` make one item stronger, tougher or longer lasting than others of its type, wherever it goes; Kiln keeps the values with the item and writes them again after each load. `Items.ValuesOf` reads them."
+                },
+                {
+                  "lead": "Gear values without code",
+                  "body": "A data pack's `gear` section (and `Content.Gear` in C#) sets an item type's power, damage kinds, armour, speed, levels, rarity, perk slots, socket and more in the numbers the game's tooltip shows; Kiln solves the game's formulas for you. `gearRules` sets the game's balancing values for gear (durability per rarity, socket chances, the durability curve, the enhancement unlock cost) as boot values. A player without Kiln sees the game's own numbers in the tooltip. Sample: `mods/samples/GearValues`. Details: `services/content.md`."
+                },
+                {
+                  "lead": "Rarity rolls when an item is made",
+                  "body": "`RarityRollBlock` (`rarityRolls` in `blocks/*.json`) names item types and five weights, and the server rolls the rarity whenever the game makes one of them: a craft, random loot, a drop. One item type then covers Common to Legendary. Lint warns when a rolled craft's recipe tooltip would show another rarity than the craft gives. Details: `modding/item-blocks.md`."
+                },
+                {
+                  "lead": "Rarity upgrades and upgrade stations",
+                  "body": "`Items.UpgradeRarity` raises an item's rarity by one step of a rule (cost, chance, what a failure costs, a price that grows with the level, a chest that pays), all or nothing in one server step; the item gets its next enhancement slot, which the player unlocks at the workbench as usual. `RarityUpgradeBlock` (`rarityUpgrades`) is the same as data. `InteractBlock.Upgrade` makes a placed thing an upgrade station: the held item for every player, or a Kiln window listing the player's gear for Kiln players (`UpgradeStation.Offer` from code). `GearUpgradingEvent` can cancel or reprice an upgrade. Sample: `mods/samples/RarityAnvil`. Details: [modding/world-blocks.md](/kiln/wiki/world-blocks#upgrade-stations)."
+                },
+                {
+                  "lead": "Lines and numbers in the game's own item tooltip",
+                  "body": "`Ui.Tooltip.AddLines` draws lines after the stats or at the end of the game's item detail view, wrapped and in the game's colours (rarity colours, `Positive`, `Negative`, `Muted`, optionally smaller); `Ui.Tooltip.AddValues` scales the numbers its stats block draws, in this player's game only. Where the game's view cannot take the lines they go to Kiln's Item details window instead. Details: `ui.md`."
+                },
+                {
+                  "lead": "The game's inventory slots: `Ui.Inventory`",
+                  "body": "`OnClick` gives clicks on the game's slots with an exact button and modifiers and the item's entity (the server's own id, so your server half can check it); by default the game never sees the press. `Mark`, `MarkWhen` and `Hovered` draw marks over slots and say which slot is under the cursor. `AddPanel` docks a Kiln panel beside the backpack and chest screens; `Screen`, `ScreenChanged` and `GameScreen.Target` say which is open, with the chest's entity. A click is a wish, never authority: check it on the server. Native plugins: `kiln.ui.inventory` (v2) and kiln.ui's `subscribe_pointer_press`. Kiln.TestKit fakes it offline. Sample: `mods/samples/SlotMarks` (marks with a server half that checks ownership, and a \"Count this chest\" panel). Details: `ui.md`."
+                },
+                {
+                  "lead": "Client hooks for mods (advanced tier)",
+                  "body": "A mod with `\"advanced\": true` can hook the game client's own functions, with typed hooks, `Hooks.Detour` and `Hooks.Mid`, on functions Kiln names or on functions it describes in its own `sigdb/client.json`. Kiln installs them only on a game build it has measured, at a safe point, after checking every other thread, and refuses a pattern that no longer fits after a game update instead of guessing. A Kiln API is still the first choice: hooks of your own may stop working after a game update until you update the mod. Sample: `mods/samples/ClientHookSample`. Details: `modding/client-hooks.md`."
+                },
+                {
+                  "lead": "Kiln tasks stay [Experimental] in dev.30",
+                  "body": "`WorldConcurrent` and its types, and Kiln.TestKit's `FakeWorld.BusyReads` and `BusyWrites`, still need `<NoWarn>$(NoWarn);KILNX003</NoWarn>` in your project, as in 0.2.0-dev.29. They were checked on a dedicated server (a new lab: 73 checks, under load, reloads and stops with tasks in flight), on native Windows 11, and in a real game on a hosting client. A real game on a dedicated server with a joined player is still to come. They still work only on the two game builds Kiln has exact profiles for (server 26430253, client 26430625). Details: [modding/tasks.md](/kiln/wiki/tasks)."
+                },
+                {
+                  "lead": "Kiln tasks can hop to the main menu",
+                  "body": "`await ctx.ToTick(WorldKind.Menu)`, `ctx.OnTick(WorldKind.Menu, ...)` and `ctx.PostToTick(WorldKind.Menu, ...)` run on the game's UI frame while no world runs (the title screen and between worlds), about 30 times a second with a small budget of their own. Only any-thread and main-thread UI APIs work there; world APIs throw an exception that says it is a menu hop. Menu work still waiting when you host or join a world is cancelled. Kiln.TestKit has `kiln.MenuFrame()`. Details: [modding/tasks.md](/kiln/wiki/tasks#hops-in-the-main-menu).",
+                  "tags": [
+                    {
+                      "label": "#83"
+                    }
+                  ]
+                },
+                {
+                  "body": "Kiln's analyzers know the new `rarityRolls` and `rarityUpgrades` sections of a mod's data."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "server-owners",
+          "kind": "servers",
+          "title": "Server owners",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Put a pack on a server",
+                  "body": "Pack Studio's **Put on a server** (for a published version) and `kilnctl pack server` put a pack's server mods, its server settings and its game settings on one of your servers (refused while it runs) and build the player modpack for it, so joining players get the offer as with any server modpack. A pack carries only game settings: a server's name, ports, passwords, user groups and bans never travel in a pack."
+                },
+                {
+                  "lead": "Equipment mods run their rules on the server",
+                  "body": "Rarity writes, rolls, upgrades and the values of single items are decided by the server. A player without Kiln sees the game's own numbers in tooltips and can take an upgrade a mod offers on one of the game's own objects (`UpgradeStation.Offer`); a mod's own station, the gear window and modded tooltip lines need Kiln. `gearRules` are boot values: they apply from a start."
+                },
+                {
+                  "body": "If a server with a task mod ever stops stepping for many seconds, send `kiln/logs/kiln.log` and `kiln/logs/tick-stats.jsonl` (seen once in a test lab, not again in six runs)."
+                },
+                {
+                  "lead": "Update Kiln on the server for the join fix",
+                  "body": "A 0.2.0-dev.29 to 0.2.0-dev.29.23 server with mod buffs refuses every Kiln player after 25 seconds, and players with dev.30 too. A dev.30 server lets in players on an older Kiln as before: it checks them once their world runs, and it no longer refuses them for \"kiln.abilities did not register the programs (4)\". A player who does not answer the check within 25 seconds is refused with \"Your game did not answer this server's content and added-buff check in time\"."
+                },
+                {
+                  "lead": "Linux servers under Wine or Proton",
+                  "body": "get the hook fix below: a start that froze for good while Kiln set up its hooks now goes on."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixed",
+          "kind": "fixed",
+          "title": "Fixed",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "File dialogs open in a sensible folder",
+                  "body": "Save report, Add mods, Save as file and the launcher's other file dialogs now open in your Downloads folder or the last folder you used, never inside the AppImage's read-only folder on Linux (where a saved report could fail or vanish)."
+                },
+                {
+                  "lead": "Crafted mod swords, maces and staffs always came out Common",
+                  "body": "Even with a rarity roll, a Common sword, mace or staff from a mod (like the Rarity Anvil's Anvil Blade) could only roll Common and couldn't be upgraded at the anvil or forge: Kiln gave it the enhancement slot of its own rarity only. They now get every rarity's slot, roll their rarity when crafted and can be upgraded."
+                },
+                {
+                  "lead": "A first start no longer freezes now and then under Wine or Proton",
+                  "body": "On Linux and the Steam Deck, the game, or a server on Linux, could freeze for good while Kiln set up its hooks, if the game was creating a thread at that moment. Kiln now skips a thread that has not started running yet, since it cannot be in the middle of game code. On Windows nothing changes."
+                },
+                {
+                  "lead": "\"Play once\" works with Enshrouded ModLoader mods that run on ShroudForge",
+                  "body": "When a profile had such a mod, Play once always refused with \"ShroudForge mods use a fixed game folder\", even for the profile you were already using. Kiln counted its own compatibility copy of the mod as a change to ShroudForge's folder. It no longer does. A real change in that folder is still refused. Play once is now also refused if it needs ShroudForge's runtime package while your active profile has it off, so the game no longer starts without it."
+                },
+                {
+                  "lead": "Add Mod is no longer undone now and then",
+                  "body": "The launcher's profile watcher could rewrite Kiln's settings file at the same moment, and the add failed with \"Unable to find file\". Thanks to HadToRegister for the report."
+                },
+                {
+                  "lead": "Saving a support report could silently write nothing",
+                  "body": "It now always writes the file, and `launcher.log` says where and how big, or why not. Thanks to HadToRegister for the report."
+                },
+                {
+                  "lead": "The launcher no longer slows down a PC with hard disks",
+                  "body": "It no longer checks the game folder while it is minimized or in the background. While you use it, the checks run every 30 seconds, and they never write anything when nothing changed. On a hard disk this was slowing down Windows itself. Thanks to HadToRegister for the report."
+                },
+                {
+                  "lead": "A mod file that is still downloading or being scanned by your antivirus is waited for",
+                  "body": ", and a half-finished browser download (`.crdownload`, `.part`) is refused with a clear message. Thanks to HadToRegister for the report."
+                },
+                {
+                  "body": "Kiln's docs said a stack overflow inside a native plugin's task is contained on native Windows. It is not, as under Wine: the task stays running and its worker is lost, while other mods keep running. Details: [services/tasks.md](/kiln/wiki/tasks#faults-the-pool-cannot-contain)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seen-in-a-real-game",
+          "kind": "other",
+          "title": "Seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Checked by us in a real game (a hosted world, Linux with Proton, game client 26430625) on 2026-11-20:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln tasks in a world you host",
+                  "body": "100 tasks off the game's main thread and back, hops to the server and client steps, and a task reading the client world, in two worlds one after the other (a task left running in the first world stays behind)."
+                },
+                {
+                  "lead": "Kiln tasks in the main menu",
+                  "body": "work still waiting in the menu is cancelled when the world starts.",
+                  "tags": [
+                    {
+                      "label": "#83"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Client hooks",
+                  "body": "a mod's own client hook (ClientHookSample) installs and runs in the game."
+                },
+                {
+                  "lead": "`Ui.Inventory`",
+                  "body": "Ctrl+click on a weapon in the backpack reaches the mod with the item and its entity, and the game does not pick it up, while a plain click works as before; clicks in a chest reach the mod with the chest's item, and a click the mod only watches still reaches the game; a panel beside the backpack and the chest, shown only on chest screens and hidden when the chest closes; the chest screen names the chest's entity; marks drawn exactly on the backpack's, the chest's and the action bar's slots that hold items, none on empty ones (at 1920x1080); `Hovered` names the slot under the cursor; Ctrl+clicks in the play view stay the game's."
+                },
+                {
+                  "lead": "The equipment API",
+                  "body": "gear values from a data pack in the game's own tooltip, mod lines placed after the stats and at the end of the tooltip, an item's level and values kept after quitting and hosting the world again, and a mod scaling the stats block's numbers (Damage doubled, then back), many mod lines scrolling inside the tooltip, mod lines in the game's rarity colours, a single sword's own power (about 3.5 times the damage at x3), and a sword's level past its range, damage and durability shown in its tooltip, and a rarity changed by a mod (Rare to Legendary to Common) seen at once in the open tooltip."
+                },
+                {
+                  "lead": "Kiln's save writing on the task pool",
+                  "body": "the save when you quit to the menu wrote the mods' data, and hosting the world again read it back exactly."
+                },
+                {
+                  "lead": "The join fix",
+                  "body": "a player joined a server running a mod with two StatusBlocks at once (held about 0.15 s, then let in); both buffs worked on a player and on an enemy, and reloading the mod while connected no longer kicked him (thanks to Roger de R'lyeh, 2026-11-20)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "on-not-yet-confirmed-in-a-real-game",
+          "kind": "pending",
+          "title": "On, not yet confirmed in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Crucible in a real game",
+                  "body": "installing a pack and playing it, a player-layer change surviving an update, **Test this pack**, **Put on a server** and a join to that server, and the Windows installer that opens the pack you came for (`setup.crucible-<CODE>.exe`). The service, the website and the launcher were tested end to end against a local Crucible."
+                },
+                {
+                  "lead": "The rest of the equipment API",
+                  "body": "armour of single items in hits, wrapping in English and German, the upgrade stations, the workbench unlock after an upgrade, durability after an upgrade, and rolled crafts."
+                },
+                {
+                  "lead": "`Ui.Inventory`",
+                  "body": "marks at a second resolution or UI scale."
+                },
+                {
+                  "body": "**Kiln tasks** on a dedicated server with a joined player, and in a real game on native Windows."
+                },
+                {
+                  "lead": "The Wine and Proton freeze fix",
+                  "body": "ran 300 times under Wine and 180 times on Windows without a freeze; it has not been seen in a real game start yet."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "known-limits",
+          "kind": "known",
+          "title": "Known limits",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "ShroudForge 1.8.1 under Kiln",
+                  "body": "ShroudForge's native glider pitch patch is not available yet (it overlaps Kiln's glide-steering hook), so ShroudForge Unlimited Flight's \"Upward Gliding\" says \"Native glider pitch control is unavailable\". Everything else in those mods works."
+                },
+                {
+                  "lead": "Crucible",
+                  "body": "an engine mod whose settings live in its own folder (not the profile's config folder) cannot carry settings in a pack yet. A pack's optional mods are downloaded even when off, so switching one on later needs no download. A test instance shares the game's saves like any profile: use a new world. The pack editors write plain JSON, so comments in a data file the editor saves are lost (Raw JSON keeps text as typed). Browsing, comments and upvotes are on the website, not in the launcher."
+                },
+                {
+                  "lead": "Inventory slots",
+                  "body": "no gamepad focus yet (only the mouse), no button drawn by the game's chest screen itself (a Kiln panel beside it instead), and when two mods mark one item only one mark shows."
+                },
+                {
+                  "lead": "Tooltips",
+                  "body": "the enhancement rows of the stats block are not scaled, nor is the damage-type number beside Damage (\"Cutting 40\"); a scaled Damage shows in the game's own better/worse style (\"40 > 80\"). There is no rarity above Legendary. Scaled numbers are a picture on this player's game: the server's numbers do not change."
+                },
+                {
+                  "lead": "Equipment",
+                  "body": "a player's own workbench unlock is seen by a read of the players' items, one player per step, and only while a mod listens; items in chests are not read. What a player is told at an upgrade station is English."
+                },
+                {
+                  "lead": "Kiln tasks",
+                  "body": "a stack overflow in a native plugin's task is not contained (above), on native Windows as under Wine."
+                },
+                {
+                  "body": "**Client hooks** run only on game builds Kiln has measured; a hook of your own needs an update of your mod after a game update."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

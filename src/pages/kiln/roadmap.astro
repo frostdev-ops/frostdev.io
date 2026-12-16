@@ -3,6 +3,7 @@ import KilnLayout from '../../layouts/KilnLayout.astro';
 import Icon from '../../components/wiki/Icon.astro';
 import KilnRoadmapFeature from '../../components/KilnRoadmapFeature.astro';
 import { release } from '../../lib/kilnDownloads';
+import { hasReleaseNotes, releaseNotesPath } from '../../lib/kilnReleaseNotes';
 import {
   counts,
   laterFeatures,
@@ -30,7 +31,8 @@ const railLabel = (r: RoadmapRelease) => (r.patch ? r.short.slice(4) : r.short);
 const featureCount = (r: RoadmapRelease) => r.features.filter((f) => f.kind !== 'fix').length;
 const fixCount = (r: RoadmapRelease) => r.features.filter((f) => f.kind === 'fix').length;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const github = (r: RoadmapRelease) => `https://github.com/frostdev-ops/kiln/releases/tag/v${r.version}`;
+const notesHref = (r: RoadmapRelease) =>
+  hasReleaseNotes(r.id) ? releaseNotesPath(r.id) : `https://github.com/frostdev-ops/kiln/releases/tag/v${r.version}`;
 const after = (r: RoadmapRelease) => milestones.filter((m) => m.after === r.version);
 const looseMilestones = milestones.filter((m) => m.after === null);
 // The rail: oldest on the left, the future on the right.
@@ -168,7 +170,7 @@ const laterAreas = areasOf(laterFeatures);
               </article>
             )}
             <div class="kiln-rm-spotlight-links">
-              <a href="/kiln/announcements">Release notices <Icon name="next" /></a>
+              <a href="/kiln/announcements">Release notes <Icon name="next" /></a>
               <a href="/kiln/build">Build mods <Icon name="next" /></a>
             </div>
           </div>
@@ -414,7 +416,7 @@ const laterAreas = areasOf(laterFeatures);
                     </summary>
                     <div class="kiln-rm-body">
                       <ul class="kiln-rm-features">{r.features.map((f) => <KilnRoadmapFeature feature={f} status="shipped" where={where(r)} />)}</ul>
-                      <p class="kiln-rm-body-foot"><span>Kiln {r.version}</span><a href={github(r)}>Release notes on GitHub <span aria-hidden="true">↗</span></a></p>
+                      <p class="kiln-rm-body-foot"><span>Kiln {r.version}</span><a href={notesHref(r)}>Release notes <span aria-hidden="true">→</span></a></p>
                     </div>
                   </details>
                 </li>

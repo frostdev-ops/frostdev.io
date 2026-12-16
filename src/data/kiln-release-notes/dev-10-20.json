@@ -1,0 +1,694 @@
+{
+  "series": "dev-10-20",
+  "label": "dev.10–20",
+  "count": 11,
+  "releases": {
+    "dev-20": {
+      "version": "0.2.0-dev.20",
+      "id": "dev-20",
+      "short": "dev.20",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-09",
+      "title": "Windows profiles and EMF 0.6",
+      "summary": "This build fixes Windows profile activation and expands the mod API, building blocks, and compatibility with other Enshrouded mod frameworks.",
+      "changeCount": 12,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "other"
+      ],
+      "highlights": [
+        "Fix profile activation failing on Windows with inspecting \\\\?\\C:: Incorrect function. (os err…",
+        "Update EMF compatibility to 0.6 / API 27, including the official hidden-chat networking proto…",
+        "Fix ShroudForge startup asset publication on Windows, including open archive handles, failed…",
+        "Fix portrait generation on Wine/Proton libraries stored on mounted volumes while retaining ch…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.20",
+      "lead": [
+        "This build fixes Windows profile activation and expands the mod API, building blocks, and compatibility with other Enshrouded mod frameworks."
+      ],
+      "sections": [
+        {
+          "id": "players-and-server-owners",
+          "kind": "players",
+          "title": "Players and server owners",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Fix profile activation failing on Windows with `inspecting \\\\?\\C:: Incorrect function. (os error 1)`. Normal and extended-length paths retain junction and traversal checks."
+                },
+                {
+                  "body": "Update EMF compatibility to 0.6 / API 27, including the official hidden-chat networking protocol and portrait-generation bridge."
+                },
+                {
+                  "body": "Fix ShroudForge startup asset publication on Windows, including open archive handles, failed replacements, and unsafe recovery paths. The bundled fork includes the reviewed fixes and matching source."
+                },
+                {
+                  "body": "Fix portrait generation on Wine/Proton libraries stored on mounted volumes while retaining checks against symbolic links and junctions in cache paths."
+                },
+                {
+                  "body": "Improve frame/tick pacing and mod cleanup across unloads and world changes."
+                },
+                {
+                  "body": "Preserve saved mod attachments when their template metadata is temporarily unavailable, within the existing three-session retention limit."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Add and extend loot, quest/dialogue, furniture, crafting-station, menu, screen-effect, and UI building blocks, with templates, schemas, lint checks, and examples."
+                },
+                {
+                  "body": "Add declarative ECS world programs with checked component access and owner cleanup."
+                },
+                {
+                  "body": "Improve inventory transfers and persistent default-loot handling, including save timing, stable identities, rename migration, and restart behavior."
+                },
+                {
+                  "body": "Add and extend server flame progression, localisation, resource reflection, and SET integration."
+                },
+                {
+                  "body": "Fix ownership and retirement races in gameplay components, overrides, offers, hooks, interactions, and status lines."
+                },
+                {
+                  "body": "Generate analyzer API catalogs from the project's actual compiled sources and reject incomplete or invalid catalogs. Refresh SDK and editor metadata."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nexus",
+          "kind": "other",
+          "title": "Nexus",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "The entire Nexus integration is disabled in this build while Kiln's OAuth application registration is pending. Catalog, account, OAuth, download-handler, and related background operations are unavailable. There is no personal API-key fallback. Local mod imports remain available."
+            }
+          ]
+        },
+        {
+          "id": "compatibility-limits",
+          "kind": "other",
+          "title": "Compatibility limits",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Private dedicated-server tests loaded Lua 1.19, Beastmaster 1.13, and representative ShroudForge content together across two boots. This does not establish compatibility between every pair of mods. The tester's exact second ShroudForge mod is still unknown."
+            },
+            {
+              "type": "paragraph",
+              "text": "Joined-client gameplay, taming, multiplayer behavior, UI/input, client-world behavior, and in-game custom portrait display still need client testing. Windows-specific automated checks run under Wine; physical Windows 11/game-launch confirmation remains pending."
+            },
+            {
+              "type": "paragraph",
+              "text": "The wiki and agent skill document the new APIs and these limits."
+            }
+          ]
+        }
+      ]
+    },
+    "dev-19": {
+      "version": "0.2.0-dev.19",
+      "id": "dev-19",
+      "short": "dev.19",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Frame rate and update fixes",
+      "summary": "A fix release for dev.18: a large frame rate drop with an active profile, and updates that skipped new parts.",
+      "changeCount": 4,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Fixed: 0.2.0-dev.18 could drop the game to about 10 fps whenever a profile was active (playin…",
+        "Fixed: updating Kiln skipped parts that are new or became default in the update. Since dev.18…",
+        "If you updated to dev.18 and other frameworks' mods don't load, open the launcher's Runtime p…",
+        "Low frame rate in a world while another game runs at the same time (for example World of Warc…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.19",
+      "lead": [
+        "A fix release for dev.18: a large frame rate drop with an active profile, and updates that skipped new parts."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Fixed: 0.2.0-dev.18 could drop the game to about 10 fps whenever a profile was active (playing without mods was normal). The Shrouded Engine Tweaks support checked every loaded game file on every frame. It now checks only when a new file loads."
+                },
+                {
+                  "body": "Fixed: updating Kiln skipped parts that are new or became default in the update. Since dev.18 that includes the support for EMF, EML and ShroudForge, and Enshwick. Updates now install them. Only parts you turned off yourself stay off, and that choice is kept across updates and rollbacks."
+                },
+                {
+                  "body": "If you updated to dev.18 and other frameworks' mods don't load, open the launcher's Runtime page: the Parts card shows what's missing and lets you add it."
+                },
+                {
+                  "body": "Low frame rate in a world while another game runs at the same time (for example World of Warcraft) is usually video memory: start Enshrouded first, or close the other game before you start it."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-18": {
+      "version": "0.2.0-dev.18",
+      "id": "dev-18",
+      "short": "dev.18",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Other frameworks' mods run",
+      "summary": "Mods made for other Enshrouded frameworks run on Kiln, unchanged, without their own loader installed. Creative mode grows, and dedicated servers get a server pack.",
+      "changeCount": 9,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Mods for other frameworks now run on Kiln, unchanged. Kiln loads them through its own compati…",
+        "The launcher manages mods for every framework like Kiln mods: drop them in or import them in…",
+        "Creative mode, now with everything from the \"Creative Mode\" mod: a creative menu with items,…",
+        "The creative glider: hold S to pitch up and W to dive. The mouse stays free to look around."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.18",
+      "lead": [
+        "Mods made for other Enshrouded frameworks run on Kiln, unchanged, without their own loader installed. Creative mode grows, and dedicated servers get a server pack."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Mods for other frameworks now run on Kiln, unchanged. Kiln loads them through its own compatibility plugins, so you don't need the other loader installed:",
+                  "children": [
+                    {
+                      "body": "EML (Enshrouded Mod Loader) mods, including ShroudForge mods. ShroudForge comes with Kiln; if you already have your own ShroudForge, a setting uses yours instead."
+                    },
+                    {
+                      "body": "EMF mods made for EMF 0.3.3 up to 0.5.1. EMF support is now installed by default."
+                    },
+                    {
+                      "body": "Shrouded Engine Tweaks (SET) Lua mods, in worlds you host."
+                    },
+                    {
+                      "body": "Enshwick mods (DLL, Luau and data packs). Kiln ships Enshwick's own loader; a copy you installed yourself still takes priority."
+                    },
+                    {
+                      "body": "Greeneye Loader mods, Shroudtopia mods, the Creative Mode mod (Flame), and shroudlink server mods."
+                    },
+                    {
+                      "body": "Ember server mods are found and listed, but don't run until Ember publishes its loader. If the other loader is installed too, Kiln steps aside or chains it. Installing Kiln never switches another loader off."
+                    }
+                  ]
+                },
+                {
+                  "body": "The launcher manages mods for every framework like Kiln mods: drop them in or import them in the Library, turn them on and off per profile, sync them to servers, and put them in modpacks."
+                },
+                {
+                  "body": "Creative mode, now with everything from the \"Creative Mode\" mod: a creative menu with items, the day and night cycle, no fall damage, free crafting and storage upgrades, kept ammo, food and potions, gear upgrades and gem slots, map reveal, a backpack grid, and character flight (off by default). When the original Creative Mode mod is installed, Kiln's creative mode steps aside for it."
+                },
+                {
+                  "body": "The creative glider: hold S to pitch up and W to dive. The mouse stays free to look around."
+                },
+                {
+                  "body": "Dedicated servers: a new server pack (`kiln-server-0.2.0-dev.18.zip`, an optional file on Nexus) that you unzip into the server folder, also on rented hosts with only FTP. There's a new guide too: https://frostdev.io/kiln/wiki/dedicated-servers. The systemd units for Linux servers now come with each release."
+                },
+                {
+                  "body": "Kiln finds game functions even when another framework has hooked them first, and boots about twice as fast. Removing one of Kiln's hooks never removes another framework's hook on top of it."
+                },
+                {
+                  "body": "More robust: faults in Kiln's own code are caught, and that part of Kiln is switched off until the next start instead of retrying."
+                },
+                {
+                  "body": "Fixes from full code reviews of everything above: safe mod imports (size limits, no links), mod ownership that a file inside a mod can't fake, crash-safe EML data patching, and more."
+                },
+                {
+                  "body": "Not tried in the game yet: most of the frameworks above were tested in labs and on a test server, not with every real mod. Please report anything that doesn't load: the launcher's Logs page shows why."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-17": {
+      "version": "0.2.0-dev.17",
+      "id": "dev-17",
+      "short": "dev.17",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Steam Deck white window fix",
+      "summary": "Fixes the game hanging on a white window on Steam Deck, and makes Kiln's overlay attach to the graphics more carefully everywhere.",
+      "changeCount": 2,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Steam Deck: the game no longer hangs on a white window when it starts with Kiln. Kiln's in-ga…",
+        "Kiln's overlay now attaches to the graphics more carefully on every system: each function is…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.17",
+      "lead": [
+        "Fixes the game hanging on a white window on Steam Deck, and makes Kiln's overlay attach to the graphics more carefully everywhere."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Steam Deck: the game no longer hangs on a white window when it starts with Kiln. Kiln's in-game overlay attached itself to the graphics a second time over its own hooks and the game never got its window. If you set `KILN_UI_DISABLE=1` in the launch options as a workaround, you can take it out again."
+                },
+                {
+                  "body": "Kiln's overlay now attaches to the graphics more carefully on every system: each function is checked on its own, it never hooks over its own hooks or another program's (an overlay, for example), and the log says what it found."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-16": {
+      "version": "0.2.0-dev.16",
+      "id": "dev-16",
+      "short": "dev.16",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Nexus in the launcher",
+      "summary": "Brings Nexus Mods browsing into the launcher, Steam Deck fixes, and many new tools for mod authors: drawing, creature AI and particle shaders.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Nexus Mods in the launcher: browse and search Kiln mods on Nexus, install and update them fro…",
+        "When Steam starts the game without Kiln, the launcher now says \"No Kiln\" and shows what to do…",
+        "Steam Deck mode: focus no longer gets lost after dialogs or on disabled buttons, B always clo…",
+        "Dropped mods and archives are checked more carefully (no files outside the mod, size and dept…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.16",
+      "lead": [
+        "Brings Nexus Mods browsing into the launcher, Steam Deck fixes, and many new tools for mod authors: drawing, creature AI and particle shaders."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Nexus Mods in the launcher: browse and search Kiln mods on Nexus, install and update them from the Catalog page, and (if you turn it on in Settings) use the \"Mod Manager Download\" button on Nexus to send a mod straight to Kiln."
+                },
+                {
+                  "body": "When Steam starts the game without Kiln, the launcher now says \"No Kiln\" and shows what to do, instead of sitting on \"Starting\" forever (seen on Steam Deck with \"Without mods\"). On a Steam Deck the Home and Help screens show it too."
+                },
+                {
+                  "body": "Steam Deck mode: focus no longer gets lost after dialogs or on disabled buttons, B always closes a dialog, holding to uninstall stops when you let go or switch away, and long text scrolls."
+                },
+                {
+                  "body": "Dropped mods and archives are checked more carefully (no files outside the mod, size and depth limits), and every modpack you drop asks before it installs."
+                },
+                {
+                  "body": "Fixes from a full code review of the last releases: creative mode presets you edited are no longer overwritten, the Shroud floor drain can't kill in slow frames, the glider respects its speed cap, and many smaller fixes."
+                },
+                {
+                  "body": "For mod authors:",
+                  "children": [
+                    {
+                      "body": "Render events: a per-frame event and 2D and world-space drawing (lines, boxes, text, images) from mods."
+                    },
+                    {
+                      "body": "Blocks: PNG icons for status effects and perks, tools (rake, sieve, glider, grappling hook, fishing rod, torch), projectiles that pierce, props with your own glTF models and colliders, and sound blocks cooked from your audio."
+                    },
+                    {
+                      "body": "Creature AI and behaviour: faction relations per creature type or per creature, sense filters, and behaviour rules that heal, summon, cast and apply effects, with limits so summons can't run away."
+                    },
+                    {
+                      "body": "Animations retargeted from one creature's rig to another."
+                    },
+                    {
+                      "body": "Particle shaders from mods work again, safely: a mod writes small hook functions (spawn, update, draw) that Kiln checks and links into its own particle shader, with loop, memory and time limits. Material reskins (`replaces`) are back too, and come off when their mod unloads (what is already on screen changes at the next start)."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-15": {
+      "version": "0.2.0-dev.15",
+      "id": "dev-15",
+      "short": "dev.15",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-07",
+      "title": "Nexus build updates",
+      "summary": "The launcher downloaded from Nexus Mods now gets new versions from the Nexus page instead of updating itself.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "The launcher from Nexus Mods no longer updates itself: new versions come from the Nexus page…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.15",
+      "lead": [
+        "The launcher downloaded from Nexus Mods now gets new versions from the Nexus page instead of updating itself."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "The launcher from Nexus Mods no longer updates itself: new versions come from the Nexus page (Settings and About link to it). Downloads from frostdev.io and GitHub keep updating themselves."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-14": {
+      "version": "0.2.0-dev.14",
+      "id": "dev-14",
+      "short": "dev.14",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "Steam Deck mode and /creative",
+      "summary": "Adds a controller-friendly Steam Deck mode, a simpler first start, admin creative mode, and world progress and player rules for mod authors. Linux builds start again on most systems.",
+      "changeCount": 7,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Linux: the AppImage and .deb start again on Steam Deck and most distributions (they needed a…",
+        "Steam Deck mode: a controller-friendly launcher that starts by itself on a Steam Deck (D-pad,…",
+        "Simpler start: the launcher finds the game by itself, Install Kiln is on the Play page, a \"My…",
+        "Fixed: the game could freeze for minutes per frame when its camera broke (for example after a…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.14",
+      "lead": [
+        "Adds a controller-friendly Steam Deck mode, a simpler first start, admin creative mode, and world progress and player rules for mod authors. Linux builds start again on most systems."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Linux: the AppImage and .deb start again on Steam Deck and most distributions (they needed a newer system library than most have). Linux builds now need glibc 2.35 or newer (Ubuntu 22.04, SteamOS, Fedora, Mint, Debian 12, Arch)."
+                },
+                {
+                  "body": "Steam Deck mode: a controller-friendly launcher that starts by itself on a Steam Deck (D-pad, A/B, L1/R1). Play, your mods, adding mods from Downloads, installing Kiln, and help for the one Steam setting."
+                },
+                {
+                  "body": "Simpler start: the launcher finds the game by itself, Install Kiln is on the Play page, a \"My mods\" profile is made for you, and a mod dropped anywhere on the window goes straight into it (with Undo)."
+                },
+                {
+                  "body": "Fixed: the game could freeze for minutes per frame when its camera broke (for example after alt-tab) with creatures nearby. Kiln now cuts that check short and logs what happened."
+                },
+                {
+                  "body": "Windows: stopping a dedicated server no longer closes the launcher, and Start finishes when the world is up."
+                },
+                {
+                  "body": "/creative for admins: fly anywhere, build anywhere, free building, instant mining, unlimited health, stamina, mana and water, the Shroud timer frozen, and a glider that flies like a plane (Shift to boost, look up to climb)."
+                },
+                {
+                  "body": "For mod authors: world progress (flame level, difficulty, spires, shrines, roots, wells, obelisks, bosses, survivors, chests, each character's quests, with events), per-player rules (flying, building, costs, mining, vitals, water refill, gliding), and reading, setting and filling water containers, saved."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-13": {
+      "version": "0.2.0-dev.13",
+      "id": "dev-13",
+      "short": "dev.13",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "New server fix",
+      "summary": "A launcher hotfix for creating dedicated servers.",
+      "changeCount": 1,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Launcher: New server works again in the released launcher (it stopped with \"kiln.source must…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.13",
+      "lead": [
+        "A launcher hotfix for creating dedicated servers."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Launcher: New server works again in the released launcher (it stopped with \"kiln.source must be an absolute path\")."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-12": {
+      "version": "0.2.0-dev.12",
+      "id": "dev-12",
+      "short": "dev.12",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "Water containers",
+      "summary": "Adds water container items for mods and small launcher and server improvements.",
+      "changeCount": 7,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Mods can make water containers: item blocks for watering cans and water pouches with their ow…",
+        "The launcher's running clock counts from the game's real start, also when the game was starte…",
+        "Servers: Overview offers Install Kiln when a server has none; the menu says Update Kiln once…",
+        "The admin Players page shows players' health."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.12",
+      "lead": [
+        "Adds water container items for mods and small launcher and server improvements."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Mods can make water containers: item blocks for watering cans and water pouches with their own capacity (up to 1,023 charges) and fill speed."
+                },
+                {
+                  "body": "The launcher's running clock counts from the game's real start, also when the game was started from Steam."
+                },
+                {
+                  "body": "Servers: Overview offers Install Kiln when a server has none; the menu says Update Kiln once it has."
+                },
+                {
+                  "body": "The admin Players page shows players' health."
+                },
+                {
+                  "body": "The launcher removes the Windows updater's leftover temp folders, and says when an install kept a changed file in backups."
+                },
+                {
+                  "body": "A client joined to a server no longer warns about the loot registry."
+                },
+                {
+                  "body": "The SDK packages carry their release version, so mod builds use the right one."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-11": {
+      "version": "0.2.0-dev.11",
+      "id": "dev-11",
+      "short": "dev.11",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "Windows start fix",
+      "summary": "Fixes a Windows crash right after Kiln starts and gets the in-game overlay working on Windows.",
+      "changeCount": 3,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Windows: the game no longer crashes right after Kiln starts.",
+        "Windows: the Kiln overlay works (Insert, and the Mods entries on the main and pause menus).",
+        "The overlay logs its input statistics once per opening instead of every 2 seconds."
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.11",
+      "lead": [
+        "Fixes a Windows crash right after Kiln starts and gets the in-game overlay working on Windows."
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Windows: the game no longer crashes right after Kiln starts."
+                },
+                {
+                  "body": "Windows: the Kiln overlay works (Insert, and the Mods entries on the main and pause menus)."
+                },
+                {
+                  "body": "The overlay logs its input statistics once per opening instead of every 2 seconds."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dev-10": {
+      "version": "0.2.0-dev.10",
+      "id": "dev-10",
+      "short": "dev.10",
+      "series": "dev-10-20",
+      "seriesLabel": "dev.10–20",
+      "patch": false,
+      "date": "2026-11-06",
+      "title": "First public build",
+      "summary": "Changes since the start of the project:",
+      "changeCount": 10,
+      "sectionKinds": [
+        "players"
+      ],
+      "highlights": [
+        "Launcher self-update, release tooling and launcher fixes",
+        "Name mods that need a newer runtime; quieter, more accurate logs",
+        "Fix the build-menu crash, hot-load race, creature rules and more",
+        "Fix stations, on-hit statuses, item texts, VFX colours and launcher status"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.10",
+      "lead": [
+        "Changes since the start of the project:"
+      ],
+      "sections": [
+        {
+          "id": "changes",
+          "kind": "players",
+          "title": "Changes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Launcher self-update, release tooling and launcher fixes"
+                },
+                {
+                  "body": "Name mods that need a newer runtime; quieter, more accurate logs"
+                },
+                {
+                  "body": "Fix the build-menu crash, hot-load race, creature rules and more"
+                },
+                {
+                  "body": "Fix stations, on-hit statuses, item texts, VFX colours and launcher status"
+                },
+                {
+                  "body": "Fix client creature loading, refusal notices and launcher status"
+                },
+                {
+                  "body": "Launcher: the fire stage and a save editor in the launcher's look"
+                },
+                {
+                  "body": "Add terrain materials; NPC reactions and first-start NPCs; furniture texts"
+                },
+                {
+                  "body": "Add world, NPC, cosmetic and ability blocks; faster content loading"
+                },
+                {
+                  "body": "Fix a world-load deadlock; add building blocks, VFX and player state"
+                },
+                {
+                  "body": "Kiln 0.2.0-dev"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
