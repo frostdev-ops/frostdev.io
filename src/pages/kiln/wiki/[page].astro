@@ -1,113 +1,118 @@
 ---
-import type { MarkdownInstance } from 'astro';
-import KilnLayout from '../../../layouts/KilnLayout.astro';
-import { kilnApi, kilnApiBeta, kilnApiService, kilnWikiApi, kilnWikiOrder, kilnWikiSections, kilnStatusLabel, type KilnWikiFrontmatter } from '../../../data/kiln';
-
-// The Kiln wiki: one page per Markdown file in src/content/kiln-wiki/, written for people from Kiln's own docs.
-type Doc = MarkdownInstance<KilnWikiFrontmatter>;
+import WikiLayout from '../../../layouts/WikiLayout.astro';
+import Icon from '../../../components/wiki/Icon.astro';
+import { kilnApiBeta, kilnApiService, kilnWikiApi, kilnWikiOrder, kilnStatusLabel } from '../../../data/kiln';
+import { paths, topicFor, topicUrl, articleUrl, type Slug } from '../../../data/kilnWiki';
+import { release } from '../../../lib/kilnDownloads';
+import { page, label, title, minutes } from '../../../lib/wikiPages';
+import '../../../styles/wiki-article.css';
 
 export function getStaticPaths() {
-  const docs = import.meta.glob<MarkdownInstance<KilnWikiFrontmatter>>('../../../content/kiln-wiki/*.md', { eager: true });
-  return Object.entries(docs).map(([file, doc]) => ({ params: { page: file.replace(/^.*\/|\.md$/g, '') }, props: { doc } }));
+  return kilnWikiOrder.map(({ slug, section }) => ({ params: { page: slug }, props: { slug, topic: topicFor(section.id) } }));
 }
 
-const docs = import.meta.glob<Doc>('../../../content/kiln-wiki/*.md', { eager: true });
-const bySlug = new Map(Object.entries(docs).map(([file, doc]) => [file.replace(/^.*\/|\.md$/g, ''), doc]));
-for (const { slug } of kilnWikiOrder) if (!bySlug.has(slug)) throw new Error(`Kiln wiki: no src/content/kiln-wiki/${slug}.md`);
-for (const slug of bySlug.keys()) if (!kilnWikiOrder.some((entry) => entry.slug === slug)) throw new Error(`Kiln wiki: ${slug}.md is in no section (src/data/kiln.ts)`);
-for (const slug of Object.keys(kilnWikiApi)) if (!bySlug.has(slug)) throw new Error(`Kiln wiki: kilnWikiApi names ${slug}, which has no page (src/data/kiln.ts)`);
-
-const slug = Astro.params.page as string;
-const { doc } = Astro.props as { doc: Doc };
+const { slug, topic } = Astro.props;
+const doc = page(slug);
 const { Content, frontmatter } = doc;
-const index = kilnWikiOrder.findIndex((entry) => entry.slug === slug);
-const section = kilnWikiOrder[index].section;
-const previous = kilnWikiOrder[index - 1];
-const next = kilnWikiOrder[index + 1];
-const label = (page: string) => bySlug.get(page)!.frontmatter.nav ?? bySlug.get(page)!.frontmatter.title;
+const chapter = topic.chapters.find((part) => part.pages.includes(slug))!;
+const index = topic.pages.indexOf(slug);
+const previous = topic.pages[index - 1];
+const next = topic.pages[index + 1];
 const headings = doc.getHeadings().filter((heading) => heading.depth === 2);
 const updated = new Date(`${frontmatter.updated}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const minutes = Math.max(1, Math.round(doc.rawContent().split(/\s+/).length / 220));
 const api = kilnWikiApi[slug] ?? [];
+const routes = paths.flatMap(({ id, label, items, extras }) => {
+  const step = items.findIndex(([item]) => item === slug);
+  if (step < 0 && !extras.includes(slug)) return [];
+  const following: Slug | undefined = step >= 0 ? items[step + 1]?.[0] : undefined;
+  return [{ id, label, step, count: items.length, following, back: `/kiln/wiki#/${id}` }];
+});
 ---
-
-<KilnLayout title={`${frontmatter.title} — Kiln wiki`} description={frontmatter.description} path={`/kiln/wiki/${slug}`}>
-  <div class="kiln-wiki">
-    <aside class="kiln-wiki-nav" aria-label="Kiln wiki">
-      <details open data-kiln-nav>
-        <summary>Wiki pages <span aria-hidden="true">↕</span></summary>
-        <nav aria-label="Wiki pages">
-          <a class="kiln-wiki-home" href="/kiln/wiki"><img src="/projects/kiln/kiln-mark.svg" width="64" height="64" alt="" />Kiln wiki</a>
-          {kilnWikiSections.map((group) => (
-            <>
-              <h2>{group.title}</h2>
-              <ul>
-                {group.pages.map((page) => {
-                  const status = bySlug.get(page)!.frontmatter.status;
-                  return (
-                    <li>
-                      <a href={`/kiln/wiki/${page}`} aria-current={page === slug ? 'page' : undefined}>
-                        <span>{label(page)}</span>
-                        {status === 'pending' && <span class="kiln-nav-dot" title={kilnStatusLabel.pending}><span class="sr-only">({kilnStatusLabel.pending})</span></span>}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          ))}
-          <h2>Reference for modders</h2>
-          <ul><li><a href={kilnApi}><span>API reference</span></a></li></ul>
-          <h2>For AI agents</h2>
-          <ul><li><a href="/kiln/agents"><span>Agent skill</span></a></li></ul>
-        </nav>
-      </details>
+<WikiLayout title={`${frontmatter.title} — Kiln wiki`} description={frontmatter.description} path={articleUrl(slug)} current={slug} topic={topic.id}>
+  <div class="doc">
+    <aside class="neighbor" aria-label="In this chapter">
+      <a class="topicBack" href={topicUrl(topic.id)}><Icon name={topic.id} />{topic.title}</a>
+      <a class="switch" data-browse href="#wiki-topics">Switch topic <Icon name="down" /></a>
+      <h3>{chapter.title}</h3>
+      {chapter.pages.map((id) => <a href={articleUrl(id)} aria-current={id === slug ? 'page' : undefined}>{label(id)}</a>)}
+      <a class="more" href={topicUrl(topic.id)}>All {topic.pages.length} pages <Icon name="arrow" /></a>
     </aside>
 
-    <article class="kiln-doc">
-      <header class="kiln-doc-head">
-        <p class="kiln-crumbs"><a href="/kiln">Kiln</a><span aria-hidden="true">/</span><a href="/kiln/wiki">Wiki</a><span aria-hidden="true">/</span><span>{section.title}</span></p>
-        <h1>{frontmatter.title}</h1>
-        <p class="kiln-doc-lead">{frontmatter.description}</p>
-        <p class="kiln-doc-meta">
-          {frontmatter.status && <span class="kiln-badge" data-status={frontmatter.status}>{kilnStatusLabel[frontmatter.status]}</span>}
-          <span>{minutes} min read</span>
+    <article>
+      <header class="dochead">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/kiln/wiki">Wiki</a><Icon name="next" /><a href={topicUrl(topic.id)}>{topic.title}</a><Icon name="next" />{label(slug)}
+        </nav>
+        {routes.map(({ id, label, step, count, back }) => (
+          <a class="toPath" data-reading={id} href={back} hidden>
+            <span class="reverse"><Icon name="arrow" /></span>{label}{step >= 0 && <span>{step + 1} of {count}</span>}
+          </a>
+        ))}
+        <h1 style={`view-transition-name: reading-${slug}`}>{frontmatter.title}</h1>
+        <div class="meta">
+          {frontmatter.status && <span data-status={frontmatter.status}><i aria-hidden="true"></i>{kilnStatusLabel[frontmatter.status]}</span>}
+          <span>{minutes(slug)} min read</span>
+          <a href="/kiln/download">Kiln {release.version}</a>
           <span>Updated <time datetime={frontmatter.updated}>{updated}</time></span>
-        </p>
-        {api.length > 0 && (
-          <p class="kiln-doc-api">
-            <span>In the API reference:</span>
-            {api.map((assembly) => kilnApiBeta[assembly]
-              ? <a href={kilnApiBeta[assembly]} data-beta title="New in dev.32 beta 1: not in the published API reference yet. This opens the agent skill's file for it.">{assembly} <span>beta</span></a>
-              : <a href={kilnApiService(assembly)}>{assembly}</a>)}
-          </p>
-        )}
+        </div>
+        <div class="phonebar">
+          {headings.length > 0 && (
+            <details class="sections">
+              <summary><Icon name="index" /> On this page <Icon name="down" /></summary>
+              <nav class="jumpList" aria-label="On this page">
+                {headings.map(({ slug, text }) => <a href={`#${slug}`}>{text}</a>)}
+              </nav>
+            </details>
+          )}
+          <a class="inChapter" href={topicUrl(topic.id)}><Icon name="book" /> In {topic.title}</a>
+          <div class="track" aria-hidden="true"><i></i></div>
+        </div>
       </header>
-      <div class="kiln-prose"><Content /></div>
-      <nav class="kiln-pager" aria-label="Previous and next page">
-        {previous && <a href={`/kiln/wiki/${previous.slug}`}><span>← Previous</span><strong>{label(previous.slug)}</strong></a>}
-        {next && <a class="next" href={`/kiln/wiki/${next.slug}`}><span>Next →</span><strong>{label(next.slug)}</strong></a>}
+      <div class="prose kiln-prose"><Content /></div>
+      {routes.map(({ id, back, following, label }) => (
+        <a class="follow" data-reading={id} href={following ? articleUrl(following, id) : back} hidden>
+          <small>{following ? 'Next in your path' : 'Back to your path'}</small>
+          {following ? title(following) : label} <Icon name="arrow" />
+        </a>
+      ))}
+      {routes.length > 0 && <noscript>
+        {routes.map(({ label, following, back, id }) => (
+          <div class="follow">
+            <a href={back}>{label}</a>
+            {following && <a href={articleUrl(following, id)}><small>Next in your path</small>{title(following)} →</a>}
+          </div>
+        ))}
+      </noscript>}
+      <nav class="pager" aria-label="Previous and next page">
+        {previous && <a href={articleUrl(previous)}><small>← Previous</small>{label(previous)}</a>}
+        {next && <a class="next" href={articleUrl(next)}><small>Next →</small>{label(next)}</a>}
       </nav>
     </article>
 
-    {headings.length > 1 && (
-      <aside class="kiln-toc" aria-label="On this page">
-        <h2>On this page</h2>
-        <ol>{headings.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol>
-      </aside>
-    )}
+    <aside class="margin">
+      {headings.length > 0 && (
+        <nav class="toc" aria-label="On this page">
+          <h3>On this page</h3>
+          <div class="track" aria-hidden="true"><i></i></div>
+          <div class="jumpList">
+            {headings.map(({ slug, text }) => <a href={`#${slug}`}>{text}</a>)}
+          </div>
+        </nav>
+      )}
+      {api.length > 0 && (
+        <nav class="api kiln-doc-api" aria-label="API reference">
+          <h3>API reference</h3>
+          {api.map((assembly) => (
+            <a class="ref" href={kilnApiBeta[assembly] ?? kilnApiService(assembly)}>
+              {assembly}{kilnApiBeta[assembly] && ' beta'}<Icon name="arrow" />
+            </a>
+          ))}
+        </nav>
+      )}
+    </aside>
   </div>
-</KilnLayout>
-
-<script>
-  // Phones start with the page list folded; wider screens always show it (its summary is hidden there).
-  const nav = document.querySelector<HTMLDetailsElement>('[data-kiln-nav]');
-  const phone = matchMedia('(max-width: 760px)');
-  const fit = () => { if (nav) nav.open = !phone.matches; };
-  fit();
-  phone.addEventListener('change', fit);
-  // The list is taller than most screens: show the current page in it.
-  const box = document.querySelector<HTMLElement>('.kiln-wiki-nav');
-  const current = box?.querySelector<HTMLElement>('a[aria-current="page"]');
-  if (box && current) box.scrollTop = current.offsetTop - box.clientHeight / 2;
-</script>
+  <template id="sample-header">
+    <div><span></span><button type="button"><Icon name="copy" /><span aria-live="polite">Copy</span></button></div>
+  </template>
+</WikiLayout>
+<script src="../../../scripts/kiln/wiki-article.ts"></script>
