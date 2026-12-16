@@ -18,7 +18,7 @@ const server = paths.find((path) => path.id === 'host')!;
       if (path?.matches('.itinerary')) path.classList.add('arriving');
     });
   </script>
-  <div class="journeys">
+  <div class="journeys" data-memory="kiln-reading-path-v5">
     <div class="choiceScene" id="/">
       <div class="land"><div class="valley"></div></div>
       <div class="chooser">
@@ -71,5 +71,16 @@ const server = paths.find((path) => path.id === 'host')!;
       </section>
     ))}
   </div>
+  <script is:inline>
+    // Reopen a returning reader's path before the first paint. Module scripts wait for the palette to download.
+    try {
+      const path = !location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward'
+        && document.getElementById('/' + localStorage.getItem(document.querySelector('.journeys').dataset.memory));
+      if (path && path.matches('.itinerary')) {
+        history.replaceState(history.state, '', '#' + path.id);
+        path.classList.add('arriving');
+      }
+    } catch { /* Storage can be blocked. Fragment links still work. */ }
+  </script>
 </WikiLayout>
 <script src="../../../scripts/kiln/wiki-paths.ts"></script>

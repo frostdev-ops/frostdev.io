@@ -28,6 +28,8 @@ export const topics: Topic[] = kilnWikiSections.map((section) => {
 });
 
 export const topicFor = (id: TopicId) => topics.find((topic) => topic.id === id)!;
+/** The chooser itself. The bare /kiln/wiki reopens a returning reader's path. */
+export const homeUrl = '/kiln/wiki#/';
 export const topicUrl = (id: TopicId) => `/kiln/wiki/topics/${id}`;
 export const articleUrl = (slug: Slug, path?: string) => `/kiln/wiki/${slug}${path ? '?path=' + path : ''}`;
 

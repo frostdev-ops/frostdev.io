@@ -2,7 +2,7 @@
 import WikiLayout from '../../../layouts/WikiLayout.astro';
 import Icon from '../../../components/wiki/Icon.astro';
 import { kilnApiBeta, kilnApiService, kilnWikiApi, kilnWikiOrder, kilnStatusLabel } from '../../../data/kiln';
-import { paths, topicFor, topicUrl, articleUrl, type Slug } from '../../../data/kilnWiki';
+import { paths, homeUrl, topicFor, topicUrl, articleUrl, type Slug } from '../../../data/kilnWiki';
 import { release } from '../../../lib/kilnDownloads';
 import { page, label, title, minutes } from '../../../lib/wikiPages';
 import '../../../styles/wiki-article.css';
@@ -41,7 +41,7 @@ const routes = paths.flatMap(({ id, label, items, extras }) => {
     <article>
       <header class="dochead">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/kiln/wiki">Wiki</a><Icon name="next" /><a href={topicUrl(topic.id)}>{topic.title}</a><Icon name="next" />{label(slug)}
+          <a href={homeUrl}>Wiki</a><Icon name="next" /><a href={topicUrl(topic.id)}>{topic.title}</a><Icon name="next" />{label(slug)}
         </nav>
         {routes.map(({ id, label, step, count, back }) => (
           <a class="toPath" data-reading={id} href={back} hidden>

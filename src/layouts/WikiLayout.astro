@@ -3,7 +3,7 @@ import BaseLayout from './BaseLayout.astro';
 import Directory from '../components/wiki/Directory.astro';
 import Icon from '../components/wiki/Icon.astro';
 import { kilnApi, kilnSource } from '../data/kiln';
-import { topics, topicUrl, type Slug, type TopicId } from '../data/kilnWiki';
+import { homeUrl, topics, topicUrl, type Slug, type TopicId } from '../data/kilnWiki';
 import '../styles/wiki.css';
 
 interface Props { title: string; description: string; path: string; current?: Slug; topic?: TopicId }
@@ -24,7 +24,7 @@ const canonical = `https://frostdev.io${path}`;
   <div class="wiki">
     <a href="#main" class="skip">Skip to content</a>
     <header class="head">
-      <a class="logo" href="/kiln/wiki" aria-label="Kiln wiki home">
+      <a class="logo" href={homeUrl} aria-label="Kiln wiki home">
         <img src="/projects/kiln/kiln-mark.svg" width="38" height="38" alt="" /><b>Kiln</b><span>Wiki</span>
       </a>
       <nav aria-label="Wiki">

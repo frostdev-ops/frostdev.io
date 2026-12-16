@@ -4,7 +4,7 @@ export {};
 const root = document.querySelector<HTMLElement>('.journeys')!;
 const main = document.querySelector('main')!;
 const views = [...root.children] as HTMLElement[];
-const key = 'kiln-reading-path-v5';
+const key = root.dataset.memory!;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const homeTitle = document.title;
 let active = views[0];
@@ -84,14 +84,16 @@ function show(next: HTMLElement, initial = false) {
   move(next.querySelector('.valley'), { opacity: .45, transform: `translateX(${direction * 24}px) scale(1.035)` }, 425);
 }
 
-let initial = find(location.hash.slice(1));
-if (!location.hash && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type !== 'back_forward') {
-  try {
-    initial = find('/' + localStorage.getItem(key));
-    if (initial) history.replaceState(history.state, '', '#' + initial.id);
-  } catch { /* Fragment links still work. */ }
-}
-show(initial ?? views[0], true);
+// The page's inline script has already put a remembered path in the address.
+show(find(location.hash.slice(1)) ?? views[0], true);
+// The home page used to list every page under these headings. Old links to them open the topic.
+const listed = document.querySelector<HTMLAnchorElement>('#wiki-topics h2:target a');
+if (listed) location.replace(listed.href);
+// #main in the address would lose the path on reload.
+document.querySelector('.skip')!.addEventListener('click', (event) => {
+  event.preventDefault();
+  main.focus();
+});
 let lastSwitch: MouseEvent | undefined;
 root.addEventListener('click', (event) => {
   // A double click can hit a newly revealed reading directly behind the original card.

@@ -1,5 +1,5 @@
 ---
-import { topics, topicUrl, type Slug, type TopicId } from '../../data/kilnWiki';
+import { homeUrl, topics, topicUrl, type Slug, type TopicId } from '../../data/kilnWiki';
 import { kilnWikiOrder } from '../../data/kiln';
 import Chapters from './Chapters.astro';
 import Icon from './Icon.astro';
@@ -15,7 +15,7 @@ const { current, topic = 'modding' } = Astro.props;
   <div class="mapgrid">
     <div class="switcher">
       <div class="tools">
-        <a href="/kiln/wiki"><Icon name="home" /> Home</a>
+        <a href={homeUrl}><Icon name="home" /> Home</a>
         <button type="button" data-search><Icon name="search" /> Search wiki</button>
       </div>
       <h3>{topics.length} topics · {kilnWikiOrder.length} pages</h3>
@@ -68,7 +68,9 @@ const { current, topic = 'modding' } = Astro.props;
   }));
   menu.querySelector('.x')!.addEventListener('click', () => menu.close());
   menu.addEventListener('click', (event) => {
-    if (event.target === menu) menu.close();
+    // A link to this page only changes the fragment, so nothing else would close the panel.
+    const link = (event.target as Element).closest('a');
+    if (event.target === menu || (link?.hash && link.pathname === location.pathname)) menu.close();
   });
   menu.querySelector('[data-search]')!.addEventListener('click', () => {
     menu.close();

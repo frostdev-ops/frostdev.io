@@ -1,6 +1,6 @@
 ---
 import WikiLayout from '../../../../layouts/WikiLayout.astro';
-import { paths, topicFor, topicUrl, articleUrl } from '../../../../data/kilnWiki';
+import { paths, homeUrl, topicFor, topicUrl, articleUrl } from '../../../../data/kilnWiki';
 import { title } from '../../../../lib/wikiPages';
 import Icon from '../../../../components/wiki/Icon.astro';
 import Chapters from '../../../../components/wiki/Chapters.astro';
@@ -18,7 +18,7 @@ const others = readings.filter((slug) => !groups.some((topic) => topic.pages.inc
   description={`All pages for the Kiln wiki reading path “${path.label}”.`}>
   <div class="topic wrap">
     <nav class="crumb" aria-label="Breadcrumb">
-      <a href="/kiln/wiki">Wiki</a><Icon name="next" /><a href={back}>{path.label}</a><Icon name="next" />All pages
+      <a href={homeUrl}>Wiki</a><Icon name="next" /><a href={back}>{path.label}</a><Icon name="next" />All pages
     </nav>
     <div class="topicTitle">
       <Icon name={path.group} /><h1>{path.label}</h1>
