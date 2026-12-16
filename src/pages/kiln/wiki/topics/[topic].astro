@@ -20,6 +20,6 @@ const { topic } = Astro.props;
       <Icon name={topic.id} /><h1>{topic.title}</h1><span>{topic.pages.length} pages</span>
       <a class="switch" href="#wiki-topics" data-browse>Switch topic <Icon name="down" /></a>
     </div>
-    <Chapters topic={topic} />
+    <Chapters topic={topic} heading="h2" />
   </div>
 </WikiLayout>

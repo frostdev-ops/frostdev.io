@@ -4,13 +4,13 @@ import { articleUrl } from '../../data/kilnWiki';
 import { label, page } from '../../lib/wikiPages';
 import Icon from './Icon.astro';
 
-interface Props { topic: Topic; compact?: boolean; current?: Slug; path?: string }
-const { topic, compact, current, path } = Astro.props;
+interface Props { topic: Topic; compact?: boolean; current?: Slug; path?: string; heading?: 'h2' | 'h3' }
+const { topic, compact, current, path, heading: Heading = 'h3' } = Astro.props;
 ---
 <div class="indexes">
   {topic.chapters.map((chapter, i) => (
     <section>
-      <h3>{!compact && <b>{String(i + 1).padStart(2, '0')}</b>}{chapter.title}</h3>
+      <Heading class="eyebrow">{!compact && <b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b>}{chapter.title}</Heading>
       {chapter.pages.map((slug) => (
         <a href={articleUrl(slug, path)} aria-current={slug === current ? 'page' : undefined}>
           {label(slug)}

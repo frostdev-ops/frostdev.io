@@ -18,7 +18,7 @@ const { current, topic = 'modding' } = Astro.props;
         <a href={homeUrl}><Icon name="home" /> Home</a>
         <button type="button" data-search><Icon name="search" /> Search wiki</button>
       </div>
-      <h3>{topics.length} topics · {kilnWikiOrder.length} pages</h3>
+      <p class="eyebrow">{topics.length} topics · {kilnWikiOrder.length} pages</p>
       {topics.map(({ id, title, pages }) => (
         <button type="button" class="choose" data-group={id} aria-controls={`shelf-${id}`}>
           <Icon name={id} />{title}<small>{pages.length}</small><Icon name="next" />

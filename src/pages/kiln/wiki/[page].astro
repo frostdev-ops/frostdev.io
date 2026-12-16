@@ -34,7 +34,7 @@ const routes = paths.flatMap(({ id, label, items, extras }) => {
     <aside class="neighbor" aria-label="In this chapter">
       <a class="topicBack" href={topicUrl(topic.id)}><Icon name={topic.id} />{topic.title}</a>
       <a class="switch" data-browse href="#wiki-topics">Switch topic <Icon name="down" /></a>
-      <h3>{chapter.title}</h3>
+      <p class="eyebrow">{chapter.title}</p>
       {chapter.pages.map((id) => <a href={articleUrl(id)} aria-current={id === slug ? 'page' : undefined}>{label(id)}</a>)}
       <a class="more" href={topicUrl(topic.id)}>All {topic.pages.length} pages <Icon name="arrow" /></a>
     </aside>
@@ -93,7 +93,7 @@ const routes = paths.flatMap(({ id, label, items, extras }) => {
     <aside class="margin">
       {headings.length > 0 && (
         <nav class="toc" aria-label="On this page">
-          <h3>On this page</h3>
+          <h2 class="eyebrow">On this page</h2>
           <div class="track" aria-hidden="true"><i></i></div>
           <div class="jumpList">
             {headings.map(({ slug, text }) => <a href={`#${slug}`}>{text}</a>)}
@@ -102,7 +102,7 @@ const routes = paths.flatMap(({ id, label, items, extras }) => {
       )}
       {api.length > 0 && (
         <nav class="api kiln-doc-api" aria-label="API reference">
-          <h3>API reference</h3>
+          <h2 class="eyebrow">API reference</h2>
           {api.map((assembly) => (
             <a class="ref" href={kilnApiBeta[assembly] ?? kilnApiService(assembly)}>
               {assembly}{kilnApiBeta[assembly] && ' beta'}<Icon name="arrow" />
