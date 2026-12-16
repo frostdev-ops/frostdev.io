@@ -7,7 +7,8 @@
 
 /* Only loaded by WikiLayout. Fragment jumps clear the sticky header. */
 html:has(.wiki) { background: #0f0d0c; scroll-padding-top: 100px; scroll-behavior: auto; }
-body:has(.wiki dialog[open]) { overflow: hidden; }
+/* On html: site.css gives it its own overflow, so the body's would not reach the viewport. */
+html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .wiki {
   --bg: #0f0d0c; --surface: #1f1b19; --muted: #cdbfb5; --fg: #f4ece6; --line: #453a34;
   --accent: #ffa56b; --gold: #f9c74f; --ember: #ff6a1a; --ok: #8eda92; --soft: #251b15;
@@ -194,4 +195,16 @@ body:has(.wiki dialog[open]) { overflow: hidden; }
   ::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,.78,.2,1); }
   ::view-transition-group(root) { animation-duration: .19s; }
   .wiki .head { view-transition-name: wiki-header; }
+}
+
+/* On paper: dark text on white, without the controls. The article and path stylesheets hide their own. */
+@media print {
+  html:has(.wiki), body:has(.wiki) { background: none; }
+  .wiki {
+    --bg: #fff; --surface: #fff; --soft: #fff; --muted: #444; --fg: #111; --line: #bbb;
+    --accent: #8a3a08; --gold: #6b4a00; --ok: #1f6b24;
+    .head, footer nav, dialog, .switch { display: none; }
+    .topic { width: auto; max-width: none; padding: 0; }
+    h2, .eyebrow { break-after: avoid; }
+  }
 }

@@ -117,7 +117,7 @@
     .chooser .eyebrow:after, .chooser .eyebrow:before { width: 34px; }
     .choiceScene .land { height: 340px; }
     .choiceScene .valley { width: 194%; left: -79%; }
-    .choiceScene .land:after { background: linear-gradient(180deg,transparent,#190b07ac 34%,#160b076c 53%,transparent 62%,var(--bg)); }
+    .choiceScene .land:after { background: linear-gradient(180deg,transparent,#190b07c9 34%,#160b07a1 49%,transparent 62%,var(--bg)); }
     .cards { grid-template-columns: 1fr; margin: 75px 0 16px; gap: 13px; }
     .card { gap: 14px; padding: 19px 16px; min-height: 102px; flex-direction: row; justify-content: flex-start; border-radius: 13px; background: radial-gradient(ellipse at 10% 0,#492817,transparent 76%),linear-gradient(#211a16fa,#171413); }
     .card .badge { width: 60px; height: 60px; }
@@ -166,7 +166,10 @@
     background: linear-gradient(145deg, #382014, #201915); border: 1px solid #ad6536; border-radius: 13px;
   }
   .step .outcome strong { position: relative; z-index: 1; }
-  @media (max-width: 620px) {
-    .choiceScene .land:after { background: linear-gradient(180deg,transparent,#190b07c9 34%,#160b07a1 49%,transparent 62%,var(--bg)); }
+  @media print {
+    .land, .pathNav, .showAll { display: none; }
+    .guide { width: auto; padding: 0; }
+    .step { break-inside: avoid; }
+    .first .outcome span { color: var(--fg); }
   }
 }

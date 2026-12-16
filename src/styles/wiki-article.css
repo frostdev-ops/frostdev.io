@@ -127,4 +127,14 @@
     .follow { font-size: 21px; }
     .meta { gap: 8px 12px; }
   }
+  @media print {
+    .doc { display: block; max-width: none; padding: 0; }
+    .neighbor, .margin, .phonebar, .follow, .pager, .toPath, .sample button { display: none; }
+    .prose { color: var(--fg); }
+    .sample { background: none; border-color: var(--line); }
+    .sample > div { color: var(--muted); border-color: var(--line); }
+    .prose pre { background-color: transparent !important; white-space: pre-wrap; }
+    .prose pre span { color: var(--fg) !important; }
+    tr, img, blockquote { break-inside: avoid; }
+  }
 }
