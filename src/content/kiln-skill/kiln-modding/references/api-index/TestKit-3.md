@@ -233,6 +233,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `ImpactNatives { get; } -> TestKit.HarnessImpactNatives` `0.2.4` — The kit's fake kiln.abilities natives of this harness: the game's programs and natives a test declares, and the...
 - `Impacts { get; } -> TestKit.HarnessImpacts` `0.2.56` — The kit's fake impact instances of this harness's server world (Kiln.Abilities' `Abilities.Impacts`).
 - `Input { get; } -> TestKit.HarnessInput` `0.2.22` — The fake kiln.ui.input of this harness: the player's presses and releases for listeners that own them...
+- `IsAttachmentHidden(CreatureAttachment attachment) -> bool` `0.2.63` — Whether any mod still requests this scripted attachment hidden at the harness's virtual time.
 - `Items { get; } -> TestKit.HarnessItems` `0.2.2` — The items and inventories of this server as the kit's fake of kiln.items keeps them: the items the game has (the...
 - `Kill() -> void` — Ends the server the way `kill -9` does, as far as the world goes: the game makes no shutdown save, a save that is...
 - `KilnDirectory { get; } -> string` — `<server>/kiln`: what `KilnPaths.Root` points at while the harness lives.
@@ -260,7 +261,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `Programs { get; } -> TestKit.HarnessPrograms` `0.2.4` — The game's ECS programs in the harness's fake server world (kiln.world v4): the ones a test declares, which...
 - `Queries { get; } -> TestKit.HarnessQueries` `0.2.3` — The fake kiln.queries of this harness: what a voxel ray answers, and the rays mods asked for.
 - `ReadLogFile() -> string` `0.2.11` — The text of `KilnHarness.LogFile` as written so far ("" when it was not created).
-- `Reload(TestKit.ModHandle mod, bool checkCollected = true) -> TestKit.ModHandle` — Reloads `mod` from its folder with its dependents (they unload first and load again after it), as the control...
+- `Reload(TestKit.ModHandle mod, bool checkCollected = true) -> TestKit.ModHandle` — Reloads `mod` from the harness's folder or archive with its dependents (they unload first and load again after it)...
 - `Repl { get; } -> TestKit.HarnessRepl` `0.2.17` — The fake kiln.repl of this harness (the network inspector, Kiln.Replication): the peers on the server's machine...
 - `ReplNet { get; } -> TestKit.HarnessReplNet` `0.2.17` — Script and inspect the fake kiln.repl.net service used by Kiln.Replication.
 - `ReportWorldRunning() -> void` — The game says its world runs (the line Kiln's lifecycle waits for): with `KilnHarnessOptions.WaitForWorldRunning`...
@@ -273,7 +274,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `RunTest(TestKit.ModHandle mod, string name, TestKit.KilnTestOptions? options = null) -> TestKit.KilnTestResult` — Runs one `[KilnTest]` of `mod` through Kiln.Testing's own runner (as the control command `test <mod> =name` does)...
 - `RunTests(TestKit.ModHandle mod, TestKit.KilnTestOptions? options = null) -> IReadOnlyList<TestKit.KilnTestResult>` — Runs every `[KilnTest]` of `mod`, one `KilnHarness.RunTest` each, in the runner's order.
 - `ServerDirectory { get; } -> string` — The temp server folder (the game's install folder in a real server).
-- `SetCreatureAttachments(EntityRef creature, ulong session, params (EntityRef Child, string Point, string TemplateName)[] attachments) -> void` `0.2.61` — Replaces one creature's independent rigid attachments.
+- `SetCreatureAttachments(EntityRef creature, ulong session, params (EntityRef Child, string Point, string TemplateName)[] attachments) -> void` `0.2.61` — Replaces one creature's independent, hideable rigid attachments.
 - `SetPropBounds(IReadOnlyList<PropGeometry> props, bool resident = true) -> void` `0.2.61` — Replaces the loaded top-level prop snapshots for this harness.
 - `SetVillagerPosition(Villager villager, WorldPosition position) -> void` `0.2.61` — Move a villager added by `KilnHarness.VillagerCombat` in the fake world.
 - `Spawned { get; } -> TestKit.HarnessSpawn` `0.2.2` — What Kiln.Spawn (`Spawn`) did in this server's fake world: the templates the game has, the entities mods spawned...
@@ -297,7 +298,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 - `UiPlayerBars { get; } -> TestKit.HarnessUiPlayerBars` `0.2.56` — Drives scripted HUD frames against `PlayerBars` offline.
 - `UiSnapshot { get; } -> TestKit.HarnessUiSnapshot` `0.2.17` — The fake kiln.ui.snapshot of this harness (since 0.2.0-dev.31): publish the live game values that BlockUi.ReadWorld...
 - `UiValues { get; } -> TestKit.HarnessUiValues` `0.2.3` — The fake kiln.ui.values of this harness: draw a value or an item detail view through the registered Ui.Values providers.
-- `Unload(TestKit.ModHandle mod, bool checkCollected = true) -> void` — Unloads `mod`, and first every mod that depends on it (reverse order), as the control command `unload` does.
+- `Unload(TestKit.ModHandle mod, bool checkCollected = true) -> void` — Unloads `mod` as the control command `unload` does.
 - `VillagerCombat { get; } -> TestKit.HarnessVillagerCombat` `0.2.30` — The kit's fake game side of villager combat in this harness: the villagers, players and hostiles a test adds for a...
 - `Visuals { get; } -> TestKit.HarnessVisuals` `0.2.51` — The fake `kiln.visuals` service of this harness: recorded visual-override calls, effective state inspection, and...
 - `VoxelMaterials { get; } -> TestKit.HarnessVoxelMaterials` `0.2.22` — The game's voxel materials of this harness's game (the kit's content lookups, since 0.2.0-dev.31.13): what...
@@ -365,7 +366,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 ## TestKit.ModHandle `0.2.1` — A test's handle on one mod of a `KilnHarness`: what a test keeps in a local.
 - `Context { get; } -> ModContext` — The running instance's context (loaded or disabled).
 - `Error { get; } -> string?` — Why the mod is not loaded or was disabled; null otherwise.
-- `Folder { get; } -> string` — The mod's folder, `kiln/mods/<folder>` in the harness's temp server folder.
+- `Folder { get; } -> string` — The mod's folder or .kiln archive in the harness's temporary mods directory.
 - `Id { get; } -> string` — The mod id.
 - `Info { get; } -> ModInfo` — The manifest's metadata, once the loader has read it.
 - `Instance { get; } -> Mod` — The running instance (loaded or disabled).
@@ -382,7 +383,7 @@ enum: AddBackpackMaterials, Everything, NoTombstone
 
 ## TestKit.ModManifest `0.2.1` — A `kiln.mod.json` built in code, for `KilnHarness.Load`.
 - `ModManifest(string id)` — A manifest built in code for a mod loaded by the harness.
-- `Advanced { get; set; } -> bool` — The `advanced` tier flag.
+- `Advanced { get; set; } -> bool` — Include the legacy manifest key when simulating an older package.
 - `ApiVersion { get; set; } -> string` — The Kiln API the mod was built for; default this Kiln's (`Mods.RuntimeApiVersion`).
 - `DependsOn(string id, string versionRange = "*", bool optional = false) -> TestKit.ModManifest` — Adds a dependency (`"kiln"` is Kiln itself).
 - `Exports(params string[] files) -> TestKit.ModManifest` — Adds exported assemblies (`exports`, file names such as `MyApi.dll`).

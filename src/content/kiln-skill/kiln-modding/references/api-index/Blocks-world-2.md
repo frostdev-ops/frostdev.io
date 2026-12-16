@@ -1,5 +1,11 @@
 # Blocks (Kiln.Blocks): world, part 2 of 2
 
+## MenuDefinitionResult `0.2.17` — What `StationMenus.Define` answered.
+- `Generation { get; init; } -> ulong` — The generation of this game's station menus after the call.
+- `Ok { get; init; } -> bool` — The layout is stored and shows on the station's menu.
+- `Reason { get; init; } -> string` — Why not, a word first: `PendingContent` (a recipe it lists is not in the game yet: try again after the next content...
+- `Registration { get; init; } -> StationMenuRegistration?` — The layout, to take it off again.
+
 ## Place `0.2.32` — A named place of the game's world (`Places`): its name as players see it, its kind, and the space the game counts as being there (the range in which a player...
 - `Category { get; } -> string` — What it is, as the admin map's categories name it: "area" (a region), "village", "camp", "farm", "mine", "cave"...
 - `Contains(WorldPosition position) -> bool` — The position is in the space the game counts as this place: within a sphere's radius of its middle, or inside its...
@@ -51,7 +57,7 @@ enum: Region, Dungeon, PointOfInterest
 - `Colliders { get; init; } -> IReadOnlyList<BoxCollider>?` — Several boxes in place of one: a table's top and its legs, a doorway's two posts.
 - `Comfort { get; init; } -> PartRef<ComfortBlock>?` — The comfort it gives to whoever rests within range, as a block or the name of one defined once.
 - `Description { get; init; } -> string?` — The description of the item that places it.
-- `Light { get; init; } -> VfxRef?` — A VFX on it for as long as it stands, which is where the game's lamps have their light.
+- `Light { get; init; } -> VfxRef?` — A VFX on what stands there, which is where the game's lamps have their light.
 - `Loot { get; init; } -> LootBlock?` — Where else the item that places it is found: chests, world pickups and drop tables.
 - `Name { get; init; } -> string` — The name of the item that places it, as players read it.
 - `OnInteract { get; init; } -> PartRef<InteractBlock>?` — What happens when a player uses it: the prompt, what they play, a toggle, what it takes, effects.
@@ -81,7 +87,7 @@ enum: Region, Dungeon, PointOfInterest
 
 ## RunningBlock — What a station shows while it runs.
 - `Sound { get; init; } -> SoundRef?` — A looping sound in place of its kind's: a cue of this mod (then `clients: mod`), `"other-mod:name"`, or a cue's GUID.
-- `Vfx { get; init; } -> VfxRef?` — In place of its kind's fire or steam.
+- `Vfx { get; init; } -> VfxRef?` — What shows while a timed station runs, in place of its kind's fire or steam.
 
 ## ScaledShapeBlock `0.2.44` — One of the game's building or terrain shapes at 2, 3 or 4 times its size, as a hammer entry of its own...
 - `Description { get; init; } -> string?` — The description.
@@ -143,7 +149,7 @@ enum: Fill, Stop, Resume, Select, Collect, SetTimeLeft `0.2.56`
 enum: Done, Partial, NotEnough, NoRoom, NotAStation, NoBase, NoRecipe, WrongWorkshop, Unchanged, Locked, Refused, Unavailable, Dropped, TimedOut, QueueFull, Canceled
 
 ## StationBlock — A station a player builds: a prop that makes things.
-- `Kind { get; init; } -> StationKind?` — The game's station it starts from: its model, collision and sound, and the menu it opens.
+- `Kind { get; init; } -> StationKind?` — The game's station it starts from.
 - `Menu { get; init; } -> PartRef<MenuBlock>?` — The menu it opens.
 - `OwnWorkshop { get; init; } -> bool?` — A workshop of its own, which is what decides which recipes it runs.
 - `Processing { get; init; } -> PartRef<ProcessingBlock>?` — How it works on its own.

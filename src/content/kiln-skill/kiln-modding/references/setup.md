@@ -2,7 +2,7 @@
 
 Wiki: [dev kit](https://frostdev.io/kiln/wiki/dev-kit), [your first mod](https://frostdev.io/kiln/wiki/first-mod).
 
-`Kiln.Api`, `Kiln.Sdk`, `Kiln.Templates` and `Kiln.TestKit` share the full MDK pack version: `0.2.0-dev.33.5` for this release
+`Kiln.Api`, `Kiln.Sdk`, `Kiln.Templates` and `Kiln.TestKit` share the full MDK pack version: `0.2.0-dev.33.7` for this release
 (the four `.nupkg` files on its GitHub release), or a unique
 `0.2.0-dev.local.<date>.<time>` for a local pack. `0.2.0` is only the source's base version. These packages use a local feed,
 not nuget.org: pass the MDK feed as `--feed` or `$KILN_FEED`. Every template writes a `nuget.config` that clears the sources and maps
@@ -20,6 +20,7 @@ dotnet new kiln-mod -n MyMod --feed <feed> --server <server folder> --tests --se
 | Template | Gives you | Side, clients |
 |---|---|---|
 | `mod` | a code mod | server, none |
+| `library` | a C# quote provider with a JSON contract and reference page, in kits that list `kiln-library` | server, none |
 | `datapack` | `content/*.json` | server, none |
 | `items` | new items and recipes | both, mod |
 | `creature` | a creature clone | both, kiln |
@@ -55,7 +56,7 @@ launcher window yet.
 
 The project file:
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.33.5">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.7">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
@@ -73,11 +74,10 @@ The project file:
 | `KilnModId` | lower-case `AssemblyName` | `id` |
 | `KilnModName`, `Version` | `AssemblyName`, 1.0.0 | `name`, `version` |
 | `Authors`, `Description`, `PackageLicenseExpression`, `PackageProjectUrl` | | `authors`, `description`, `license`, `url` |
-| `KilnApiVersion` | the SDK's (0.2.62 for dev.33.5) | `apiVersion` |
+| `KilnApiVersion` | the SDK's (0.2.63 for dev.33.7) | `apiVersion` |
 | `KilnSide` | server | `side` |
 | `KilnClients` | from the side: server none, else mod | `clients` |
 | `KilnEntryType` | the only public `Mod` subclass | `entryType` |
-| `KilnAdvanced` | false | `advanced` (the Native tier; dev.32+ the manifest also takes `native`) |
 | `KilnGate` (dev.32+) | 1 | `gate`: 0 keeps generation 0 (relative ops on the game's value), KILN141 names an op whose base moves |
 | `KilnIcon` (dev.32.2+) | unset (`mod-icon.png` beside the project file is copied and found automatically) | `icon`: an optional different PNG path within the mod (`docs/kiln/modding/mod-icons.md`) |
 | `KilnBoot` (dev.28+) | none | `boot`: `true` or `required` ([boot.md](boot.md)) |

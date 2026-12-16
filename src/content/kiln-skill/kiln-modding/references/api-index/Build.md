@@ -88,6 +88,7 @@ enum: None, SymbolMissing, ServiceMissing, ServiceOlder, WrongSide, Offline, NoS
 ## Build — Changes the world the way the game saves and replicates it, so vanilla clients see the result: voxel cells (terrain and building blocks), shape edits (dig, add...
 - `static Add(BuildShape shape, byte material, BuildOptions? options = null) -> Task<BuildResult>` — Fills the shape with `material` (a voxel material id, e.g. from `Build.MaterialOf`).
 - `static ApplyPatches(BuildPatchSet set, int maxBlocks, BuildOptions? options = null) -> BuildPatchProgress` `0.2.46` — Applies the next blocks of a `BuildPatchSet`, at most `maxBlocks`, in one native call.
+- `static ApplySite(SchematicSitePlan plan) -> SchematicSiteResult` `0.2.63` — Apply the confirmed server preview as one reversible edit.
 - `static Available { get; } -> bool` — True when kiln.build runs on this game build (capability `kiln.build`).
 - `static BaseLimits { get; } -> BaseLimits?` `0.2.17` — How many Flame Altars the world may have now and how large their build zones are: the game's own numbers and the...
 - `static Bases { get; } -> IReadOnlyList<PlayerBase>` — Player bases (the game's base build zones, rebuilt every step).
@@ -129,8 +130,10 @@ enum: None, SymbolMissing, ServiceMissing, ServiceOlder, WrongSide, Offline, NoS
 - `static PlaceProp(Guid template, WorldPosition position, Quaternion? rotation = null, uint itemId = 0, BuildOptions? options = null) -> EntityId` — Places a prop by the GUID of its template; see `Build.PlaceProp`.
 - `static PlaceProp(string template, WorldPosition position, Quaternion? rotation = null, uint itemId = 0, BuildOptions? options = null) -> EntityId` — Places a prop the way the game's building helper does (CurrentTransform, DisableRandomLootOnDestroy, UsedItem).
 - `static PlaceStructure(string id, PlaceStructureOptions? options = null) -> Task<StructureResult>` `0.2.44` — Places the data-pack structure `id` (`<mod>:<name>`, any placement kind) as its mod: once per world (its mod's...
+- `static PlanSite(Schematic schematic, CellPos target, SchematicSiteOptions options) -> SchematicSitePlan` `0.2.63` — Preview an anchored site against the current server world.
 - `static Prop(EntityId entity) -> PlacedProp?` — The prop's template, transform and UsedItem; null when it does not exist.
 - `static PropBounds(EntityId entity) -> PropGeometry?` `0.2.61` — A prop's model extent and whether it draws anything, read on the server world's step (a host's too).
+- `static PropColliderBounds(EntityId entity) -> PropGeometry?` `0.2.63` — Measure the authored collision shapes of a prop and its loaded children in world metres, including on dedicated servers.
 - `static Props(CellBox box, PropFilter filter = PropFilter.Placed) -> IReadOnlyList<PlacedProp>` — Props inside a cell box (positions within its world-space bounds).
 - `static Props(WorldPosition min, WorldPosition max, PropFilter filter = PropFilter.Placed) -> IReadOnlyList<PlacedProp>` — Props whose position lies in the box between `min` and `max`, nearest to its centre first.
 - `static PropScaleAvailable { get; } -> bool` `0.2.45` — Whether props can be placed at a scale (`BuildOptions.Scale`; capability `build.prop_scale`): kiln.build checked its...
@@ -567,7 +570,7 @@ enum: None, NoBuild, NoBuildStrict, OutsidePlayableArea
 - `Half { get; init; } -> Vector3` — Half the zone's size along x, y and z, in metres.
 
 ## PropExtent `0.2.61` — Which extent of a prop a query compares.
-enum: Model
+enum: Model, Collider `0.2.63`
 
 ## PropExtents `0.2.61` — Names for `PropExtent`.
 - `static DisplayName(PropExtent extent) -> string` — What players call `extent`; never null or empty.
@@ -580,14 +583,16 @@ enum: None, Placed, Altar, Saved
 
 ## PropGeometry `0.2.61` — A prop's extents.
 - `PropGeometry(PlacedProp Prop, WorldAabb? Model, bool? HasVisibleModel, string Reason)`
+- `Collider { get; init; } -> WorldAabb?` `0.2.63` — The authored collider box when queried with `PropExtent.Collider`.
+- `ColliderKnown { get; init; } -> bool` `0.2.63` — True if every loaded part's authored shapes were measured or known absent.
 - `DisplayName { get; } -> string` — The prop's name as players read it (`PlacedProp.DisplayName`); never null or empty.
 - `HasVisibleModel { get; init; } -> bool?` — True: some part draws known geometry and is not hidden (the game's Hide flag); false: known to draw nothing (no...
-- `MatchedBy { get; init; } -> PropExtent?` — Which extent matched the query box (`Build.PropsOverlapping` only; null from `Build.PropBounds`).
+- `MatchedBy { get; init; } -> PropExtent?` — Which extent matched the query box (`Build.PropsOverlapping` only; null from `Build.PropBounds` and...
 - `Model { get; init; } -> WorldAabb?` — The world box enclosing every part's model box (each part's eight corners moved by its own transform); null when...
 - `ModelKnown { get; init; } -> bool` — The model extent is known: `PropGeometry.Model` is the box, or null because the prop has no model.
 - `Parts { get; init; } -> int` — The entities measured: the prop and its loaded parts (children).
 - `Prop { get; init; } -> PlacedProp` — The prop (its template, transform and item).
-- `Reason { get; init; } -> string` — Why the model extent is unknown.
+- `Reason { get; init; } -> string` — Why the requested extent is unknown.
 
 ## PropOverlap `0.2.61` — The props whose extent meets a box (`Build.PropsOverlapping`).
 - `PropOverlap(IReadOnlyList<PropGeometry> Matches, bool Complete, string Reason)`
@@ -653,11 +658,104 @@ enum: None, NotFound, Canceled, HoldsItems, ItemsUnreadable
 - `Rotation { get; init; } -> Quaternion` — The prop's orientation as a quaternion.
 - `Template { get; init; } -> Guid` — The GUID of the prop's template; a paste places the prop by it.
 
+## SchematicSiteOptions `0.2.63` — Source masks use the unrotated schematic's x-fastest order.
+- `Actor { get; init; } -> EntityId` — The player for protection checks and undo.
+- `Authorize { get; init; } -> Func<SchematicSitePlan, string?>?` — Additional server-only check of grants, prices, protected cells and other rules.
+- `Clearance { get; init; } -> bool[]?` — Clear exactly these included air cells.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `InBases { get; init; } -> bool` — Allow a base only with a current authorization decision from the server mod.
+- `Included { get; init; } -> bool[]?` — Include these source cells.
+- `MaxDepth { get; init; } -> int` — Maximum new cells per column.
+- `MaxProps { get; init; } -> int` — Maximum placed props.
+- `MaxWrites { get; init; } -> int` — Maximum changed voxels, including clearances and supports.
+- `Offset { get; init; } -> CellPos` — Added in world cells after rotation.
+- `PolicyId { get; init; } -> string` — Stable, versioned name for the mod's rules.
+- `PropBounds { get; init; } -> IReadOnlyList<WorldAabb>?` — Conservative boxes in metres relative to the source low corner, already including each prop's original orientation...
+- `Props { get; init; } -> bool` — Include furniture.
+- `ReplaceBuildings { get; init; } -> bool` — Allow changes to existing building cells at structure and clearance positions only.
+- `Rotation { get; init; } -> int` — Quarter turns about +Y, 0 through 3.
+- `SupportMaterial { get; init; } -> byte` — Raw nonzero material for new columns.
+- `Supports { get; init; } -> bool[]?` — Look down from these included, solid bottom-layer cells.
+
+## SchematicSitePlan `0.2.63` — An immutable preview.
+- `Actor { get; } -> EntityId` — Player the server checks.
+- `Bounds { get; } -> CellBox` — Smallest box covering changed cells and furniture.
+- `Box { get; } -> CellBox` — Rotated source box.
+- `Cells { get; } -> IReadOnlyList<SiteCell>` — Source decisions in source order, with each support run following its floor point.
+- `ClearanceWrites { get; } -> int` — Actual cuts required.
+- `Columns { get; } -> IReadOnlyList<SiteColumn>` — Support endpoints, including failed probes.
+- `Conflicts { get; } -> IReadOnlyList<SiteConflict>` — Every reported refusal.
+- `static Create(Schematic schematic, CellPos target, SchematicSiteOptions options, VoxelGrid grid, int cellsY, Func<CellPos, Voxel?> read) -> SchematicSitePlan` — Plan against a stable snapshot.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `Footprint { get; } -> CellBox` — Complete validation region including the source box, prop bounds and support probes.
+- `Id { get; } -> string` — Hash of normalized instructions, transform, policy, grid and relevant observations.
+- `Materials { get; } -> IReadOnlyDictionary<byte, int>` — Voxels to add per raw material, excluding no-ops and clearance.
+- `Ok { get; } -> bool` — No conflicts were found in the inputs examined.
+- `Props { get; } -> IReadOnlyList<SiteProp>` — Planned placements in source order.
+- `Reason { get; } -> string?` — First refusal, if any.
+- `StructuralWrites { get; } -> int` — Changed structural cells.
+- `SupportWrites { get; } -> int` — New column cells.
+- `UntouchedAir { get; } -> int` — Unselected included air.
+- `Writes { get; } -> IReadOnlyList<SiteCell>` — Exact changed cells, in plan order.
+
+## SchematicSiteResult `0.2.63` — One site attempt.
+- `SchematicSiteResult(IReadOnlyList<SiteCell> Applied, IReadOnlyList<EntityId> Props, long JournalId, SiteConflict? Conflict, IReadOnlyList<SiteCell> Unverified)`
+- `Applied { get; init; } -> IReadOnlyList<SiteCell>` — Read-back changes in plan order, including any unexpected values.
+- `Conflict { get; init; } -> SiteConflict?` — Why the operation stopped, null on success.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `JournalId { get; init; } -> long` — Single undo handle, zero when nothing was recorded.
+- `Ok { get; } -> bool` — Every planned change succeeded.
+- `Props { get; init; } -> IReadOnlyList<EntityId>` — Placed entities in order.
+- `Reason { get; } -> string?` — Why the attempt stopped.
+- `Unverified { get; init; } -> IReadOnlyList<SiteCell>` — Attempted writes without readable results.
+
 ## ShapeKind — The geometry of a `BuildShape`.
 enum: Box, Sphere, Cylinder
 
 ## ShapeOp — The shape operations of `Build`.
 enum: Dig, Add, Flatten, Smooth, Paint, Replace
+
+## SiteCell `0.2.63` — One decision in world cells.
+- `SiteCell()`
+- `SiteCell(CellPos Cell, SiteCellKind Kind, Voxel? Before, Voxel? After)`
+- `After { get; init; } -> Voxel?` — Intended value, null if ignored.
+- `Before { get; init; } -> Voxel?` — Observed raw value, null if ignored or unavailable.
+- `Cell { get; init; } -> CellPos` — Destination on the world grid.
+- `Changes { get; } -> bool` — Whether the site proposes a change.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `Kind { get; init; } -> SiteCellKind` — How the site treats this cell.
+
+## SiteCellKind `0.2.63` — How a site treats a destination cell.
+enum: UntouchedAir, Excluded, Clearance, Structure, Support
+
+## SiteCellKinds `0.2.63` — UI labels for site decisions.
+- `static DisplayName(SiteCellKind kind) -> string` — Never-null label, including unrecognized values.
+
+## SiteColumn `0.2.63` — A floor point and the first bearing cell or obstruction below.
+- `SiteColumn(CellPos Floor, CellPos End, int Depth, Voxel? Ground)`
+- `Depth { get; init; } -> int` — Number of air cells between Floor and End.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `End { get; init; } -> CellPos` — Bearing cell or failed probe.
+- `Floor { get; init; } -> CellPos` — Selected floor in destination cells.
+- `Ground { get; init; } -> Voxel?` — Raw bearing value, null on failure.
+- `Supported { get; } -> bool` — Whether the column found suitable support.
+
+## SiteConflict `0.2.63` — A stable category, explanation, and (where known) location or obstructing prop.
+- `SiteConflict(string Code, string Reason, CellPos? Cell = null, EntityId Prop = default(EntityId))`
+- `Cell { get; init; } -> CellPos?` — Relevant destination cell, when known.
+- `Code { get; init; } -> string` — Machine-readable refusal category.
+- `DisplayName { get; } -> string` — Never-null explanation for a UI.
+- `Prop { get; init; } -> EntityId` — Obstructing entity or none.
+- `Reason { get; init; } -> string` — Human-readable explanation.
+
+## SiteProp `0.2.63` — The exact template, item, pose and enclosing world box of a proposed placement, in source order.
+- `SiteProp(Guid Template, uint ItemId, WorldPosition Position, Quaternion Rotation, WorldAabb Bounds)`
+- `Bounds { get; init; } -> WorldAabb` — Transformed conservative box in world metres.
+- `DisplayName { get; } -> string` — Never-null label for a UI.
+- `ItemId { get; init; } -> uint` — Dismantling item, as in SchematicProp.
+- `Position { get; init; } -> WorldPosition` — Transformed origin in world metres.
+- `Rotation { get; init; } -> Quaternion` — Final unit quaternion.
+- `Template { get; init; } -> Guid` — Template GUID.
 
 ## StructurePlacement `0.2.44` — When a data-pack structure is placed (its rule's `"place"`).
 enum: Once, Command, Event
@@ -720,7 +818,11 @@ enum: None, UnknownStructure, NoPosition, WorldNotRunning, Busy, ModNotLoaded, P
 - `static Column(int x, int z, int yMin, int yMax) -> WaterColumn` — Samples one XZ column over [yMin, yMax).
 - `static Draw(WorldPosition at, double cells, double radius = 0.5, WaterOptions? options = null) -> Task<WaterResult>` — Calls the game's Remove with a full-cell volume and radius in metres.
 - `static Fill(CellBox box, WaterOptions? options = null) -> Task<WaterResult>` — Pours the box's empty-cell volume minus existing sampled water, column by column at the lowest empty cell.
+- `static Lakes() -> WaterLakeList` `0.2.63` — Read the server's current lake records.
+- `static LakesAvailable { get; } -> bool` `0.2.63` — Whether this build has the runtime lake capability and both native slots.
 - `static Pour(WorldPosition at, double cells, double radius = 0.5, WaterOptions? options = null) -> Task<WaterResult>` — Calls the game's Add with a full-cell volume and radius in metres.
+- `static ReleaseLakeLevel(WaterLake lake, BuildFlags flags = BuildFlags.None, EntityId actor = default(EntityId)) -> WaterLakeChange` `0.2.63` — Stop keeping this lake at a target and pause and unlink its keep-level dispensers.
+- `static SetLakeLevel(WaterLake lake, double surfaceY, BuildFlags flags = BuildFlags.None, EntityId actor = default(EntityId)) -> WaterLakeChange` `0.2.63` — Set a tracked lake's target surface in world metres.
 - `const UnitsPerCell = 256 -> int` — Internal water units in one full voxel cell.
 
 ## WaterBehaviour `0.2.45` — How a voxel material treats simulated water.
@@ -734,6 +836,27 @@ enum: Unknown, Waterproof, SlowDrain, FastDrain, Boil
 - `Ok { get; init; } -> bool` — Every cell was sampled.
 - `Reason { get; init; } -> string` — Plain refusal reason; empty on success, never null.
 - `Units { get; init; } -> IReadOnlyList<ushort>` — Read-only sampled units, 0 to UnitsPerCell per cell; empty on refusal.
+
+## WaterLake `0.2.63` — A lake currently tracked by the server.
+- `AverageSurfaceY { get; } -> double` — Average surface in world metres at the last simulation measurement.
+- `ColumnCount { get; } -> uint` — Number of columns in the lake.
+- `DisplayName { get; } -> string` — Never-null name for a UI.
+- `Id { get; } -> uint` — Runtime id.
+- `KeepHeightY { get; } -> double?` — Target in world metres, or null if the simulation is not maintaining a level.
+- `Max { get; } -> WorldPosition` — Exclusive high corner of the simulation bounds in world metres.
+- `Min { get; } -> WorldPosition` — Inclusive low corner of the simulation bounds in world metres.
+
+## WaterLakeChange `0.2.63` — Readback of the lake target, or a refusal.
+- `DisplayName { get; } -> string` — The updated lake's label or a message that the change was refused.
+- `Lake { get; } -> WaterLake?` — The lake as read back after the target change, or `null` on refusal.
+- `Ok { get; } -> bool`
+- `Reason { get; } -> string?`
+
+## WaterLakeList `0.2.63` — All tracked lakes, or a refusal.
+- `DisplayName { get; } -> string` — A label with the lake count on success or an availability message on refusal.
+- `Lakes { get; } -> IReadOnlyList<WaterLake>` — The read-only snapshot of tracked lakes.
+- `Ok { get; } -> bool`
+- `Reason { get; } -> string?`
 
 ## WaterOptions `0.2.45` — Settings for a simulated-water edit.
 - `Actor { get; init; } -> EntityId` — Player for protection checks and history ownership; none means the calling mod.

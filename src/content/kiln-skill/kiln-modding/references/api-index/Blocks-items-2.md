@@ -1,5 +1,12 @@
 # Blocks (Kiln.Blocks): items, part 2 of 2
 
+## LootTableBlock — A table of what drops.
+- `DropsLike { get; init; } -> ItemRef?` — Not a field of a loot table: see `DropPlace.DropsLike`.
+- `Entries { get; init; } -> IReadOnlyList<LootEntry>` — What can come up.
+- `Pick { get; init; } -> LootPick` — What one roll does: every entry tries its own chance, or one entry is picked by weight.
+- `Rolls { get; init; } -> int` — How many times the table rolls, 1..64.
+- `Table { get; init; } -> string?` — Not a field of a loot table: see `DropPlace.Table`.
+
 ## LootTableHandle — What `Blocks.Define` gives back for a loot table: roll it, drop it, give it.
 - `Drop(WorldPosition at, Random? random = null) -> Task<IReadOnlyList<EntityId>>` — Rolls it and drops what comes up as loose pickups around `at` (the game's generic pickup: collected like loot).
 - `Give(EntityId inventory, Random? random = null, GiveOptions options = GiveOptions.None) -> Task<IReadOnlyList<ItemsResult>>` — Rolls it and gives what comes up into an inventory (a chest, a player, a villager), as `Items.Give` does.
@@ -190,7 +197,7 @@ enum: Harvest, Flatten, Glide, Hook, Fish, Light
 - `Like { get; init; } -> ItemRef?` — A game item, or an item of this mod, whose whole look this item takes: held or worn model, dropped model, collection...
 - `Model { get; init; } -> string?` — The model alone: `item:<name>`, or the GUID of a model your `assets/assets.json` serves (then `clients: mod`).
 - `Tint { get; init; } -> string?` — `#rrggbb`: the colour of the parts the game lets you tint.
-- `Vfx { get; init; } -> VfxRef?` — A VFX on the thing itself, for as long as it is there: in the hand while it is held (right hand by default, at the...
+- `Vfx { get; init; } -> VfxRef?` — A VFX on the thing itself: in the hand while it is held (right hand by default, at the grip; `VfxRef.Offset` moves...
 
 ## WandAttack — One of a wand's attacks: how it is cast and what it sends.
 - `Cast { get; init; } -> CastBlock` — The mana it costs and when it leaves the wand.

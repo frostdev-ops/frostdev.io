@@ -1,4 +1,4 @@
-# Native ABI rows (mod API 0.2.62): part 4 of 4
+# Native ABI rows (mod API 0.2.63): part 4 of 4
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
 
@@ -283,7 +283,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_item_detail.h `KilnUiItemDetailApi.copy` @8 `0.2.14` — Any thread.
 
 ## services/kiln_ui_playerbars.h — service `kiln.ui.playerbars`
-### KilnUiPlayerBarsApi — 80 bytes
+### KilnUiPlayerBarsApi — 88 bytes
 - kiln_ui_playerbars.h `KilnUiPlayerBarsApi.prepare` @8 `0.2.56` — Checks the sigdb feature ui.player_bars and installs the hooks on first use; status is filled either way.
 - kiln_ui_playerbars.h `KilnUiPlayerBarsApi.copy` @16 `0.2.56` — Copies the four bars, indexed by KILN_UI_PLAYERBAR_* (capacity rows at most); out_frame may be NULL.
 - kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_tick_spacing` @24 `0.2.56` — spacing >= 0 and finite, in the bar's value units; 0 = no ticks (also: finer than max / MAX_TICKS at draw...
@@ -293,6 +293,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_own_shield` @56 `0.2.56` — The shield on the local player's own HUD health bar, health points (0 or less = none), colour 0xRRGGBBAA.
 - kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_shield` @64 `0.2.56` — The shield on an entity's over-head bar, health points (0 or less = none), colour 0xRRGGBBAA.
 - kiln_ui_playerbars.h `KilnUiPlayerBarsApi.clear_shields` @72 `0.2.56` — Drops every over-head shield and the own bar's (a world change).
+- kiln_ui_playerbars.h `KilnUiPlayerBarsApi.set_bar_edits` @80 `0.2.63` — Since 0.2.0-dev.33.5 (callers check header.size).
 
 ## services/kiln_ui_screenrows.h — service `kiln.ui.screenrows`
 ### KilnUiScreenRowsApi — 32 bytes
@@ -336,7 +337,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_tints.h `KilnUiTintsApi.unsubscribe` @16 `0.2.17`
 
 ## services/kiln_ui_values.h — service `kiln.ui.values`
-### KilnUiValuesApi — 192 bytes
+### KilnUiValuesApi — 208 bytes
 - kiln_ui_values.h `KilnUiValuesApi.subscribe` @8 `0.2.3` — A value provider of 'kind' (KilnUiValueKind) for one item id or 0.
 - kiln_ui_values.h `KilnUiValuesApi.tooltip_lines` @16 `0.2.3` — A tooltip-lines provider (Kiln's details window).
 - kiln_ui_values.h `KilnUiValuesApi.unsubscribe` @24 `0.2.3` — Removes any registration of this service (KILN_ERR_NOT_FOUND when unknown or already gone).
@@ -360,9 +361,11 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_values.h `KilnUiValuesApi.subscribe_flags` @168 `0.2.54` — subscribe_flags: subscribe with flags (KilnUiNativeBarFlags; check header.size).
 - kiln_ui_values.h `KilnUiValuesApi.tooltip_perks` @176 `0.2.61` — appended in 0.2.0-dev.33.3: Kiln-internal, not a mod API (Kiln.Blocks' Items.SetPerk).
 - kiln_ui_values.h `KilnUiValuesApi.tooltip_perks_shown` @184 `0.2.61`
+- kiln_ui_values.h `KilnUiValuesApi.tooltip_stats` @192 `0.2.63` — Internal tail after tooltip_perks_shown.
+- kiln_ui_values.h `KilnUiValuesApi.tooltip_stat_shown` @200 `0.2.63`
 
 ## services/kiln_ui_widgets.h — service `kiln.ui.widgets`
-### KilnUiWidgetsApi — 256 bytes
+### KilnUiWidgetsApi — 264 bytes
 - kiln_ui_widgets.h `KilnUiWidgetsApi.place` @8 `0.2.35` — place: the next widget of this service fills this rectangle (screen pixels) instead of going at the cursor...
 - kiln_ui_widgets.h `KilnUiWidgetsApi.state` @16 `0.2.35` — state: the widget drawn last (KilnUiWidgetState; set out->size first).
 - kiln_ui_widgets.h `KilnUiWidgetsApi.input` @24 `0.2.35` — input: this frame's input facts (KilnUiWidgetsInput; set out->size first).
@@ -394,6 +397,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_widgets.h `KilnUiWidgetsApi.hint_bar_size` @232 `0.2.37` — hint_bar_size: the size in pixels hint_bar draws 'hints' with at the cursor (every hint, the last-used...
 - kiln_ui_widgets.h `KilnUiWidgetsApi.slider_map` @240 `0.2.48` — slider_map: slider with a non-linear track (a log scale, a piecewise one): 'knots'...
 - kiln_ui_widgets.h `KilnUiWidgetsApi.show_focus` @248 `0.2.48` — show_focus: the keyboard and controller focus shows now (the gold outline on the focused widget, as after...
+- kiln_ui_widgets.h `KilnUiWidgetsApi.dropdown_highlight` @256 `0.2.63` — dropdown_highlight: the 0-based choice currently highlighted inside an open dropdown's pop-up this frame...
 
 ## services/kiln_vfx.h — service `kiln.vfx`
 ### KilnVfxApi — 144 bytes
@@ -423,7 +427,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_villager_guard.h `KilnVillagerGuardApi.status` @32 `0.2.30` — any thread.
 
 ## services/kiln_visuals.h — service `kiln.visuals`
-### KilnVisualsApi — 96 bytes
+### KilnVisualsApi — 128 bytes
 - kiln_visuals.h `KilnVisualsApi.set` @8 `0.2.51`
 - kiln_visuals.h `KilnVisualsApi.set_batch` @16 `0.2.51`
 - kiln_visuals.h `KilnVisualsApi.clear_slot` @24 `0.2.51`
@@ -435,6 +439,10 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_visuals.h `KilnVisualsApi.set_batch_ex` @72 `0.2.54`
 - kiln_visuals.h `KilnVisualsApi.get_effective_ex` @80 `0.2.54`
 - kiln_visuals.h `KilnVisualsApi.creature_attachments` @88 `0.2.61` — since 0.2.0-dev.33.3 (api-geometry; check header.size >= offsetof(KilnVisualsApi, creature_attachments) +...
+- kiln_visuals.h `KilnVisualsApi.creature_drawables` @96 `0.2.63` — Appended at 96.
+- kiln_visuals.h `KilnVisualsApi.attachment_current` @104 `0.2.63` — Server tick.
+- kiln_visuals.h `KilnVisualsApi.hide_attachments` @112 `0.2.63` — Client presentation only.
+- kiln_visuals.h `KilnVisualsApi.model_bounds` @120 `0.2.63` — Tick thread.
 
 ## services/kiln_window_clock.h — service `kiln.window_clock`
 ### KilnWindowClockApiV1 — 16 bytes

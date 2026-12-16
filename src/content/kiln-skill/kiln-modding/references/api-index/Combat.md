@@ -85,23 +85,25 @@ enum: None, Melee, Ranged, Magic, Tool, Other, Area, SkillShot
 - `Min { get; init; } -> int?` — The pair's minimum, null when it has none.
 - `Value { get; init; } -> int` — The value of `Id` (for a current value: the same as `Current`).
 
-## Attributes — Health, stamina, mana, body heat and oxygen of any entity on the server world, by the game's own attribute ids (`Attributes.Ids`: resolved from the game's attribute...
+## Attributes — Health, stamina, mana, body heat, oxygen and optional Shroud time on the server, by the game's attribute ids (`Attributes.Ids`: resolved from the game's attribute...
 - `static Add(EntityId entity, GameAttribute attribute, int delta) -> int` — Adds `delta` (negative to spend) to the current value, clamped like Set.
 - `static Add(EntityId entity, uint attributeId, int delta) -> int` — Add by the game's attribute id of a pair's current value.
-- `static Available { get; } -> bool` — True when the attribute functions work on this build and a world has started (capability `combat.attributes`).
+- `static Available { get; } -> bool` — True when the five core pairs resolved (capability `combat.attributes`).
 - `static BonusItems(EntityId entity) -> IReadOnlyList<ItemId>` `0.2.56` — The items whose mod attribute bonuses count for `entity` now: the game's 11 equipment impact slots in order (the...
 - `static Define(string name, ModAttributeOptions? options = null) -> ModAttribute` `0.2.56` — Defines a mod attribute (or, for the same name, defines it again with new options: its ids and every value stay).
 - `static FindMod(AttributeId id) -> ModAttribute?` `0.2.56` — The mod attribute with this id (its effective value's or one of its slots'); null when none.
 - `static FindMod(string key) -> ModAttribute?` `0.2.56` — The mod attribute with this key (`"mymod:spell-echo"`); null when none.
 - `static Get(EntityId entity, GameAttribute attribute) -> AttributeReading?` — The current value of a pair with its bounds, or null when the entity has no such attribute (a creature without mana...
-- `static Get(EntityId entity, uint attributeId) -> AttributeReading?` — Any attribute of the five components by its id (current, minimum, maximum, recharge...), with its pair's current...
+- `static Get(EntityId entity, uint attributeId) -> AttributeReading?` — Any attribute of the resolved components by its id (current, minimum, maximum, recharge...), with its pair's current...
 - `static HealingReceived { get; } -> ModAttribute` `0.2.56` — Kiln's own attribute for the healing an entity receives, `"kiln:healing-received"` (display name "Healing Received"...
 - `static Ids(GameAttribute attribute) -> AttributeIds?` — The game's ids of a pair, or null before the first server world runs or when this build has no attribute resource...
 - `static ItemBonuses(ItemId item) -> IReadOnlyList<ModAttributeBonus>` `0.2.56` — The mod attribute bonuses `item` carries (the items registry's and gear blocks', summed per attribute), in attribute...
 - `static Mods { get; } -> IReadOnlyList<ModAttribute>` `0.2.56` — Every mod attribute of the mods loaded now, in the order they were defined (a mod that unloads takes its own out).
 - `static ModValue(EntityId entity, AttributeId id) -> double?` `0.2.56` — The value of a mod attribute's id for `entity`, as `ModAttribute.Get` reads it (the effective value for its...
+- `static RestoreShroudTime(PlayerInputSession collector, int seconds, ShroudTimeAreas areas = ShroudTimeAreas.Dangerous) -> ShroudTimeGain` `0.2.63` — In server Post, restore at most the missing whole seconds to this live player session.
 - `static Set(EntityId entity, GameAttribute attribute, int value) -> int` — Sets the current value, clamped to the pair's [min, max].
 - `static Set(EntityId entity, uint attributeId, int value) -> int` — Set by the game's attribute id of a pair's current value (see `Attributes.Ids`).
+- `static ShroudTimeRestoreAvailable { get; } -> bool` `0.2.63` — True when checked restore is supported in this server world.
 - `static TryAdd(EntityId entity, GameAttribute attribute, int delta, out AttributeReading result) -> bool` — Like `Attributes.Add`, false instead of throwing when the entity lacks the attribute or attributes are unavailable.
 - `static TrySet(EntityId entity, GameAttribute attribute, int value, out AttributeReading result) -> bool` — Like `Attributes.Set`, false instead of throwing when the entity lacks the attribute or attributes are unavailable.
 
@@ -399,7 +401,7 @@ enum: Cut, Pierce, Blunt, Fire, Ice, Fog, Lightning, Healing, Poison, Wood, Ston
 - `Target { get; } -> EntityId` — The entity whose health the hit changes (a creature, not its weakspot).
 
 ## GameAttribute — The attribute pairs `Attributes` handles: a current value with a minimum and a maximum that the game computes (level, gear, buffs).
-enum: Health, Stamina, Mana, BodyHeat, Oxygen
+enum: Health, Stamina, Mana, BodyHeat, Oxygen, ShroudTime `0.2.63`
 
 ## GameComboSpeed `0.2.37` — How much skill nodes speed up a weapon's light-attack combo in the game's own data (`ActionSpeed.GameComboSpeedOf`, `ActionSpeed.GameComboSpeedWith`).
 - `Combo { get; } -> TimeSpan` — The same with the nodes.
@@ -628,6 +630,21 @@ Extension members (C# 14): call them on the receiver (`RegenPool.X`), not on `Re
 
 ## ReleaseHandler `0.2.56` — A handler of `Combat.OnRelease`: reads one shot's spawn event and may change its `ReleaseEvent.Count`, `ReleaseEvent.Spread`, `ReleaseEvent.Consume`...
 - `Invoke(ref ReleaseEvent release) -> void`
+
+## ShroudTimeAreas `0.2.63` — Allowed live areas.
+enum: None, Dangerous, Outside
+
+## ShroudTimeGain `0.2.63` — A synchronous server result, in whole seconds.
+- `ShroudTimeGain()`
+- `ShroudTimeGain(ShroudTimeOutcome Outcome, int Before, int After, int Maximum, int AppliedSeconds)`
+- `After { get; init; } -> int` — Seconds remaining on readback.
+- `AppliedSeconds { get; init; } -> int` — The confirmed increase in seconds.
+- `Before { get; init; } -> int` — Seconds remaining when the server first read the timer, or zero if unavailable.
+- `Maximum { get; init; } -> int` — The time limit in seconds at the initial reading, or zero if unavailable.
+- `Outcome { get; init; } -> ShroudTimeOutcome` — Whether the server confirmed a gain, refused the request or could not verify a write.
+
+## ShroudTimeOutcome `0.2.63` — Only Applied confirms an increase.
+enum: Unavailable, Applied, InvalidAmount, WrongPhase, SessionChanged, Dead, UnknownFog, DeathFog, AreaDenied, Expired, InvalidRange, Full, Indeterminate
 
 ## WeaponCategory `0.2.37` — One of the game's weapon classes, which the game calls weapon categories: one-handed swords, greatswords, daggers, bows and the others the game's data has...
 - `WeaponCategory()` — A class by the game's name of it (`"GreatSword"`).
