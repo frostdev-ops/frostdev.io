@@ -4,16 +4,14 @@ description: "Install Kiln, make a small Wood Logs mod with a preset and check i
 updated: "2026-12-16"
 ---
 
-Have Enshrouded installed in Steam and close the game. You'll make a mod that lets Wood Logs stack to 1,000. You can check that Kiln loaded it without opening a world.
+Start with Enshrouded installed in Steam and the game closed. You'll make a mod that lets Wood Logs stack to 1,000. You can check that Kiln loaded it without opening a world.
 
 ## Install Kiln
 
-1. Run the [Windows installer](/kiln/download/windows). You'll get the Kiln Launcher.
-2. Open the launcher. On **Play**, look for the copy of Enshrouded you use in Steam.
+1. Run the [Windows installer](/kiln/download/windows) to get the Kiln Launcher. On Linux or Steam Deck, download the [AppImage](/kiln/download/linux) and make it executable.
+2. Open the launcher. On Deck, use Desktop Mode and choose **Settings** → **Desktop UI** in Kiln. On **Play**, look for your Steam copy of Enshrouded.
 3. Choose **Install Kiln**. A box shows the version that will go into the game.
 4. Press **Install**. When it finishes, **Play** has a list for your mods.
-
-On Linux or Steam Deck, make the [AppImage](/kiln/download/linux) executable and open it. On Deck, use Desktop Mode and choose **Settings** → **Desktop UI** in Kiln to follow these steps.
 
 > If you have a world you care about, back it up before adding mods that change it. With the game closed, go to **Saves** → **Backups**. Press **Back up now**, then **Back up**. Wait for **Backed up**.
 
@@ -23,17 +21,19 @@ On Linux or Steam Deck, make the [AppImage](/kiln/download/linux) executable and
 2. Open **Presets** near the bottom. You'll see **Bigger stacks**.
 3. Choose **Bigger stacks**. The editor shows Wood Logs and a value of 1000.
 4. Press **Add change**. Wood Logs appears under **Your pack**.
-5. Under **Pack settings**, set **Pack name** to `Camp Logs`. The suggested ID becomes `camp-logs`.
-6. Press **Download ZIP**. Keep `camp-logs-1.0.0.zip` intact.
+5. Open **Pack settings**. You'll see a field for **Pack name**.
+6. Set **Pack name** to `Camp Logs`. The suggested ID becomes `camp-logs`.
+7. Press **Download ZIP**. Keep `camp-logs-1.0.0.zip` intact.
 
 When you try other people's mods, download only from sources you trust. A mod can run code on your PC.
 
 ## See it in the game
 
-1. On the launcher's **Play** page, use **Add mods** to pick the ZIP. Camp Logs appears in the list, switched on by default. If its icon is dim, click the icon to switch it on.
-2. Press **Play**. Wait for Enshrouded's main menu.
-3. Choose **Mods**. Find Camp Logs in Kiln's list.
-4. Select Camp Logs. Under **Installation**, look for **Load order**. **Position** followed by a number means the game loaded your mod.
+1. On the launcher's **Play** page, use **Add mods** to pick the ZIP. Camp Logs appears in the list.
+2. Check the icon beside Camp Logs. New mods are on by default. If the icon is dim, click it to switch the mod on.
+3. Press **Play**. Wait for Enshrouded's main menu.
+4. Choose **Mods**. Find Camp Logs in Kiln's **Mods** section.
+5. Select Camp Logs. Under **Installation**, look for **Load order**. **Position** followed by a number means the game loaded your mod.
 
 Use a new world to try the larger stacks. Split them back to normal sizes before removing the mod or you could lose logs.
 

@@ -5,18 +5,18 @@ description: "Pack a C# mod, try the download in a clean setup and publish that 
 updated: "2026-12-16"
 ---
 
-On Windows or Linux you'll need the [Kiln command](/kiln/wiki/first-mod#what-you-need), a working C# project and a GitHub repository you can publish to. Try a practice repository first. Kiln's publisher tests used simulated GitHub replies.
+On Windows or Linux you'll need the [Kiln command](/kiln/wiki/first-mod#what-you-need), a working C# project and a GitHub repository you can publish to. Run each command in a terminal in your project folder. Try a practice repository first. Kiln's publisher tests used simulated GitHub replies.
 
 ## Make the download
 
-1. Give the mod a new version. Check its [multiplayer requirements](/kiln/wiki/manifest#what-players-need-clients) so you can tell players who needs the file.
-2. In your `.csproj` file, put this line inside a `PropertyGroup`. It leaves out game-derived files and debugging files that the publisher rejects.
+1. Set the new version in your project file (`.csproj`) or in `kiln.mod.json` if you write that file yourself.
+2. Put this line inside a `PropertyGroup` in the project file. It leaves out files generated from the game and debugging files the publisher rejects. Keep any other exclusions you already have.
 
    ```xml
    <KilnPackExclude>assets/cooked/**;**/*.pdb</KilnPackExclude>
    ```
 
-3. Run this in the project folder. Look in `release` for the mod's `.kiln` file and a ZIP containing that file.
+3. Run the pack command. Look in `release` for the mod's `.kiln` file and a ZIP containing that file.
 
    ```sh
    kiln pack -c Release -o release
@@ -24,14 +24,21 @@ On Windows or Linux you'll need the [Kiln command](/kiln/wiki/first-mod#what-you
 
 ## Try it as a player
 
+Back up any existing world before changing its mods. Check the [multiplayer requirements](/kiln/wiki/manifest#what-players-need-clients) to see who should install the mod.
+
 1. Extract the ZIP into an empty folder. You should see one `.kiln` file.
-2. With the game closed, move any development copy out of the test game's mod folders. A folder with the same mod ID takes priority over the package.
-3. On **Play**, use **Add mods** to select the extracted `.kiln`. Check the name, version and switch in the list.
-4. Press **Play**. Try the feature in a new world with only the required mods enabled. For a dedicated server, put that same file in the stopped test server's `kiln/mods/` folder and test a join. Back up any existing world before changing its mods.
+2. With the game and test server closed, move any development copy out of their mod folders. A folder with the same mod ID takes priority over the package.
+3. If the server needs the mod, copy the extracted `.kiln` into the test server's `kiln/mods/` folder.
+4. If players need the mod, use **Add mods** on **Play** to select the extracted `.kiln`. Check the name, version and switch in the list.
+5. For a server test, start the test server. Wait for **Running** in the launcher.
+6. Press **Play**. Open a new world or join your test server.
+7. Try the feature with only your mod and its requirements enabled. Check that it works the same as it did during development.
 
 ## Publish the ZIP you tested
 
-1. Save this as `kiln.publish.json` in the project folder. Replace `owner/repo` and `COMMIT` with your repository and the full 40-character commit ID for the tested source on GitHub. Keep `{version}` as written.
+Make sure the tested source is on GitHub. If it's your latest local commit, `git rev-parse HEAD` gives you its full ID.
+
+1. Save this as `kiln.publish.json`. Replace `owner/repo` with your repository and `COMMIT` with the full commit ID (40 characters using 0–9 and a–f). Keep `{version}` as written.
 
    ```json
    {
@@ -47,20 +54,21 @@ On Windows or Linux you'll need the [Kiln command](/kiln/wiki/first-mod#what-you
    ```
 
 2. Write `release-notes.md` beside it. Include what changed, the Kiln version you tested, required mods and who installs them.
-3. Plan the upload. Replace `FILE.zip` with your actual ZIP name. The command prints the repository, tag, commit and files. Check them before continuing. Nothing has been sent.
+3. Plan the upload. Replace `FILE.zip` with your ZIP name. Use a fresh plan filename each time. Check the repository, tag, commit and files in the plan. Nothing has been sent.
 
    ```sh
    kiln publish --artifact "release/FILE.zip" --to github --plan release-plan.json
    ```
 
 4. If needed, run `kiln publish --store-token github`. Enter a fine-grained GitHub token with read and write access to this repository's contents when the command waits for input. Keep it out of your files and command line. Look for the storage confirmation.
-5. Create the draft. On GitHub, check the ZIP, its `.sha256` checksum and `kiln-release.json`, which helps Kiln identify updates.
+5. Create the draft using your plan filename. On GitHub, check for the ZIP, its `.sha256` file for verifying the download and `kiln-release.json` for update checks.
 
    ```sh
    kiln publish --apply release-plan.json --confirm
    ```
 
-6. Run the `kiln publish --publish-draft` command printed after the upload. It includes the ID of this draft's transaction and `--confirm`. Look for **The release is public.** Download the ZIP from the release to check what players get.
+6. Run the full `kiln publish --publish-draft` command Kiln printed after the upload. It includes the transaction ID for this upload and `--confirm`. Look for **The release is public.**
+7. Download the ZIP from the release. You should see the same package you tested.
 
 ## If it doesn't work
 

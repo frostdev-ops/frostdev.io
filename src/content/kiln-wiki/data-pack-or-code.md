@@ -4,7 +4,7 @@ description: "Decide whether your mod needs a change to game data, a response to
 updated: "2026-12-16"
 ---
 
-Take one idea, such as “give visitors more wood.” Should everyone carry more logs in one slot? Or should the server keep a guest book and give each visitor a welcome gift once? Those are different jobs.
+Should players be able to carry more logs in one slot? Or should the server give each visitor a bundle of logs on their first visit? The second idea needs a guest book so the server knows who's been there before.
 
 A **data pack** describes the values you want. Kiln reads them from JSON, a text format for names and values. A **code mod** lets you write instructions in C#, a programming language. It can react when something happens.
 
@@ -21,12 +21,13 @@ A **data pack** describes the values you want. Kiln reads them from JSON, a text
 | Count visits when a player joins | C# · a join event and saved data |
 | Let an admin type a command to see the count | C# · a command with a permission |
 
-3. Circle anything the mod has to remember. For a welcome gift, code can record who already received it. You can still keep the item and recipe changes in the same mod's `content/` folder.
+3. Ask what your mod needs to remember. For a welcome gift, code can record who already received it. You can still keep the item and recipe changes in the same mod's `content/` folder.
 
 ## Try the smallest piece
 
-1. For a data change, open the [Data Pack Generator](/kiln/datapack-generator). Under **Presets**, choose **Double crafting output**. The editor targets one flint arrow recipe.
-2. Press **Add change**. Check **Your pack** for that recipe. You can [choose a different entry](/kiln/wiki/data-packs#picking-entries) once you know which value you need.
+1. For a data change, open the [Data Pack Generator](/kiln/datapack-generator). Look for **Presets** near the bottom.
+2. Under **Presets**, choose **Double crafting output**. The editor shows Flint Arrow.
+3. Press **Add change**. Check **Your pack** for that recipe. You can [choose a different entry](/kiln/wiki/data-packs#picking-entries) once you know which value you need.
 
 For code, start with [the project template](/kiln/wiki/first-mod#what-you-need). A useful first test for the guest book is one line in the server log every time someone joins. The [events example](/kiln/wiki/code-mods#events) shows that line. Add [saved data](/kiln/wiki/code-mods#saved-data) once you see it.
 

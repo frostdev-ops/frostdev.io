@@ -278,6 +278,8 @@ A misspelt key only warns (`unknown key 'dependecies' (ignored)`). `kiln lint` c
 
 ## Mods of data only
 
+[Data pack or code?](/kiln/wiki/data-pack-or-code) shows when you can leave out the program. For a finished C# mod, see [From finished mod to release](/kiln/wiki/release-your-mod).
+
 Since dev.22, `entryAssembly` is optional. A folder with a `kiln.mod.json` and a `content/*.json` data pack is a mod with
 nothing to run. It has its id, version, dependencies, side and a place in the load order, it shows in the mod list, and
 its data packs apply.

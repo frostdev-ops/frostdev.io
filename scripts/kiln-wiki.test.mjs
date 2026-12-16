@@ -23,6 +23,7 @@ test('all readings and references are real pages and every page has one chapter'
 
 test('the four paths start with short guides and lead to the right release steps', () => {
   const starts = { play: 'quick-start', make: 'data-pack-or-code', packs: 'first-modpack', host: 'first-modded-server' };
+  assert.deepEqual(paths.map(({ id }) => id).sort(), Object.keys(starts).sort());
   for (const { id, items } of paths) {
     const steps = items.map(([slug]) => slug);
     assert.equal(steps[0], starts[id], id);
