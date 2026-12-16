@@ -60,19 +60,35 @@ gallery server (`ops/deploy-gallery.sh`).
 
 `/kiln` is Kiln's product page: a mod framework and launcher for Enshrouded in early access. Its download section
 shows the main files (Windows installer, Linux AppImage, .deb, .rpm when the release has one, the server pack) and
-leads to `/kiln/download`, which lists every file of the release. It and the wiki hub link Kiln's public repository, never a file in it. Kiln's pages wear
+leads to `/kiln/download`, which lists every file of the release. It links Kiln's public repository, never a file in it. Kiln's pages wear
 Kiln's own brand (charcoal, ember and gold from Kiln's
 `branding/palette.json`, the Fraunces display face) inside the site's header and footer, without the frost background
 animation; `src/layouts/KilnLayout.astro` and `src/styles/kiln.css`. `/kiln/wiki` and `/kiln/wiki/<page>` are its
-wiki: 96 Markdown pages in `src/content/kiln-wiki/`, ordered by `src/data/kiln.ts` (the build fails when the two
-disagree), written for people from Kiln's own docs, with no reverse-engineering details and no paths into Kiln's
-repository. Pages built but not fully tried in a real game carry a "Game test pending" badge. `/kiln/agents` shows
+wiki ("Kiln wiki" below): the Markdown pages in `src/content/kiln-wiki/`, ordered by `src/data/kiln.ts` (the build fails
+when the two disagree), written for people from Kiln's own docs, with no reverse-engineering details and no paths into
+Kiln's repository. Pages built but not fully tried in a real game carry a "Game test pending" badge. `/kiln/agents` shows
 Kiln's agent skill (a SKILL.md and twenty-nine reference files; the skill's generated `references/api-index/` is not mirrored) and offers `/kiln/agents/kiln-modding.zip` (a stored zip built
 at build time, byte-for-byte reproducible) and each file as `text/markdown` under `/kiln/agents/kiln-modding/`. The
 skill's canonical copy is in Kiln's repository (`agent/skills/kiln-modding/`); `scripts/mirror-kiln-skill.sh <kiln
 checkout>` copies it into `src/content/kiln-skill/`. Production nginx needs the `/kiln/` location and the `kiln` entry
 of the product-page location from `ops/public-site.nginx.conf`. Every Kiln page ends with "Enshrouded is a trademark of
 Keen Games GmbH. Kiln is unofficial."
+
+**Kiln wiki.** The wiki has its own header, footer and styles (`src/layouts/WikiLayout.astro`, `src/styles/wiki*.css`,
+`src/components/wiki/`), not the site's. `/kiln/wiki` asks what the reader wants to do and shows a reading path for it,
+`/kiln/wiki/topics/<topic>` lists every article of a topic in chapters, `/kiln/wiki/paths/<path>` is one path as a page of
+its own and `/kiln/wiki/<page>` is an article. Topics and their order are `kilnWikiSections` in `src/data/kiln.ts`; reading
+paths, what each step is for, and the article that starts each chapter are in `src/data/kilnWiki.ts`. Counts, menus,
+previous and next links, reading times and search all come from those two files.
+
+- `/kiln/wiki#/<path>` opens a path, `/kiln/wiki#/` the chooser. The bare `/kiln/wiki` reopens the path a reader chose
+  last (localStorage, `kiln-reading-path-v5`). `?path=<path>` on an article keeps its place in the path; the canonical
+  address never has it. Without JavaScript or storage every path, topic and article is still a plain link.
+- `#wiki-<topic>` (the old front page's sections) forwards to the topic's page.
+- To add an article: write `src/content/kiln-wiki/<page>.md`, put `<page>` in its topic in `src/data/kiln.ts` and its
+  address in `public/sitemap.xml`. Add it to a path in `src/data/kilnWiki.ts` only if it belongs in one.
+- Tests: `npm run test:wiki` (the built pages: links, headings, sitemap) and `e2e/wiki.spec.ts` in
+  `npm run test:palette:e2e` (Chromium, Firefox and WebKit).
 
 **Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
 Its validators compile schemas mirrored from the release identified in `src/lib/datapack/schema/README.md`.
@@ -83,14 +99,14 @@ and the API reference), uploaded with the release by Kiln's `tools/release/publi
 (`location ^~ /kiln/api/`, a symlink to the release's `sdk/api/`; every release keeps its own copy at
 `/kiln/downloads/<version>/sdk/api/`). Kiln's DocFX template (`tools/docs-site/template/` in Kiln's repository) copies
 this site's Kiln frame: the header and footer of `MarketingLayout.astro` on a `/kiln` page, the charcoal-and-ember colours,
-the Fraunces face and the wiki's layout; change it there too when the frame here changes. The header's "API reference"
-link and the wiki hub and navigation point at it; a wiki page lists the API reference's service pages it explains
+the Fraunces face and the layout the wiki had before its reading paths; change it there too when the frame here changes.
+The Kiln header's "API reference" link and the wiki's footer and Browse topics panel point at it; a wiki page lists the API reference's service pages it explains
 (`kilnWikiApi` in `src/data/kiln.ts`, the other direction of Kiln's `tools/docs-site/wiki.json`). A service whose page the
 published site does not have yet (`Kiln.Pets` and `Kiln.Taming`, new in dev.32 beta 1) is listed in `kilnApiBeta` in the same
 file: its chip is marked "beta" and opens the same service's file in the agent skill (`/kiln/agents/kiln-modding/references/`)
 instead of a 404. Delete the entry when the release that has the page is published.
 
-**Docs palette.** The Kiln pages in the marketing layout (not Crucible, the build shell or `/kiln/build`) and every page
+**Docs palette.** The wiki, the Kiln pages in the marketing layout (not Crucible, the build shell or `/kiln/build`) and every page
 of the API reference load `/kiln/palette/palette.js` (`src/palette/boot.ts`, a small loader; `scripts/kiln-palette.mjs`
 builds it and the lazily loaded `c-ui.<hash>.js` into `dist/kiln/palette/`). Ctrl/⌘K, `/` or the header's Search
 button opens it. It searches on the device: `/kiln/palette/wiki.json` (`src/pages/kiln/palette/wiki.json.ts`) and the
