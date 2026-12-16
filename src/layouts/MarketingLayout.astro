@@ -51,7 +51,7 @@ const palette = kiln && !crucible && !shell && path !== '/kiln/build';
         {kiln && <a href="/kiln/crucible" aria-current={crucible ? 'page' : undefined}>Crucible</a>}
         {kiln && <a href="/kiln/datapack-generator" aria-current={path === '/kiln/datapack-generator' ? 'page' : undefined}>Data Pack Generator</a>}
         {kiln && <a href="/kiln/download" aria-current={path === '/kiln/download' || path.startsWith('/kiln/download/') ? 'page' : undefined}>Download</a>}
-        {kiln && <a href="/kiln/wiki" aria-current={path === '/kiln/wiki' || path.startsWith('/kiln/wiki/') ? 'page' : undefined}>Wiki</a>}
+        {kiln && <a href="/kiln/wiki">Wiki</a>}
         {/* the API reference is Kiln's own DocFX site (served from the release files, location /kiln/api/), in this frame */}
         {kiln && <a href="/kiln/api/">API reference</a>}
         {kiln && <a href="/kiln/roadmap" aria-current={path === '/kiln/roadmap' ? 'page' : undefined}>Roadmap</a>}

@@ -119,34 +119,7 @@ body:has(.kiln-root) .skip-link { background: #0f0d0c; }
 .kiln-badge[data-status="pending"] { border-color: rgb(249 199 79 / 0.45); color: var(--k-gold); }
 .kiln-badge[data-status="pending"]::before { background: transparent; border: 1.5px solid var(--k-gold); }
 
-/* Wiki. */
-.kiln-wiki { display: grid; grid-template-columns: 14rem minmax(0, 1fr) 11rem; gap: 2.75rem; align-items: start; max-width: 76rem; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
-.kiln-wiki-nav { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; padding-right: 0.25rem; scrollbar-width: thin; scrollbar-color: #3a312c transparent; }
-.kiln-wiki-nav summary { display: none; }
-.kiln-wiki-home { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.5rem; color: var(--k-text0); font-family: var(--k-display); font-size: 1.15rem; font-weight: 560; }
-.kiln-wiki-home img { width: 1.6rem; height: 1.6rem; }
-.kiln-wiki-nav h2 { margin: 1.4rem 0 0.45rem; color: var(--k-text2); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.kiln-wiki-nav ul { list-style: none; }
-.kiln-wiki-nav li a { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.38rem 0.7rem; border-left: 2px solid var(--k-line); color: var(--k-text1); font-size: 0.84rem; line-height: 1.45; transition: color 0.15s, border-color 0.15s, background 0.15s; }
-.kiln-wiki-nav li a:hover { color: var(--k-text0); border-color: var(--k-line-strong); }
-.kiln-wiki-nav li a[aria-current="page"] { color: var(--k-text0); border-color: var(--k-ember); background: linear-gradient(90deg, rgb(255 106 26 / 0.1), transparent); }
-.kiln-wiki-nav .kiln-nav-dot { flex: none; width: 0.4rem; height: 0.4rem; border-radius: 50%; border: 1.5px solid var(--k-gold); }
-
-.kiln-doc { min-width: 0; max-width: 46rem; font-size: 1rem; line-height: 1.8; }
-.kiln-crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; color: var(--k-text2); font-size: 0.75rem; }
-.kiln-crumbs a:hover { color: var(--k-ember-300); }
-.kiln-crumbs span[aria-hidden] { color: var(--k-line-strong); }
-.kiln-doc-head { padding: 1.25rem 0 1.75rem; margin-bottom: 2rem; border-bottom: 1px solid var(--k-line); }
-.kiln-doc-head h1 { margin: 0.35rem 0 0.9rem; color: var(--k-text0); font-family: var(--k-display); font-size: clamp(2.1rem, 4vw, 2.9rem); font-weight: 560; line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
-.kiln-doc-lead { color: var(--k-text1); font-size: 1.05rem; line-height: 1.7; text-wrap: pretty; }
-.kiln-doc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; color: var(--k-text2); font-size: 0.75rem; }
-/* The API reference's service pages for this page (kilnWikiApi): /kiln/api/, Kiln's DocFX site in the same look. */
-.kiln-doc-api { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.5rem; margin-top: 0.75rem; color: var(--k-text2); font-size: 0.75rem; }
-.kiln-doc-api a { padding: 0.15rem 0.6rem; border: 1px solid var(--k-line-strong); border-radius: 999px; color: var(--k-ember-300); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; transition: border-color 0.15s, color 0.15s; }
-.kiln-doc-api a:hover { border-color: var(--k-ember-400); color: var(--k-text0); }
-/* A service the published API reference has no page for yet (kilnApiBeta): the chip opens the agent skill's file, marked beta. */
-.kiln-doc-api a[data-beta] span { margin-left: 0.2rem; padding: 0 0.35rem; border-radius: 999px; background: rgb(255 165 107 / 0.14); color: var(--k-ember-300); font-family: inherit; font-size: 0.62rem; letter-spacing: 0.04em; text-transform: uppercase; }
-
+/* Text columns (the download pages). */
 .kiln-prose { color: var(--k-text1); }
 .kiln-prose h2 { scroll-margin-top: 1.5rem; margin: 2.75rem 0 1rem; color: var(--k-text0); font-family: var(--k-display); font-size: 1.55rem; font-weight: 560; line-height: 1.25; letter-spacing: -0.015em; }
 .kiln-prose h2:first-child { margin-top: 0; }
@@ -161,17 +134,8 @@ body:has(.kiln-root) .skip-link { background: #0f0d0c; }
 .kiln-prose a { color: var(--k-ember-300); text-decoration: underline; text-decoration-color: rgb(255 165 107 / 0.35); text-underline-offset: 0.2em; }
 .kiln-prose a:hover { text-decoration-color: var(--k-ember-300); }
 .kiln-prose :not(pre) > code { padding: 0.12em 0.38em; border-radius: 0.25rem; background: var(--k-bg2); color: var(--k-text0); font-size: 0.86em; overflow-wrap: anywhere; }
-.kiln-prose pre, .kiln-prose pre.astro-code { padding: 1.1rem 1.2rem; border: 1px solid var(--k-line); border-radius: 0.6rem; background-color: var(--k-bg1) !important; overflow-x: auto; font-size: 0.8rem; line-height: 1.7; }
+.kiln-prose pre { padding: 1.1rem 1.2rem; border: 1px solid var(--k-line); border-radius: 0.6rem; background-color: var(--k-bg1) !important; overflow-x: auto; font-size: 0.8rem; line-height: 1.7; }
 .kiln-prose pre code { font-size: inherit; }
-/* The site highlights code with Shiki's github-dark; on Kiln pages its token colours move onto Kiln's palette. */
-.kiln-prose pre.astro-code { color: var(--k-text0) !important; }
-.kiln-prose .astro-code span[style*="#E1E4E8" i] { color: #f4ece6 !important; }
-.kiln-prose .astro-code span[style*="#F97583" i] { color: #ff8540 !important; }
-.kiln-prose .astro-code span[style*="#B392F0" i] { color: #f9c74f !important; }
-.kiln-prose .astro-code span[style*="#79B8FF" i] { color: #ffa56b !important; }
-.kiln-prose .astro-code span[style*="#9ECBFF" i] { color: #e8c9a0 !important; }
-.kiln-prose .astro-code span[style*="#85E89D" i] { color: #7cc47f !important; }
-.kiln-prose .astro-code span[style*="#6A737D" i] { color: #94857a !important; }
 .kiln-prose blockquote { padding: 1rem 1.2rem; border: 1px solid var(--k-line); border-left: 3px solid var(--k-gold); border-radius: 0.2rem 0.6rem 0.6rem 0.2rem; background: var(--k-bg1); }
 .kiln-prose blockquote > :last-child { margin-bottom: 0; }
 .kiln-prose table { display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.86rem; line-height: 1.55; }
@@ -180,46 +144,6 @@ body:has(.kiln-root) .skip-link { background: #0f0d0c; }
 .kiln-prose th { color: var(--k-text0); font-weight: 600; background: var(--k-bg1); white-space: nowrap; }
 .kiln-prose img { display: block; max-width: 100%; height: auto; margin-bottom: 1.2rem; border: 1px solid var(--k-line); border-radius: 0.6rem; }
 .kiln-prose hr { margin: 2rem 0; border-top: 1px solid var(--k-line); }
-
-.kiln-pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--k-line); }
-.kiln-pager a { display: block; padding: 1rem 1.1rem; border: 1px solid var(--k-line); border-radius: 0.6rem; background: var(--k-bg1); transition: border-color 0.2s; }
-.kiln-pager a:hover { border-color: var(--k-ember-400); }
-.kiln-pager span { display: block; color: var(--k-text2); font-size: 0.72rem; }
-.kiln-pager strong { display: block; margin-top: 0.2rem; color: var(--k-text0); font-weight: 600; font-size: 0.92rem; }
-.kiln-pager .next { grid-column: 2; text-align: right; }
-
-.kiln-toc { position: sticky; top: 1.5rem; padding-top: 4.25rem; font-size: 0.78rem; }
-.kiln-toc h2 { margin-bottom: 0.6rem; color: var(--k-text2); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.kiln-toc ol { list-style: none; }
-.kiln-toc li + li { margin-top: 0.45rem; }
-.kiln-toc a { color: var(--k-text1); line-height: 1.45; }
-.kiln-toc a:hover { color: var(--k-ember-300); }
-
-/* Wiki home. */
-.kiln-hub { max-width: 76rem; margin: 0 auto; padding: 2rem 2rem 3rem; }
-.kiln-hub-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 3rem; align-items: end; padding: 2rem 0 3rem; }
-.kiln-hub-hero h1 { margin: 0.9rem 0 1.1rem; color: var(--k-text0); font-family: var(--k-display); font-size: clamp(2.6rem, 5vw, 4rem); font-weight: 560; line-height: 1.05; letter-spacing: -0.03em; }
-.kiln-hub-hero h1 span { color: var(--k-ember); }
-.kiln-hub-hero p.lead { max-width: 34rem; color: var(--k-text1); font-size: 1.05rem; line-height: 1.75; }
-.kiln-hub-note { padding: 1.25rem 1.4rem; border: 1px solid var(--k-line); border-left: 3px solid var(--k-gold); border-radius: 0.2rem 0.75rem 0.75rem 0.2rem; background: var(--k-bg1); font-size: 0.88rem; line-height: 1.7; }
-.kiln-hub-note strong { color: var(--k-text0); }
-.kiln-hub-note a { color: var(--k-ember-300); text-decoration: underline; text-underline-offset: 0.2em; }
-.kiln-hub-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.25rem; margin-bottom: 3.5rem; }
-.kiln-hub-start a { display: flex; flex-direction: column; min-width: 0; padding: 1.6rem; border: 1px solid var(--k-line); border-radius: 0.75rem; background: var(--k-bg1); transition: border-color 0.2s, transform 0.2s; }
-.kiln-hub-start a:hover { border-color: var(--k-ember-400); transform: translateY(-3px); }
-.kiln-hub-start .who { color: var(--k-gold); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.kiln-hub-start h2 { margin: 0.7rem 0 0.6rem; color: var(--k-text0); font-family: var(--k-display); font-size: 1.45rem; font-weight: 560; line-height: 1.2; }
-.kiln-hub-start p { color: var(--k-text1); font-size: 0.9rem; line-height: 1.7; }
-.kiln-hub-start .go { margin-top: auto; padding-top: 1.1rem; color: var(--k-ember-300); font-size: 0.82rem; }
-.kiln-hub-section { margin-bottom: 2.75rem; }
-.kiln-hub-section > h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 0.9rem; margin-bottom: 0.4rem; border-bottom: 1px solid var(--k-line); color: var(--k-text0); font-family: var(--k-display); font-size: 1.35rem; font-weight: 560; }
-.kiln-hub-section > h2 span { color: var(--k-text2); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 400; }
-.kiln-hub-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0 2rem; list-style: none; }
-.kiln-hub-list li { border-bottom: 1px solid var(--k-bg3); }
-.kiln-hub-list a { display: block; padding: 0.95rem 0; }
-.kiln-hub-list a strong { display: flex; align-items: center; gap: 0.6rem; color: var(--k-text0); font-weight: 600; font-size: 0.95rem; }
-.kiln-hub-list a:hover strong { color: var(--k-ember-300); }
-.kiln-hub-list a span.d { display: block; margin-top: 0.25rem; color: var(--k-text2); font-size: 0.84rem; line-height: 1.6; }
 
 /* Agent skill page; the download page (.kiln-dl) shares its frame and hero. */
 .kiln-agents, .kiln-dl { max-width: 64rem; margin: 0 auto; padding: 2rem 2rem 3rem; }
@@ -284,33 +208,18 @@ body:has(.kiln-root) .skip-link { background: #0f0d0c; }
 .kiln-dl .kiln-file .kiln-dl-files { margin: 0; padding: 0 1.1rem; }
 .kiln-file summary strong { color: var(--k-text0); font-size: 0.92rem; }
 
-@media (max-width: 1180px) {
-  .kiln-wiki { grid-template-columns: 14rem minmax(0, 1fr); gap: 2.5rem; }
-  .kiln-toc { display: none; }
-}
 @media (max-width: 900px) {
-  .kiln-hub-hero { grid-template-columns: 1fr; gap: 1.5rem; align-items: start; }
-  .kiln-hub-start, .kiln-install { grid-template-columns: 1fr; }
+  .kiln-install { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .kiln-wiki { display: block; padding: 1rem 1.25rem 2.5rem; }
-  .kiln-wiki-nav { position: static; max-height: none; overflow: visible; margin-bottom: 1.5rem; padding: 0.4rem 1rem; border: 1px solid var(--k-line); border-radius: 0.6rem; background: var(--k-bg1); }
-  .kiln-wiki-nav summary { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; color: var(--k-text0); font-size: 0.9rem; font-weight: 600; cursor: pointer; list-style: none; }
-  .kiln-wiki-nav summary::-webkit-details-marker { display: none; }
-  .kiln-wiki-nav summary span { color: var(--k-text2); font-weight: 400; }
-  .kiln-wiki-home { display: none; }
-  .kiln-wiki-nav nav { padding-bottom: 0.75rem; }
-  .kiln-hub, .kiln-agents, .kiln-dl { padding-left: 1.25rem; padding-right: 1.25rem; }
-  .kiln-doc-head { padding-top: 0.75rem; }
+  .kiln-agents, .kiln-dl { padding-left: 1.25rem; padding-right: 1.25rem; }
   .kiln-prose pre { padding: 0.9rem; font-size: 0.76rem; }
   .kiln-code-panel pre { padding: 0.85rem 0.9rem 0.95rem; font-size: 0.7rem; }
-  .kiln-pager { grid-template-columns: 1fr; }
-  .kiln-pager .next { grid-column: auto; }
   .kiln-trademark { padding-left: 1.25rem; padding-right: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kiln-root *, .kiln-root *::before { transition: none !important; }
-  .kiln-card-link:hover, .kiln-hub-start a:hover { transform: none; }
+  .kiln-card-link:hover { transform: none; }
 }
 
 /* Roadmap (/kiln/roadmap): the hero, the release rail, the filters, the timeline and the by-area view. */
