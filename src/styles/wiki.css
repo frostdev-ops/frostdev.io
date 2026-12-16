@@ -116,6 +116,8 @@ body:has(.wiki dialog[open]) { overflow: hidden; }
   .choose small { margin-left: auto; font: 13px var(--mono); }
   .choose .i:last-child { width: 14px; }
   .choose[aria-pressed=true], .choose:hover { color: var(--accent); background: #3a261d; }
+  .siteLinks { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 18px 12px 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .siteLinks a { display: flex; align-items: center; min-height: 40px; }
   .shelf { padding: 27px 34px; }
   .shelfTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
   .shelfTop h2 { font-size: 36px; }
@@ -157,6 +159,7 @@ body:has(.wiki dialog[open]) { overflow: hidden; }
     .directoryPanel:not(.inside) .shelf, .directoryPanel.inside .switcher { display: none; }
     .directoryPanel:not(.inside) .choose[aria-pressed=true] { color: var(--muted); background: none; }
     .directoryPanel .choose .i:first-child { color: var(--accent); width: 22px; height: 22px; }
+    .siteLinks { margin: 14px 6px 0; border: none; gap: 0 26px; }
     .directoryPanel.inside .back { display: flex; color: var(--accent); margin-bottom: 18px; font-size: 14px; }
     .indexes { grid-template-columns: 1fr; }
     .indexes a { min-height: 44px; }

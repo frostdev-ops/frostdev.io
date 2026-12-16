@@ -24,6 +24,9 @@ const { current, topic = 'modding' } = Astro.props;
           <Icon name={id} />{title}<small>{pages.length}</small><Icon name="next" />
         </button>
       ))}
+      <nav class="siteLinks" aria-label="Kiln">
+        <a href="/kiln">Kiln home</a><a href="/kiln/download">Download</a><a href="/kiln/discord">Discord</a>
+      </nav>
     </div>
     {topics.map((entry) => (
       <div class="shelf" id={`shelf-${entry.id}`} hidden>
