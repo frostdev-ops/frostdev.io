@@ -1,11 +1,5 @@
 export {};
 
-// Shared articles can have different successors. The referring link carries the path even in a new tab.
-const path = new URLSearchParams(location.search).get('path');
-document.querySelectorAll<HTMLElement>('[data-reading]').forEach((link) => {
-  link.hidden = link.dataset.reading !== path;
-});
-
 const article = document.querySelector<HTMLElement>('.prose')!;
 const header = document.querySelector<HTMLTemplateElement>('#sample-header')!;
 const languages: Record<string, string> = { csharp: 'C#', cs: 'C#', cpp: 'C++', json: 'JSON', sh: 'Shell', bash: 'Shell', xml: 'XML', plaintext: 'Example' };
