@@ -87,7 +87,7 @@ function show(next: HTMLElement, initial = false) {
 // The page's inline script has already put a remembered path in the address.
 show(find(location.hash.slice(1)) ?? views[0], true);
 // The home page used to list every page under these headings. Old links to them open the topic.
-const listed = document.querySelector<HTMLAnchorElement>('#wiki-topics h2:target a');
+const listed = document.getElementById(location.hash.slice(1))?.closest('#wiki-topics h2')?.querySelector('a');
 if (listed) location.replace(listed.href);
 // #main in the address would lose the path on reload.
 document.querySelector('.skip')!.addEventListener('click', (event) => {
