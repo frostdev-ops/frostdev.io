@@ -1,17 +1,10 @@
 export {};
 
 const article = document.querySelector<HTMLElement>('.prose')!;
-const header = document.querySelector<HTMLTemplateElement>('#sample-header')!;
-const languages: Record<string, string> = { csharp: 'C#', cs: 'C#', cpp: 'C++', json: 'JSON', sh: 'Shell', bash: 'Shell', xml: 'XML', plaintext: 'Example' };
-for (const pre of article.querySelectorAll('pre')) {
-  const code = pre.querySelector('code');
-  if (!code) continue;
-  const sample = document.createElement('div');
-  sample.className = 'sample';
-  sample.append(header.content.cloneNode(true));
-  const language = pre.dataset.language || 'plaintext';
-  sample.querySelector('span')!.textContent = languages[language] ?? language;
-  const button = sample.querySelector('button')!;
+const template = document.querySelector<HTMLTemplateElement>('#copy-sample')!;
+for (const sample of article.querySelectorAll('.sample')) {
+  const code = sample.querySelector('code')!;
+  const button = (template.content.cloneNode(true) as DocumentFragment).querySelector('button')!;
   const feedback = button.querySelector('span')!;
   let reset: number;
   button.addEventListener('click', async () => {
@@ -29,17 +22,19 @@ for (const pre of article.querySelectorAll('pre')) {
     clearTimeout(reset);
     reset = window.setTimeout(() => { feedback.textContent = 'Copy'; }, 1800);
   });
-  pre.before(sample);
-  sample.append(pre);
+  sample.firstElementChild!.append(button);
 }
 
-for (const table of article.querySelectorAll('table')) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'table-scroll';
-  wrapper.tabIndex = 0;
-  table.before(wrapper);
-  wrapper.append(table);
-}
+// Safari can't scroll a table from the keyboard unless it takes focus. One that fits needs no tab stop.
+const tables = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const scrolls = target.scrollWidth > target.clientWidth;
+    for (const [name, value] of [['tabindex', '0'], ['role', 'region'], ['aria-label', 'Table, scrolls sideways']]) {
+      if (scrolls) target.setAttribute(name, value); else target.removeAttribute(name);
+    }
+  }
+});
+article.querySelectorAll('.table-scroll').forEach((table) => tables.observe(table));
 
 const sections = document.querySelector<HTMLDetailsElement>('.sections');
 if (sections) {

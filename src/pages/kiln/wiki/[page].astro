@@ -4,7 +4,7 @@ import Icon from '../../../components/wiki/Icon.astro';
 import { kilnApiBeta, kilnApiService, kilnWikiApi, kilnWikiOrder, kilnStatusLabel } from '../../../data/kiln';
 import { paths, homeUrl, topicFor, topicUrl, articleUrl, type Slug } from '../../../data/kilnWiki';
 import { release } from '../../../lib/kilnDownloads';
-import { page, label, title, minutes } from '../../../lib/wikiPages';
+import { page, body, label, title, minutes } from '../../../lib/wikiPages';
 import '../../../styles/wiki-article.css';
 
 export function getStaticPaths() {
@@ -13,7 +13,8 @@ export function getStaticPaths() {
 
 const { slug, topic } = Astro.props;
 const doc = page(slug);
-const { Content, frontmatter } = doc;
+const { frontmatter } = doc;
+const html = await body(slug);
 const chapter = topic.chapters.find((part) => part.pages.includes(slug))!;
 const index = topic.pages.indexOf(slug);
 const previous = topic.pages[index - 1];
@@ -68,7 +69,7 @@ const routes = paths.flatMap(({ id, label, items, extras }) => {
           <div class="track" aria-hidden="true"><i></i></div>
         </div>
       </header>
-      <div class="prose kiln-prose"><Content /></div>
+      <div class="prose" set:html={html} />
       {routes.map(({ id, back, following, label }) => (
         <a class="follow" data-reading={id} href={following ? articleUrl(following, id) : back} hidden>
           <small>{following ? 'Next in your path' : 'Back to your path'}</small>
@@ -118,8 +119,8 @@ const routes = paths.flatMap(({ id, label, items, extras }) => {
       for (const link of document.querySelectorAll('[data-reading]')) link.hidden = link.dataset.reading !== path;
     }
   </script>}
-  <template id="sample-header">
-    <div><span></span><button type="button"><Icon name="copy" /><span aria-live="polite">Copy</span></button></div>
+  <template id="copy-sample">
+    <button type="button"><Icon name="copy" /><span aria-live="polite">Copy</span></button>
   </template>
 </WikiLayout>
 <script src="../../../scripts/kiln/wiki-article.ts"></script>

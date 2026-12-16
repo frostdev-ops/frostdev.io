@@ -13,3 +13,16 @@ export const page = (slug: Slug) => pages.get(slug)!;
 export const title = (slug: Slug) => page(slug).frontmatter.title;
 export const label = (slug: Slug) => page(slug).frontmatter.nav ?? title(slug);
 export const minutes = (slug: Slug) => readingMinutes(page(slug).rawContent());
+
+const languages: Record<string, string> = { csharp: 'C#', cs: 'C#', cpp: 'C++', json: 'JSON', sh: 'Shell', bash: 'Shell', xml: 'XML', plaintext: 'Example' };
+
+/** The article's HTML with a bar on every code sample and a frame that lets a wide table scroll. Built here, so the text
+ *  doesn't move when the scripts arrive and both work without them. wiki-article.ts adds the copy buttons. */
+export async function body(slug: Slug) {
+  return (await page(slug).compiledContent())
+    .replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, (pre) => {
+      const language = /^<pre\b[^>]*data-language="([^"]*)"/.exec(pre)?.[1] ?? 'plaintext';
+      return `<div class="sample"><div><span>${languages[language] ?? language}</span></div>${pre}</div>`;
+    })
+    .replace(/<table>[\s\S]*?<\/table>/g, '<div class="table-scroll">$&</div>');
+}

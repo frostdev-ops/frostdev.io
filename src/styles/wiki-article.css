@@ -39,7 +39,7 @@
   .pager small { display: block; color: var(--muted); }
   .pager .next { grid-column: 2; text-align: right; }
 
-  /* Keep Astro's Markdown and Shiki output intact, including nested lists and long examples. */
+  /* Astro's Markdown and Shiki output, with the frames from src/lib/wikiPages.ts. */
   .prose { font-size: 17px; line-height: 1.73; margin-top: 28px; overflow-wrap: anywhere; color: #e0d6cd; }
   .prose p, .prose li { margin: 0 0 1em; }
   .prose > p:first-child { font-size: 1.08em; }
@@ -56,8 +56,8 @@
   .prose img { width: auto; max-width: 100%; height: auto; margin-bottom: 1.2rem; border: 1px solid var(--line); border-radius: 10px; }
   .prose hr { margin: 2rem 0; border-top: 1px solid var(--line); }
   .prose :not(pre) > code { font: .89em/1.5 var(--mono); color: var(--accent); white-space: normal; overflow-wrap: anywhere; }
-  .sample, .prose > pre { background: #161311; border-radius: 10px; border: 1px solid #ffffff26; overflow: hidden; margin: 20px 0 27px; }
-  .sample > div { justify-content: space-between; font: 13px var(--mono); background: #ffffff08; color: #d6d8de; padding: 4px 16px; border-bottom: 1px solid #ffffff1f; }
+  .sample { background: #161311; border-radius: 10px; border: 1px solid #ffffff26; overflow: hidden; margin: 20px 0 27px; }
+  .sample > div { justify-content: space-between; font: 13px var(--mono); background: #ffffff08; color: #d6d8de; min-height: 45px; padding: 4px 16px; border-bottom: 1px solid #ffffff1f; }
   .sample button { min-height: 36px; padding: 0 4px; }
   .sample button:hover { color: white; text-decoration: underline; }
   .sample .i { width: 15px; }
