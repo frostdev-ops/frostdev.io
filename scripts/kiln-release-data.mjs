@@ -34,6 +34,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { upsertReleaseNotesFromFolder } from './kiln-release-notes.mjs';
 
 export const GITHUB_RELEASES = 'https://github.com/frostdev-ops/kiln/releases/tag/';
 export const NEXUS_PAGE = 'https://www.nexusmods.com/enshrouded/mods/301';
@@ -343,15 +344,16 @@ export function serialize(data) {
 }
 
 function usage() {
-  return 'Usage: node scripts/kiln-release-data.mjs <release folder> [--released YYYY-MM-DD] [--out <file>] [--previous <file>] [--verify]';
+  return 'Usage: node scripts/kiln-release-data.mjs <release folder> [--released YYYY-MM-DD] [--out <file>] [--previous <file>] [--verify] [--no-notes]';
 }
 
 async function main(argv) {
   const args = [];
-  const options = { verify: false };
+  const options = { verify: false, noNotes: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--verify') options.verify = true;
+    else if (arg === '--no-notes') options.noNotes = true;
     else if (arg === '--released' || arg === '--out' || arg === '--previous') {
       if (i + 1 >= argv.length) throw new Failure(`${arg} needs a value.\n${usage()}`);
       options[arg.slice(2)] = argv[++i];
@@ -366,6 +368,15 @@ async function main(argv) {
   console.log(`Kiln ${result.data.version} (${result.data.channel}): ${result.count} files, ${(result.bytes / 1048576).toFixed(0)} MB, in ${result.data.groups.length} groups`);
   for (const note of result.notes) console.log(`  ${note}`);
   console.log(`Wrote ${out}`);
+  if (!options.out && !options.noNotes) {
+    const notesResult = upsertReleaseNotesFromFolder(args[0], {
+      version: result.data.version,
+      released: result.data.released,
+    });
+    if (notesResult) {
+      console.log(`Release notes: ${notesResult.count} total releases (${notesResult.changedFiles.length} file(s) updated)`);
+    }
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

@@ -283,7 +283,10 @@ and the stable links all read it through `src/lib/kilnDownloads.ts`. To publish 
    `node scripts/kiln-release-data.mjs <release folder> --verify` (add `--released YYYY-MM-DD` when README.txt has no
    "Built" date or the date is wrong). It lists every downloadable file with its size and SHA-256 (from the folder's
    `SHA256SUMS`, computed when a file is not listed), and fails, writing nothing, when the Windows setup program,
-   AppImage, .deb, runtime zip or server pack is missing. Read its warnings: an unknown file is listed under its own
+   AppImage, .deb, runtime zip or server pack is missing. Unless `--out` or `--no-notes` is passed, it also imports
+   the folder's `RELEASE-NOTES.md` via `scripts/kiln-release-notes.mjs` into `src/data/kilnReleaseNotes.json` and
+   `src/data/kiln-release-notes/<series>.json`, updating `/kiln/announcements` and `/kiln/announcements/<id>`
+   automatically (`node --test scripts/kiln-release-notes.test.mjs`). Read its warnings: an unknown file is listed under its own
    name, and a file the web server cannot read (not world-readable) is reported. A launcher-only folder (no author
    downloads under `sdk/` or `samples/`) keeps the Mod authors group from the existing `src/data/kilnRelease.json`,
    including its files, labels, sizes and hashes. The group records its original release version, which the page

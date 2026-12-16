@@ -1,0 +1,278 @@
+---
+import Icon from './wiki/Icon.astro';
+import {
+  formatReleaseDate,
+  releaseNotesPath,
+  releaseNotesUrl,
+  renderReleaseInline,
+  type ReleaseDetail,
+  type ReleaseSection,
+} from '../lib/kilnReleaseNotes';
+
+interface Props {
+  entry: ReleaseDetail;
+  isLatest?: boolean;
+  /** 'featured' renders H2 on the index page; 'detail' renders the article body under the page H1 on [id].astro. */
+  mode?: 'featured' | 'detail';
+  idPrefix?: string;
+}
+
+const { entry, isLatest = false, mode = 'featured', idPrefix = '' } = Astro.props;
+const anchor = (slug: string) => (idPrefix ? `${idPrefix}-${slug}` : slug);
+const permalink = releaseNotesPath(entry.id);
+const fullUrl = releaseNotesUrl(entry.id);
+
+const isNumberedSection = (section: ReleaseSection) =>
+  section.kind === 'players' || section.kind === 'servers' || section.kind === 'fixed';
+
+const isCalloutSection = (section: ReleaseSection) =>
+  section.kind === 'pending' || section.kind === 'known';
+---
+<article
+  class="ann-post"
+  id={mode === 'featured' ? entry.id : undefined}
+  aria-labelledby={mode === 'featured' ? `${entry.id}-title` : undefined}
+>
+  <div class="ann-post-head">
+    <div class="ann-post-meta">
+      <span class="ann-status" data-kind={isLatest ? 'live' : 'info'}>
+        <i aria-hidden="true"></i>
+        {isLatest ? `Latest release · Kiln ${entry.version}` : `Release · Kiln ${entry.version}`}
+      </span>
+      {entry.date && (
+        <time class="ann-date" datetime={entry.date}>
+          {formatReleaseDate(entry.date)}
+        </time>
+      )}
+      {entry.patch && <span class="ann-meta-chip">Patch · {entry.seriesLabel}</span>}
+    </div>
+
+    <div class="ann-post-actions">
+      <button
+        type="button"
+        class="ann-link-btn"
+        data-copy-link={fullUrl}
+        data-glimmer
+        title={`Copy link to Kiln ${entry.version}`}
+      >
+        <Icon name="copy" />
+        <span>Copy link</span>
+      </button>
+      {mode === 'featured' && (
+        <a class="ann-link-btn" href={permalink}>
+          <span>Permalink</span>
+          <Icon name="next" />
+        </a>
+      )}
+    </div>
+  </div>
+
+  {mode === 'featured' && (
+    <h2 id={`${entry.id}-title`}>
+      <span class="ann-ver-prefix">Kiln {entry.short}</span>
+      {entry.title && entry.title !== `Kiln ${entry.version}` && (
+        <span class="ann-title-sub"> — {entry.title}</span>
+      )}
+    </h2>
+  )}
+
+  {entry.lead.length > 0 && (
+    <div class="ann-intro" id={anchor('overview')}>
+      {entry.lead.map((paragraph) => (
+        <p set:html={renderReleaseInline(paragraph)} />
+      ))}
+    </div>
+  )}
+
+  {entry.apiVersion && (
+    <div class="ann-compat" role="note">
+      <span class="ann-compat-badge">
+        Mod API {entry.apiVersion}{entry.apiUnchanged ? ' · unchanged' : ''}
+      </span>
+      <p>
+        {entry.apiUnchanged
+          ? `Mod API ${entry.apiVersion} is unchanged in Kiln ${entry.short}; existing mods stay compatible without rebuilding.`
+          : `Kiln ${entry.short} ships Mod API ${entry.apiVersion}. Check the Mod authors section below for API and SDK details.`}
+      </p>
+    </div>
+  )}
+
+  {entry.sections.map((section) => {
+    const secId = anchor(section.id);
+    if (isCalloutSection(section)) {
+      return (
+        <section
+          class={section.kind === 'pending' ? 'ann-timing' : 'ann-section ann-known'}
+          id={secId}
+          aria-labelledby={`${secId}-heading`}
+        >
+          <p class="eyebrow">
+            {section.kind === 'pending' ? 'Verification status' : 'Heads up'}
+          </p>
+          <h3 id={`${secId}-heading`}>{section.title}</h3>
+          {section.blocks.map((block) => {
+            if (block.type === 'paragraph') {
+              return <p set:html={renderReleaseInline(block.text)} />;
+            }
+            if (block.type === 'subheading') {
+              return <h4 class="ann-subhead" id={anchor(block.id)} set:html={renderReleaseInline(block.text)} />;
+            }
+            if (block.type === 'code') {
+              return (
+                <pre class="ann-code"><code>{block.code}</code></pre>
+              );
+            }
+            return (
+              <ul class="ann-callout-list">
+                {block.items.map((item) => (
+                  <li>
+                    {item.lead && (
+                      <>
+                        <strong set:html={renderReleaseInline(item.lead)} />
+                        {item.tags?.map((tag) =>
+                          tag.href ? (
+                            <a class="ann-tag" href={tag.href} rel="noopener noreferrer">{tag.label}</a>
+                          ) : (
+                            <span class="ann-tag">{tag.label}</span>
+                          ),
+                        )}
+                        {item.body && '. '}
+                      </>
+                    )}
+                    {item.body && <span set:html={renderReleaseInline(item.body)} />}
+                    {item.children && item.children.length > 0 && (
+                      <ul class="ann-sublist">
+                        {item.children.map((child) => (
+                          <li>
+                            {child.lead && <strong set:html={renderReleaseInline(child.lead)} />}
+                            {child.lead && child.body && '. '}
+                            {child.body && <span set:html={renderReleaseInline(child.body)} />}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            );
+          })}
+        </section>
+      );
+    }
+
+    const numbered = isNumberedSection(section);
+    let runningIndex = 0;
+
+    return (
+      <section class="ann-section" id={secId} aria-labelledby={`${secId}-heading`}>
+        <h3 id={`${secId}-heading`}>{section.title}</h3>
+        {section.blocks.map((block) => {
+          if (block.type === 'paragraph') {
+            return <p class="ann-section-lead" set:html={renderReleaseInline(block.text)} />;
+          }
+          if (block.type === 'subheading') {
+            return (
+              <h4 class="ann-subhead" id={anchor(block.id)} set:html={renderReleaseInline(block.text)} />
+            );
+          }
+          if (block.type === 'code') {
+            return (
+              <pre class="ann-code"><code>{block.code}</code></pre>
+            );
+          }
+
+          if (numbered) {
+            return (
+              <ol class="ann-changes" data-reveal-group data-reveal-selector=":scope > .ann-change:nth-child(-n+10)" data-reveal-stagger="20" data-reveal-y="12">
+                {block.items.map((item) => {
+                  runningIndex += 1;
+                  return (
+                    <li class="ann-change" data-glimmer>
+                      <span class="ann-num" aria-hidden="true">{String(runningIndex).padStart(2, '0')}</span>
+                      <div class="ann-change-body">
+                        {item.lead ? (
+                          <>
+                            <div class="ann-change-head">
+                              <h4 set:html={renderReleaseInline(item.lead)} />
+                              {item.tags?.map((tag) =>
+                                tag.href ? (
+                                  <a class="ann-tag" href={tag.href} rel="noopener noreferrer">{tag.label}</a>
+                                ) : (
+                                  <span class="ann-tag">{tag.label}</span>
+                                ),
+                              )}
+                            </div>
+                            {item.body && <p set:html={renderReleaseInline(item.body)} />}
+                          </>
+                        ) : (
+                          <p set:html={renderReleaseInline(item.body)} />
+                        )}
+                        {item.children && item.children.length > 0 && (
+                          <ul class="ann-sublist">
+                            {item.children.map((child) => (
+                              <li>
+                                {child.lead && <strong set:html={renderReleaseInline(child.lead)} />}
+                                {child.lead && child.body && '. '}
+                                {child.body && <span set:html={renderReleaseInline(child.body)} />}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            );
+          }
+
+          return (
+            <div class="ann-tips" data-reveal-group data-reveal-selector=":scope > .ann-tip:nth-child(-n+10)" data-reveal-stagger="22" data-reveal-y="12">
+              {block.items.map((item) => (
+                <div class="ann-tip" data-glimmer>
+                  {item.lead ? (
+                    <>
+                      <div class="ann-tip-head">
+                        <span class="ann-tip-title" set:html={renderReleaseInline(item.lead)} />
+                        {item.tags?.map((tag) =>
+                          tag.href ? (
+                            <a class="ann-tag" href={tag.href} rel="noopener noreferrer">{tag.label}</a>
+                          ) : (
+                            <span class="ann-tag">{tag.label}</span>
+                          ),
+                        )}
+                      </div>
+                      {item.body && <p set:html={renderReleaseInline(item.body)} />}
+                    </>
+                  ) : (
+                    <p set:html={renderReleaseInline(item.body)} />
+                  )}
+                  {item.children && item.children.length > 0 && (
+                    <ul class="ann-sublist">
+                      {item.children.map((child) => (
+                        <li>
+                          {child.lead && <strong set:html={renderReleaseInline(child.lead)} />}
+                          {child.lead && child.body && '. '}
+                          {child.body && <span set:html={renderReleaseInline(child.body)} />}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </section>
+    );
+  })}
+
+  <footer class="ann-post-foot">
+    <span class="mono">Kiln {entry.version}</span>
+    <div class="ann-post-foot-links">
+      {isLatest && <a href="/kiln/download">Download {entry.version}</a>}
+      <a href={`/kiln/roadmap#${entry.id}`}>On the roadmap</a>
+      <a href={entry.githubUrl} rel="noopener noreferrer">GitHub release ↗</a>
+    </div>
+  </footer>
+</article>

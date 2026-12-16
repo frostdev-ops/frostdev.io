@@ -1,0 +1,420 @@
+---
+import KilnLayout from '../../../layouts/KilnLayout.astro';
+import Icon from '../../../components/wiki/Icon.astro';
+import KilnReleaseArticle from '../../../components/KilnReleaseArticle.astro';
+import {
+  activeKilnNotices,
+  formatAnnouncementDate,
+  renderAnnouncementInline,
+} from '../../../data/kilnAnnouncements';
+import { release } from '../../../lib/kilnDownloads';
+import {
+  allReleaseSummaries,
+  formatReleaseDate,
+  formatReleaseDateShort,
+  getReleaseDetail,
+  latestReleaseDetail,
+  releaseNotesPath,
+  releaseSeries,
+  renderReleaseInline,
+  type ReleaseSummary,
+} from '../../../lib/kilnReleaseNotes';
+import '../../../styles/kiln-announcements.css';
+
+const latest = latestReleaseDetail;
+const earlierSummaries = allReleaseSummaries.slice(1);
+
+// Pre-render the current series inline (instant expand, zero fetch, works without JS).
+// Older series hydrate lazily from /kiln/announcements/archive/<series>.json and also have dedicated static pages.
+const inlineSeriesId = latest.series;
+
+const groupedEarlier = releaseSeries
+  .map((series) => ({
+    ...series,
+    items: earlierSummaries.filter((r) => r.series === series.id),
+  }))
+  .filter((group) => group.items.length > 0);
+
+const searchBlob = (r: ReleaseSummary) =>
+  `${r.version} ${r.short} ${r.id} ${r.title} ${r.summary} ${r.highlights.join(' ')} ${r.apiVersion ?? ''}`.toLowerCase();
+
+const pageTitle = `Kiln release notes — ${latest.short} & full changelog`;
+const pageDescription = `Kiln ${latest.version} release notes and full changelog history (${allReleaseSummaries.length} releases): ${latest.summary.slice(0, 140)}`;
+---
+<KilnLayout title={pageTitle} description={pageDescription} path="/kiln/announcements">
+  <div class="ann-page">
+    <div class="ann-backdrop" aria-hidden="true">
+      <div class="ann-valley kh-valley"></div>
+    </div>
+
+    <div class="ann-wrap">
+      <div class="ann-topbar">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/kiln">Kiln</a>
+          <Icon name="next" />
+          <span>Release notes</span>
+        </nav>
+        <div class="ann-topbar-meta">
+          <span class="mono">{allReleaseSummaries.length} releases</span>
+          <span aria-hidden="true">·</span>
+          <span>Latest <strong>{latest.short}</strong></span>
+        </div>
+      </div>
+
+      <header class="ann-masthead" data-reveal-group data-reveal-immediate data-reveal-stagger="42" data-reveal-y="14">
+        <p class="eyebrow">Kiln · Release notes &amp; updates</p>
+        <h1>What’s new in <em>Kiln</em></h1>
+        <p class="ann-lead">
+          Every Kiln release published automatically with the build — the latest patch front and center, with the complete changelog history below.
+        </p>
+      </header>
+
+      {activeKilnNotices.length > 0 && (
+        <div class="ann-advisories" role="region" aria-label="Active notices">
+          {activeKilnNotices.map((notice) => (
+            <section class="ann-advisory" data-kind={notice.statusKind} id={notice.slug}>
+              <div class="ann-post-meta">
+                <span class="ann-status" data-kind={notice.statusKind}>
+                  <i aria-hidden="true"></i>
+                  {notice.statusLabel}
+                </span>
+                <time class="ann-date" datetime={notice.date}>
+                  {formatAnnouncementDate(notice.date)}
+                </time>
+              </div>
+              <h2>{notice.title}</h2>
+              {notice.intro.map((p) => (
+                <p set:html={renderAnnouncementInline(p)} />
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div class="ann-grid">
+        <div class="ann-main">
+          <KilnReleaseArticle entry={latest} isLatest={true} mode="featured" />
+
+          <section class="ann-history" id="history" aria-labelledby="history-heading" data-rn-history>
+            <div class="ann-history-head">
+              <div>
+                <p class="eyebrow">Changelog archive</p>
+                <h2 id="history-heading">Previous releases</h2>
+                <p class="ann-history-lead">
+                  Every earlier early-access release back to <span class="mono">{allReleaseSummaries[allReleaseSummaries.length - 1]?.short}</span>. Expand any version inline or open its permalink page.
+                </p>
+              </div>
+            </div>
+
+            <div class="ann-toolbar" role="region" aria-label="Filter release history">
+              <div class="ann-toolbar-row">
+                <div class="ann-search">
+                  <label class="sr-only" for="rn-search">Search release notes</label>
+                  <Icon name="search" />
+                  <input
+                    id="rn-search"
+                    type="search"
+                    placeholder="Search versions, fixes, features…"
+                    autocomplete="off"
+                    spellcheck="false"
+                    data-rn-search
+                  />
+                  <kbd aria-hidden="true">/</kbd>
+                </div>
+                <label class="ann-toggle">
+                  <input type="checkbox" data-rn-major />
+                  <span>Major releases only</span>
+                </label>
+              </div>
+
+              <div class="ann-series-pills" role="group" aria-label="Filter by series">
+                <button type="button" class="ann-series-pill" data-rn-series="all" aria-pressed="true">
+                  All <span>{earlierSummaries.length}</span>
+                </button>
+                {groupedEarlier.map((g) => (
+                  <button type="button" class="ann-series-pill" data-rn-series={g.id} aria-pressed="false">
+                    {g.label} <span>{g.items.length}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div class="ann-toolbar-status">
+                <p class="ann-count" aria-live="polite" data-rn-count>
+                  {earlierSummaries.length} earlier releases
+                </p>
+                <button type="button" class="ann-clear-btn" data-rn-clear hidden>
+                  Reset filters
+                </button>
+              </div>
+            </div>
+
+            <div class="ann-series-list">
+              {groupedEarlier.map((group) => (
+                <section
+                  class="ann-series-group"
+                  id={`series-${group.id}`}
+                  data-rn-group={group.id}
+                  aria-labelledby={`series-${group.id}-title`}
+                >
+                  <div class="ann-series-head">
+                    <h3 id={`series-${group.id}-title`}>{group.label}</h3>
+                    <span class="ann-series-meta" data-rn-group-count>
+                      {group.items.length} {group.items.length === 1 ? 'release' : 'releases'}
+                    </span>
+                    {group.oldestDate && group.latestDate && (
+                      <span class="ann-series-dates">
+                        {formatReleaseDateShort(group.oldestDate)} – {formatReleaseDateShort(group.latestDate)}
+                      </span>
+                    )}
+                  </div>
+
+                  <div class="ann-release-stack">
+                    {group.items.map((item) => {
+                      const preloaded = group.id === inlineSeriesId ? getReleaseDetail(item.id) : undefined;
+                      return (
+                        <details
+                          class="ann-rel-card"
+                          id={item.id}
+                          data-rn-card
+                          data-release-id={item.id}
+                          data-series={item.series}
+                          data-patch={item.patch ? 'true' : 'false'}
+                          data-search={searchBlob(item)}
+                        >
+                          <summary class="ann-rel-summary" data-glimmer>
+                            <div class="ann-rel-when">
+                              <span class="ann-rel-ver">{item.short}</span>
+                              {item.date && (
+                                <time class="ann-rel-date" datetime={item.date}>
+                                  {formatReleaseDateShort(item.date)}
+                                </time>
+                              )}
+                            </div>
+
+                            <div class="ann-rel-head">
+                              <div class="ann-rel-title-row">
+                                <h4>{item.title}</h4>
+                                {!item.patch && <span class="ann-rel-badge" data-kind="major">Major</span>}
+                                {item.apiVersion && (
+                                  <span class="ann-rel-badge mono">API {item.apiVersion}</span>
+                                )}
+                              </div>
+                              {item.summary && <p class="ann-rel-blurb">{item.summary}</p>}
+                              <div class="ann-rel-meta">
+                                {item.changeCount > 0 && (
+                                  <span>{item.changeCount} {item.changeCount === 1 ? 'change' : 'changes'}</span>
+                                )}
+                                {item.highlights.slice(0, 2).map((h) => (
+                                  <span class="ann-rel-chip">{h}</span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <span class="ann-rel-chev" aria-hidden="true">
+                              <Icon name="next" />
+                            </span>
+                          </summary>
+
+                          <div
+                            class="ann-rel-body"
+                            data-rn-body
+                            data-hydrated={preloaded ? 'true' : undefined}
+                          >
+                            {preloaded ? (
+                              <>
+                                {preloaded.lead.length > 0 && (
+                                  <div class="ann-intro ann-intro-inline">
+                                    {preloaded.lead.map((para) => (
+                                      <p set:html={renderReleaseInline(para)} />
+                                    ))}
+                                  </div>
+                                )}
+                                {preloaded.sections.map((sec) => {
+                                  const isCallout = sec.kind === 'pending' || sec.kind === 'known';
+                                  const numbered =
+                                    !isCallout &&
+                                    (sec.kind === 'players' || sec.kind === 'servers' || sec.kind === 'fixed');
+                                  let idx = 0;
+                                  return (
+                                    <section class={sec.kind === 'pending' ? 'ann-timing ann-timing-inline' : 'ann-section ann-section-inline'}>
+                                      <h3>{sec.title}</h3>
+                                      {sec.blocks.map((block) => {
+                                        if (block.type === 'paragraph') {
+                                          return <p class="ann-section-lead" set:html={renderReleaseInline(block.text)} />;
+                                        }
+                                        if (block.type === 'subheading') {
+                                          return <h4 class="ann-subhead" set:html={renderReleaseInline(block.text)} />;
+                                        }
+                                        if (block.type === 'code') {
+                                          return <pre class="ann-code"><code>{block.code}</code></pre>;
+                                        }
+                                        if (numbered) {
+                                          return (
+                                            <ol class="ann-changes ann-changes-compact">
+                                              {block.items.map((bi) => {
+                                                idx += 1;
+                                                return (
+                                                  <li class="ann-change">
+                                                    <span class="ann-num" aria-hidden="true">{String(idx).padStart(2, '0')}</span>
+                                                    <div class="ann-change-body">
+                                                      {bi.lead ? (
+                                                        <>
+                                                          <div class="ann-change-head">
+                                                            <h4 set:html={renderReleaseInline(bi.lead)} />
+                                                            {bi.tags?.map((tag) =>
+                                                              tag.href ? (
+                                                                <a class="ann-tag" href={tag.href} rel="noopener noreferrer">{tag.label}</a>
+                                                              ) : (
+                                                                <span class="ann-tag">{tag.label}</span>
+                                                              ),
+                                                            )}
+                                                          </div>
+                                                          {bi.body && <p set:html={renderReleaseInline(bi.body)} />}
+                                                        </>
+                                                      ) : (
+                                                        <p set:html={renderReleaseInline(bi.body)} />
+                                                      )}
+                                                      {bi.children && bi.children.length > 0 && (
+                                                        <ul class="ann-sublist">
+                                                          {bi.children.map((ch) => (
+                                                            <li>
+                                                              {ch.lead && <strong set:html={renderReleaseInline(ch.lead)} />}
+                                                              {ch.lead && ch.body && '. '}
+                                                              {ch.body && <span set:html={renderReleaseInline(ch.body)} />}
+                                                            </li>
+                                                          ))}
+                                                        </ul>
+                                                      )}
+                                                    </div>
+                                                  </li>
+                                                );
+                                              })}
+                                            </ol>
+                                          );
+                                        }
+                                        return (
+                                          <div class="ann-tips">
+                                            {block.items.map((bi) => (
+                                              <div class="ann-tip">
+                                                {bi.lead ? (
+                                                  <>
+                                                    <div class="ann-tip-head">
+                                                      <span class="ann-tip-title" set:html={renderReleaseInline(bi.lead)} />
+                                                      {bi.tags?.map((tag) =>
+                                                        tag.href ? (
+                                                          <a class="ann-tag" href={tag.href} rel="noopener noreferrer">{tag.label}</a>
+                                                        ) : (
+                                                          <span class="ann-tag">{tag.label}</span>
+                                                        ),
+                                                      )}
+                                                    </div>
+                                                    {bi.body && <p set:html={renderReleaseInline(bi.body)} />}
+                                                  </>
+                                                ) : (
+                                                  <p set:html={renderReleaseInline(bi.body)} />
+                                                )}
+                                              </div>
+                                            ))}
+                                          </div>
+                                        );
+                                      })}
+                                    </section>
+                                  );
+                                })}
+                                <div class="ann-inline-foot">
+                                  <a href={releaseNotesPath(item.id)}>Open full Kiln {item.short} page →</a>
+                                  <a href={`/kiln/roadmap#${item.id}`}>On the roadmap</a>
+                                  <a href={item.githubUrl} rel="noopener noreferrer">GitHub release ↗</a>
+                                </div>
+                              </>
+                            ) : (
+                              <div class="ann-lazy-placeholder">
+                                <p>Loading full notes for Kiln {item.version}…</p>
+                                <a href={releaseNotesPath(item.id)}>Open dedicated Kiln {item.short} page →</a>
+                              </div>
+                            )}
+                          </div>
+                        </details>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div class="ann-empty" data-rn-empty hidden>
+              <p>No releases match that search or filter.</p>
+              <button type="button" class="kh-btn-ghost" data-rn-empty-clear>Clear filters</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="ann-rail" aria-label="Release summary and navigation" data-reveal-group data-reveal-immediate data-reveal-delay="80" data-reveal-stagger="40">
+          <section class="ann-card" aria-labelledby="status-summary-heading" data-glimmer>
+            <h2 class="eyebrow" id="status-summary-heading">Current release</h2>
+            <dl class="ann-facts">
+              <div>
+                <dt>Version</dt>
+                <dd class="mono"><a href="/kiln/download">{release.version}</a></dd>
+              </div>
+              {latest.date && (
+                <div>
+                  <dt>Published</dt>
+                  <dd>{formatReleaseDate(latest.date)}</dd>
+                </div>
+              )}
+              {latest.apiVersion && (
+                <div>
+                  <dt>Mod API</dt>
+                  <dd class="mono">{latest.apiVersion}{latest.apiUnchanged ? ' · unchanged' : ''}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Archive</dt>
+                <dd>{allReleaseSummaries.length} releases</dd>
+              </div>
+            </dl>
+            <a class="ann-cta" href="/kiln/download" data-glimmer>
+              <span>Download {release.version}</span>
+              <Icon name="arrow" />
+            </a>
+            <nav class="ann-rail-links" aria-label="Related Kiln pages">
+              <a href="/kiln/roadmap">View roadmap <Icon name="next" /></a>
+              <a href="/kiln/wiki">Browse Kiln wiki <Icon name="next" /></a>
+              <a href="/kiln/discord">Join Discord <Icon name="next" /></a>
+              <a href={latest.githubUrl} rel="noopener noreferrer">GitHub release <Icon name="next" /></a>
+            </nav>
+          </section>
+
+          <nav class="ann-card" aria-label="On this page" data-glimmer>
+            <h2 class="eyebrow">In {latest.short}</h2>
+            <div class="ann-toc-list">
+              <a href="#overview">Overview</a>
+              {latest.sections.map((sec) => (
+                <a href={`#${sec.id}`}>{sec.title}</a>
+              ))}
+              <a href="#history">Previous releases ({earlierSummaries.length})</a>
+            </div>
+          </nav>
+
+          <nav class="ann-card" aria-label="Jump by release series" data-glimmer>
+            <h2 class="eyebrow">Release series</h2>
+            <div class="ann-rail-series">
+              {groupedEarlier.map((g) => (
+                <a href={`#series-${g.id}`} data-rn-jump-series={g.id}>
+                  <span class="mono">{g.label}</span>
+                  <span class="ann-rail-count">{g.items.length}</span>
+                </a>
+              ))}
+            </div>
+          </nav>
+        </aside>
+      </div>
+    </div>
+  </div>
+</KilnLayout>
+
+<script>
+  import { initReleaseNotesPage } from '../../../scripts/kiln/release-notes';
+  initReleaseNotesPage();
+</script>

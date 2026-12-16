@@ -342,6 +342,16 @@ html:has(.kiln-shell dialog#detail[open]) {
   .kh-home-hero {
     padding: clamp(44px, 6vw, 84px) 0 clamp(44px, 5vw, 68px);
   }
+  .kh-home-hero .kh-valley {
+    background-position: 62% top;
+    opacity: .74;
+  }
+  .kh-home-hero .kh-land::after {
+    background:
+      radial-gradient(ellipse 62% 72% at 26% 44%, #110b09f2 0%, #110b09cc 46%, transparent 78%),
+      linear-gradient(90deg, #0f0c0aed 0%, #120d0bd1 48%, #140f0c52 78%, transparent 100%),
+      linear-gradient(180deg, #110d0cc2 0%, transparent 30%, transparent 54%, var(--bg, #0f0d0c) 100%);
+  }
   .kh-home-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, .94fr);
@@ -365,11 +375,16 @@ html:has(.kiln-shell dialog#detail[open]) {
     font-weight: 540;
     line-height: 1.05;
     margin: 0 0 18px;
-    text-shadow: 0 4px 28px #170a06;
+    text-shadow: 0 4px 28px #120805, 0 2px 8px #0f0907;
   }
   .kh-home-intro .kp-lead {
-    color: #e2d6cc;
+    color: #efe5dc;
     max-width: 52ch;
+    text-shadow: 0 2px 16px #0f0907, 0 1px 4px #0f0907;
+  }
+  .kh-home-intro .kp-meta-strip {
+    color: #d8cac0;
+    text-shadow: 0 1px 10px #0f0907;
   }
 
   /* Live version + updates + roadmap status strip */

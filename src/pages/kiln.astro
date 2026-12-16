@@ -2,8 +2,9 @@
 import KilnLayout from '../layouts/KilnLayout.astro';
 import Icon from '../components/wiki/Icon.astro';
 import { kilnSource } from '../data/kiln';
-import { kilnAnnouncements } from '../data/kilnAnnouncements';
+import { activeKilnNotices } from '../data/kilnAnnouncements';
 import { fileHref, release } from '../lib/kilnDownloads';
+import { latestReleaseSummary, releaseNotesPath } from '../lib/kilnReleaseNotes';
 import { latestRelease, nextRelease, upcomingReleases } from '../lib/kilnRoadmap';
 import '../styles/kiln-pages.css';
 
@@ -90,7 +91,7 @@ const destinations = [
   { title: 'Wiki', href: '/kiln/wiki', note: 'Reading paths, gameplay systems & modding reference.' },
   { title: 'Roadmap', href: '/kiln/roadmap', note: 'Every shipped release and what is planned next.' },
   { title: 'Live build', href: '/kiln/build', note: 'Follow the active release build stage by stage.' },
-  { title: 'Announcements', href: '/kiln/announcements', note: 'Release updates, advisories and workarounds.' },
+  { title: 'Release notes', href: '/kiln/announcements', note: 'Latest changelog and full history for every Kiln release.' },
   { title: 'Crucible', href: '/kiln/crucible', note: 'Share and install community modpacks & Blueprints.' },
   { title: 'Data Pack Generator', href: '/kiln/datapack-generator', note: 'Tune items, recipes and loot right in your browser.' },
   { title: 'Agent skill', href: '/kiln/agents', note: 'Teach Claude Code and MCP agents to build Kiln mods.' },
@@ -107,7 +108,7 @@ const partlyBuilt = [
 const notBuilt = ['Ragdoll deaths: creatures have a death state only'];
 
 const download = fileHref;
-const latestNotice = kilnAnnouncements[0];
+const activeNotice = activeKilnNotices[0];
 ---
 
 <KilnLayout
@@ -154,18 +155,20 @@ const latestNotice = kilnAnnouncements[0];
               <span>Live <span class="mono">{release.version}</span></span>
               <Icon name="next" />
             </a>
-            {latestNotice && (
+            {activeNotice ? (
               <a
                 class="kp-pill"
-                href="/kiln/announcements"
-                data-tone={latestNotice.statusKind === 'pending' ? 'pending' : undefined}
+                href={`/kiln/announcements#${activeNotice.slug}`}
+                data-tone={activeNotice.statusKind === 'pending' ? 'pending' : undefined}
               >
                 <i aria-hidden="true"></i>
-                <span>
-                  {latestNotice.statusKind === 'live'
-                    ? `Release notes · ${latestNotice.targetVersion?.replace(/^0\.2\.0-/, '') ?? 'Latest update'}`
-                    : latestNotice.statusLabel}
-                </span>
+                <span>{activeNotice.statusLabel}</span>
+                <Icon name="next" />
+              </a>
+            ) : (
+              <a class="kp-pill" href={releaseNotesPath(latestReleaseSummary.id)}>
+                <i aria-hidden="true"></i>
+                <span>Release notes · {latestReleaseSummary.short}</span>
                 <Icon name="next" />
               </a>
             )}
@@ -453,6 +456,8 @@ const latestNotice = kilnAnnouncements[0];
           </p>
           <p class="kp-meta-strip">
             <a href="/kiln/download">All downloads</a>
+            <span aria-hidden="true">·</span>
+            <a href={releaseNotesPath(latestReleaseSummary.id)}>Release notes</a>
             <span aria-hidden="true">·</span>
             <a href={release.github}>GitHub</a>
             <span aria-hidden="true">·</span>

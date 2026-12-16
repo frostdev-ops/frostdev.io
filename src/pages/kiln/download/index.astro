@@ -3,6 +3,7 @@ import KilnLayout from '../../../layouts/KilnLayout.astro';
 import KilnFile from '../../../components/KilnFile.astro';
 import Icon from '../../../components/wiki/Icon.astro';
 import { fileHref, groups, release, releasedLong, stableLinks } from '../../../lib/kilnDownloads';
+import { latestReleaseSummary, releaseNotesPath } from '../../../lib/kilnReleaseNotes';
 import '../../../styles/kiln-pages.css';
 
 // Every file of the current Kiln release, from src/data/kilnRelease.json (scripts/kiln-release-data.mjs writes it from the
@@ -52,8 +53,8 @@ const sums = fileHref(release.files.sums);
               <i aria-hidden="true"></i>
               <span>Live <span class="mono">{release.version}</span> · {releasedLong}</span>
             </span>
-            <a class="kp-pill" href="/kiln/announcements">
-              <span>Release updates</span>
+            <a class="kp-pill" href={releaseNotesPath(latestReleaseSummary.id)}>
+              <span>Release notes · {latestReleaseSummary.short}</span>
               <Icon name="next" />
             </a>
             <a class="kp-pill" href="/kiln/roadmap">
@@ -194,6 +195,10 @@ const sums = fileHref(release.files.sums);
           <p>The files here and on GitHub are the same builds. The launcher on Nexus is a separate build with no self-update, so its checksums differ. The launcher on this page updates itself.</p>
           <p>Kiln is open source. If you want to look before you run anything, the source is under <a href="#source">Source and notes</a> and on GitHub.</p>
           <div class="kp-actions">
+            <a class="kh-btn-ghost" href={releaseNotesPath(latestReleaseSummary.id)} data-glimmer>
+              <span>Release notes ({latestReleaseSummary.short})</span>
+              <Icon name="arrow" />
+            </a>
             <a class="kh-btn-ghost" href={release.github} data-glimmer>
               <span>This release on GitHub</span>
               <Icon name="arrow" />
