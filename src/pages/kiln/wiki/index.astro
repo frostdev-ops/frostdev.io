@@ -8,17 +8,21 @@ import '../../../styles/wiki-paths.css';
 
 const choices = paths.filter((path) => path.id !== 'host');
 const server = paths.find((path) => path.id === 'host')!;
+const memory = 'kiln-reading-path-v5';
 ---
 <WikiLayout title="Kiln wiki — Mods for Enshrouded" description="The Kiln wiki: install Kiln, run modded Enshrouded servers, and write mods with C#, data packs, new items, talents, quests, sounds and the dev kit." path="/kiln/wiki">
-  <script is:inline slot="head">
-    // WebKit can snapshot Back before :target resolves or deferred modules run.
-    window.addEventListener('pagereveal', (event) => {
-      if (!event.viewTransition) return;
-      const path = document.getElementById(location.hash.slice(1));
-      if (path?.matches('.itinerary')) path.classList.add('arriving');
-    });
+  <script is:inline slot="head" define:vars={{ memory, ids: paths.map((path) => path.id) }}>
+    // The chooser comes first in the page. Keep it out of the first paint when a path was linked or remembered.
+    try {
+      const bare = !location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward';
+      const path = bare ? localStorage.getItem(memory) : location.hash.slice(2);
+      if (ids.includes(path)) {
+        if (bare) history.replaceState(history.state, '', '#/' + path);
+        document.documentElement.dataset.opening = path;
+      }
+    } catch { /* Storage can be blocked. Fragment links still work. */ }
   </script>
-  <div class="journeys" data-memory="kiln-reading-path-v5">
+  <div class="journeys" data-memory={memory}>
     <div class="choiceScene" id="/">
       <div class="land"><div class="valley"></div></div>
       <div class="chooser">
@@ -72,15 +76,8 @@ const server = paths.find((path) => path.id === 'host')!;
     ))}
   </div>
   <script is:inline>
-    // Reopen a returning reader's path before the first paint. Module scripts wait for the palette to download.
-    try {
-      const path = !location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward'
-        && document.getElementById('/' + localStorage.getItem(document.querySelector('.journeys').dataset.memory));
-      if (path && path.matches('.itinerary')) {
-        history.replaceState(history.state, '', '#' + path.id);
-        path.classList.add('arriving');
-      }
-    } catch { /* Storage can be blocked. Fragment links still work. */ }
+    // Open it now. Safari can paint, or capture Back for its transition, before :target resolves or modules run.
+    document.getElementById('/' + document.documentElement.dataset.opening)?.classList.add('arriving');
   </script>
 </WikiLayout>
 <script src="../../../scripts/kiln/wiki-paths.ts"></script>

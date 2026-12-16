@@ -1,7 +1,8 @@
 .wiki {
   /* A shared fragment opens the corresponding list even if scripts are disabled. */
   .journeys:not(.ready) .itinerary:not(:target, .arriving),
-  .journeys:not(.ready):has(.itinerary:target, .arriving) .choiceScene { display: none; }
+  .journeys:not(.ready):has(.itinerary:target) .choiceScene,
+  [data-opening] & .journeys:not(.ready) .choiceScene { display: none; }
   .valley { background: url('/projects/kiln/wiki-valley.svg') center top / cover no-repeat; }
   .choiceScene, .itinerary { isolation: isolate; position: relative; overflow: clip; }
   .land, .valley { position: absolute; inset: 0; width: 100%; pointer-events: none; }
