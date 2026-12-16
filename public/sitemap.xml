@@ -53,6 +53,7 @@
   <url><loc>https://frostdev.io/kiln/wiki/paths/make</loc></url>
   <url><loc>https://frostdev.io/kiln/wiki/paths/packs</loc></url>
   <url><loc>https://frostdev.io/kiln/wiki/paths/host</loc></url>
+  <url><loc>https://frostdev.io/kiln/wiki/quick-start</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/install</loc><lastmod>2026-11-05</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/profiles</loc><lastmod>2026-11-04</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/modpacks</loc><lastmod>2026-11-05</lastmod></url>
@@ -60,6 +61,7 @@
   <url><loc>https://frostdev.io/kiln/wiki/servers</loc><lastmod>2026-11-05</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/docker-server</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/admin-pages</loc><lastmod>2026-11-04</lastmod></url>
+  <url><loc>https://frostdev.io/kiln/wiki/data-pack-or-code</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/first-mod</loc><lastmod>2026-11-04</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/code-mods</loc><lastmod>2026-11-05</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/manifest</loc><lastmod>2026-11-05</lastmod></url>
@@ -98,10 +100,13 @@
   <url><loc>https://frostdev.io/kiln/wiki/kiln-mode</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/emf-mods</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/more-frameworks</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://frostdev.io/kiln/wiki/first-modpack</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/crucible-share</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/crucible-install</loc><lastmod>2026-12-07</lastmod></url>
+  <url><loc>https://frostdev.io/kiln/wiki/update-a-modpack</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/pack-studio</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/crucible-website</loc><lastmod>2026-11-21</lastmod></url>
+  <url><loc>https://frostdev.io/kiln/wiki/first-modded-server</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/dedicated-servers</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/server-characters</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/permissions</loc><lastmod>2026-12-01</lastmod></url>
@@ -113,6 +118,7 @@
   <url><loc>https://frostdev.io/kiln/wiki/tasks</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/tasks-world</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/packages</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://frostdev.io/kiln/wiki/release-your-mod</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/gate</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/network</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://frostdev.io/kiln/wiki/steam-messages</loc><lastmod>2026-12-05</lastmod></url>

@@ -5,6 +5,8 @@ status: "works"
 updated: "2026-12-09"
 ---
 
+[Data pack or code?](/kiln/wiki/data-pack-or-code) compares edits to game data with changes that need C#.
+
 Use the [Data Pack Generator](/kiln/datapack-generator) to browse game data, make changes, and check your pack. Use **Add to Kiln** to review an install or update in Kiln 0.2.0-dev.32.10 or newer. You can also download the ZIP and drop it onto **Add mods** in Kiln.
 
 Use **Open pack** to open a data pack ZIP or a JSON file from a mod’s `content/` folder. For a ZIP, use **Content file to edit** to switch between files. **Download ZIP** exports the whole pack with your edits and keeps the original paths and contents of files you left alone. **Download selected JSON** exports just the file you are viewing.

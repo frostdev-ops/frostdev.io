@@ -5,6 +5,8 @@ status: "works"
 updated: "2026-12-07"
 ---
 
+Unsure whether you need a project? Start with [Data pack or code?](/kiln/wiki/data-pack-or-code).
+
 ## What you need
 
 - The .NET 10 SDK.

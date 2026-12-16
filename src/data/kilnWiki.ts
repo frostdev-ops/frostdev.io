@@ -8,8 +8,8 @@ export type Topic = { id: TopicId; title: string; pages: readonly Slug[]; chapte
 
 // Name the first article in each chapter. Inserting a new page in kiln.ts keeps the following chapters intact.
 const chapterStarts: Partial<Record<Slug, string>> = {
-  install: 'Getting started', modpacks: 'Joining and compatibility',
-  'first-mod': 'Writing code', 'world-programs': 'Programs and packages',
+  'quick-start': 'Getting started', modpacks: 'Joining and compatibility',
+  'data-pack-or-code': 'Writing a mod', 'world-programs': 'Programs and packages',
   multiplayer: 'Multiplayer and input', 'data-packs': 'Data and registries',
   blocks: 'Items and storage', creatures: 'Creatures', abilities: 'Abilities and progression',
   'mod-values': 'Quests and characters', 'world-blocks': 'Building and stations', 'build-edits': 'World and player rules',

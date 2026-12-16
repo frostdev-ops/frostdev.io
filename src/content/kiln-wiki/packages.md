@@ -21,6 +21,8 @@ A `.kiln` is **not** a `.kilnpack`. A `.kilnpack` is a [Crucible](/kiln/wiki/cru
 single mod. Renaming a modpack, a native plugin or any other ZIP to `.kiln` does not make it a Kiln mod: a managed
 `kiln.mod.json` at the root is required.
 
+Ready to share it? [From finished mod to release](/kiln/wiki/release-your-mod) covers a player test and a GitHub upload.
+
 ## Make one
 
 ```sh

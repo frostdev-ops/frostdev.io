@@ -13,6 +13,8 @@ updated: "2026-12-09"
 
 Want everyone to start at level 1 and keep their progress on this server? See [Server characters](/kiln/wiki/server-characters).
 
+To get one friend into a Steam server on your PC, follow [Your first modded server](/kiln/wiki/first-modded-server).
+
 ## Kinds of server
 
 The launcher's **Servers** page runs four kinds:

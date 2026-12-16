@@ -5,6 +5,8 @@ status: "works"
 updated: "2026-12-15"
 ---
 
+Start with [Data pack or code?](/kiln/wiki/data-pack-or-code) to see which parts of your idea need a program.
+
 ## The mod
 
 ```csharp

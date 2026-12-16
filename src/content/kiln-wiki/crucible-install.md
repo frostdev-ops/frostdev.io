@@ -11,6 +11,8 @@ Installing it takes two clicks and never touches your own mods: the pack becomes
 
 You need the Kiln launcher, 0.2.0-dev.30 or newer, with Kiln installed in the game. No account is needed to install.
 
+Making the pack yourself? [Install your own copy](/kiln/wiki/first-modpack#install-the-copy-your-friends-get) and [check the next update](/kiln/wiki/update-a-modpack#check-the-players-copy).
+
 ## Open the pack
 
 **From a link.** Click it. The pack's page on frostdev.io opens; press **Open in Kiln** and the launcher shows the

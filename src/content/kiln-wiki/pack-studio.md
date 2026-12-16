@@ -12,6 +12,8 @@ your own changes to items and recipes, a test run, credits, and a public listing
 
 You need the Kiln launcher 0.2.0-dev.30 or newer on Windows or Linux (the Steam Deck installs packs but has no Studio).
 
+Try [Your first modpack](/kiln/wiki/first-modpack) for a one-mod walkthrough or [Updating your modpack](/kiln/wiki/update-a-modpack) for the next version.
+
 ## Start a pack from a profile
 
 1. Open **Studio** in the launcher's top bar, then press **New pack**.

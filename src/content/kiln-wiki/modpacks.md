@@ -9,6 +9,8 @@ updated: "2026-12-06"
 This page is about the modpack a **server** offers when you join it. For packs your friends share with a link or a
 code, see [Crucible: install a pack](/kiln/wiki/crucible-install).
 
+Hosting for the first time? See [Your first modded server](/kiln/wiki/first-modded-server).
+
 ## What a server needs from you
 
 | The mod needs | You need | Typical mods |

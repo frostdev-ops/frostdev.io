@@ -14,6 +14,8 @@ Kiln remembers your last page during this session, including the selected settin
 Press **Mouse 4** to go back and **Mouse 5** to go forward. If there is no earlier page, Mouse 4 leaves the menu open.
 A shortcut to a particular screen still takes you straight there.
 
+[Check your first mod in the game](/kiln/wiki/quick-start#see-it-in-the-game) to see where Kiln shows its load order.
+
 ## Sections
 
 | Section | What it shows |

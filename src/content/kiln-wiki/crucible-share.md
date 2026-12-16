@@ -11,6 +11,8 @@ Your friends open it in the Kiln launcher and install the whole set in two click
 
 You need Kiln 0.2.0-dev.30 or newer. Crucible is in the launcher on Windows, Linux and the Steam Deck.
 
+For a pack you can edit in Studio, follow [Your first modpack](/kiln/wiki/first-modpack) and [Updating your modpack](/kiln/wiki/update-a-modpack).
+
 ## Share in one click
 
 1. On **Play**, load the mods you want to share. If you keep several profiles, load the right one first in

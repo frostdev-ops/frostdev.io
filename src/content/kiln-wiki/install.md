@@ -9,6 +9,8 @@ updated: "2026-12-15"
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
 > Also on [GitHub](https://github.com/frostdev-ops/kiln/releases) and [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301).
 
+For a walkthrough with one small download, try [Your first mod in 5 minutes](/kiln/wiki/quick-start).
+
 ## What you need
 
 - Enshrouded from Steam, or a copy of its folder ([Custom game folders](#custom-game-folders)).

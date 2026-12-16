@@ -9,6 +9,8 @@ updated: "2026-12-09"
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
 mods, and take Kiln off again. You don't need to build anything.
 
+For a Steam server on your PC, [Your first modded server](/kiln/wiki/first-modded-server) walks you through the first join.
+
 ## Pick your route
 
 | Your server | What you download | How you install |

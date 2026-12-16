@@ -53,6 +53,8 @@ The feed: `--feed` or `$KILN_FEED`. The game: `--game`, `$KILN_GAME`, or your St
 
 ## Publishing a release
 
+Follow [From finished mod to release](/kiln/wiki/release-your-mod) to publish the ZIP you tested.
+
 New in 0.2.0-dev.28. `kiln publish` makes a GitHub release of a packed mod: the zip, its checksum and a
 `kiln-release.json` that Kiln's [update check](/kiln/wiki/manifest#update-checks-updates) reads. A `kiln.publish.json`
 next to your project names the repository, the tag (`v{version}`) and the full commit id; it never holds a token.
