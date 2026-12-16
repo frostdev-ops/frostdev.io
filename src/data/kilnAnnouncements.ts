@@ -38,84 +38,87 @@ export interface KilnAnnouncement {
 
 export const kilnAnnouncements: KilnAnnouncement[] = [
   {
-    slug: 'dev-33-9-delay-2026-12-16',
+    slug: 'dev-33-9-live-2026-12-16',
     date: '2026-12-16',
-    statusKind: 'pending',
-    statusLabel: 'Pending release · Kiln 0.2.0-dev.33.9',
+    statusKind: 'live',
+    statusLabel: 'Live now · Kiln 0.2.0-dev.33.9',
     targetVersion: '0.2.0-dev.33.9',
     apiVersion: '0.2.64',
     apiNote: 'Mod API `0.2.64` is unchanged, so `33.8` mods and the `33.8` SDK stay compatible without rebuilding.',
-    timingShort: 'Late Dec 16 or Dec 17',
-    title: 'Sorry for the delay on Kiln 0.2.0-dev.33.9',
+    title: 'Kiln 0.2.0-dev.33.9 is live',
     summary:
-      'A power outage knocked our build machine offline while 0.2.0-dev.33.9 was mid-build. The fixes are committed and ready to sign and publish as soon as power returns.',
+      'Power is back on the build machine and Kiln 0.2.0-dev.33.9 is now signed, verified, and live with runtime hitch fixes, the boot-phase mod loading fix, two-way skill bridges, and 4× larger shared player storage.',
     intro: [
-      'Sorry for the wait on Kiln `0.2.0-dev.33.9`, especially if you have been running into frame hitches or mods failing to load on `33.8`.',
-      'A power outage knocked the home build machine offline while `33.9` was mid-build. Because the launcher’s auto-update signing key lives on that machine, we can’t finish signing and pushing the release remotely while away.',
+      'Thank you for bearing with us during today’s power outage — power is back, and **Kiln `0.2.0-dev.33.9` is now live**.',
+      'Direct Kiln Launchers will pick up the update automatically, and every installer, server package, and SHA-256 checksum is up on [Download Kiln](/kiln/download).',
     ],
-    changesHeading: 'What’s built and waiting in 0.2.0-dev.33.9',
+    changesHeading: 'What’s in Kiln 0.2.0-dev.33.9',
     changesIntro:
-      'Everything below is already built and committed, waiting only for the build machine to come back online for final signing and publishing:',
+      'Everything from the delayed build is now signed and published:',
     changes: [
       {
         title: 'Smoother gameplay and fewer frame hitches',
         body:
-          'Fixes periodic freezes caused by runtime drop-table re-evaluations and synchronous registry reports, paired with a runtime-wide performance pass: streaming `RegistryReads` to eliminate GC freezes, idle native and managed hook gating, lock-free UI and appearance snapshots, off-tick control polling, solo-host sync skip, a `ModAttribution` fix, batched world-load commits, and store scan fixes.',
+          'Fixes periodic hitches from runtime drop-table re-evaluations and synchronous registry reports, paired with a runtime-wide performance pass: streaming `RegistryReads` to eliminate GC freezes, idle native and managed hook gating, lock-free UI and appearance snapshots, off-tick control polling, solo-host sync skip, a `ModAttribution` fix, batched world-load commits, and store scan fixes. Thanks to RuinousRaccoon for the report and A/B testing.',
       },
       {
         title: 'Boot-phase `.kiln` mods loading reliably again',
         body:
-          'Fixes the `33.7`/`33.8` preflight regression that could skip `.kiln` mods declaring boot or service capabilities, including **Grounding Hook Expanded**.',
+          'Fixes the `33.7`/`33.8` package preflight regression that could skip `.kiln` mods declaring boot or service capabilities, including **Grounding Hook Expanded**. Thanks to AFKpioneer for the report.',
       },
       {
         title: 'Two-way skill tree bridges',
         tag: '#323',
         body:
-          'Learned mod skill section nodes now open linked game skills on the SKILLS page and stay intact through respecs, joins, and login repairs, with live bridge state synced to joined clients.',
+          'Learned shadow skill section nodes now open linked game skills on the SKILLS page and survive respecs, joins, and login repairs, with live bridge state synced to joined clients. Thanks to cykel-far for reporting `#323`.',
       },
       {
         title: '4× larger shared player storage',
         body:
-          'Raises shared player storage (`kiln.items.storage`) from 256 to 1,024 slots per player (32 per mod, 128 storages, and a 128 KiB saved/offline limit with chunked sync) and shows per-mod usage when a limit is hit.',
+          'Raises shared player storage (`kiln.items.storage`) from 256 to 1,024 slots per player (32 per mod, 128 storages, and a 128 KiB saved/offline limit with chunked sync) and lists per-mod slot usage when full. Thanks to Gaby for the feedback.',
       },
       {
         title: 'Paired settings companions',
         tag: '#317',
         body:
-          'Gameplay mods and their `settingsFor` companion entries now appear as a single entry on both Desktop and Steam Deck.',
+          'Gameplay mods and their `settingsFor` companions now appear as a single player-facing entry on both Desktop and Steam Deck, with persisted opt-outs and matching CLI support.',
       },
       {
         title: 'Runtime parts, safer imports & clean-ups',
         tag: '#316',
         body:
-          'Adds the Runtime **Change parts** editor, an import guard and Doctor check stopping Kiln runtime or server zips from being imported into the Mods Library, a Windows system DLL allowlist (`bcryptprimitives.dll`), clearer ShroudForge/EML Doctor copy, an idle `mods.json` write fix, and updated docs and credits (`#322`).',
+          'Adds **Change parts** on the Runtime page, blocks importing Kiln runtime DLLs into the Mods Library with a matching Doctor check (thanks to Toni), allowlists Windows system DLLs in mixed inventories (`bcryptprimitives.dll`) and clarifies ShroudForge/EML Doctor advice (thanks to readyaimpow), stops idle `mods.json` writes, and updates docs and credits (`#322`).',
       },
     ],
-    timing: {
-      heading: 'Best-guess timing',
-      eyebrow: 'When it should ship',
-      paragraphs: [
-        'Our best guess right now is **late tonight (Wednesday, December 16)** or **tomorrow morning or afternoon (Thursday, December 17)**, as soon as power returns and the build PC is back online to finish signing and publishing.',
-        'Once it is live, direct launchers will pick up the update automatically and Nexus Mods will be updated right after.',
-      ],
-    },
-    meantimeHeading: 'In the meantime',
+    meantimeHeading: 'How to update',
     meantime: [
       {
-        label: 'Mod not loading on 33.8',
+        label: 'Kiln Launcher (auto-update)',
         body:
-          'If **Grounding Hook Expanded** (or another boot-phase `.kiln` mod) won’t load on `33.8`, staying on `0.2.0-dev.33.6` works smoothly until `33.9` ships.',
+          'Open the Kiln Launcher to update to `0.2.0-dev.33.9` automatically, or grab the latest Windows installer, Linux AppImage, or `.deb` on [Download Kiln](/kiln/download).',
       },
       {
-        label: 'Release pings & support',
+        label: 'Dedicated servers & manual installs',
         body:
-          'Join the [Kiln Discord](/kiln/discord) if you want a ping as soon as `33.9` goes live or need a hand with a setup issue.',
+          'Server packs, standalone runtime archives, and full SHA-256 checksums are ready on [Download Kiln](/kiln/download#server).',
       },
       {
-        label: 'Current builds & plans',
+        label: 'Feedback & full changelog',
         body:
-          'Check [Download Kiln](/kiln/download) for current release files and checksums, or see what else is coming on the [Roadmap](/kiln/roadmap).',
+          'Read the full release notes on the [Roadmap](/kiln/roadmap) or drop by the [Kiln Discord](/kiln/discord) if you run into any trouble.',
       },
+    ],
+  },
+  {
+    slug: 'dev-33-9-delay-2026-12-16',
+    date: '2026-12-16',
+    statusKind: 'resolved',
+    statusLabel: 'Resolved · 0.2.0-dev.33.9 is now live',
+    title: 'Delay notice for Kiln 0.2.0-dev.33.9 (resolved)',
+    summary:
+      'Earlier today a power outage knocked our home build machine offline while 0.2.0-dev.33.9 was mid-build. Power has returned and 0.2.0-dev.33.9 is now signed, verified, and live above.',
+    intro: [
+      'Earlier today a power outage knocked the home build machine offline while `0.2.0-dev.33.9` was mid-build. Power has returned and `0.2.0-dev.33.9` is now live.',
     ],
   },
 ];

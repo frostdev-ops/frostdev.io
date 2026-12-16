@@ -161,7 +161,11 @@ const latestNotice = kilnAnnouncements[0];
                 data-tone={latestNotice.statusKind === 'pending' ? 'pending' : undefined}
               >
                 <i aria-hidden="true"></i>
-                <span>{latestNotice.statusLabel}</span>
+                <span>
+                  {latestNotice.statusKind === 'live'
+                    ? `Release notes · ${latestNotice.targetVersion?.replace(/^0\.2\.0-/, '') ?? 'Latest update'}`
+                    : latestNotice.statusLabel}
+                </span>
                 <Icon name="next" />
               </a>
             )}

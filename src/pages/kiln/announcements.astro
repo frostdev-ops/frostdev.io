@@ -140,10 +140,16 @@ const pageDescription =
           <section class="ann-card" aria-labelledby="status-summary-heading" data-glimmer>
             <h2 class="eyebrow" id="status-summary-heading">At a glance</h2>
             <dl class="ann-facts">
-              {featured?.targetVersion && (
+              {featured?.statusKind === 'pending' && featured?.targetVersion && (
                 <div>
                   <dt>Pending build</dt>
                   <dd class="mono">{featured.targetVersion}</dd>
+                </div>
+              )}
+              {featured?.statusKind === 'live' && (
+                <div>
+                  <dt>Status</dt>
+                  <dd>Live now</dd>
                 </div>
               )}
               {featured?.timingShort && (
@@ -156,6 +162,12 @@ const pageDescription =
                 <dt>Current live</dt>
                 <dd class="mono"><a href="/kiln/download">{release.version}</a></dd>
               </div>
+              {featured?.statusKind === 'live' && (
+                <div>
+                  <dt>Published</dt>
+                  <dd>{formatAnnouncementDate(featured.date)}</dd>
+                </div>
+              )}
               {featured?.apiVersion && (
                 <div>
                   <dt>Mod API</dt>
@@ -163,13 +175,20 @@ const pageDescription =
                 </div>
               )}
             </dl>
-            <a class="ann-cta" href="/kiln/discord" data-glimmer>
-              <span>Join Discord for pings</span>
-              <Icon name="arrow" />
-            </a>
+            {featured?.statusKind === 'live' ? (
+              <a class="ann-cta" href="/kiln/download" data-glimmer>
+                <span>Download {release.version}</span>
+                <Icon name="arrow" />
+              </a>
+            ) : (
+              <a class="ann-cta" href="/kiln/discord" data-glimmer>
+                <span>Join Discord for pings</span>
+                <Icon name="arrow" />
+              </a>
+            )}
             <nav class="ann-rail-links" aria-label="Related Kiln pages">
-              <a href="/kiln/download">Download Kiln <Icon name="next" /></a>
               <a href="/kiln/roadmap">View roadmap <Icon name="next" /></a>
+              <a href="/kiln/discord">Join Discord <Icon name="next" /></a>
               <a href="/kiln/wiki">Browse Kiln wiki <Icon name="next" /></a>
               <a href="/kiln/wiki/status">What works today <Icon name="next" /></a>
             </nav>
@@ -178,7 +197,7 @@ const pageDescription =
           <nav class="ann-card" aria-label="On this page" data-glimmer>
             <h2 class="eyebrow">On this page</h2>
             <div class="ann-toc-list">
-              <a href="#what-happened">What happened</a>
+              <a href="#what-happened">{featured?.statusKind === 'live' ? 'Overview' : 'What happened'}</a>
               {featured?.changes && (
                 <a href="#whats-built">
                   {featured.targetVersion
@@ -187,7 +206,7 @@ const pageDescription =
                 </a>
               )}
               {featured?.timing && <a href="#timing">Best-guess timing</a>}
-              {featured?.meantime && <a href="#in-the-meantime">In the meantime</a>}
+              {featured?.meantime && <a href="#in-the-meantime">{featured.meantimeHeading ?? 'In the meantime'}</a>}
               {archived.length > 0 && <a href="#earlier">Earlier announcements</a>}
             </div>
           </nav>
