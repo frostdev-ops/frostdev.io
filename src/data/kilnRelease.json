@@ -177,12 +177,12 @@
       "files": [
         {"kind":"source","path":"source/kiln-0.2.0-dev.33.9-src.tar.gz","label":"Kiln source","about":"The source code of this release.","size":70695532,"sha256":"06d2ce63d2ea10a7969cce056f82091927e1778c0c705eba3bd3876011a409e5"},
         {"kind":"source-shroudforge","path":"source/shroudforge-kiln-6e5e56a691f2-src.tar.gz","label":"ShroudForge source","about":"Source of the ShroudForge build that comes with Kiln.","size":78707744,"sha256":"8673d33b98db09e0bbff40014f3f4937cb11e6c248626be2aecca1fe5dc1bc84"},
-        {"kind":"release-notes","path":"RELEASE-NOTES.md","label":"Release notes","about":"What changed in this version.","size":4362,"sha256":"0219492e16fd3f71b4a21bbe10c591acfd957ee5b60a64bf6f1962fc7313129b"},
+        {"kind":"release-notes","path":"RELEASE-NOTES.md","label":"Release notes","about":"What changed in this version.","size":4483,"sha256":"05ef92f4752dab21bca80fd2442476c832e108dbe2aaf5cbb032e620d6c29f0c"},
         {"kind":"readme","path":"README.txt","label":"Release README","about":"Which file to pick, and how to check it.","size":5271,"sha256":"94db5d802cfb57584261d912e844f26ac574730190ea59f9f83ad7a0d7830f92"},
         {"kind":"license","path":"LICENSE","label":"Licence","about":"Kiln is open source under the MIT licence.","size":1074,"sha256":"45af562b78a4a3ed91ce2b008575a60396cc84d2f6fc53874025dd6b19923acf"},
         {"kind":"credits","path":"CREDITS.md","label":"Credits","about":"Whose work Kiln builds on.","size":28802,"sha256":"b47bbdbf4eb1bceef10bfd1d2cc95bf49cca4f561bb89b6cb9b6d7078b2a2d40"},
         {"kind":"third-party","path":"THIRD-PARTY-NOTICES.txt","label":"Third-party notices","about":"The licences of the software Kiln includes. A large text file.","size":3014177,"sha256":"0fe3545a64cfbf051cc8626168950c39ec03214aeb1b40486aa6b4aef8dc5a5c"},
-        {"kind":"sums","path":"SHA256SUMS","label":"SHA256SUMS","about":"The SHA-256 of every file in this release.","size":2792,"sha256":"907b1d366ab6a628d0b43422ae7af6e7cb7a59150e00a4f34beee57cae510525"}
+        {"kind":"sums","path":"SHA256SUMS","label":"SHA256SUMS","about":"The SHA-256 of every file in this release.","size":2792,"sha256":"f6c1974c5bb795049f0cac718330c892757e3b483e450fa8c9628362c9adf4cd"}
       ]
     }
   ]
