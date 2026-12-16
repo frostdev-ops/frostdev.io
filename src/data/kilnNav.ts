@@ -13,7 +13,7 @@ export interface KilnNavGroup {
   links: readonly KilnNavLink[];
 }
 
-/** Primary Kiln links in the KilnLayout desktop header. */
+/** Primary Kiln links shared across KilnLayout and WikiLayout desktop headers. */
 export const kilnPrimaryNav: readonly KilnNavLink[] = [
   { label: 'Download', href: '/kiln/download', matchPrefix: true },
   { label: 'Wiki', href: '/kiln/wiki', matchPrefix: true },
@@ -22,16 +22,6 @@ export const kilnPrimaryNav: readonly KilnNavLink[] = [
   { label: 'Build', href: '/kiln/build' },
   { label: 'Crucible', href: '/kiln/crucible', matchPrefix: true },
   { label: 'Discord', href: '/kiln/discord' },
-];
-
-/** Compact Kiln top-level links in the WikiLayout desktop header alongside "Browse topics". */
-export const wikiTopNav: readonly KilnNavLink[] = [
-  { label: 'Home', href: '/kiln' },
-  { label: 'Download', href: '/kiln/download', matchPrefix: true },
-  { label: 'Roadmap', href: '/kiln/roadmap' },
-  { label: 'Updates', href: '/kiln/announcements' },
-  { label: 'Build', href: '/kiln/build' },
-  { label: 'Crucible', href: '/kiln/crucible', matchPrefix: true },
 ];
 
 /**
@@ -85,7 +75,7 @@ export const kilnDrawerGroups: readonly KilnNavGroup[] = [
   },
 ];
 
-/** Unified Kiln footer links for KilnLayout. */
+/** Unified Kiln footer links shared across KilnLayout and WikiLayout. */
 export const kilnFooterLinks: readonly KilnNavLink[] = [
   { label: 'Kiln home', href: '/kiln' },
   { label: 'Download Kiln', href: '/kiln/download' },
@@ -102,20 +92,6 @@ export const kilnFooterLinks: readonly KilnNavLink[] = [
   { label: 'Discord', href: '/kiln/discord' },
   { label: 'Privacy', href: '/kiln/privacy' },
   { label: 'Terms', href: '/kiln/terms' },
-];
-
-/** Kiln footer links for WikiLayout (preserves all wiki footer links + Announcements and Live build). */
-export const wikiFooterKilnLinks: readonly KilnNavLink[] = [
-  { label: 'Kiln home', href: '/kiln' },
-  { label: 'Download Kiln', href: '/kiln/download' },
-  { label: 'Crucible', href: '/kiln/crucible' },
-  { label: 'Data Pack Generator', href: '/kiln/datapack-generator' },
-  { label: 'Roadmap', href: '/kiln/roadmap' },
-  { label: 'Announcements', href: '/kiln/announcements' },
-  { label: 'Live build', href: '/kiln/build' },
-  { label: 'What works today', href: '/kiln/wiki/status' },
-  { label: 'Kiln on GitHub', href: kilnSource, external: true },
-  { label: 'Discord', href: '/kiln/discord' },
 ];
 
 /** Shared Frostdev footer links used in both WikiLayout and KilnLayout. */

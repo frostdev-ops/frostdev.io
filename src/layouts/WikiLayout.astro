@@ -3,7 +3,7 @@ import BaseLayout from './BaseLayout.astro';
 import Directory from '../components/wiki/Directory.astro';
 import Icon from '../components/wiki/Icon.astro';
 import { kilnApi } from '../data/kiln';
-import { frostdevFooterLinks, wikiFooterKilnLinks, wikiTopNav } from '../data/kilnNav';
+import { frostdevFooterLinks, isNavActive, kilnFooterLinks, kilnPrimaryNav } from '../data/kilnNav';
 import { homeUrl, topics, topicUrl, type Slug, type TopicId } from '../data/kilnWiki';
 import '../styles/wiki.css';
 
@@ -26,18 +26,27 @@ const siteLinks = frostdevFooterLinks();
   <div class="wiki">
     <a href="#main" class="skip">Skip to content</a>
     <header class="head">
-      <a class="logo" href={homeUrl} aria-label="Kiln wiki home">
-        <img src="/projects/kiln/kiln-mark.svg" width="38" height="38" alt="" /><b>Kiln</b><span>Wiki</span>
+      <a class="logo" href="/kiln" aria-label="Kiln home">
+        <img src="/projects/kiln/kiln-mark.svg" width="38" height="38" alt="" /><b>Kiln</b>
       </a>
-      <nav aria-label="Wiki">
-        <a href="#wiki-topics" data-browse class="openTopics"><Icon name="reference" /> Browse topics <Icon name="down" /></a>
-        <span class="navSep" aria-hidden="true"></span>
-        <div class="wikiSiteNav">
-          {wikiTopNav.map((item) => <a href={item.href}>{item.label}</a>)}
-        </div>
+      <nav aria-label="Kiln">
+        {kilnPrimaryNav.map((item) => {
+          const isWiki = item.href === '/kiln/wiki';
+          return (
+            <a
+              href={isWiki ? homeUrl : item.href}
+              aria-current={isNavActive(item, path) ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          );
+        })}
       </nav>
-      <button class="find" type="button" data-kiln-palette aria-label="Search wiki or ask Kiln AI" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /">
-        <Icon name="search" /><span>Search wiki</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
+      <a href="#wiki-topics" data-browse class="openTopics" aria-label="Browse topics">
+        <Icon name="reference" /><span>Topics</span><Icon name="down" />
+      </a>
+      <button class="find" type="button" data-kiln-palette aria-label="Search Kiln or ask Kiln AI" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /">
+        <Icon name="search" /><span>Search Kiln</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
       </button>
       <a class="menu" data-browse href="#wiki-topics" aria-label="Browse topics">
         <Icon name="menu" /><span class="shortMenu">Menu</span><span class="longMenu">Browse topics</span>
@@ -51,7 +60,7 @@ const siteLinks = frostdevFooterLinks();
         <h2 id="wiki-agents"><a href="/kiln/agents">Agent skill</a></h2>
       </nav>
       <nav aria-label="Kiln">
-        {wikiFooterKilnLinks.map((item) => <a href={item.href}>{item.label}</a>)}
+        {kilnFooterLinks.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
       <nav aria-label="Footer navigation">
         {siteLinks.map((item) => <a href={item.href}>{item.label}</a>)}

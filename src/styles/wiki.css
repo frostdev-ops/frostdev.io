@@ -37,21 +37,30 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   }
   .logo { font: 26px/1 var(--serif); gap: 7px; letter-spacing: -.04em; white-space: nowrap; flex: none; }
   .logo span { color: var(--muted); font-weight: 430; }
-  .head nav { display: flex; align-items: center; gap: 18px; margin-left: 4px; }
-  .openTopics { white-space: nowrap; flex: none; }
-  .navSep { width: 1px; height: 18px; background: var(--line); flex: none; }
-  .wikiSiteNav { display: flex; align-items: center; gap: 18px; }
-  .wikiSiteNav a { color: var(--muted); white-space: nowrap; padding: 6px 0; transition: color .18s; }
-  .wikiSiteNav a:hover { color: var(--accent); }
-  .openTopics .i:first-child { color: var(--ember); }
-  .openTopics .i:last-child { width: 14px; }
+  .head nav { display: flex; align-items: center; gap: 22px; margin-left: 8px; min-width: 0; }
+  .head nav a {
+    display: flex; align-items: center; min-height: 42px; color: var(--muted); white-space: nowrap;
+    border-bottom: 2px solid transparent; transition: color .18s, border-color .18s;
+  }
+  .head nav a:hover { color: var(--accent); }
+  .head nav a[aria-current="page"] { color: #ffc98d; border-bottom-color: var(--ember); }
+  .openTopics {
+    margin-left: auto; white-space: nowrap; flex: none; gap: 8px;
+    border: 1px solid #574941; border-radius: 10px; padding: 8px 12px;
+    background: var(--surface); color: var(--fg); font-weight: 520;
+    transition: border-color .18s, color .18s, background .18s;
+  }
+  .openTopics:hover { border-color: var(--accent); color: var(--accent); background: #28201c; }
+  .openTopics .i:first-child { color: var(--ember); width: 17px; height: 17px; }
+  .openTopics .i:last-child { width: 14px; height: 14px; }
   .menu, .find { display: none; }
   .kp-ready & .find { display: flex; }
   .find {
-    margin-left: auto; border: 1px solid #786457; border-radius: 10px; padding: 9px 13px; gap: 13px;
+    margin-left: 0; border: 1px solid #786457; border-radius: 10px; padding: 9px 13px; gap: 13px;
     background: var(--surface); color: var(--muted); min-width: 232px; font-weight: 450;
+    transition: border-color .18s, color .18s;
   }
-  .find:hover { border-color: var(--accent); }
+  .find:hover { border-color: var(--accent); color: var(--accent); }
   .find kbd { margin-left: auto; font: 12px/1.4 var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; white-space: nowrap; }
   footer { padding: 30px 0; color: var(--muted); font-size: 14px; }
   footer nav { display: flex; flex-wrap: wrap; gap: 4px 24px; border-top: 1px solid var(--line); padding: 15px 0; }
@@ -69,16 +78,18 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .toPath span { color: var(--muted); font-variant-numeric: tabular-nums; }
   .longMenu { display: none; }
   @media (max-width: 1260px) {
-    .head { gap: 18px; }
-    .head nav, .wikiSiteNav { gap: 13px; }
-    .head .find { min-width: 204px; }
+    .head { gap: 16px; }
+    .head nav { gap: 14px; margin-left: 4px; }
+    .head .find { min-width: 192px; }
   }
-  @media (max-width: 1140px) {
-    .navSep, .wikiSiteNav { display: none; }
+  @media (max-width: 1120px) {
+    .head { gap: 12px; }
+    .head nav { gap: 12px; }
+    .head .find { min-width: 176px; }
   }
-  @media (max-width: 1120px) { .head { gap: 18px; } }
   @media (max-width: 1070px) {
-    .head nav { display: none; }
+    .head nav, .head .openTopics { display: none; }
+    .head .find { margin-left: auto; }
     .menu { display: flex; padding: 10px 3px; margin-left: auto; }
     .kp-ready & .menu { margin-left: 0; }
     .wrap { width: 91%; }

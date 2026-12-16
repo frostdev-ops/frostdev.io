@@ -17,7 +17,7 @@ const { current, topic = 'modding' } = Astro.props;
     <div class="switcher">
       <div class="tools">
         <a href={homeUrl}><Icon name="home" /> Home</a>
-        <button type="button" data-search><Icon name="search" /> Search wiki</button>
+        <button type="button" data-search><Icon name="search" /> Search Kiln</button>
       </div>
       <p class="eyebrow">{topics.length} topics · {kilnWikiOrder.length} pages</p>
       {topics.map(({ id, title, pages }) => (
