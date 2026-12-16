@@ -4,6 +4,7 @@ import { $, api, ApiError, avatar, coverUrl, creatorPath, failed, fmtNum, fmtSiz
 import { me } from './account.ts';
 import { cannotTakePart, comments, needSignIn } from './comments.ts';
 import { checksView, kindLabel } from '../../lib/crucibleView.ts';
+import { move, sparks } from '../kiln/kiln-motion.ts';
 
 /** Mods shown before "Show all": a big pack's table stays short until asked. */
 const CREDITS_SHOWN = 20;
@@ -47,6 +48,8 @@ async function start() {
   wireReport();
   $('c-pack').removeAttribute('aria-busy');
   $('c-side').removeAttribute('inert');
+  move($('c-cover').closest('.c-cover-frame') ?? $('c-cover'), { opacity: 0, transform: 'translateY(12px)' }, 260);
+  move($('c-side'), { opacity: 0, transform: 'translateY(14px)' }, 280, 60);
   loadVersions();
   const account = await me();
   if (account) {
@@ -179,7 +182,9 @@ function wireOpen() {
 }
 
 function wireCopy() {
-  $('c-copy').addEventListener('click', async () => {
+  const btn = $('c-copy');
+  btn.addEventListener('click', async () => {
+    sparks(btn);
     try { await navigator.clipboard.writeText(pack.url); say($('c-copied'), 'Link copied.'); } catch { say($('c-copied'), `Copy this link: ${pack.url}`); }
   });
 }
@@ -206,6 +211,7 @@ function wireUpvote() {
     try {
       const r = await api<{ upvoted: boolean; upvotes: number }>(on ? 'POST' : 'DELETE', `/packs/${pack.id}/upvote`);
       setUpvote(r.upvoted, r.upvotes);
+      if (r.upvoted) sparks(b);
       say(msg, r.upvoted ? 'Upvoted.' : 'Upvote taken back.');
     } catch (e) { say(msg, e instanceof ApiError ? e.message : "That didn't work. Try again in a minute."); } finally { b.disabled = false; }
   });

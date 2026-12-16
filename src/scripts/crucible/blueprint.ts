@@ -6,6 +6,7 @@ import { me } from './account.ts';
 import { cannotTakePart, comments, needSignIn } from './comments.ts';
 import { type Blueprint, byline, ownerControls } from './bp.ts';
 import { BLUEPRINTS, BP_REPORT_REASONS, bpCommunity, bpErrorText, codeFromPath, sizeText, tagLabel, visibilityText } from '../../lib/crucibleBlueprints.ts';
+import { move, sparks } from '../kiln/kiln-motion.ts';
 
 interface Data { kind: 'blueprint'; blueprint: Blueprint }
 
@@ -29,6 +30,8 @@ async function start() {
   wireReport();
   $('c-bp').removeAttribute('aria-busy');
   $('c-side').removeAttribute('inert');
+  move($('c-cover').closest('.c-cover-frame') ?? $('c-cover'), { opacity: 0, transform: 'translateY(12px)' }, 260);
+  move($('c-side'), { opacity: 0, transform: 'translateY(14px)' }, 280, 60);
   const account = await me();
   if (account) {
     // The signed-in view: whether I upvoted, and whether it is mine.
@@ -106,8 +109,10 @@ function wireCopy() {
   const copy = async (text: string, done: string) => {
     try { await navigator.clipboard.writeText(text); say(msg, done); } catch { say(msg, `Copy this: ${text}`); }
   };
-  $('c-copy-code').addEventListener('click', () => copy(bp.code, 'Crucible code copied. Paste it in Kiln Shaper under Blueprints.'));
-  $('c-copy-link').addEventListener('click', () => copy(new URL(`${BLUEPRINTS}/${bp.code}`, location.origin).href, 'Link copied.'));
+  const copyCodeBtn = $('c-copy-code');
+  const copyLinkBtn = $('c-copy-link');
+  copyCodeBtn.addEventListener('click', () => { sparks(copyCodeBtn); copy(bp.code, 'Crucible code copied. Paste it in Kiln Shaper under Blueprints.'); });
+  copyLinkBtn.addEventListener('click', () => { sparks(copyLinkBtn); copy(new URL(`${BLUEPRINTS}/${bp.code}`, location.origin).href, 'Link copied.'); });
 }
 
 // ---- upvotes ------------------------------------------------------------------------------------------------------
@@ -132,6 +137,7 @@ function wireUpvote() {
     try {
       const r = await api<{ upvoted: boolean; upvotes: number }>(on ? 'POST' : 'DELETE', `${path()}/upvote`);
       setUpvote(r.upvoted, r.upvotes);
+      if (r.upvoted) sparks(b);
       say(msg, r.upvoted ? 'Upvoted.' : 'Upvote taken back.');
     } catch (e) { say(msg, e instanceof ApiError ? bpErrorText(e) : "That didn't work. Try again in a minute."); } finally { b.disabled = false; }
   });

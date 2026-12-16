@@ -4,9 +4,10 @@ import { isNavActive, kilnDrawerGroups, kilnPrimaryNav } from '../../data/kilnNa
 
 interface Props {
   path: string;
+  showSearch?: boolean;
 }
 
-const { path } = Astro.props;
+const { path, showSearch = true } = Astro.props;
 ---
 <header class="head">
   <a class="logo" href="/kiln" aria-label="Kiln home" aria-current={path === '/kiln' ? 'page' : undefined}>
@@ -17,16 +18,22 @@ const { path } = Astro.props;
       <a href={item.href} aria-current={isNavActive(item, path) ? 'page' : undefined}>{item.label}</a>
     ))}
   </nav>
-  <button
-    class="find"
-    type="button"
-    data-kiln-palette
-    aria-label="Search Kiln or ask Kiln AI"
-    aria-haspopup="dialog"
-    aria-keyshortcuts="Control+K Meta+K /"
-  >
-    <Icon name="search" /><span>Search Kiln</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
-  </button>
+  {showSearch ? (
+    <button
+      class="find"
+      type="button"
+      data-kiln-palette
+      aria-label="Search Kiln or ask Kiln AI"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K Meta+K /"
+    >
+      <Icon name="search" /><span>Search Kiln</span><kbd aria-hidden="true"><span data-kp-mod>Ctrl</span> K</kbd>
+    </button>
+  ) : (
+    <a class="find find-link" href="/kiln/wiki" aria-label="Open Kiln wiki and docs">
+      <Icon name="book" /><span>Kiln docs</span>
+    </a>
+  )}
   <a class="menu" data-kiln-menu href="#kiln-nav-footer" aria-label="Open Kiln menu">
     <Icon name="menu" /><span class="shortMenu">Menu</span><span class="longMenu">Kiln menu</span>
   </a>
@@ -43,7 +50,11 @@ const { path } = Astro.props;
   <div class="drawerBody">
     <div class="drawerTools">
       <a href="/"><Icon name="home" /> Frostdev home</a>
-      <button type="button" data-drawer-search><Icon name="search" /> Search Kiln</button>
+      {showSearch ? (
+        <button type="button" data-drawer-search><Icon name="search" /> Search Kiln</button>
+      ) : (
+        <a href="/kiln/wiki"><Icon name="book" /> Kiln docs</a>
+      )}
     </div>
     {kilnDrawerGroups.map((group) => (
       <nav class="drawerGroup" aria-labelledby={`kiln-drawer-${group.id}`}>

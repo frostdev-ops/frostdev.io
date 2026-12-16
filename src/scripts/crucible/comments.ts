@@ -4,6 +4,7 @@
 // `/comments/<id>` routes. Text from people is only ever set as text.
 import { $, type Account, api, ApiError, avatar, type Comment, failed, h, linkified, say, signInUrl, timeEl } from './api.ts';
 import { me } from './account.ts';
+import { move } from '../kiln/kiln-motion.ts';
 
 export function needSignIn(msgEl: HTMLElement, what: string) {
   msgEl.replaceChildren(h('a', { href: signInUrl(), text: 'Sign in with Discord' }), ` to ${what}.`);
@@ -76,6 +77,9 @@ export function comments({ path, ownerId, report, noun }: CommentsOn) {
     const account = await me();
     const nodes = r.comments.map((c) => commentNode(c, account, false));
     if (commentsPage === 1) ol.replaceChildren(...nodes); else ol.append(...nodes);
+    if (nodes.length) {
+      nodes.forEach((node, i) => move(node, { opacity: 0, transform: 'translateY(10px)' }, 220, Math.min(i, 8) * 22));
+    }
     if (commentsPage === 1 && !nodes.length) ol.replaceChildren(h('li', { class: 'muted c-plain', text: 'No comments yet.' }));
     const more = $<HTMLButtonElement>('c-more-comments');
     more.hidden = !r.more;

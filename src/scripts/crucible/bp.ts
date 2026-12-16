@@ -27,8 +27,9 @@ export function blueprintCard(b: Blueprint, { extra }: { extra?: Node } = {}) {
     h('li', { text: plural(b.propCount, 'object') }),
     b.comments ? h('li', { text: plural(b.comments, 'comment') }) : null);
   return h('li', {},
-    h('article', { class: 'c-card' },
-      h('img', { class: 'cover bp', src: b.thumbnail, width: 640, height: 400, alt: '', loading: 'lazy' }),
+    h('article', { class: 'c-card', 'data-glimmer': '' },
+      h('div', { class: 'c-card-media' },
+        h('img', { class: 'cover bp', src: b.thumbnail, width: 640, height: 400, alt: '', loading: 'lazy' })),
       h('div', { class: 'body' },
         h('h3', {}, h('a', { href: bpPath(b), text: b.name })),
         h('p', { class: 'by', text: `${byline(b)} · ${fmtWhen(b.created)}` }),

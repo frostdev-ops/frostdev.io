@@ -199,8 +199,14 @@ html:has(.kiln-shell dialog.kiln-drawer[open]) {
 .kiln-shell > .head .find {
   display: none;
 }
-.kp-ready .kiln-shell > .head .find {
+.kp-ready .kiln-shell > .head .find,
+.kiln-shell > .head .find.find-link {
   display: flex;
+}
+.kiln-shell > .head .find.find-link {
+  min-width: auto;
+  gap: 9px;
+  padding: 8px 14px;
 }
 .kiln-shell > .head .find {
   align-items: center;
@@ -254,7 +260,8 @@ html:has(.kiln-shell dialog.kiln-drawer[open]) {
   }
 }
 @media (max-width: 1070px) {
-  .kiln-shell > .head nav {
+  .kiln-shell > .head nav,
+  .kiln-shell > .head .find.find-link {
     display: none;
   }
   .kiln-shell > .head .menu {

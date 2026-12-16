@@ -1,5 +1,6 @@
 ---
 import KilnLayout from '../../../../layouts/KilnLayout.astro';
+import Icon from '../../../../components/wiki/Icon.astro';
 import CrucibleBar from '../../../../components/crucible/CrucibleBar.astro';
 import CrucibleFooter from '../../../../components/crucible/CrucibleFooter.astro';
 import '../../../../styles/crucible.css';
@@ -9,15 +10,39 @@ import '../../../../styles/crucible.css';
 ---
 
 <KilnLayout title="Not found · Crucible" description="This pack is not on Crucible." path="/kiln/crucible/missing" shell>
-  <div class="crucible" data-page="missing">
-    <CrucibleBar />
-    <section class="c-empty" aria-labelledby="c-missing-h">
-      <img src="/projects/crucible/empty.webp" width="480" height="360" alt="" />
-      <h1 id="c-missing-h">This pack is not on Crucible</h1>
-      <p id="c-missing-text">We couldn't find that pack. Check the code: codes look like H7QK-3MZP. A pack that was deleted or taken down is gone from here, but copies people installed keep working.</p>
-      <p><a class="c-btn secondary" href="/kiln/crucible" data-missing-link>Browse packs</a></p>
-    </section>
-    <CrucibleFooter />
+  <div class="crucible-page" data-page="missing">
+    <div class="kh-hero c-hero-band c-hero-compact">
+      <div class="kh-land kh-land-compact" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
+
+      <div class="crucible c-hero-inner">
+        <div class="c-topbar">
+          <nav class="kh-crumb" aria-label="Breadcrumb">
+            <a href="/kiln">Kiln</a>
+            <Icon name="next" />
+            <a href="/kiln/crucible">Crucible</a>
+            <Icon name="next" />
+            <span>Not found</span>
+          </nav>
+        </div>
+        <CrucibleBar />
+      </div>
+    </div>
+
+    <div class="crucible c-body-wrap">
+      <section class="c-empty c-empty-missing" aria-labelledby="c-missing-h" data-reveal-group data-reveal-immediate data-reveal-stagger="44" data-reveal-y="14">
+        <img src="/projects/crucible/empty.webp" width="480" height="360" alt="" />
+        <p class="kh-eyebrow">Crucible · 404</p>
+        <h1 id="c-missing-h">This pack is not on Crucible</h1>
+        <p id="c-missing-text">We couldn't find that pack. Check the code: codes look like H7QK-3MZP. A pack that was deleted or taken down is gone from here, but copies people installed keep working.</p>
+        <p class="c-empty-actions">
+          <a class="c-btn primary" href="/kiln/crucible" data-missing-link data-glimmer>Browse packs</a>
+          <a class="c-btn secondary" href="/kiln/crucible/blueprints" data-glimmer>Browse blueprints</a>
+        </p>
+      </section>
+      <CrucibleFooter />
+    </div>
   </div>
   <script is:inline type="application/json" id="crucible-data">null</script>
 </KilnLayout>
