@@ -30,6 +30,21 @@ test('published wiki URLs and heading IDs still resolve', () => {
   }
 });
 
+test('every wiki page is in the sitemap', () => {
+  const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+  const pages = [...files, ...topics.map(({ id }) => `topics/${id}`), ...paths.map(({ id }) => `paths/${id}`)];
+  for (const page of pages) assert.ok(sitemap.includes(`<loc>https://frostdev.io/kiln/wiki/${page}</loc>`), `public/sitemap.xml has no /kiln/wiki/${page}`);
+});
+
+test('headings step down one level at a time', () => {
+  for (const path of ['', 'hooks', ...topics.map(({ id }) => `topics/${id}`), ...paths.map(({ id }) => `paths/${id}`)]) {
+    const main = /<main[\s\S]*<\/main>/.exec(html(path))[0];
+    const levels = [...main.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
+    assert.equal(levels[0], 1, path);
+    levels.reduce((before, level) => { assert.ok(level <= before + 1, `${path}: h${before} then h${level}`); return level; });
+  }
+});
+
 test('every topic and audience index is published at a distinct URL', () => {
   for (const { id, pages } of topics) {
     const index = html(`topics/${id}`);

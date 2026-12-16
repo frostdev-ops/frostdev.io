@@ -1,5 +1,6 @@
 // node --test src/palette/palette.test.mjs (npm run test:palette): the command palette's search ranking, question
 // detection, Markdown safety and Kiln AI's stream reader. No browser, no network.
+import { kilnWikiSections } from '../data/kiln.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -374,4 +375,6 @@ test('wiki pages and headings group by audience with independent expansion', () 
   const expanded = groupHits(hits, new Set(['authors']), 'wiki');
   assert.equal(expanded.find((g) => g.group === 'authors').hits.length, 4);
   assert.ok(hits.every((hit) => hit.item.group === 'wiki'));
+  // addWiki tells the audiences apart by these section titles
+  for (const title of ['Players', 'Server admins', 'Crucible modpacks']) assert.ok(kilnWikiSections.some((s) => s.title === title), title);
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { paths, topics } from '../src/data/kilnWiki.ts';
 
 declare const process: { env: Record<string, string | undefined> };
 const home = '/kiln/wiki';
@@ -17,9 +18,9 @@ test.describe('static HTML', () => {
     await page.setViewportSize(phone);
     await page.goto(home);
     await expect(page.locator('.chooser h1')).toBeInViewport();
-    await expect(page.locator('.itinerary')).toHaveCount(4);
-    await expect(page.locator('.steps a')).toHaveCount(23);
-    await expect(page.locator('#wiki-topics a[href*="/topics/"]')).toHaveCount(8);
+    await expect(page.locator('.itinerary')).toHaveCount(paths.length);
+    await expect(page.locator('.steps a')).toHaveCount(paths.flatMap((path) => path.items).length);
+    await expect(page.locator('#wiki-topics a[href*="/topics/"]')).toHaveCount(topics.length);
     await page.getByRole('link', { name: 'I play with mods' }).click();
     await expect(page.locator('.choiceScene')).toBeHidden();
     await expect(page.locator(visiblePath + ' .first')).toContainText('Install Kiln');
@@ -54,7 +55,8 @@ test('a shared page follows the chosen sequence across Back, Forward and reload'
   await expect(page.locator('article .toPath:visible')).toContainText('2 of 5');
   await page.goto(home);
   await expect(page.locator(visiblePath + ' h1')).toHaveText('I make modpacks');
-  await page.locator('.allPaths:visible').click();
+  await page.locator('.logo').click();
+  await expect(page.locator('.chooser')).toBeVisible();
   await page.goto(home);
   await expect(page.locator('.chooser')).toBeVisible();
 });
@@ -68,14 +70,14 @@ test('a shared fragment works with storage blocked and reduced motion', async ({
   await expect(page.locator(visiblePath + ' h1')).toHaveText('I make mods');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await page.locator('.showAll:visible').click();
-  await expect(page.locator('.allGroup')).toHaveCount(5);
+  await expect(page.locator('.allGroup h1, .allGroup h2').first()).toHaveText('Modding');
 });
 
 test('phone topic menu, section jumps, progress and chapter navigation', async ({ page }) => {
   await page.setViewportSize(phone);
   await page.goto(home);
   await page.locator('.menu').click();
-  await expect(page.locator('.choose')).toHaveCount(8);
+  await expect(page.locator('.choose')).toHaveCount(topics.length);
   await page.locator('.choose[data-group=players]').click();
   await page.locator('.back:visible').click();
   await page.locator('.choose[data-group=modding]').click();
@@ -145,4 +147,66 @@ test('the topic directory can be used and dismissed from the keyboard', async ({
   await expect(page.locator('.shelfTop a:visible')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(browse).toBeFocused();
+});
+
+test('the menu leads to the rest of Kiln and its Home link closes it', async ({ page }) => {
+  await page.setViewportSize(phone);
+  await page.goto(home + '#/make');
+  await page.locator('.menu').click();
+  const menu = page.locator('.directoryPanel');
+  for (const [name, url] of [['Kiln home', '/kiln'], ['Download', '/kiln/download'], ['Discord', '/kiln/discord']]) {
+    await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute('href', url);
+    await expect(menu.getByRole('link', { name, exact: true })).toBeInViewport();
+  }
+  // the page stays where it is behind the menu
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await menu.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('.chooser')).toBeVisible();
+});
+
+test('a linked or remembered path is the first thing painted, and its Back link keeps it', async ({ page }) => {
+  // The palette's script holds back every module script after it.
+  await page.route('**/palette.js', async (route) => { await new Promise((done) => { setTimeout(done, 400); }); await route.continue(); });
+  await page.addInitScript(() => {
+    const look = () => {
+      if (document.querySelector('.chooser')?.getClientRects().length) document.documentElement.dataset.flashed = '';
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  for (const url of ['#/host', '']) {
+    await page.goto('about:blank');
+    await page.goto(home + url);
+    await expect(page.locator('.journeys.ready')).toBeVisible();
+    await expect(page.locator(visiblePath + ' h1')).toHaveText('Running a server?');
+    await expect(page.locator('html')).not.toHaveAttribute('data-flashed');
+  }
+  await page.locator('.skip').focus();
+  await page.keyboard.press('Enter');
+  await page.reload();
+  await expect(page.locator(visiblePath + ' h1')).toHaveText('Running a server?');
+});
+
+test('links to the old home page sections open their topic', async ({ page }) => {
+  await page.goto(home + '#wiki-gameplay');
+  await expect(page).toHaveURL(/\/topics\/gameplay$/);
+});
+
+test('an article keeps its height and reading path', async ({ page }) => {
+  await page.route('**/palette.js', async (route) => { await new Promise((done) => { setTimeout(done, 400); }); await route.continue(); });
+  await page.goto(home + '/hooks?path=make', { waitUntil: 'commit' });
+  await expect(page.locator('.pager')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  const height = () => page.locator('.prose').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  const before = await height();
+  await expect(page.locator('.sample button').first()).toBeAttached();
+  expect(await height()).toBe(before);
+  await page.keyboard.press('/');
+  await page.getByRole('combobox').fill('detours');
+  await page.locator('.kp-row[href="/kiln/wiki/hooks#detours"]').click();
+  await expect(page).toHaveURL(/\/hooks\?path=make#detours$/);
+  await expect(page.locator('.toPath:visible')).toContainText('I make mods');
 });
