@@ -7,7 +7,7 @@ export const kilnWikiSections = [
   { id: 'players', title: 'Players', pages: ['install', 'profiles', 'kiln-menu', 'launcher-notices', 'backups', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
   { id: 'crucible', title: 'Crucible modpacks', pages: ['crucible-share', 'crucible-install', 'pack-studio', 'crucible-website'] },
   { id: 'servers', title: 'Server admins', pages: ['dedicated-servers', 'docker-server', 'servers', 'server-characters', 'permissions', 'admin-pages'] },
-  { id: 'modding', title: 'Modding', pages: ['first-mod', 'code-mods', 'chat', 'hooks', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'packages', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'windows-content-and-controller', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
+  { id: 'modding', title: 'Modding', pages: ['first-mod', 'code-mods', 'community-libraries', 'chat', 'hooks', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'packages', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'windows-content-and-controller', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
   {
     id: 'gameplay',
     title: 'Gameplay',
@@ -88,6 +88,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'chat': ['Kiln.Chat'],
   'building-input': ['Kiln.Client'],
   'camera': ['Kiln.Camera'],
+  'community-libraries': ['Kiln.Api', 'Kiln.TestKit'],
   'code-mods': ['Kiln.Api', 'Kiln.Chat', 'Kiln.Saves'],
   'creature-ai': ['Kiln.Creatures'],
   'creatures': ['Kiln.Creatures', 'Kiln.CreatureControl', 'Kiln.Spawn'],

@@ -34,6 +34,9 @@ with the code that loads it, so a manifest that builds is one Kiln accepts.
 
 Comments and trailing commas are allowed.
 
+See [Community libraries](/kiln/wiki/community-libraries#use-another-authors-library) for
+`libraries.provides`, `libraries.uses` and the separate switch in `kiln/kiln.json`.
+
 ## Where it runs: `side`
 
 | `side` | Loads on |

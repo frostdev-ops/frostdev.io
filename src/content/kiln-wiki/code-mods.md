@@ -161,28 +161,10 @@ Change the objects in place. They save with the world and survive a reload. `Pla
 
 ### Community libraries
 
-Use a library when several mods need a named operation or event. In the sample shop, Market quotes 100 gold.
-Loyalty reduces the quote by 10 and Guild by 5. Ledger receives the final price of 85. Without Loyalty the
-next quote is 95. Asking for a quote leaves the player's gold alone.
-
-To start a provider, put one matching set of Kiln.Sdk, Kiln.Api and Kiln.Templates packages in a folder
-called `sdk`. With .NET 10 installed, run these commands in Bash from the parent folder.
-
-```sh
-dotnet new install ./sdk/Kiln.Templates.*.nupkg
-dotnet new kiln-library -n AcmeMarket -o AcmeMarket --feed "$PWD/sdk"
-dotnet build AcmeMarket/AcmeMarket.csproj -c Release -t:KilnPack -p:KilnPackageOutputPath="$PWD/packs"
-```
-
-The new provider exposes `acme-market:api.quote`. Give other authors the contract and API guide from
-`AcmeMarket/obj/Release/net10.0`. Give testers the built `.kiln` file in `packs`. To try the full shop
-example, extract the matching library examples archive beside `sdk` and follow its instructions.
-The sample shop expects the provider with ID `market`.
-
-To run community libraries, the operator must enable `mods.community_libraries` in `kiln/kiln.json`.
-Use a test world first. For the version rules and consumer setup, see the
-[author guide](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/modding/community-libraries.md)
-and [checking a selection](/kiln/wiki/cli#review-a-library-selection).
+One mod can publish a typed API for another to use. In 33.7 the C# feature is **off by default**.
+Enable `mods.community_libraries` in `kiln/kiln.json` on the installation running the mods and restart it.
+The [Community libraries guide](/kiln/wiki/community-libraries) walks through setup, a five-mod shop
+example, the provider template and the difference between a library event and a game hook.
 
 ### Share a function with an EMF Lua mod
 

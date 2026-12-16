@@ -89,7 +89,7 @@ Changed inputs require a new review. `kiln library verify` checks the installed 
 
 These commands work in the named workspace and leave the active launcher profile alone. Check who supplied
 the files before you approve them. See the [worked example](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/modding/library-install.md)
-and [writing a provider](/kiln/wiki/code-mods#community-libraries).
+and [building and enabling the example](/kiln/wiki/community-libraries#try-the-shop-example).
 
 ## For scripts and agents
 
