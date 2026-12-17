@@ -2,6 +2,7 @@
 import BaseLayout from './BaseLayout.astro';
 import Directory from '../components/wiki/Directory.astro';
 import Icon from '../components/wiki/Icon.astro';
+import frauncesFontUrl from '../assets/kiln/Fraunces-Variable.woff2?url';
 import { kilnApi } from '../data/kiln';
 import { frostdevFooterLinks, isNavActive, kilnFooterLinks, kilnPrimaryNav } from '../data/kilnNav';
 import { homeUrl, topics, topicUrl, type Slug, type TopicId } from '../data/kilnWiki';
@@ -11,18 +12,63 @@ interface Props { title: string; description: string; path: string; current?: Sl
 const { title, description, path, current, topic } = Astro.props;
 const canonical = `https://frostdev.io${path}`;
 const siteLinks = frostdevFooterLinks();
+
+const speculationRules = JSON.stringify({
+  prerender: [
+    {
+      where: {
+        and: [
+          {
+            href_matches:
+              '/kiln(|/|/download|/wiki|/wiki/*|/roadmap|/announcements|/announcements/*|/build|/discord|/agents|/morespells|/privacy|/terms)',
+          },
+          {
+            not: {
+              href_matches:
+                '/kiln/(downloads|updates|status|api|crucible|datapack-generator|ai|signin|relay|link|uploads)/*',
+            },
+          },
+          { not: { selector_matches: '[download], [data-no-prefetch]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+  prefetch: [
+    {
+      where: {
+        and: [
+          { href_matches: '/kiln/*' },
+          {
+            not: {
+              href_matches:
+                '/kiln/(downloads|updates|status|api|ai|signin|relay|link|uploads)/*',
+            },
+          },
+          { not: { selector_matches: '[download], [data-no-prefetch]' } },
+        ],
+      },
+      eagerness: 'conservative',
+    },
+  ],
+});
 ---
-<BaseLayout title={title} description={description}>
-  <link slot="head" rel="canonical" href={canonical} />
-  <meta slot="head" property="og:title" content={title} />
-  <meta slot="head" property="og:description" content={description} />
-  <meta slot="head" property="og:url" content={canonical} />
-  <meta slot="head" property="og:type" content="website" />
-  <meta slot="head" property="og:image" content="https://frostdev.io/projects/kiln/kiln-og.webp" />
-  <meta slot="head" name="twitter:card" content="summary_large_image" />
-  <meta slot="head" name="google-adsense-account" content="ca-pub-1806642805052030" />
-  <script is:inline slot="head" type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>
-  <slot name="head" slot="head" />
+<BaseLayout title={title} description={description} themeColor="#0f0d0c">
+  <Fragment slot="head">
+    <link rel="preload" as="font" type="font/woff2" href={frauncesFontUrl} crossorigin="anonymous" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://frostdev.io/projects/kiln/kiln-og.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="google-adsense-account" content="ca-pub-1806642805052030" />
+    <script is:inline type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>
+    <noscript><style>.wiki > .head .find[data-kiln-palette] { display: none !important; } .wiki > .head .menu { margin-left: auto !important; }</style></noscript>
+    <script is:inline type="speculationrules" set:html={speculationRules} />
+    <slot name="head" />
+  </Fragment>
   <div class="wiki">
     <a href="#main" class="skip">Skip to content</a>
     <header class="head">
@@ -70,3 +116,8 @@ const siteLinks = frostdevFooterLinks();
     <Directory current={current} topic={topic} />
   </div>
 </BaseLayout>
+
+<script>
+  import { initHoverPrefetch } from '../scripts/kiln/kiln-motion';
+  initHoverPrefetch();
+</script>

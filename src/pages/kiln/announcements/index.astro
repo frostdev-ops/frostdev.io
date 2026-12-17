@@ -24,9 +24,9 @@ import '../../../styles/kiln-announcements.css';
 const latest = latestReleaseDetail;
 const earlierSummaries = allReleaseSummaries.slice(1);
 
-// Pre-render the current series inline (instant expand, zero fetch, works without JS).
-// Older series hydrate lazily from /kiln/announcements/archive/<series>.json and also have dedicated static pages.
-const inlineSeriesId = latest.series;
+// Pre-render the 2 most recent earlier patches inline (instant expand, zero fetch, works without JS).
+// Older releases hydrate lazily from /kiln/announcements/archive/<series>.json (prefetched on hover) and have dedicated static pages.
+const inlineReleaseIds = new Set(earlierSummaries.slice(0, 2).map((r) => r.id));
 
 const groupedEarlier = releaseSeries
   .map((series) => ({
@@ -170,7 +170,7 @@ const pageDescription = `Kiln ${latest.version} release notes and full changelog
 
                   <div class="ann-release-stack">
                     {group.items.map((item) => {
-                      const preloaded = group.id === inlineSeriesId ? getReleaseDetail(item.id) : undefined;
+                      const preloaded = inlineReleaseIds.has(item.id) ? getReleaseDetail(item.id) : undefined;
                       return (
                         <details
                           class="ann-rel-card"

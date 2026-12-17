@@ -1,12 +1,14 @@
 ---
 // Kiln's pages: unified Twilight Hearth shell (shared with the Kiln wiki), with sticky navigation,
-// command palette + Kiln AI search, mobile slide-over drawer, View Transitions, and wiki-grade motion.
+// command palette + Kiln AI search, mobile slide-over drawer, View Transitions, Speculation Rules
+// prerendering, preloaded Fraunces font, and zero-flicker motion.
 // Crucible server-rendered shells (shell={true}) use the exact same Twilight Hearth frame, substituting
-// <meta name="crucible-head" /> for static OG/canonical tags and disabling the injected palette script
+// <meta name="crucible-head" /> for static OG/canonical tags and omitting inline scripts/styles
 // so Crucible's strict nonce CSP (style-src 'self' 'nonce-...') stays 100% clean.
 import BaseLayout from './BaseLayout.astro';
 import KilnHeader from '../components/kiln/KilnHeader.astro';
 import KilnFooter from '../components/kiln/KilnFooter.astro';
+import frauncesFontUrl from '../assets/kiln/Fraunces-Variable.woff2?url';
 import '../styles/products.css';
 import '../styles/kiln.css';
 import '../styles/kiln-hearth.css';
@@ -30,27 +32,79 @@ const {
 } = Astro.props;
 const isCrucible = path === '/kiln/crucible' || path.startsWith('/kiln/crucible/');
 const enablePalette = palette ?? (!shell && !isCrucible);
+const enableSpeculation = !shell && !isCrucible;
 const canonical = `https://frostdev.io${path}`;
 const ogImage = image.startsWith('http') ? image : `https://frostdev.io${image}`;
+
+const speculationRules = JSON.stringify({
+  prerender: [
+    {
+      where: {
+        and: [
+          {
+            href_matches:
+              '/kiln(|/|/download|/wiki|/wiki/*|/roadmap|/announcements|/announcements/*|/build|/discord|/agents|/morespells|/privacy|/terms)',
+          },
+          {
+            not: {
+              href_matches:
+                '/kiln/(downloads|updates|status|api|crucible|datapack-generator|ai|signin|relay|link|uploads)/*',
+            },
+          },
+          { not: { selector_matches: '[download], [data-no-prefetch]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+  prefetch: [
+    {
+      where: {
+        and: [
+          { href_matches: '/kiln/*' },
+          {
+            not: {
+              href_matches:
+                '/kiln/(downloads|updates|status|api|ai|signin|relay|link|uploads)/*',
+            },
+          },
+          { not: { selector_matches: '[download], [data-no-prefetch]' } },
+        ],
+      },
+      eagerness: 'conservative',
+    },
+  ],
+});
 ---
 
-<BaseLayout title={title} description={description}>
-  {shell ? (
-    <meta slot="head" name="crucible-head" />
-  ) : (
-    <>
-      <link slot="head" rel="canonical" href={canonical} />
-      <meta slot="head" property="og:title" content={title} />
-      <meta slot="head" property="og:description" content={description} />
-      <meta slot="head" property="og:url" content={canonical} />
-      <meta slot="head" property="og:type" content="website" />
-      <meta slot="head" property="og:image" content={ogImage} />
-      <meta slot="head" name="twitter:card" content="summary_large_image" />
-    </>
-  )}
-  <meta slot="head" name="google-adsense-account" content="ca-pub-1806642805052030" />
-  {enablePalette && <script is:inline slot="head" type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>}
-  <slot name="head" slot="head" />
+<BaseLayout title={title} description={description} themeColor="#0f0d0c">
+  <Fragment slot="head">
+    <link rel="preload" as="font" type="font/woff2" href={frauncesFontUrl} crossorigin="anonymous" />
+    {shell ? (
+      <meta name="crucible-head" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content={ogImage} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    <meta name="google-adsense-account" content="ca-pub-1806642805052030" />
+    {enablePalette && (
+      <>
+        <script is:inline type="module" src="/kiln/palette/palette.js" data-cfasync="false"></script>
+        <noscript><style>.kiln-shell > .head .find[data-kiln-palette], .kiln-rm-tools { display: none !important; } .kiln-shell > .head .menu { margin-left: auto !important; }</style></noscript>
+      </>
+    )}
+    {enableSpeculation && (
+      <script is:inline type="speculationrules" set:html={speculationRules} />
+    )}
+    <slot name="head" />
+  </Fragment>
   <div class="kiln-shell">
     <a href="#main" class="skip">Skip to content</a>
     <KilnHeader path={path} showSearch={enablePalette} />

@@ -2,6 +2,7 @@ import {
   animateDetailsToggle,
   animateSwitch,
   bindGlimmer,
+  bindSlidingTabs,
   prefersReducedMotion,
   sparks,
 } from './kiln-motion';
@@ -315,8 +316,21 @@ export function initReleaseNotesPage(): void {
     }
   };
 
+  const seriesBar = historyRoot.querySelector<HTMLElement>('.ann-series-pills');
+  const seriesTabsHandle = bindSlidingTabs(seriesBar, '[aria-pressed="true"]');
+
   for (const details of cards) {
     animateDetailsToggle(details, '[data-rn-body]');
+    const summary = details.querySelector<HTMLElement>(':scope > summary');
+    const warmSeries = () => {
+      const body = details.querySelector<HTMLElement>('[data-rn-body]');
+      const seriesId = details.dataset.series;
+      if (seriesId && body && body.dataset.hydrated !== 'true') {
+        void loadSeries(seriesId).catch(() => {});
+      }
+    };
+    summary?.addEventListener('pointerenter', warmSeries, { once: true, passive: true });
+    summary?.addEventListener('focus', warmSeries, { once: true, passive: true });
     details.addEventListener('toggle', () => {
       if (details.open) void hydrateCard(details);
     });
@@ -363,7 +377,7 @@ export function initReleaseNotesPage(): void {
     if (emptyEl) emptyEl.hidden = shown > 0;
 
     if (animateDirection !== null && visibleCards.length > 0) {
-      animateSwitch(visibleCards.slice(0, 12), animateDirection, { duration: 210, stagger: 16, distance: 26 });
+      animateSwitch(visibleCards.slice(0, 8), animateDirection, { duration: 185, stagger: 12, distance: 14, maxStaggerIndex: 8 });
     }
   };
 
@@ -404,6 +418,7 @@ export function initReleaseNotesPage(): void {
     searchInput.addEventListener('input', () => {
       query = searchInput.value;
       applyFilters(null);
+  seriesTabsHandle.sync(true);
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -430,6 +445,7 @@ export function initReleaseNotesPage(): void {
   emptyClearBtn?.addEventListener('click', resetAll);
 
   applyFilters(null);
+  seriesTabsHandle.sync(true);
 
   // Deep-link hash support (#dev-32-37, #v0.2.0-dev.32.37, #0.2.0-dev.32.37).
   const openHashTarget = () => {

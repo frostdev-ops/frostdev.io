@@ -1,3 +1,5 @@
+import { bindSlidingTabs } from '../scripts/kiln/kiln-motion';
+
 // The preview URL is carried in the Discord invitation. Public spell links never include it.
 const one = <T extends HTMLElement = HTMLElement>(selector: string, from: ParentNode = document) => from.querySelector<T>(selector)!;
 const many = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector));
@@ -41,7 +43,7 @@ let cycle = all;
 let previous = '';
 let clicked = false;
 let restore: HTMLElement | null = null;
-function show(reset = true) {
+function show(reset = true, animate = true) {
   if (reset) limit = page;
   const terms = normalize(search.value).replace(/^eternal /,'').split(' ');
   matches = all.filter(el => (!school.value || school.value === el.dataset.school)
@@ -50,8 +52,8 @@ function show(reset = true) {
   const visible = new Set(matches.slice(0,limit));
   for (const card of all) {
     card.hidden = !visible.has(card);
-    if (!card.hidden && reset && !motion.matches) {
-      card.animate([{ opacity: .48, transform: 'translateY(6px)' },{ opacity: 1, transform: 'none' }], { duration: 230, easing: 'ease-out' });
+    if (!card.hidden && reset && animate && !motion.matches) {
+      card.animate([{ opacity: .48, transform: 'translateY(6px)' },{ opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.22, 1, .36, 1)' });
     }
   }
   one('#empty').hidden = matches.length !== 0;
@@ -149,6 +151,8 @@ for (const button of many('[data-copy]')) {
     setTimeout(() => { button.innerHTML = original; },2000);
   };
 }
-show();
+bindSlidingTabs(document.querySelector<HTMLElement>('.ms-tiers'), '[aria-pressed="true"]');
+bindSlidingTabs(document.querySelector<HTMLElement>('.ms-forms'), '[aria-pressed="true"]');
+show(true, false);
 syncHash();
 export {};

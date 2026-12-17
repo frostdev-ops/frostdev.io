@@ -107,6 +107,14 @@ body:has(#splash-canvas.live) .splash-ground::after {
   text-transform: uppercase;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+html:has(.kiln-shell), html:has(.wiki) {
+  background: #0f0d0c;
+  scrollbar-gutter: stable;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

@@ -737,6 +737,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: 7px;
+    --pill-bg: #3a2214;
+    --pill-shadow: inset 0 0 0 1px #d97a3a;
+    --pill-radius: 999px;
   }
   .ann-series-pill {
     display: inline-flex;
@@ -825,6 +828,10 @@
     border: 1px solid #3c312b;
     border-radius: 13px;
     transition: border-color .18s;
+  }
+  .ann-rel-card:not([open]) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 108px;
   }
   .ann-rel-card:hover {
     border-color: #7c5035;
@@ -929,7 +936,7 @@
     width: 16px;
     height: 16px;
   }
-  .ann-rel-card[open] .ann-rel-chev {
+  .ann-rel-card[open]:not([data-anim-closing]) .ann-rel-chev {
     transform: rotate(90deg);
   }
 

@@ -479,10 +479,11 @@ const activeNotice = activeKilnNotices[0];
 </KilnLayout>
 
 <script>
-  import { animateSwitch } from '../scripts/kiln/kiln-motion';
+  import { animateSwitch, bindSlidingTabs } from '../scripts/kiln/kiln-motion';
 
   const showcase = document.querySelector<HTMLElement>('[data-code-showcase]');
   if (showcase) {
+    const tabList = showcase.querySelector<HTMLElement>('.kh-showcase-tabs');
     const tabs = Array.from(showcase.querySelectorAll<HTMLButtonElement>('[data-code-tab]'));
     const panels = Array.from(showcase.querySelectorAll<HTMLElement>('[data-code-panel]'));
     const caption = showcase.querySelector<HTMLElement>('[data-code-caption]');
@@ -490,6 +491,8 @@ const activeNotice = activeKilnNotices[0];
     const linkLabel = showcase.querySelector<HTMLElement>('[data-code-link-label]');
     const copyBtn = showcase.querySelector<HTMLButtonElement>('[data-code-copy]');
     const status = showcase.querySelector<HTMLElement>('[data-code-status]');
+
+    bindSlidingTabs(tabList, '[aria-selected="true"]');
 
     let current = 0;
     let copyTimer: number | undefined;
@@ -515,7 +518,7 @@ const activeNotice = activeKilnNotices[0];
       if (link && activePanel.dataset.href) link.href = activePanel.dataset.href;
       if (linkLabel && activePanel.dataset.cta) linkLabel.textContent = activePanel.dataset.cta;
 
-      animateSwitch([activePanel], direction, { distance: 26, duration: 220 });
+      animateSwitch([activePanel], direction, { distance: 12, duration: 170 });
     };
 
     tabs.forEach((tab, index) => {

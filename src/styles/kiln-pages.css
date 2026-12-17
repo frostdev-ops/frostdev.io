@@ -323,7 +323,7 @@ html:has(.kiln-shell dialog#detail[open]) {
     flex: none;
     transition: transform .2s cubic-bezier(.2, .78, .2, 1);
   }
-  .kp-acc[open] > summary .kp-acc-chev {
+  .kp-acc[open]:not([data-anim-closing]) > summary .kp-acc-chev {
     transform: rotate(90deg);
   }
 
@@ -432,6 +432,9 @@ html:has(.kiln-shell dialog#detail[open]) {
     flex-wrap: wrap;
     gap: 4px;
     min-width: 0;
+    --pill-bg: #2b1e16;
+    --pill-shadow: inset 0 0 0 1px #875232, inset 0 1px #ffbf862b;
+    --pill-radius: 8px;
   }
   .kp-tab {
     display: inline-flex;
@@ -501,6 +504,7 @@ html:has(.kiln-shell dialog#detail[open]) {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    min-height: 44px;
     padding: 11px 18px;
     background: #171311;
     border-top: 1px solid #2e2521;
@@ -1686,6 +1690,9 @@ html:has(.kiln-shell dialog#detail[open]) {
     flex-wrap: wrap;
     align-items: center;
     gap: 7px;
+    --pill-bg: #332016;
+    --pill-shadow: inset 0 0 0 1px #d47c3f, inset 0 1px #ffc28e33;
+    --pill-radius: 8px;
   }
   .ms-tiers button {
     min-height: 36px;
@@ -1720,6 +1727,9 @@ html:has(.kiln-shell dialog#detail[open]) {
     border-radius: 10px;
     background: #141110;
     border: 1px solid #453a34;
+    --pill-bg: #2f2017;
+    --pill-shadow: inset 0 0 0 1px #8f5734;
+    --pill-radius: 7px;
   }
   .ms-forms button {
     display: inline-flex;

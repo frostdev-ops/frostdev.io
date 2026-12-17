@@ -5,8 +5,8 @@
   font-display: swap;
 }
 
-/* Only loaded by WikiLayout. Fragment jumps clear the sticky header. */
-html:has(.wiki) { background: #0f0d0c; scroll-padding-top: 100px; scroll-behavior: auto; }
+/* Only loaded by WikiLayout. Fragment jumps clear the sticky header; permanent scrollbar gutter stops sideways jumps. */
+html:has(.wiki) { background: #0f0d0c; scroll-padding-top: 100px; scroll-behavior: auto; scrollbar-gutter: stable; }
 /* On html: site.css gives it its own overflow, so the body's would not reach the viewport. */
 html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .wiki {
@@ -53,15 +53,15 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .openTopics:hover { border-color: var(--accent); color: var(--accent); background: #28201c; }
   .openTopics .i:first-child { color: var(--ember); width: 17px; height: 17px; }
   .openTopics .i:last-child { width: 14px; height: 14px; }
-  .menu, .find { display: none; }
-  .kp-ready & .find { display: flex; }
+  .menu { display: none; }
   .find {
+    display: flex;
     margin-left: 0; border: 1px solid #786457; border-radius: 10px; padding: 9px 13px; gap: 13px;
     background: var(--surface); color: var(--muted); min-width: 232px; font-weight: 450;
     transition: border-color .18s, color .18s;
   }
   .find:hover { border-color: var(--accent); color: var(--accent); }
-  .find kbd { margin-left: auto; font: 12px/1.4 var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; white-space: nowrap; }
+  .find kbd { margin-left: auto; min-width: 50px; text-align: center; font: 12px/1.4 var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; white-space: nowrap; }
   footer { padding: 30px 0; color: var(--muted); font-size: 14px; }
   footer nav { display: flex; flex-wrap: wrap; gap: 4px 24px; border-top: 1px solid var(--line); padding: 15px 0; }
   footer h2 { font: 550 15px/1.55 system-ui; letter-spacing: normal; color: var(--accent); }
@@ -90,8 +90,7 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   @media (max-width: 1070px) {
     .head nav, .head .openTopics { display: none; }
     .head .find { margin-left: auto; }
-    .menu { display: flex; padding: 10px 3px; margin-left: auto; }
-    .kp-ready & .menu { margin-left: 0; }
+    .menu { display: flex; padding: 10px 3px; margin-left: 0; }
     .wrap { width: 91%; }
   }
   @media (min-width: 650px) and (max-width: 1070px) {
@@ -218,11 +217,25 @@ html:has(.wiki dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   }
 }
+@keyframes kiln-vt-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes kiln-vt-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  ::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,.78,.2,1); }
-  ::view-transition-group(root) { animation-duration: .19s; }
-  .wiki .head { view-transition-name: wiki-header; }
+  ::view-transition { background: #0f0d0c; }
+  ::view-transition-group(*) { animation-duration: .22s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  ::view-transition-group(root) { animation-duration: .18s; }
+  ::view-transition-old(root) { animation: 110ms cubic-bezier(.4, 0, 1, 1) both kiln-vt-out; }
+  ::view-transition-new(root) { animation: 180ms cubic-bezier(.22, 1, .36, 1) both kiln-vt-in; }
+  .wiki .head { view-transition-name: kiln-header; }
+  ::view-transition-group(kiln-header) { z-index: 2; animation-duration: .15s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  ::view-transition-old(kiln-header),
+  ::view-transition-new(kiln-header) { animation-duration: .12s; mix-blend-mode: normal; }
 }
 
 /* On paper: dark text on white, without the controls. The article and path stylesheets hide their own. */

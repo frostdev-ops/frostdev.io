@@ -51,6 +51,10 @@ const spotlightHighlights = (r: RoadmapRelease) => {
   return [...primary, ...rest].slice(0, 4);
 };
 const laterAreas = areasOf(laterFeatures);
+const totalItems =
+  upcomingReleases.reduce((n, r) => n + r.features.length, 0) +
+  laterFeatures.length +
+  releasedReleases.reduce((n, r) => n + r.features.length, 0);
 ---
 
 <KilnLayout
@@ -218,7 +222,7 @@ const laterAreas = areasOf(laterFeatures);
         </nav>
       </div>
 
-      <div class="kiln-rm-tools" data-tools hidden>
+      <div class="kiln-rm-tools" data-tools>
         <div class="kiln-rm-tools-row">
           <div class="kiln-rm-search">
             <label class="sr-only" for="kiln-rm-q">Search the roadmap</label>
@@ -256,7 +260,7 @@ const laterAreas = areasOf(laterFeatures);
           <button type="button" class="kiln-rm-plain" data-collapse>Collapse all</button>
         </div>
         <div class="kiln-rm-status-bar">
-          <p class="kiln-rm-count" aria-live="polite" data-count></p>
+          <p class="kiln-rm-count" aria-live="polite" data-count>{totalItems} items: every feature and fix on the roadmap.</p>
           <button type="button" class="kiln-rm-clear-inline" data-clear-inline hidden>Reset filters</button>
         </div>
       </div>
@@ -276,6 +280,8 @@ const laterAreas = areasOf(laterFeatures);
                       id={r.id}
                       data-release
                       data-status={r.status}
+                      data-short={r.short}
+                      data-title={r.title}
                       data-patch={r.patch ? '' : undefined}
                       open={r.status === 'next'}
                       data-default-open={r.status === 'next' ? '' : undefined}
@@ -386,6 +392,8 @@ const laterAreas = areasOf(laterFeatures);
                     id={r.id}
                     data-release
                     data-status="released"
+                    data-short={r.short}
+                    data-title={r.title}
                     data-current={i === 0 ? '' : undefined}
                     data-patch={r.patch ? '' : undefined}
                     open={i === 0}
@@ -428,23 +436,26 @@ const laterAreas = areasOf(laterFeatures);
 
       <div class="kiln-rm-byarea" data-panel="areas" hidden>
         {roadmapAreas.map((a) => {
-          const coming = sortedForArea.filter((r) => r.status !== 'released').flatMap((r) => r.features.filter((f) => f.area === a.id).map((f) => ({ f, r })));
-          const later = laterFeatures.filter((f) => f.area === a.id);
-          const shipped = releasedReleases.flatMap((r) => r.features.filter((f) => f.area === a.id).map((f) => ({ f, r })));
+          const comingCount =
+            sortedForArea
+              .filter((r) => r.status !== 'released')
+              .reduce((n, r) => n + r.features.filter((f) => f.area === a.id).length, 0) +
+            laterFeatures.filter((f) => f.area === a.id).length;
+          const shippedCount = releasedReleases.reduce(
+            (n, r) => n + r.features.filter((f) => f.area === a.id).length,
+            0,
+          );
           return (
             <section class="kiln-rm-area" data-area={a.id} aria-labelledby={`kiln-rm-area-${a.id}`} data-area-section={a.id}>
               <h2 id={`kiln-rm-area-${a.id}`}><span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>{a.label}<span>{a.about}</span></h2>
               <div class="kiln-rm-area-cols">
-                <div data-area-group>
-                  <h3>Coming up <span data-group-count>{coming.length + later.length}</span></h3>
-                  <ul class="kiln-rm-features">
-                    {coming.map(({ f, r }) => <KilnRoadmapFeature feature={f} status="coming" release={r} where={where(r)} />)}
-                    {later.map((f) => <KilnRoadmapFeature feature={f} status="later" where="later planned not scheduled" />)}
-                  </ul>
+                <div data-area-group="coming">
+                  <h3>Coming up <span data-group-count>{comingCount}</span></h3>
+                  <ul class="kiln-rm-features" data-area-list="coming"></ul>
                 </div>
-                <div data-area-group>
-                  <h3>Shipped <span data-group-count>{shipped.length}</span></h3>
-                  <ul class="kiln-rm-features">{shipped.map(({ f, r }) => <KilnRoadmapFeature feature={f} status="shipped" release={r} where={where(r)} />)}</ul>
+                <div data-area-group="shipped">
+                  <h3>Shipped <span data-group-count>{shippedCount}</span></h3>
+                  <ul class="kiln-rm-features" data-area-list="shipped"></ul>
                 </div>
               </div>
             </section>
@@ -466,13 +477,14 @@ const laterAreas = areasOf(laterFeatures);
   import {
     animateDetailsToggle,
     animateSwitch,
+    bindSlidingTabs,
     move,
     prefersReducedMotion,
     sparks,
   } from '../../scripts/kiln/kiln-motion';
 
-  // Search, filters, the by-area view, the order switch, wiki-grade WAAPI motion, and links that keep them.
-  // Everything is in the page already; this only hides, shows, opens, animates, and reorders it.
+  // Search, filters, lazy by-area view (clones Timeline items on first switch, halving initial HTML & DOM),
+  // the order switch, wiki-grade WAAPI motion, and URL-persisted state.
   const root = document.querySelector<HTMLElement>('[data-roadmap]');
   if (root) {
     const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel);
@@ -489,6 +501,7 @@ const laterAreas = areasOf(laterFeatures);
     const areaIds = $$<HTMLButtonElement>('[data-area]').filter((b) => b.tagName === 'BUTTON').map((b) => b.dataset.area!);
     const total = $$('[data-panel="timeline"] [data-feature]').length;
     const releaseDetails = $$<HTMLDetailsElement>('[data-panel="timeline"] [data-release]');
+    const segHandles = $$<HTMLElement>('.kiln-rm-seg').map((seg) => bindSlidingTabs(seg, '[aria-pressed="true"]'));
 
     type View = 'timeline' | 'areas';
     type Show = 'all' | 'shipped' | 'coming';
@@ -596,12 +609,13 @@ const laterAreas = areasOf(laterFeatures);
       history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`);
     };
 
-    // Highlighting: the original text of every [data-hl], then <mark> around each match.
-    const original = new Map<HTMLElement, string>();
-    for (const el of $$<HTMLElement>('[data-hl]')) original.set(el, el.textContent ?? '');
+    // Highlighting: the original text of every [data-hl] per panel, then <mark> around each match.
+    const originalTimeline = new Map<HTMLElement, string>();
+    const originalAreas = new Map<HTMLElement, string>();
+    for (const el of $$<HTMLElement>('[data-panel="timeline"] [data-hl]')) originalTimeline.set(el, el.textContent ?? '');
     const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    const highlight = (words: string[]) => {
-      for (const [el, text] of original) {
+    const highlightMap = (map: Map<HTMLElement, string>, words: string[]) => {
+      for (const [el, text] of map) {
         if (!words.length) {
           if (el.querySelector('mark')) el.textContent = text;
           continue;
@@ -612,7 +626,7 @@ const laterAreas = areasOf(laterFeatures);
           for (let i = lower.indexOf(w); i !== -1; i = lower.indexOf(w, i + w.length)) marks.push([i, i + w.length]);
         }
         if (!marks.length) {
-          el.textContent = text;
+          if (el.querySelector('mark')) el.textContent = text;
           continue;
         }
         marks.sort((a, b) => a[0] - b[0]);
@@ -625,6 +639,68 @@ const laterAreas = areasOf(laterFeatures);
           at = e;
         }
         el.innerHTML = html + escape(text.slice(at));
+      }
+    };
+
+    // Build the By-area panel lazily from Timeline features on first visit to By area (cuts initial HTML & DOM in half).
+    let areasBuilt = false;
+    const ensureAreasBuilt = () => {
+      if (areasBuilt) return;
+      areasBuilt = true;
+      const buckets = new Map<string, { coming: DocumentFragment; shipped: DocumentFragment; comingUl: HTMLElement; shippedUl: HTMLElement }>();
+      for (const sec of $$<HTMLElement>('[data-area-section]')) {
+        const id = sec.dataset.areaSection!;
+        const comingUl = sec.querySelector<HTMLElement>('[data-area-list="coming"]')!;
+        const shippedUl = sec.querySelector<HTMLElement>('[data-area-list="shipped"]')!;
+        buckets.set(id, {
+          coming: document.createDocumentFragment(),
+          shipped: document.createDocumentFragment(),
+          comingUl,
+          shippedUl,
+        });
+      }
+
+      for (const details of releaseDetails) {
+        const relId = details.id;
+        const relStatus = details.dataset.status ?? '';
+        const relShort = details.dataset.short;
+        const relTitle = details.dataset.title ?? '';
+        const isShipped = relStatus === 'released';
+
+        for (const li of details.querySelectorAll<HTMLElement>('[data-feature]')) {
+          const area = li.dataset.area;
+          const bucket = area ? buckets.get(area) : undefined;
+          if (!bucket) continue;
+
+          const clone = li.cloneNode(true) as HTMLElement;
+          clone.hidden = false;
+
+          const origHls = li.querySelectorAll<HTMLElement>('[data-hl]');
+          const cloneHls = clone.querySelectorAll<HTMLElement>('[data-hl]');
+          cloneHls.forEach((cloneHl, idx) => {
+            const origText = originalTimeline.get(origHls[idx]) ?? cloneHl.textContent ?? '';
+            if (cloneHl.querySelector('mark')) cloneHl.textContent = origText;
+            originalAreas.set(cloneHl, origText);
+          });
+
+          if (relShort) {
+            const chip = document.createElement('a');
+            chip.className = 'kiln-rm-chip';
+            chip.href = `#${relId}`;
+            chip.dataset.status = relStatus;
+            chip.dataset.goto = relId;
+            chip.title = `Jump to ${relShort} — ${relTitle}`;
+            chip.textContent = relShort;
+            clone.append(chip);
+          }
+
+          (isShipped ? bucket.shipped : bucket.coming).append(clone);
+        }
+      }
+
+      for (const b of buckets.values()) {
+        b.comingUl.append(b.coming);
+        b.shippedUl.append(b.shipped);
       }
     };
 
@@ -697,24 +773,27 @@ const laterAreas = areasOf(laterFeatures);
       parts.released.hidden = !releasedVisible;
       parts.now.hidden = !comingVisible || !releasedVisible;
 
-      // The by-area view.
-      for (const section of $$<HTMLElement>('[data-area-section]')) {
-        let inSection = 0;
-        for (const group of section.querySelectorAll<HTMLElement>('[data-area-group]')) {
-          let n = 0;
-          for (const li of group.querySelectorAll<HTMLElement>('[data-feature]')) {
-            const ok = matches(li, words);
-            li.hidden = !ok;
-            if (ok) n++;
+      // The by-area view: build & filter only when active so Timeline filtering stays instant.
+      if (state.view === 'areas') {
+        ensureAreasBuilt();
+        for (const section of $$<HTMLElement>('[data-area-section]')) {
+          let inSection = 0;
+          for (const group of section.querySelectorAll<HTMLElement>('[data-area-group]')) {
+            let n = 0;
+            for (const li of group.querySelectorAll<HTMLElement>('[data-feature]')) {
+              const ok = matches(li, words);
+              li.hidden = !ok;
+              if (ok) n++;
+            }
+            group.hidden = n === 0;
+            group.querySelector('[data-group-count]')!.textContent = String(n);
+            inSection += n;
           }
-          group.hidden = n === 0;
-          group.querySelector('[data-group-count]')!.textContent = String(n);
-          inSection += n;
+          section.hidden = inSection === 0;
         }
-        section.hidden = inSection === 0;
       }
 
-      highlight(words);
+      highlightMap(state.view === 'areas' ? originalAreas : originalTimeline, words);
       count.textContent = active ? `${shown} of ${total} items match.` : `${total} items: every feature and fix on the roadmap.`;
       if (clearInline) clearInline.hidden = !active;
       empty.hidden = shown > 0;
@@ -738,14 +817,14 @@ const laterAreas = areasOf(laterFeatures);
       if (prefersReducedMotion()) return;
       const targets =
         state.view === 'areas'
-          ? $$<HTMLElement>('[data-panel="areas"] [data-area-section]:not([hidden])').slice(0, 10)
-          : $$<HTMLElement>('[data-panel="timeline"] [data-item]:not([hidden])').slice(0, 12);
+          ? $$<HTMLElement>('[data-panel="areas"] [data-area-section]:not([hidden])').slice(0, 8)
+          : $$<HTMLElement>('[data-panel="timeline"] [data-item]:not([hidden])').slice(0, 8);
       if (!targets.length) return;
       animateSwitch(targets, direction, {
-        duration: 225,
-        stagger: 18,
-        distance: direction === 0 ? 16 : 32,
-        maxStaggerIndex: 10,
+        duration: 185,
+        stagger: 14,
+        distance: direction === 0 ? 10 : 16,
+        maxStaggerIndex: 8,
       });
     };
 
@@ -962,10 +1041,10 @@ const laterAreas = areasOf(laterFeatures);
     ro.observe(tools);
     if (headerEl) ro.observe(headerEl);
 
-    tools.hidden = false;
     offset();
     if (state.order === 'oldest') order();
     update(false);
+    for (const h of segHandles) h.sync(true);
     if (location.hash) requestAnimationFrame(() => reveal(fragment(), 'instant'));
     // The rail starts centered at "now".
     const now = railEl?.querySelector<HTMLElement>('[data-now]');
