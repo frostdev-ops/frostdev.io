@@ -3,7 +3,7 @@ title: "Profiles and mods"
 nav: "Profiles and mods"
 description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, single-file .kiln mods, update notices, rolling back an update, and mod settings in the launcher or in game."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-16"
 ---
 
 ## Profiles
@@ -13,7 +13,7 @@ launcher's main screen (**Play**) is one list of every mod you added, for whatev
 Every game start uses that list, Steam's included. If you uninstall Kiln and install it again, the profile you used is
 loaded again, and a mod you drop goes into it.
 
-<!-- shot: launcher-profiles | Settings, Profiles: the saved profiles with Load, and "Save current as..." -->
+<!-- shot: launcher-profiles | Settings, Profiles: the saved profiles with Load, and "Copy this profile..." -->
 
 A profile is a saved set of mods and their switches. For several sets (one for a server, one for a solo run), open
 **Settings**, **Profiles**:
@@ -21,7 +21,8 @@ A profile is a saved set of mods and their switches. For several sets (one for a
 | Action | Does |
 |---|---|
 | Load | makes that profile the one in use. The list on Play then shows its mods |
-| Save current as... | saves the mods and switches you have now under a new name. The profile you had stays loaded |
+| Copy this profile... | copies your mods, switches and configs under a new name. One window asks for the name, which worlds and characters the copy uses, and whether to load it now. Before 0.2.0-dev.33.10 this button was called **Save current as...** |
+| New empty profile... | makes a profile without mods, with the same choices |
 | Rename | renames a profile |
 | Folders and notes | the profile's name, mod data, [drop-in folders](#drop-in-folders) and notes |
 | Worlds & characters | opt into per-profile isolated saves (since 0.2.0-dev.32.30, off by default): seeds a profile-owned copy of your worlds and characters (or empty slots), backs up and swaps on profile switch with swap-journal recovery (account settings stay shared), and stashes saves safely without deleting them if switched off |
@@ -31,13 +32,14 @@ A profile is a saved set of mods and their switches. For several sets (one for a
 **Profiles share the same worlds and characters until you give one its own.** If you switch off a mod that a world needs
 and then load that world, the change can stay, for your other profiles too. To try mods without that risk:
 
-1. Close the game. On the **Saves** page, scroll down to the **Backups** box and press **Back up now**.
-2. Here in **Profiles**, press **Save current as...** to copy your profile.
-3. In the copy's `···` menu, choose **Worlds & characters...**, then **Own saves**. Pick **Copy current worlds & characters** or
-   **Start with empty slots** and press **Apply save setting**.
-4. Press **Load** on the copy. Load your first profile again to get its worlds, characters and mods back.
+1. Close the game. Here in **Profiles**, press **Copy this profile...** and give the copy a name.
+2. For its worlds and characters, pick **Own copy of the current ones** or **Empty slots**. If you leave it on **Keep using the same ones**, the copy shares your worlds. Kiln backs up your current ones first.
+3. Turn on **Load this profile now**, and finish. The message at the end says what was copied and how to switch back.
+4. Press **Load** next to your first profile to get its worlds, characters and mods back.
 
-**Use own saves...** on the **Saves** page changes the profile that is loaded now, so load the copy before you use it there.
+To change this later, open the profile's `···` menu and choose **Worlds & characters...**.
+
+**Use own saves for ...** on the **Saves** page changes the profile that is loaded now, so load the copy before you use it there.
 
 Each profile shows how many mods it has (of every kind) and the server it is for. A [server's modpack](/kiln/wiki/modpacks)
 makes a profile named **Server: &lt;name&gt;**, listed here too. When a profile other than **My mods** is loaded, Play
@@ -50,7 +52,10 @@ A broken profile file means **no mods at all**, with the reason in the log. Kiln
 0.2.0-dev.32.21 **Play** also checks the profile before it starts the game: if it can't load the one you picked, the game
 does not start, and Play tells you why, instead of quietly starting without your mods.
 
-The launcher no longer has a **Profiles** page, a profile picker on Play, a profile's Mods, Native, EMF, Engines, Configs
+Want profiles one click away? **Settings**, **General**, **Tabs at the top** can show a **Profiles** tab in the launcher's top bar
+(since 0.2.0-dev.33.10, off by default).
+
+The launcher no longer has a profile picker on Play, a profile's Mods, Native, EMF, Engines, Configs
 and Saves tabs, or a **Library** page. Where those went:
 
 | Was | Now |

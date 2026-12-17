@@ -3,7 +3,7 @@ title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-16"
 ---
 
 **A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
@@ -34,7 +34,7 @@ The policy is separate for client and server, in `kiln/kiln.json`:
 Since 0.2.0-dev.32.8, the launcher warns and backs up before starts where Kiln's mods are or may be off:
 **Vanilla**, **Without mods**, an unverified build under `verified-only`, and a start that may ask the question.
 
-The copy holds your saves **and Kiln's own records of each world**. On the **Saves** page, scroll down to the **Backups** box and look for
+The copy holds your saves **and Kiln's own records of each world**. On the **Saves** page, press **Backups** at the top to jump to the list and look for
 **before a start without mods** or **before an unverified start**. If the backup fails, the game does not start.
 The oldest recovery backup marked as a start without mods is kept until you delete it. Kiln copies the saves;
 it does not rewrite the game's save files to make this backup.
