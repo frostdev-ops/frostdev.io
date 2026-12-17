@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.9",
-  "latestId": "dev-33-9",
-  "totalCount": 138,
+  "latestVersion": "0.2.0-dev.33.10",
+  "latestId": "dev-33-10",
+  "totalCount": 139,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 10,
-      "latest": "0.2.0-dev.33.9",
-      "latestId": "dev-33-9",
+      "count": 11,
+      "latest": "0.2.0-dev.33.10",
+      "latestId": "dev-33-10",
       "latestDate": "2026-12-16",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.10",
+      "id": "dev-33-10",
+      "short": "dev.33.10",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-16",
+      "title": "Kiln 0.2.0-dev.33.10",
+      "summary": "A feature and fixes release for players, server admins and mod authors. Kiln now grows the game’s building memory pool on demand beyond the vanilla 38 MiB limit, warns before opening expanded worlds without Kiln, provides the framework for per-entity held-weapon glows and feeder food lookups, reserves near memory for skill tree labels at boot, and polishes the launcher’s Profiles, Saves and Game art screens. Update the client and dedicated server together. Mod authors using the new APIs need mod API 0.2.65 and the 0.2.0-dev.33.10 SDK.",
+      "apiVersion": "0.2.65",
+      "apiUnchanged": false,
+      "changeCount": 10,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Dynamic uncapped building memory",
+        "Important world compatibility note for expanded builds",
+        "Launcher vanilla-safety save guard and Doctor diagnostics",
+        "Guided Profiles setup and optional Profiles tab"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.10"
+    },
     {
       "version": "0.2.0-dev.33.9",
       "id": "dev-33-9",
