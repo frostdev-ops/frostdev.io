@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.10",
-  "latestId": "dev-33-10",
-  "totalCount": 139,
+  "latestVersion": "0.2.0-dev.33.11",
+  "latestId": "dev-33-11",
+  "totalCount": 140,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 11,
-      "latest": "0.2.0-dev.33.10",
-      "latestId": "dev-33-10",
-      "latestDate": "2026-12-16",
+      "count": 12,
+      "latest": "0.2.0-dev.33.11",
+      "latestId": "dev-33-11",
+      "latestDate": "2026-12-17",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.11",
+      "id": "dev-33-11",
+      "short": "dev.33.11",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-17",
+      "title": "Kiln 0.2.0-dev.33.11",
+      "summary": "A stability, performance and fixes release for players, server admins and mod authors. Kiln caches enlarged-altar terrain compaction across autosaves so multi-altar worlds stop hitching every 30 seconds, keeps per-item mod bonuses attached on join when players wear twin rings or carry duplicate items, removes remaining world-thread stalls from registry publishing and periodic perk/buff scans, tears down the launcher’s WebGL fire while Enshrouded starts and runs, adds Ui.OpenSettings as the framework for mods to deep-link into Kiln’s Settings menu, and brings Simplified Chinese overlap-warning translations. Update the client and dedicated server together. Mod authors using Ui.OpenSettings need mod API 0.2.66 and the 0.2.0-dev.33.11 SDK.",
+      "apiVersion": "0.2.66",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "No more 30-second autosave freezes on enlarged-altar worlds",
+        "Per-item mod bonuses survive joins with twin gear and player storage",
+        "Smoother gameplay and clearer stall attribution",
+        "Launcher WebGL fire teardown while Enshrouded starts and runs"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.11"
+    },
     {
       "version": "0.2.0-dev.33.10",
       "id": "dev-33-10",

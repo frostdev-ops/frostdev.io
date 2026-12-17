@@ -8,13 +8,14 @@ Only stage names, times and the version go out: never a path, a commit, a host o
   ops/kiln-build-status.py            loop, upload every few seconds
   ops/kiln-build-status.py --print    one status to stdout, nothing uploaded
 """
-import glob, json, os, re, subprocess, sys, time, urllib.request
+import datetime, glob, json, os, re, subprocess, sys, time, urllib.request
 
 ROOT = '/mnt/Dongus/kiln-wave'
 HOST = os.environ.get('KILN_STATUS_HOST', 'loothing-vps')
 REMOTE = '/opt/frostdev-downloads/kiln/updates/build/status.json'
 FEED = 'https://frostdev.io/kiln/updates/dev/latest.json'
 STEP = re.compile(r'^== (.+?) \((\d+)s\)\s*$')
+RESUMED = re.compile(r'^######## resumed (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z):')
 
 # What a player reads for each stage; the first pattern that matches the log's stage name wins.
 LABELS = [
@@ -24,55 +25,162 @@ LABELS = [
     (r'^stage/bundle gate', 'Check the server bundle'), (r'^kiln-eml', "Build the EML inspector"),
     (r'^runtime:', 'Build the runtime (native and managed)'), (r'^third-party notices', 'Collect third-party notices'),
     (r'^Authenticode', 'Sign the Windows files'), (r'^runtime bundle', 'Pack the runtime'),
+    (r'^launcher: Linux, the AppImage', 'Pack the Linux AppImage'),
     (r'^launcher: Linux', 'Build the launcher for Linux'), (r'^notices for the AppImage', 'Notices for the AppImage'),
     (r'^SDK packages', 'Pack the SDK'), (r'^launcher: Windows', 'Build the launcher for Windows'),
     (r'^launcher: Nexus Mods build, Linux', 'Build the Nexus launcher for Linux'),
     (r'^launcher: Nexus Mods build, Windows', 'Build the Nexus launcher for Windows'),
-    (r'^VS Code extension', 'Build the VS Code extension'), (r'^sample mods', 'Build the sample mods'),
+    (r'^VS Code extension', 'Build the VS Code extension'), (r'^Kiln\.LibraryCheck', 'Build the library checker'),
+    (r'^sample mods', 'Build the sample mods'),
     (r'^assemble ', 'Assemble the release'), (r'^updater signatures', 'Sign the updates'),
     (r'^update manifests', 'Write the update manifests'), (r'^README', 'Write the readme and checksums'),
     (r'^checks', 'Run the release checks'), (r'^API record', 'Record the shipped API'),
     (r'^Nexus Mods \(dry run\)', 'Rehearse the Nexus upload'), (r'^done', 'Done'),
 ]
 
+REUSED_LABELS = {
+    'api-index': 'Index the mod API',
+    'preflight-docs': 'Check the SDK documentation',
+    'export': 'Export the source',
+    'cook-tools': 'Build the cook tools',
+    'cli': 'Build kilnctl and the kiln tool',
+    'eml-inspect': 'Build the EML inspector',
+    'runtime': 'Build the runtime (native and managed)',
+    'launcher-linux': 'Build the launcher for Linux',
+    'launcher-linux-final': 'Pack the Linux AppImage',
+    'sdk': 'Pack the SDK',
+    'launcher-windows': 'Build the launcher for Windows',
+    'samples': 'Build the sample mods',
+    'folder': 'Assemble the release',
+    'checks': 'Run the release checks',
+}
+
 def label(name):
+    if ': reused' in name:
+        stage = name.split(':', 1)[0].strip()
+        if stage in REUSED_LABELS:
+            return REUSED_LABELS[stage]
     for pat, text in LABELS:
         if re.search(pat, name):
             return text
-    # an unknown stage: keep its words, drop anything that could be a path, a hash or a host
-    clean = re.sub(r'\s+/\S+|[0-9a-f]{12,}|\S+@\S+', '', name).strip()
-    return clean[:60] or 'Build step'
+    # Keep unknown log text entirely local. These are fixed, public labels.
+    for prefix, title in [('preflight', 'Check build prerequisites'), ('doc gate:', 'Check the SDK documentation'),
+                          ('the pinned Python', 'Prepare Python for the Windows launcher'),
+                          ('native DLLs:', 'Build the Windows libraries'), ('resume plan', 'Check reusable build steps')]:
+        if name.startswith(prefix):
+            return title
+    return 'Build step'
 
 def key(name):
     return label(name)
 
-def steps(path):
-    out = []
+def parse_iso_utc(text):
+    try:
+        return int(datetime.datetime.strptime(text, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc).timestamp())
+    except ValueError:
+        return None
+
+def parse_segments(path):
+    """Read a release log split at '######## resumed <ISO>:' boundaries."""
+    segments = [{'started_utc': None, 'steps': []}]
     try:
         with open(path, errors='replace') as f:
             for line in f:
+                rm = RESUMED.match(line)
+                if rm:
+                    segments.append({'started_utc': parse_iso_utc(rm.group(1)), 'steps': []})
+                    continue
                 m = STEP.match(line)
                 if m:
-                    out.append((m.group(1), int(m.group(2))))
+                    segments[-1]['steps'].append((m.group(1), int(m.group(2))))
+    except OSError:
+        return []
+    return [seg for seg in segments if seg['steps'] or seg['started_utc'] is not None]
+
+def steps(path):
+    segs = parse_segments(path)
+    if not segs:
+        return []
+    if len(segs) == 1:
+        return segs[0]['steps']
+    # Flatten completed stages across resumed segments for callers expecting [(name, at)].
+    out = []
+    seen = set()
+    offset = 0
+    for idx, seg in enumerate(segs):
+        st = seg['steps']
+        if not st:
+            continue
+        is_last = idx == len(segs) - 1
+        end = len(st) if is_last else max(0, len(st) - 1)
+        for i in range(end):
+            name, at = st[i]
+            k = key(name)
+            if idx > 0 and (': reused' in name or name.startswith('resume plan') or (k in seen and k != 'Done')):
+                continue
+            out.append((name, offset + at))
+            seen.add(k)
+        if not is_last:
+            offset += max(0, st[-1][1] - st[0][1])
+    return out
+
+def _log_mtime(d):
+    times = []
+    for p in (os.path.join(d, 'final.log'), os.path.join(d, 'work', 'release.log')):
+        try:
+            times.append(os.path.getmtime(p))
+        except OSError:
+            pass
+    stamps_dir = os.path.join(d, 'work', 'stamps')
+    try:
+        for entry in os.scandir(stamps_dir):
+            try:
+                times.append(entry.stat().st_mtime)
+            except OSError:
+                pass
     except OSError:
         pass
-    return out
+    return max(times) if times else None
 
 def runs():
     found = []
     for d in glob.glob(f'{ROOT}/dev*/out/release-dev*/'):
-        log = os.path.join(d, 'final.log')
-        if not os.path.exists(log):
-            log = os.path.join(d, 'work', 'release.log')
-        if os.path.exists(log):
-            found.append((os.path.getmtime(log), d, log))
+        work_log = os.path.join(d, 'work', 'release.log')
+        final_log = os.path.join(d, 'final.log')
+        # Prefer work/release.log while work/ exists: release.sh writes every step and
+        # appends across --resume there, whereas run.sh may overwrite final.log.
+        log = None
+        if os.path.exists(work_log) and (not os.path.exists(final_log) or steps(work_log)):
+            log = work_log
+        elif os.path.exists(final_log):
+            log = final_log
+        elif os.path.exists(work_log):
+            log = work_log
+        if log:
+            mt = _log_mtime(d)
+            if mt is not None:
+                found.append((mt, d, log))
     return sorted(found, reverse=True)
 
+DEV_VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+-dev\.([0-9]+(?:\.[0-9]+)*)')
+HOLD_DIR = os.path.expanduser('~/.config/kiln-build-status')
+
+def release_id(d):
+    match = re.fullmatch(r'release-dev([0-9]+)', os.path.basename(os.path.normpath(d)))
+    return match[1] if match else None
+
 def version_of(d):
+    ident = release_id(d)
     for p in sorted(glob.glob(os.path.join(d, 'kiln-*'))):
-        m = re.fullmatch(r'kiln-(\d+\.\d+\.\d+[0-9A-Za-z.\-+]*)', os.path.basename(p))
-        if m and os.path.isdir(p):
-            return m.group(1)
+        v = os.path.basename(p)[5:]
+        m = DEV_VERSION.fullmatch(v)
+        if m and os.path.isdir(p) and (not ident or m[1].replace('.', '') == ident):
+            return v
+    # The output folder does not exist yet during the early stages.
+    wave = os.path.basename(os.path.dirname(os.path.dirname(os.path.normpath(d))))[3:]
+    if wave.isdigit() and ident and ident.startswith(wave):
+        suffix = ident[len(wave):]
+        return '0.2.0-dev.' + wave + ('.' + suffix if suffix else '')
     return None
 
 def reference(all_runs, current):
@@ -91,15 +199,17 @@ def reference(all_runs, current):
 # The feed is read at most once every 10 minutes and the last answer is kept in between. The loop below runs every 5
 # seconds; asking the feed each time was about 12 requests a minute, which HQ's active-user count took for launcher
 # update checks (stats/kiln-updates.mjs now counts only the launcher's own updater, but the feed is still a public
-# address and owes nothing to a status page).
+# address and owes nothing to a status page). During the brief publishing window after a build finishes, check every 30s
+# so the page flips to Live promptly.
 FEED_EVERY = 600
+FEED_EVERY_PUBLISHING = 30
 _live = {'at': None, 'version': None}
 
-def live_version(now=None):
+def live_version(now=None, interval=FEED_EVERY):
     now = time.monotonic() if now is None else now
-    if _live['at'] is not None and now - _live['at'] < FEED_EVERY:
+    if _live['at'] is not None and now - _live['at'] < interval:
         return _live['version']
-    _live['at'] = now                    # a failed ask also waits: the next one is ten minutes away
+    _live['at'] = now                    # a failed ask also waits
     try:
         with urllib.request.urlopen(urllib.request.Request(FEED, headers={'User-Agent': 'kiln-build-status'}), timeout=8) as r:
             _live['version'] = json.load(r).get('version')
@@ -107,12 +217,105 @@ def live_version(now=None):
         pass                             # keep the last answer (None before the first one)
     return _live['version']
 
-def building(version):
+def active_releases():
+    # Ask the user manager about running release units.
     try:
-        out = subprocess.run(['pgrep', '-af', 'tools/release/release.sh'], capture_output=True, text=True).stdout
+        result = subprocess.run(['systemctl', '--user', 'list-units', '--no-legend', '--plain',
+                                 '--no-pager', '--state=running', 'kiln-release-*.service'],
+                                capture_output=True, text=True, timeout=5, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return set(re.findall(r'^\s*kiln-release-([0-9]+)\.service\s', result.stdout, re.M))
+
+def _read_flock_inodes():
+    """Read-only snapshot of active kernel FLOCK dev:inode keys from /proc/locks (never acquires any lock)."""
+    inodes = set()
+    try:
+        with open('/proc/locks', encoding='utf-8', errors='replace') as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 6 and parts[1] == 'FLOCK':
+                    inodes.add(parts[5])
+    except OSError:
+        pass
+    return inodes
+
+def _lock_active(d, flock_inodes):
+    """True when release.sh (not --preflight-only) currently holds work/.release.lock."""
+    lock_path = os.path.join(d, 'work', '.release.lock')
+    try:
+        st = os.stat(lock_path)
     except OSError:
         return False
-    return any(f' {version} ' in line + ' ' for line in out.splitlines())
+    inode_key = f'{os.major(st.st_dev):02x}:{os.minor(st.st_dev):02x}:{st.st_ino}'
+    if inode_key not in flock_inodes:
+        return False
+    try:
+        with open(lock_path, encoding='utf-8', errors='replace') as f:
+            info = f.readline(512)
+        if 'preflight only' in info:
+            return False
+    except OSError:
+        pass
+    return True
+
+def _proc_release_cmdlines():
+    """Pure-Python scan of this user's /proc/<pid>/cmdline for running release.sh or run.sh builds."""
+    uid = os.getuid()
+    found = []
+    try:
+        entries = os.scandir('/proc')
+    except OSError:
+        return found
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            if entry.stat().st_uid != uid:
+                continue
+            with open(os.path.join(entry.path, 'cmdline'), 'rb') as f:
+                raw = f.read(8192)
+        except OSError:
+            continue
+        if not raw:
+            continue
+        args = [a.decode('utf-8', 'replace') for a in raw.split(b'\0') if a]
+        if not args or '--preflight-only' in args:
+            continue
+        is_release = any(a == 'tools/release/release.sh' or a.endswith('/tools/release/release.sh') for a in args)
+        is_run_sh = any('/release-dev' in a and a.endswith('/run.sh') for a in args)
+        if not (is_release or is_run_sh):
+            continue
+        if is_run_sh and not is_release:
+            try:
+                with open(os.path.join(entry.path, 'environ'), 'rb') as f:
+                    env = f.read(65536)
+                if b'\0PREFLIGHT=1\0' in b'\0' + env + b'\0':
+                    continue
+            except OSError:
+                pass
+        found.append(args)
+    return found
+
+def _proc_active(d, version, cmdlines):
+    norm_d = os.path.normpath(d)
+    run_sh = os.path.join(norm_d, 'run.sh')
+    prefix = norm_d + os.sep
+    for args in cmdlines:
+        if run_sh in args:
+            return True
+        if any(a == 'tools/release/release.sh' or a.endswith('/tools/release/release.sh') for a in args):
+            if (version and version in args) or any(a == norm_d or a.startswith(prefix) for a in args):
+                return True
+    return False
+
+def is_run_active(d, version, active_units, flock_inodes, cmdlines):
+    ident = release_id(d)
+    if ident and ident in active_units:
+        return True
+    if _lock_active(d, flock_inodes):
+        return True
+    return _proc_active(d, version, cmdlines)
 
 NEXT_FILE = '/mnt/Dongus/kiln-wave/build-next.json'
 
@@ -131,55 +334,180 @@ def next_up():
     return {'version': d['version'], 'title': clean(d.get('title', 'On the anvil'), 60), 'text': clean(d.get('text', ''), 320),
             'items': [i for i in items if i]}
 
+def _file_birth(path, fallback):
+    try:
+        st = os.stat(path)
+        birth = getattr(st, 'st_birthtime', None)
+        if not birth:
+            r = subprocess.run(['stat', '-c', '%W', path], capture_output=True, text=True, timeout=5).stdout.strip()
+            birth = int(r) if r.isdigit() and int(r) > 0 else None
+        return int(birth) if birth else int(fallback)
+    except (OSError, subprocess.SubprocessError):
+        return int(fallback)
+
+def _build_stages(segs, log, mtime, effective_now, order, dur):
+    """Build (stages, done, elapsed, started) cleanly across single-run and resumed logs."""
+    if not segs:
+        return [], False, None, None
+    last_seg = segs[-1]
+    last_steps = last_seg['steps']
+    done = bool(last_steps) and last_steps[-1][0] == 'done'
+
+    if len(segs) == 1:
+        s = last_steps
+        last_at = s[-1][1] if s else 0
+        started = _file_birth(log, mtime - last_at) if s else None
+        if done:
+            elapsed = last_at
+        elif started is not None:
+            elapsed = max(last_at, int(effective_now - started))
+        else:
+            elapsed = last_at + max(0, int(effective_now - mtime))
+        names = [key(n) for n, _ in s]
+        plan = list(names)
+        for k in order:
+            if k not in plan and k != 'Done':
+                plan.append(k)
+        stages = []
+        for i, k in enumerate(plan):
+            if k == 'Done':
+                continue
+            if i < len(s) - 1 or (done and i < len(s)):
+                secs = max(0, s[i + 1][1] - s[i][1]) if i + 1 < len(s) else 0
+                stages.append({'label': k, 'state': 'done', 'seconds': secs, 'expected': dur.get(k)})
+            elif i == len(s) - 1 and not done:
+                stages.append({'label': k, 'state': 'active', 'seconds': max(0, (elapsed or 0) - s[i][1]), 'expected': dur.get(k)})
+            else:
+                stages.append({'label': k, 'state': 'todo', 'expected': dur.get(k)})
+        return stages, done, elapsed, started
+
+    # Multi-segment (--resume) log: preserve completed stages from earlier attempts and
+    # run the current segment against its own resumed timestamp without duplicating reused stages.
+    started = _file_birth(log, mtime)
+    stages = []
+    stage_index = {}
+    prior_elapsed = 0
+    for seg in segs[:-1]:
+        st = seg['steps']
+        if not st:
+            continue
+        for i in range(len(st) - 1):
+            name, at = st[i]
+            k = key(name)
+            if k == 'Done' or ': reused' in name or name.startswith('resume plan'):
+                continue
+            secs = max(0, st[i + 1][1] - at)
+            entry = {'label': k, 'state': 'done', 'seconds': secs, 'expected': dur.get(k)}
+            if k in stage_index:
+                stages[stage_index[k]] = entry
+            else:
+                stage_index[k] = len(stages)
+                stages.append(entry)
+        prior_elapsed += max(0, st[-1][1] - st[0][1])
+
+    curr_started = last_seg['started_utc'] or int(mtime - (last_steps[-1][1] if last_steps else 0))
+    curr_last_at = last_steps[-1][1] if last_steps else 0
+    curr_elapsed = curr_last_at if done else max(curr_last_at, int(effective_now - curr_started))
+    elapsed = prior_elapsed + curr_elapsed
+
+    # Apply non-reused stages executed in the current resumed segment.
+    preflight_labels = {
+        'Check build prerequisites', 'Check the public mod API',
+        'Index the mod API', 'Check the SDK documentation',
+    }
+    added_active = False
+    for i, (name, at) in enumerate(last_steps):
+        k = key(name)
+        if k == 'Done':
+            continue
+        is_final = i == len(last_steps) - 1
+        is_reused = ': reused' in name or name.startswith('resume plan')
+        if is_reused:
+            continue
+        if k in preflight_labels and k in stage_index and not is_final:
+            continue
+        if not is_final or done:
+            secs = max(0, last_steps[i + 1][1] - at) if i + 1 < len(last_steps) else 0
+            entry = {'label': k, 'state': 'done', 'seconds': secs, 'expected': dur.get(k)}
+            if k in stage_index:
+                stages[stage_index[k]] = entry
+            else:
+                stage_index[k] = len(stages)
+                stages.append(entry)
+        else:
+            if k in preflight_labels and k in stage_index:
+                # Still in early preflight of resume; fall through to the resume-active indicator below.
+                continue
+            entry = {'label': k, 'state': 'active', 'seconds': max(0, curr_elapsed - at), 'expected': dur.get(k)}
+            if k in stage_index:
+                idx = stage_index[k]
+                stages[idx] = entry
+                for j in range(idx + 1, len(stages)):
+                    stages[j] = {'label': stages[j]['label'], 'state': 'todo', 'expected': stages[j].get('expected')}
+            else:
+                stage_index[k] = len(stages)
+                stages.append(entry)
+            added_active = True
+
+    if not done and not added_active:
+        # Early seconds of --resume while still checking preflight / reused stages.
+        active_at = last_steps[-1][1] if last_steps else 0
+        stages.append({'label': 'Check reusable build steps', 'state': 'active',
+                       'seconds': max(0, curr_elapsed - active_at), 'expected': 10})
+
+    have = {x['label'] for x in stages}
+    for k in order:
+        if k not in have and k != 'Done':
+            stages.append({'label': k, 'state': 'todo', 'expected': dur.get(k)})
+            have.add(k)
+    return stages, done, elapsed, started
+
 def status(now=None):
     now = now or time.time()
     all_runs = runs()
     if not all_runs:
         return {'state': 'idle', 'updatedAt': int(now), 'next': next_up()}
-    mtime, d, log = all_runs[0]
+    active_units = active_releases()
+    flock_inodes = _read_flock_inodes()
+    cmdlines = _proc_release_cmdlines()
+    selected = next(
+        (row for row in all_runs if is_run_active(row[1], version_of(row[1]), active_units, flock_inodes, cmdlines)),
+        all_runs[0],
+    )
+    mtime, d, log = selected
     version = version_of(d)
-    s = steps(log)
+    run = is_run_active(d, version, active_units, flock_inodes, cmdlines)
+    segs = parse_segments(log)
+    last_steps = segs[-1]['steps'] if segs else []
+    done = bool(last_steps) and last_steps[-1][0] == 'done'
     order, dur, ref_total = reference(all_runs, d)
-    done = bool(s) and s[-1][0] == 'done'
-    last_at = s[-1][1] if s else 0
-    elapsed = last_at if done else last_at + max(0, int(now - mtime)) if not s else None
-    # the log's own clock: the last stage line says how many seconds in it was written
-    started = None
-    if s:
-        try:
-            with open(log, errors='replace') as f:
-                text = f.read()
-            # seconds since the newest stage line = now - file mtime at best; a busy stage keeps writing, so use the
-            # run's own start: the log file's birth, else its first stage time
-            st = os.stat(log)
-            birth = getattr(st, 'st_birthtime', None)
-            if not birth:
-                r = subprocess.run(['stat', '-c', '%W', log], capture_output=True, text=True).stdout.strip()
-                birth = int(r) if r.isdigit() and int(r) > 0 else None
-            started = int(birth) if birth else int(mtime - last_at)
-        except OSError:
-            started = int(mtime - last_at)
-    if not done and started:
-        elapsed = int(now - started)
+
+    live_interval = FEED_EVERY_PUBLISHING if (done and version and _live['version'] != version) else FEED_EVERY
+    live = live_version(interval=live_interval)
+    if not isinstance(live, str) or not DEV_VERSION.fullmatch(live):
+        live = None
+    held = bool(done and version and live != version and os.path.isfile(os.path.join(HOLD_DIR, 'hold-' + version)))
+    if done and version and live == version:
+        state = 'live'
+    elif held:
+        state = 'idle'
     elif done:
-        elapsed = last_at
-    run = building(version) if version else False
-    names = [key(n) for n, _ in s]
-    plan = list(names)
-    for k in order:                      # stages still to come, in the reference run's order
-        if k not in plan and k != 'Done':
-            plan.append(k)
-    stages = []
-    for i, k in enumerate(plan):
-        if k == 'Done':
-            continue
-        if i < len(s) - 1 or (done and i < len(s)):
-            secs = s[i + 1][1] - s[i][1] if i + 1 < len(s) else 0
-            stages.append({'label': k, 'state': 'done', 'seconds': secs, 'expected': dur.get(k)})
-        elif i == len(s) - 1 and not done:
-            stages.append({'label': k, 'state': 'active', 'seconds': max(0, (elapsed or 0) - s[i][1]), 'expected': dur.get(k)})
-        else:
-            stages.append({'label': k, 'state': 'todo', 'expected': dur.get(k)})
+        state = 'publishing'
+    elif run or now - mtime <= 180:
+        state = 'building'
+    else:
+        state = 'stopped'               # no process, no lock, and a silent log: failed or cancelled
+
+    # Freeze elapsed and active stage time when stopped instead of ticking up forever.
+    effective_now = min(now, mtime) if state == 'stopped' else now
+    stages, done, elapsed, started = _build_stages(segs, log, mtime, effective_now, order, dur)
+
+    if held:
+        message = 'Publication paused'
+        if live:
+            message += ' · ' + live.split('-dev.')[-1] + ' remains available'
+        stages.append({'label': message, 'state': 'done', 'seconds': 0, 'expected': None})
+
     total = sum((x.get('expected') or 60) for x in stages) or 1
     got = 0.0
     for x in stages:
@@ -190,21 +518,11 @@ def status(now=None):
             got += min(e * 0.97, x['seconds'])
     percent = 100.0 if done else max(0.0, min(99.0, 100.0 * got / total))
     eta = None if done else max(0, int(total - got))
-    live = live_version()
-    if done and live == version:
-        state = 'live'
-    elif done:
-        state = 'publishing'
-    elif run:
-        state = 'building'
-    elif now - mtime > 180:
-        state = 'stopped'               # no process and a silent log: failed or cancelled
-    else:
-        state = 'building'
+
     return {
         'version': version, 'state': state, 'percent': round(percent, 1), 'etaSeconds': eta, 'elapsedSeconds': elapsed,
         'startedAt': started, 'updatedAt': int(now), 'liveVersion': live, 'expectedSeconds': ref_total or None, 'stages': stages,
-        'next': next_up(),
+        'next': None if held else next_up(),
     }
 
 def upload(doc):

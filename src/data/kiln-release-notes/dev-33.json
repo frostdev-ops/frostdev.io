@@ -1,8 +1,139 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 11,
+  "count": 12,
   "releases": {
+    "dev-33-11": {
+      "version": "0.2.0-dev.33.11",
+      "id": "dev-33-11",
+      "short": "dev.33.11",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-17",
+      "title": "Kiln 0.2.0-dev.33.11",
+      "summary": "A stability, performance and fixes release for players, server admins and mod authors. Kiln caches enlarged-altar terrain compaction across autosaves so multi-altar worlds stop hitching every 30 seconds, keeps per-item mod bonuses attached on join when players wear twin rings or carry duplicate items, removes remaining world-thread stalls from registry publishing and periodic perk/buff scans, tears down the launcher’s WebGL fire while Enshrouded starts and runs, adds Ui.OpenSettings as the framework for mods to deep-link into Kiln’s Settings menu, and brings Simplified Chinese overlap-warning translations. Update the client and dedicated server together. Mod authors using Ui.OpenSettings need mod API 0.2.66 and the 0.2.0-dev.33.11 SDK.",
+      "apiVersion": "0.2.66",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "No more 30-second autosave freezes on enlarged-altar worlds",
+        "Per-item mod bonuses survive joins with twin gear and player storage",
+        "Smoother gameplay and clearer stall attribution",
+        "Launcher WebGL fire teardown while Enshrouded starts and runs"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.11",
+      "lead": [
+        "A stability, performance and fixes release for players, server admins and mod authors. Kiln caches enlarged-altar terrain compaction across autosaves so multi-altar worlds stop hitching every 30 seconds, keeps per-item mod bonuses attached on join when players wear twin rings or carry duplicate items, removes remaining world-thread stalls from registry publishing and periodic perk/buff scans, tears down the launcher’s WebGL fire while Enshrouded starts and runs, adds `Ui.OpenSettings` as the framework for mods to deep-link into Kiln’s Settings menu, and brings Simplified Chinese overlap-warning translations. Update the client and dedicated server together. Mod authors using `Ui.OpenSettings` need mod API 0.2.66 and the `0.2.0-dev.33.11` SDK."
+      ],
+      "sections": [
+        {
+          "id": "players-and-server-admins",
+          "kind": "players",
+          "title": "Players and server admins",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "No more 30-second autosave freezes on enlarged-altar worlds",
+                  "body": "Enlarged Flame Altar terrain compaction (`voxel_save`) now caches validated records across autosaves and re-compacts only modified chunks when you edit inside a base, turning full-world multi-altar saves (~1 s every 30 s at 12+ altars) into a few milliseconds while keeping all live material and world-safety checks intact. Thanks to Sammy for the report and multi-altar testing."
+                },
+                {
+                  "lead": "Per-item mod bonuses survive joins with twin gear and player storage",
+                  "body": "Fixed `Kiln.Saves` item matching so wearing twin items (such as two identical rings) alongside Kiln player storage or unrelated duplicate items across inventory/equipment links keeps their mod imprints and bonuses attached on join, tightened static display/wall-stand matching from `0.5 m` to `0.05 m` with safe legacy `0.5 m` holder recovery, and added persisted witness ordering (`Witness.Order`) across saves and storage transitions. Thanks to RuinousRaccoon for the detailed reports."
+                },
+                {
+                  "lead": "Smoother gameplay and clearer stall attribution",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Replaced `Runner::mu` lock holds in `kiln.content` with lock-free snapshots and off-lock registry report publishing, removing the remaining 120–250 ms world-thread freezes seen after `33.9` (thanks to RuinousRaccoon)."
+                    },
+                    {
+                      "body": "Gated the 100-step `GameDataMissing` perk/buff check on a zero-allocation change probe instead of unconditionally re-parsing all perk and buff definitions every ~1.7 s (20–80 ms periodic spikes), added timing attribution for mods’ `Post` handlers, and added a warning when synchronous config file writes take 250 ms or longer (noting when the write ran on the tick thread; thanks to HTR for the logs and diagnostics)."
+                    },
+                    {
+                      "body": "Hosted-world stall lines (`HostedPause`) and `tick-stats.jsonl` now name native Kiln services and `kiln-build voxel save` when they hold a step instead of blaming the offline pause menu."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Launcher WebGL fire teardown while Enshrouded starts and runs",
+                  "body": "On Play (Desktop and Steam Deck) and on external Steam launches, the launcher now destroys the Animated fire WebGL context (`WEBGL_lose_context`, `1×1` canvas shrink and unmount), pauses decorative CSS animations and defers GPU-probing render reports until after the game exits, freeing GPU memory and avoiding recurring stutter on hybrid or 8 GB laptops without disabling Animated fire permanently. Thanks to Hunter.M for the A/B testing that pinpointed the launcher fire."
+                },
+                {
+                  "lead": "Simplified Chinese overlap warnings",
+                  "body": "Added 40 Simplified Chinese translations for launcher mod-overlap warnings. Contributed by [felix-windsor](https://github.com/felix-windsor).",
+                  "tags": [
+                    {
+                      "label": "PR #246",
+                      "href": "https://github.com/frostdev-ops/kiln/pull/246"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Deep-link into Settings",
+                  "body": "Kiln provides `Ui.OpenSettings(string? modId = null)` (`Kiln.Ui`, `[Experimental(\"KILNX033\")]`, `[ClientOnly, AnyThread]`) as the framework for mods to open Kiln’s in-game Settings directory or jump straight to a specific mod’s settings form. Contributed by [crypticjunk](https://github.com/crypticjunk).",
+                  "tags": [
+                    {
+                      "label": "PR #338",
+                      "href": "https://github.com/frostdev-ops/kiln/pull/338"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Marker outline alpha fade",
+                  "body": "Compass diamond/strip strokes and world-label borders/progress bars now scale their outline alpha with the marker’s overall alpha so fading markers no longer leave dark rings behind. Thanks to sdfox945 for the report.",
+                  "tags": [
+                    {
+                      "label": "#330",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/330"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Mod API 0.2.66 and new `0.2.0-dev.33.11` SDK",
+                  "body": "Full additive release (1 new experimental public API entry, 0 breaking)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "Enlarged-altar voxel save caching, native hold attribution, lock-free registry publishing, `InstanceMatcher` twin-ring/storage matching, `GameData` 100-step poll gating, mod `Post` timing, launcher WebGL fire teardown, `Ui.OpenSettings` and marker outline alpha fade have been verified offline across native ASan/UBSan/TSan, managed (`Kiln.Saves.Tests`, `Kiln.Host.Tests`, `Kiln.Ui.Tests`, `Kiln.Api.Tests`, `Kiln.Contract.Tests`), Rust and Playwright suites. Live client and multi-altar world verification in-game is pending after release."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-10": {
       "version": "0.2.0-dev.33.10",
       "id": "dev-33-10",
