@@ -105,6 +105,8 @@ private string Fly(CommandContext c)
 - `Permissions.Has(player, node)` takes a `Player`, an `EntityId` or a `PermissionSubject`. For someone known by
   Steam id only (offline, a dashboard) use `PermissionSubject.ForSteamId(id)`; for a `PlayerRef` kept from an earlier
   session, `Permissions.PersonHas(playerRef, node)`, which asks by Steam id.
+- A [server window](/kiln/wiki/server-windows) can show a button only to players with a right. Check the right again
+  in its `Submit`.
 - `Permissions.Explain(subject, node)` answers why: allowed or not, the rule, where it came from and the groups.
 - A command's level is its `Permission` (`CommandPermission.Everyone`, `.Admin`, `.Console`). A subcommand stricter
   than its command gets its own node, or set `Node = "..."` yourself.

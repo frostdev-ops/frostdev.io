@@ -51,7 +51,8 @@ at the next start, with the old version kept for a rollback (Kilnwarden and othe
 id keeps exactly one copy.
 
 **Server windows.** The windows a server mod draws in the game, Kilnwarden's setup among them, wrap long lines and long
-button labels instead of running off the edge, and you can resize them (since 0.2.0-dev.32.20 and 32.21).
+button labels instead of running off the edge, and you can resize them (since 0.2.0-dev.32.20 and 32.21). To make one
+for your own mod, see [Server windows](/kiln/wiki/server-windows).
 
 **Putting Kilnwarden behind a reverse proxy.** In `kiln/data/kilnwarden/settings.json`, set `reverseProxy.enabled` to `true`, list your proxy's exact IPv4/IPv6 addresses or CIDR ranges (such as `172.20.0.0/24` or `10.0.0.0/8`, never hostnames) in `reverseProxy.trustedProxies`, and list bare DNS hostnames (no scheme, `:port`, or wildcards) in `allowedHosts`. Your proxy must forward `X-Forwarded-For` and `X-Forwarded-Proto: https` and preserve `Host` (or send `X-Forwarded-Host`) over HTTP/1.1 with WebSocket upgrades. For the matching Docker environment variables (`KILNWARDEN_REVERSE_PROXY`, `KILNWARDEN_TRUSTED_PROXIES`, `KILNWARDEN_ALLOWED_HOSTS`) and Caddy, Nginx, and Traefik examples, see [Putting Kilnwarden behind a reverse proxy](/kiln/wiki/docker-server#putting-kilnwarden-behind-a-reverse-proxy).
 

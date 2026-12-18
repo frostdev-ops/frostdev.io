@@ -90,7 +90,8 @@ clients see the chat as before.
 ## Commands that take a secret
 
 `Commands.Register(...).Sensitive()` or `[Command("...", Sensitive = true)]` keeps the line out of players' chat history and
-chat log: see [Commands and permissions](/kiln/wiki/code-mods#commands-and-permissions).
+chat log: see [Commands and permissions](/kiln/wiki/code-mods#commands-and-permissions). A [server window](/kiln/wiki/server-windows)
+can ask for a password or key too: its secret field is masked on screen and sealed before it leaves the game.
 
 ## Server settings
 
