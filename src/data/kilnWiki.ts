@@ -68,10 +68,7 @@ export const paths: ReadingPath[] = [
       ['packages', 'Read files inside a .kiln package and keep saved data outside it.'],
       ['release-your-mod', 'Test the download as a player and publish that ZIP on GitHub.'],
     ],
-    extras: [
-      'first-mod', 'hot-reload', 'debugging', 'hooks',
-      // 'share-a-game-function', // Extend Kiln
-    ],
+    extras: ['first-mod', 'hot-reload', 'debugging', 'hooks', 'share-a-game-function'],
   },
   {
     id: 'packs', label: 'I make modpacks', step: 'Make modpacks', group: 'crucible',

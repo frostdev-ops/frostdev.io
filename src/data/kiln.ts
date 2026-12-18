@@ -7,7 +7,7 @@ export const kilnWikiSections = [
   { id: 'players', title: 'Players', pages: ['quick-start', 'install', 'profiles', 'kiln-menu', 'launcher-notices', 'backups', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
   { id: 'crucible', title: 'Crucible modpacks', pages: ['first-modpack', 'crucible-share', 'crucible-install', 'update-a-modpack', 'pack-studio', 'crucible-website'] },
   { id: 'servers', title: 'Server admins', pages: ['first-modded-server', 'dedicated-servers', 'docker-server', 'servers', 'server-characters', 'permissions', 'admin-pages'] },
-  { id: 'modding', title: 'Modding', pages: ['data-pack-or-code', 'first-mod', 'code-mods', 'community-libraries', 'chat', 'hooks', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'packages', 'release-your-mod', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'windows-content-and-controller', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
+  { id: 'modding', title: 'Modding', pages: ['data-pack-or-code', 'first-mod', 'code-mods', 'community-libraries', 'chat', 'hooks', 'share-a-game-function', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'packages', 'release-your-mod', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'windows-content-and-controller', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
   {
     id: 'gameplay',
     title: 'Gameplay',
@@ -103,6 +103,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'first-mod': ['Kiln.Api'],
   'game-ui': ['Kiln.Ui'],
   'hooks': ['Kiln.Hooks', 'Kiln.Sigs'],
+  'share-a-game-function': ['Kiln.Api', 'Kiln.Hooks', 'Kiln.Registry'],
   'impact': ['Kiln.Abilities'],
   'inventory': ['Kiln.Items'],
   'player-storage': ['Kiln.Items'],
