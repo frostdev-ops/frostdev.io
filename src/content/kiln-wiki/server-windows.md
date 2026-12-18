@@ -188,5 +188,5 @@ If the window isn't listed, check the player's switches at the top of the Server
 > **Tested on a dedicated server.** Kiln `0.2.0-dev.33.16`, Enshrouded Steam build `27410843`: Camp Notes builds,
 > loads and offers its window. Nobody opened it from a game for this page.
 
-Every type is in the [API reference](/kiln/api/) under `Kiln.Blocks`. The full design, including how secrets are
+Every type is in the API reference: start at [`ServerUi`](/kiln/api/api/Kiln.ServerUi.html). The full design, including how secrets are
 sealed, is `docs/kiln/services/server-ui.md` in [Kiln's repository](https://github.com/frostdev-ops/kiln).
