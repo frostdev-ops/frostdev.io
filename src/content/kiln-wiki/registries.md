@@ -18,6 +18,10 @@ your mod doesn't. A field Kiln hasn't proven on the running build is refused wit
 Registries hold data only. [Data packs](/kiln/wiki/data-packs), [game data](/kiln/wiki/game-data) and the services
 (`Items`, `Content`, `World`) stay as they are: the older paths keep working, and registry edits layer on top of them.
 
+Looking for a game action instead of data? `Registries.GameFunctions.Find(id)` shows its status and
+`Registries.GameFunctions.Conflicts()` lists competing overrides. To add an action for other mods, see
+[Extend Kiln](/kiln/wiki/share-a-game-function).
+
 | Registry | Entries | Fields |
 |---|---|---|
 | `items` | every item | stack size, rarity, levels, power, speed, damage and armour kinds, stamina and mana cost, perks, socket |

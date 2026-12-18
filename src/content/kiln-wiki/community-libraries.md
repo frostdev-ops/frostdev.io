@@ -96,6 +96,9 @@ even when the game itself starts it.
 See the [C# registration guide](/kiln/api/modding/community-libraries.html#share-a-game-function)
 for supported signatures, package setup and what to do when a mapping fails.
 
+For a real server function, read [Extend Kiln](/kiln/wiki/share-a-game-function). It follows one clock update from a
+typed hook to a second mod that uses only the contract.
+
 ### Try Orchard
 
 Orchard is a simulated harvest shared by six example mods. It adds no trees to your game.

@@ -15,6 +15,9 @@ updated: "2026-12-05"
 [registries page](/kiln/wiki/registries) all hold: Kiln ids, `GameStart` and the other entry points, per-entry refusals, load
 order, the report in `kiln/state/registry.json`.
 
+For game actions, check `Registries.GameFunctions.Find(id)`. To offer an action to other mods, see
+[Extend Kiln](/kiln/wiki/share-a-game-function).
+
 | Registry | What it holds | Id of an entry |
 |---|---|---|
 | `creatures` | every creature (enemies, wildlife, farm animals, villagers): level, faction, size, health and damage scaling, 14 resistances, speeds, loot slots, an enemy's sight, a wild animal's taming steps | `game:enemy_vukah_melee` |

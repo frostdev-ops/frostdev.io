@@ -3,7 +3,7 @@ title: "Hooks and patches"
 nav: "Hooks"
 description: "Native APIs for detours, mid hooks, memory patches and symbols on game code and inside other mods' DLLs, from C# or a native plugin, through Kiln's one hook registry."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-18"
 ---
 
 > **Changed in 0.2.0-dev.21.** Every hook Kiln places on the game exe now goes through one registry, kiln.hooks v2.
@@ -11,9 +11,11 @@ updated: "2026-12-05"
 Hooks are for the rare mod that [blocks](/kiln/wiki/blocks), data packs and services can't cover. A hook runs your code
 inside a game function. It depends on the game build, so prefer the typed APIs where they exist.
 
-To let other mods call or hook the same action, [publish a game function](/kiln/wiki/community-libraries#share-a-game-function)
-in 33.8. Kiln orders the hooks, reports override conflicts and retires the entry on unload.
-The provider supplies the mapping for each supported game build.
+Before you hook, check the [gameFunctions list](/kiln/api/modding/registries/gameFunctions.html) and try
+`GameFunctions.FindBySymbol`: Kiln or another mod may already offer the action. To let other mods call or hook the
+same action, [publish a game function](/kiln/wiki/community-libraries#share-a-game-function) (since 33.8). Kiln orders
+the hooks, reports override conflicts and retires the entry on unload. The provider supplies the mapping for each
+supported game build. [Extend Kiln](/kiln/wiki/share-a-game-function) walks through it with two example mods.
 
 ## Check support
 
@@ -61,26 +63,29 @@ if (Capabilities.Is("hooks.typed") && Capabilities.Is(GetItemVolume.Capability))
         if (c.Item != 0 && c.Result.Has != 0) c.Result.Value *= 2;   // Result: a ref into the caller's buffer
     });
     if (!r.Ok) Log.Warn(r.Reason);                                   // a game update changed the function
-    OptS32 v = GetItemVolume.Invoke(0);                              // call the game's function yourself
+    // r.Handle tells you later whether a pending hook went in
 }
 ```
 
 New in 0.2.0-dev.29 (`KilnServices` `Hooks;Sigs`). A typed hook sees a game function as a
 function: integer, pointer, float and double arguments, stack arguments and struct returns. The classes in `Kiln.Sigs`
 are generated from descriptors that Kiln checks against the function's code at load, so a descriptor a game update no
-longer fits is refused with a reason that names the argument. Kiln.Sigs has ten of the game's functions (item volume,
-attributes, time scale and game time, weather, components, and more); a mod's own sigdb fragment can describe its own
-functions, which become classes `Kiln.Sigs.<ModId>.<Name>`.
+longer fits is refused with a reason that names the argument. The check covers how the function receives its
+arguments, not what they mean: check that yourself on each game build. Kiln.Sigs has 18 of the game's functions (item
+volume, attributes, time scale and game time, weather, components, and more). A mod's own sigdb fragment can describe
+its own functions, which become classes `Kiln.Sigs.<ModId>.<Name>`. Those classes are `unsafe`, so the project needs
+`<AllowUnsafeBlocks>true</AllowUnsafeBlocks>`.
 
-- **`Call`** has one typed property per argument, `Result`, `CallOriginal()` and `Skip()`. Without either, the
-  function runs after your handler with the arguments as it left them.
+- **`Call`** has one typed property per argument, `CallOriginal()` and `Skip()`. A function that returns a value also
+  has `Result`. Without either method, the function runs after your handler with the arguments as it left them.
 - **When it goes in.** A typed hook is written into the game only after Kiln has checked every game thread. One asked
   for during a step is pending until the next safe tick (`HookResult.Pending`, `HookHandle.State`,
   `HookHandle.Reason`); if the threads can't be checked, Kiln tries at three safe ticks, then the handle says `Refused`
   with the reason and `HookRefusedEvent` is posted. While a world runs, at most four first installations are admitted
   in each 5 ms window (each first hook on a game function briefly stops the game's other threads for the check).
-- **`Invoke`** calls the game's function through its hook chain, after checking the descriptor it was compiled with
-  against the game it runs in. Some are for the tick thread only.
+- **`Invoke`** exists only where the descriptor allows direct calls. It calls the game's function through its hook
+  chain, after checking the descriptor it was compiled with against the game it runs in. Some are for the tick thread
+  only.
 - **Faults.** An exception in a handler is caught, and the game gets the original's result, also one returned in a
   buffer. A null reference in your handler's own code is caught like any exception; any other access violation (in
   native code your handler calls, or at another address) still ends the game, as anywhere in managed code.
@@ -113,8 +118,10 @@ Hooks.Mid("GetEntityTransform", (ref Registers r) => Log.Info($"entity arg r8 = 
 - `Symbols.Get(name)`, `TryGet`: a function's address by Kiln's name for it.
 - `Symbols.Find(pattern)`, `FindAll`, `Hole(pattern, match, hole)`: scan the game for a byte pattern. They match the exe
   file's code, so another mod's hooks don't hide a match.
-- Your own names: ship `sigdb/server.json` and `sigdb/client.json` with every name prefixed `<modid>/`, and call
-  `Symbols.LoadShipped()` once in `OnLoad`. Kiln finds them by pattern on each game build, so you hard-code no offsets.
+- Your own names: prefix every name with `<modid>/`. Ship `sigdb/server.json` for the server, `sigdb/client.json` for
+  the client, or both if the mod runs on both. Call `Symbols.LoadShipped()` once in `OnLoad` and check its result. Kiln
+  finds them by pattern on each game build, so you hard-code no offsets.
+  [Extend Kiln](/kiln/wiki/share-a-game-function#find-the-real-function) shows both files and the generated descriptor.
 
 ```csharp
 public override void OnLoad()

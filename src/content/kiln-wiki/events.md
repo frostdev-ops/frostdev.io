@@ -182,8 +182,11 @@ if (!ev.Canceled) StartStorm(ev.Strength);
 ```
 
 Derive from `KilnEvent`, `CancelableEvent`, `ResultEvent` or `CancelableResultEvent`. Other mods subscribe to your type
-like any other, through a shared library mod ([Other mods](/kiln/wiki/other-mods)). Posting inside a handler works.
+like any other, through a shared library mod ([Other mods](/kiln/wiki/code-mods#other-mods)). Posting inside a handler works.
 `Events.HasSubscribers<T>()` is cheap: check it before building an expensive event.
+
+When the game itself starts the action, check `GameFunctions.All()` first. [Extend Kiln](/kiln/wiki/share-a-game-function)
+shows how a second mod can observe a game function with only the provider's contract.
 
 ## The game's own ECS events
 

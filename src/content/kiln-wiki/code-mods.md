@@ -2,7 +2,7 @@
 title: "Code mods"
 description: "The Mod class, the tick thread, events, configs, commands, permissions, saved data, other mods, what a call does when it cannot work, game-build capabilities and ownership of live changes."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-18"
 ---
 
 Start with [Data pack or code?](/kiln/wiki/data-pack-or-code) to see which parts of your idea need a program.
@@ -39,8 +39,9 @@ have on its first start: [OnBoot](/kiln/wiki/onboot).
 
 ## The tick thread
 
-The server steps its world about 24 times a second. `OnLoad`, handlers and every `await` run on that thread, between
-steps. Game state may only be touched there.
+A dedicated server steps its world about 24 times a second. `OnLoad`, handlers and every `await` run on that thread,
+between steps. Game state may only be touched there. A game [hook](/kiln/wiki/hooks) is the exception: it runs on
+whichever thread called the game function, which can be a worker, so keep it short and leave world work to the tick.
 
 - From a timer or web request, come back first: `Context.Scheduler.Post(() => ...)` or
   `await Context.Scheduler.NextTick()`.
@@ -167,6 +168,10 @@ Community libraries are on by default in 33.8. A mod can offer a typed API to an
 mod or register a game function that others can call and hook. The
 [Community libraries guide](/kiln/wiki/community-libraries) covers setup, the older 33.7
 opt-in, the provider template and two examples you can build.
+
+`GameFunctions.All()` lists the actions Kiln and loaded mods already offer. If yours is missing,
+[Extend Kiln](/kiln/wiki/share-a-game-function) shows how one server mod hooks it and a second mod reads the
+result through a contract.
 
 ### Share a function with an EMF Lua mod
 
