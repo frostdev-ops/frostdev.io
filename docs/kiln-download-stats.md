@@ -165,7 +165,11 @@ HQ's lead chart pairs Kiln's game starts with ShroudForge's update checks (`pair
 ShroudForge's updater reads a small checksum file of its GitHub release at each game start, so that asset's public
 download counter grows by about one per game start (`COMPARE_REPO`, `otherLoaderTotals`); a ShroudForge day is the
 difference between the last total collected on that day and on the day before (hourly collection: the last one of a day
-is about 23:07 UTC, so its day is shifted by about an hour against Kiln's exact UTC day). Days are paired by name from
+is about 23:07 UTC, so its day is shifted by about an hour against Kiln's exact UTC day). The day is counted on the
+newest stable release alone, plus any stable release published during it (`otherLoaderDays`): shroudforge.net's build
+reads the checksum file of every release each time a build is published, so the sum over all releases jumps on days
+with many builds (2026-12-17: 3,086 in the sum, 532 real). Days stored before 2026-12-18 name only the newest stable
+release; a day on which it was replaced reads the old one's counter from a later total and is marked `approx`. Days are paired by name from
 the first day with a Kiln game start; a day without a ShroudForge number is not drawn. Each side's 7-day peak is the most
 of the last 7 finished days; today is drawn pale and has no peak. The ratio line is Kiln's peak over ShroudForge's.
 Caveats on the page: Kiln's starts miss launchers older than 0.2.0-dev.32.3 and starts made straight from Steam;

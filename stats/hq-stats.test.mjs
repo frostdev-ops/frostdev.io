@@ -525,3 +525,28 @@ test('the other loader: checksum fetches and zips are summed, days are differenc
   const days = otherLoaderDays([{ day: '2026-11-30', at: 'x', checks: 100, zips: 5 }, { day: '2026-12-01', at: 'y', checks: 160, zips: 6 }, { day: '2026-12-03', at: 'z', checks: 300, zips: 9 }]);
   assert.deepEqual(days.map((d) => d.checks), [null, 60, null]); // a gap of a day gives no difference
 });
+
+test('the other loader: a day counts the newest stable release, not the files a website build reads', async () => {
+  const st = (tag, published, checks) => ({ tag, published, checks });
+  const v4 = '2026-12-09T16:48:07Z', v5 = '2026-12-16T18:49:00Z', v6 = '2026-12-19T10:00:00Z';
+  const days = otherLoaderDays([
+    { day: '2026-12-15', at: '2026-12-15T23:07:06.255Z', checks: 208764, zips: 10, stable: st('v4', v4, 2714) },
+    { day: '2026-12-16', at: '2026-12-16T23:08:56.602Z', checks: 209991, zips: 20, stable: st('v5', v5, 202) }, // v4 is replaced: read from the next total that names it
+    { day: '2026-12-17', at: '2026-12-17T23:08:24.422Z', checks: 213077, zips: 30, stable: st('v5', v5, 734) }, // twelve builds published: the sum grows by 3,086
+    { day: '2026-12-18', at: '2026-12-18T23:08:00.000Z', checks: 213900, zips: 40, stable: st('v5', v5, 1100), stables: [st('v4', v4, 3036), st('v5', v5, 1100)] },
+    { day: '2026-12-19', at: '2026-12-19T23:08:00.000Z', checks: 215000, zips: 50, stable: st('v6', v6, 300), stables: [st('v4', v4, 3050), st('v5', v5, 1500), st('v6', v6, 300)] },
+  ]);
+  assert.deepEqual(days.map((d) => d.checks), [null, 202 + (3036 - 2714), 532, 366, 400 + 300]);
+  assert.deepEqual(days.map((d) => !!d.approx), [false, true, false, false, false]);
+  assert.deepEqual(days.map((d) => d.zips), [null, 10, 10, 10, 10]);
+  assert.deepEqual(days.map((d) => d.checksTotal), [208764, 209991, 213077, 213900, 215000]);
+  // the totals GitHub is asked for carry every stable release, so the next day needs no later total
+  const fetcher = async () => Response.json([
+    { tag_name: 'v4', prerelease: false, published_at: v4, assets: [{ name: 'shroudforge-4.zip.sha256', download_count: 3036 }] },
+    { tag_name: 'v5', prerelease: false, published_at: v5, assets: [{ name: 'shroudforge-5.zip.sha256', download_count: 1100 }] },
+    { tag_name: 'v6-dev', prerelease: true, published_at: v6, assets: [{ name: 'shroudforge-6.zip.sha256', download_count: 9 }] },
+  ]);
+  const totals = await otherLoaderTotals('a/b', { fetcher });
+  assert.deepEqual(totals.stables, [st('v4', v4, 3036), st('v5', v5, 1100)]);
+  assert.equal(totals.stable.tag, 'v5');
+});

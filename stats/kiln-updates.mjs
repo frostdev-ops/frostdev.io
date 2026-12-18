@@ -124,6 +124,10 @@ export function buildUpdatesData(days, now, other = null) {
 // update (its bootstrap runs `--startup-check` at each game start), so that asset's public download counter grows by
 // about one per check. GitHub shows only running totals: the last total of each day is kept, and a day's checks are
 // that total minus the day before's. Only what GitHub shows anyone; nothing about ShroudForge's users is read.
+// Its updater asks for the newest stable release's file, so a day is counted on that release alone. The sum over all
+// releases is not a count of checks: shroudforge.net's build reads the checksum file of every release each time a build
+// is published (website/tools/security-reports.mjs there), which adds one fetch per release per build. Twelve builds on
+// 2026-12-17 made that day's sum 3,086 against 532 on the newest stable release.
 
 /** The totals of one repository's release assets: checks (`*.zip.sha256`) and downloads (`*.zip` of the loader). */
 export async function otherLoaderTotals(repo, { fetcher = fetch, token = '' } = {}) {
@@ -148,7 +152,7 @@ export async function otherLoaderTotals(repo, { fetcher = fetch, token = '' } = 
     }
     if (list.length < 100) break;
   }
-  return { checks, zips, stable, eras: otherLoaderEras(stables) };
+  return { checks, zips, stable, stables, eras: otherLoaderEras(stables) };
 }
 
 /** Each stable release's checks per day over the time it was the newest one (the newest: until now). A release's counter
@@ -166,14 +170,37 @@ export function otherLoaderEras(stables, now = Date.now()) {
   return eras;
 }
 
-/** The stored day totals -> per day: the checks and downloads since the day before's last total (null for the first). */
+/** The stable releases one stored total names, by tag. Totals stored before 2026-12-18 name only the newest one. */
+function stableCounters(snapshot) {
+  return new Map((snapshot.stables || (snapshot.stable ? [snapshot.stable] : [])).map((r) => [r.tag, r]));
+}
+
+/** The stored day totals -> per day: the checks and downloads since the day before's last total (null for the first).
+ *  Checks are counted on the stable releases that were the newest during the day: the newest one at the day before's
+ *  total, and any published since. The other releases' counters grow only when shroudforge.net's build reads them.
+ *  A release that an older total does not name is read from the next total that does: its fetches since then count
+ *  for the day it was replaced, so that day is `approx`. A total that names no stable release falls back to the sum. */
 export function otherLoaderDays(snapshots) {
   const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
+  const counters = sorted.map(stableCounters);
+  const later = (tag, from) => { for (let j = from; j < counters.length; j++) if (counters[j].has(tag)) return counters[j].get(tag).checks; return null; };
   return sorted.map((s, i) => {
     const prev = sorted[i - 1];
     const next = Date.parse(`${s.day}T00:00:00Z`) - DAY_MS;
     const follows = prev && Date.parse(`${prev.day}T00:00:00Z`) === next;
-    return { day: s.day, at: s.at, checksTotal: s.checks, zipsTotal: s.zips, checks: follows ? Math.max(0, s.checks - prev.checks) : null, zips: follows ? Math.max(0, s.zips - prev.zips) : null };
+    const day = { day: s.day, at: s.at, checksTotal: s.checks, zipsTotal: s.zips, checks: null, zips: follows ? Math.max(0, s.zips - prev.zips) : null };
+    if (!follows) return day;
+    const now = counters[i], before = counters[i - 1];
+    if (!now.size || !before.size) return { ...day, checks: Math.max(0, s.checks - prev.checks) };
+    const newest = [...before.values()].reduce((a, b) => (b.published > a.published ? b : a));
+    const since = [...now.values()].filter((r) => Date.parse(r.published) > Date.parse(prev.at)).map((r) => r.tag);
+    day.checks = 0;
+    for (const tag of new Set([newest.tag, ...since])) {
+      let count = now.get(tag)?.checks;
+      if (count === undefined) { count = later(tag, i + 1); day.approx = true; }
+      if (count !== null) day.checks += Math.max(0, count - (before.get(tag)?.checks || 0));
+    }
+    return day;
   });
 }
 
@@ -193,7 +220,7 @@ function otherData(env, now) {
     const days = (Date.parse(last.at) - Date.parse(last.stable.published)) / DAY_MS;
     if (days >= 1) average = { tag: last.stable.tag, since: last.stable.published.slice(0, 10), days: Math.round(days * 10) / 10, perDay: Math.round(last.stable.checks / days) };
   }
-  return { repo, note: 'Fetches of the release checksum file its updater reads at each game start (GitHub\'s public download counter), per day from the difference of the daily totals.', days: otherLoaderDays(snaps), average, eras: last?.eras || [], error: env.__otherError || undefined };
+  return { repo, note: 'Fetches of the checksum file of its newest stable release, which its updater reads at each game start (GitHub\'s public download counter), per day from the difference of the daily totals. The other releases\' files are left out: its website build reads every one of them each time a build is published.', days: otherLoaderDays(snaps), average, eras: last?.eras || [], error: env.__otherError || undefined };
 }
 
 export function renderUpdates(env, now = Date.now()) {
