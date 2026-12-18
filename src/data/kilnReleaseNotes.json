@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.11",
-  "latestId": "dev-33-11",
-  "totalCount": 140,
+  "latestVersion": "0.2.0-dev.33.16",
+  "latestId": "dev-33-16",
+  "totalCount": 145,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 12,
-      "latest": "0.2.0-dev.33.11",
-      "latestId": "dev-33-11",
-      "latestDate": "2026-12-17",
+      "count": 17,
+      "latest": "0.2.0-dev.33.16",
+      "latestId": "dev-33-16",
+      "latestDate": "2026-12-18",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,121 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.16",
+      "id": "dev-33-16",
+      "short": "dev.33.16",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-18",
+      "title": "Item imprint preservation, /instances UX, orange + Add button, EML status clarity and legacy .hot cleanup",
+      "summary": "A stability, save-protection, and launcher polish release for Kiln, the modding framework for Enshrouded: stops silent 3-session deletion of item imprints in distant bases, fixes set-aside stand contagion and burning-torch look-alike matching, improves /instances recovery UX, makes the + Add button stand out in orange, clarifies EML's \"aside\" status across all 11 locales, and adds optional cleanup of legacy Greeneye .hot clash entries. Mod API stays on 0.2.66 with no breaking changes.",
+      "changeCount": 8,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Item imprints preserved across unvisited bases and sessions",
+        "Clearer /instances usage and item display names",
+        "Orange theme-accent + Add button (Desktop)",
+        "Localized EML \"aside\" status and ShroudForge failure clarity"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.16"
+    },
+    {
+      "version": "0.2.0-dev.33.15",
+      "id": "dev-33-15",
+      "short": "dev.33.15",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-18",
+      "title": "Hosted ShroudForge backup/version fixes, Mod Health filtered Logs and Greeneye patch opt-in",
+      "summary": "A fixes and launcher quality-of-life release for Kiln, the modding framework for Enshrouded: fixes hosted ShroudForge startup backup handling and release-version checks, lets Play's Mod Health jump directly to the filtered issues in Logs while fixing failed-mod double counting, and lets Greeneye mods opt into engine-managed disjoint function warnings with stable .hot shadow-copy attribution. Mod API stays on 0.2.66 with no breaking changes.",
+      "changeCount": 8,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Outdated backups set aside even when a leftover shroudforge-runtime.dll remains (shroudforge-…",
+        "Hosted ShroudForge mod version checks use the running runtime's own version (shroudforge-kiln…",
+        "Clearer backup-move advice and <game>/shroudforge/ listing in support reports",
+        "Play Mod Health opens a filtered Logs view and stops double-counting failed mods"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.15"
+    },
+    {
+      "version": "0.2.0-dev.33.14",
+      "id": "dev-33-14",
+      "short": "dev.33.14",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-18",
+      "title": "Clear UI placement in Settings and launcher-only / game-folder mod icons",
+      "summary": "Two community-contributed quality-of-life improvements for players and mod authors: a Clear UI placement button inside a mod's in-game Settings form, plus launcher-only mod icons (launcher-icon.png) and real mod artwork for mods discovered in the game folder. Mod API stays on 0.2.66 with no breaking changes.",
+      "changeCount": 5,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Clear UI placement in a mod's Settings form",
+        "Launcher-only mod icons (launcher-icon.png) and game-folder mod artwork",
+        "Clear UI placement (#342) has been verified across 395 Kiln.Ui.Tests unit and layout tests (i…",
+        "Launcher-only icons and game-folder artwork"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.14"
+    },
+    {
+      "version": "0.2.0-dev.33.13",
+      "id": "dev-33-13",
+      "short": "dev.33.13",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-18",
+      "title": "UAL cooked-model fix, repeating Doctor popup fix and #340 scrollbar flicker",
+      "summary": "A bug-fix patch for players running Ultimate ASI Loader alongside cooked mod models, players hitting a repeating Launcher Doctor \"clean copy\" popup before Play, and mod authors/players hitting scrollbar flicker in the in-game Settings inspector and form. Mod API stays on 0.2.66 with no breaking changes.",
+      "changeCount": 6,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Cooked mod models staying visible alongside Ultimate ASI Loader (UAL)",
+        "No more repeating Launcher Doctor \"clean copy\" popup",
+        "No more scrollbar flicker in in-game Settings",
+        "The Ultimate ASI Loader import reassertion and shipped late-load compatibility rule have been…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.13"
+    },
+    {
+      "version": "0.2.0-dev.33.12",
+      "id": "dev-33-12",
+      "short": "dev.33.12",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-18",
+      "title": "Hearth Dusk launcher refresh and >16-altar Shroud fix",
+      "summary": "The Hearth Dusk launcher refresh, plus a fix for Shroud fog reappearing inside bases on worlds with more than 16 Flame Altars. Hearth Dusk becomes the default look for new and untouched installs (Classic Hearth stays one click away in Settings → Look, and players who chose Classic stay on Classic). Mod API stays on 0.2.66 with no breaking changes; update the client and dedicated server together if your world uses more than 16 Flame Altars.",
+      "changeCount": 11,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Hearth Dusk look (zero WebGL, compositor-friendly)",
+        "Visual Look Picker & instant switching",
+        "HTR’s ergonomics, sliding Close All tray & bottom-right notices",
+        "Navigation, Settings, Updates & Command Palette"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.12"
+    },
     {
       "version": "0.2.0-dev.33.11",
       "id": "dev-33-11",

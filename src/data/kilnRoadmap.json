@@ -1,6 +1,177 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.16",
+      "date": "2026-12-18",
+      "title": "Item imprint preservation, /instances UX, orange + Add button, EML status clarity and legacy .hot cleanup",
+      "summary": "Stops silent 3-session deletion of waiting item imprints across unvisited bases with a 10-minute monotonic match window, fixes stand set-aside contagion and burning-torch look-alike matching, improves /instances recovery hints and item names, highlights + Add in orange, localizes EML aside status with ShroudForge failure warnings, and adds optional legacy Greeneye .hot cleanup (#346).",
+      "patch": true,
+      "features": [
+        {
+          "title": "Item imprints preserved across unvisited bases and sessions",
+          "text": "Keeps waiting item-instance records instead of silently deleting them after 3 missed sessions, switches the match window to 10 minutes of real monotonic time, reuses unbound stand entries without spreading set-aside flags, and scopes differing-fuel/durability look-alikes so burning torches don't break twin-ring matching. Thanks to RuinousRaccoon.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Clearer /instances usage and item display names",
+          "text": "Shows full /instances usage on errors, suggests /instances claim when a 16-hex record ID is passed without claim, and displays item names alongside hex IDs in listings.",
+          "area": "core",
+          "kind": "improved",
+          "gamePending": false
+        },
+        {
+          "title": "Orange theme-accent + Add button",
+          "text": "Highlights the + Add button in Hearth Dusk's ember orange gradient (and as an orange link in Classic Hearth) so adding and updating mods stands out immediately while preserving contrast and bar width. Thanks to HadToRegister.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": false
+        },
+        {
+          "title": "Localized EML aside status and ShroudForge failure clarity",
+          "text": "Replaces the untranslated grey 'aside' label on the Engines tab with localized status across all 11 languages and shows an amber warning when ShroudForge's startup pass failed so EML mods did not load either. Thanks to MrIngramm.",
+          "area": "launcher",
+          "kind": "fix",
+          "gamePending": false
+        },
+        {
+          "title": "Optional cleanup of legacy Greeneye .hot clash entries (#346)",
+          "text": "Adds an optional Remove old .hot pairs button in Hidden clash warnings (Desktop and Steam Deck) to clear pre-33.15 unversioned Greeneye .hot entries already managed by Greeneye without touching version-pinned or unrelated entries. Contributed by Greeneye0.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": false
+        }
+      ]
+    },
+    {
+      "version": "0.2.0-dev.33.15",
+      "date": "2026-12-18",
+      "title": "Hosted ShroudForge backup/version fixes, Mod Health filtered Logs and Greeneye patch opt-in",
+      "summary": "Fixes hosted ShroudForge refusing to set aside stale backups when a leftover shroudforge-runtime.dll exists and checks mod release requirements against the bundled runtime's version, opens Play Mod Health directly to a deduplicated filtered Logs view (#344), and adds Greeneye same-function engine opt-in plus stable .hot attribution (#343).",
+      "patch": true,
+      "features": [
+        {
+          "title": "Hosted ShroudForge backup set-aside and compiled-in version check",
+          "text": "Counts only shroudforge-updater.exe as an installed Updater so leftover shroudforge-runtime.dll files no longer block setting aside stale backups after game updates, checks mod release requirements against the bundled runtime's compiled-in VERSION instead of version.json, improves backup-move advice, and adds <game>/shroudforge/ listings to support reports. Thanks to MrIngramm and Sliverton.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Play Mod Health opens a filtered Logs view (#344)",
+          "text": "Clicking Mod Health issues on Play opens the Kiln log filtered to the exact issues behind the count with a dismissible chip, Show full log toggle, Doctor link, stack traces, and Show in Mods links, while sharing one deduplicated issue list so failed mods stop being counted twice. Thanks to Greeneye0.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": false
+        },
+        {
+          "title": "Greeneye disjoint same-function opt-in and .hot attribution (#343)",
+          "text": "Lets Greeneye mods opt into engine-managed disjoint same-function warnings via kilnSharedFunctions while keeping overlapping-byte, needs, curated, cross-engine, and uncertain warnings visible, and attributes .hot shadow copies stably across launches. Thanks to Greeneye0.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": false
+        }
+      ]
+    },
+    {
+      "version": "0.2.0-dev.33.14",
+      "date": "2026-12-18",
+      "title": "Clear UI placement in Settings and launcher-only / game-folder mod icons",
+      "summary": "Adds a confirmation-guarded Clear UI placement button to mod Settings forms with responsive bar wrapping (#342), plus optional launcher-icon.png artwork and real mod icons for game-folder mods across Desktop and Steam Deck (#345).",
+      "patch": true,
+      "features": [
+        {
+          "title": "Clear UI placement in a mod's Settings form (#342)",
+          "text": "Adds a Clear UI placement button to mod Settings forms when remembered placements exist in ui-placement.json, snapping open windows and screens back to defaults after confirmation while wrapping cleanly at 1280x720 / 150%. Contributed by netjunk (crypticjunk).",
+          "area": "core",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Launcher-only icons and artwork for game-folder mods (#345)",
+          "text": "Supports optional launcher-icon.png beside manifests and Kiln.Sdk projects (keeping .kiln wrapper hashes and hot-reload compatible) and displays real mod artwork for discovered game-folder mods across Desktop and Steam Deck. Contributed by Greeneye0.",
+          "area": "launcher",
+          "kind": "new",
+          "gamePending": false
+        }
+      ]
+    },
+    {
+      "version": "0.2.0-dev.33.13",
+      "date": "2026-12-18",
+      "title": "UAL cooked-model fix, repeating Doctor popup fix and #340 scrollbar flicker",
+      "summary": "Reasserts kiln-assets import hooks and loads Ultimate ASI Loader after Kiln so cooked mod models stay visible, breaks repeating Launcher Doctor clean-copy popups and Steam verify loops while remembering Play anyway per fingerprint, and fixes scrollbar flicker in in-game Settings (#340).",
+      "patch": true,
+      "features": [
+        {
+          "title": "Cooked mod models with Ultimate ASI Loader",
+          "text": "Safely reasserts kiln-assets import hooks when another DLL puts Windows' own functions back, loads Ultimate ASI Loader after Kiln by default for both [chain] and [profile] entries, and fixes the diagnostic warning when the container was never opened. Thanks to Mercelin.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Repeating Launcher Doctor clean-copy popup and Verify loop",
+          "text": "Aligns the pre-Play quick check with the full Doctor page on version-tag backup hashes, switches repeated Steam verify mismatches to tailored per-loader steps across all 11 languages, and remembers Play anyway per finding fingerprint until files change. Thanks to Oryx593.",
+          "area": "launcher",
+          "kind": "fix",
+          "gamePending": false
+        },
+        {
+          "title": "In-game Settings scrollbar flicker (#340)",
+          "text": "Reserves the scrollbar gutter when sizing Settings Details preview images and form swatch/item tile rows so small vertical overflows no longer toggle the scrollbar every frame. Thanks to Greeneye.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": false
+        }
+      ]
+    },
+    {
+      "version": "0.2.0-dev.33.12",
+      "date": "2026-12-18",
+      "title": "Hearth Dusk launcher refresh and >16-altar Shroud fix",
+      "summary": "Launches the Hearth Dusk launcher refresh across Desktop and Steam Deck with zero-WebGL living hearth craft, HTR's sliding Close All toast tray and ergonomic fixes, 11-locale support and seven forge easter eggs, plus a kiln.build fix for Shroud fog inside bases past 16 Flame Altars.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Hearth Dusk launcher refresh (Desktop & Steam Deck)",
+          "text": "Makes Hearth Dusk the default look for untouched installs (with Classic Hearth one click away in the new visual Look Picker), featuring a zero-WebGL Flame Diamond hearth, forged molten-copper Play bar, sharp architectural Settings nav, deduplicated update banner, localized Ctrl+K Command Palette, Steam Deck travelling focus ring and LB/RB transitions, and 11-language support.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": false
+        },
+        {
+          "title": "HTR launcher ergonomics, Close All tray & bottom-right notices",
+          "text": "Anchors Hearth Dusk notices bottom-right so Play is never blocked, adds a sliding Close All tray from three notices up, keeps Check for updates visible with the inspector open or at 1024x640, adds Open folder in the inspector, adds Compact rows and Updates filter, collapses companion toast titles, and backs up isolated saves on profile switch. Thanks to HTR.",
+          "area": "launcher",
+          "kind": "improved",
+          "gamePending": false
+        },
+        {
+          "title": "Seven discoverable forge easter eggs",
+          "text": "Adds seven purely in-memory, reversible Hearth Dusk secrets (Masterwork Flame stoking, hidden Command Palette forge words, Konami gilded cascade, Forge Streak glint, About Maker's Mark stamp, Deck L3+R3 stoke, and festive garland/arch snow) that pause automatically under game-active, blur, or reduced motion.",
+          "area": "launcher",
+          "kind": "new",
+          "gamePending": false
+        },
+        {
+          "title": "Shroud clearing past 16 Flame Altars",
+          "text": "Buffers and replays overflowed Shroud-removal jobs when worlds exceed Enshrouded's fixed 16-slot fog queue, preventing Shroud fog and timer from remaining inside flame-protected bases on large multi-altar worlds. Thanks to Blue, Sammy, and Asmo.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Game-folder companion pairing, Servers > Mods clarity & runtime install guard",
+          "text": "Pairs unmanaged game-folder settings companions cleanly on Play (#317, thanks to Greeneye), counts Kiln live mods separately from enabled external-engine mods on Servers > Mods (thanks to MokahTGS), and fails closed on runtime install if Enshrouded is running.",
+          "area": "launcher",
+          "kind": "fix",
+          "gamePending": false
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.11",
       "date": "2026-12-17",
       "title": "Cached altar saves, twin-item bonuses, hitch fixes and Ui.OpenSettings",
