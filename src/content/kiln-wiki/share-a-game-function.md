@@ -3,7 +3,7 @@ title: "Extend Kiln: add what it lacks, and share it with other mods"
 nav: "Extend Kiln"
 description: "Your mod needs something Kiln doesn't offer? Check what exists, find the game function, hook it safely and share it, so other mods can use it too. One real example from start to finish."
 status: "works"
-updated: "2026-12-16"
+updated: "2026-12-18"
 ---
 
 Sometimes your mod needs something from the game that Kiln doesn't offer yet. You don't have to wait for a
@@ -27,8 +27,8 @@ The useful part for another author is the **contract**. That's a small file with
 types and allowed operations. If a game update moves the function, only Daypulse needs a new
 mapping. PulseReader keeps using the same contract.
 
-> **Tested on a dedicated server.** Kiln `0.2.0-dev.33.8`, mod API `0.2.64`, Enshrouded
-> Steam build `27235125` (game revision `1321983`). Both mods run on the server. Guests
+> **Tested on a dedicated server.** Kiln `0.2.0-dev.33.16`, mod API `0.2.66`, Enshrouded
+> Steam build `27410843` (game revision `1326332`). Both mods run on the server. Guests
 > have nothing to install.
 
 ## Check what Kiln already offers
@@ -71,7 +71,7 @@ share two numbers. For a simple notification with no request and reply, consider
 
 ## Find the real function
 
-Open the [Kiln sources](https://github.com/frostdev-ops/kiln) at `v0.2.0-dev.33.8`.
+Open the [Kiln sources](https://github.com/frostdev-ops/kiln) at `v0.2.0-dev.33.16`.
 Start with `docs/re/time.md`. Follow `server_update_daytime` to
 `DaytimeUpdate(daytime, ecsNow)`. It reads the game time and converts it to the time of day.
 
@@ -171,7 +171,7 @@ folder, run `export KILN_FEED="$PWD/sdk"`. Keep the same shell for both builds.
 **Daypulse/Daypulse.csproj**
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.33.8">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.16">
   <PropertyGroup>
     <KilnModId>daypulse</KilnModId>
     <Version>1.0.0</Version>
@@ -224,6 +224,11 @@ providers that use `Attach`.
 
 `authority` means the host that runs the world. `serverTick` tells Kiln when to run the
 readers. `world` ties the member to that world. `query` makes it read-only.
+
+Keep `apiVersion` at `0.2.64` and `gate` at `1`, even on a newer Kiln. `apiVersion` is the
+oldest Kiln API the mod needs, so Kiln 33.16 (API `0.2.66`) runs it. A manifest with
+`libraries` must name `0.2.63` or `0.2.64` there and give its Gate generation, or the build
+stops with `KILN041`.
 
 ### Hook once and count
 
@@ -370,7 +375,7 @@ import its DLL, request `Hooks` or load a second mapping.
 **PulseReader/PulseReader.csproj**
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.33.8">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.16">
   <PropertyGroup>
     <KilnModId>pulse-reader</KilnModId>
     <Version>1.0.0</Version>
@@ -468,9 +473,9 @@ Start the server and look in `kiln/logs/kiln.log`. On the test run the library w
 ```text
 DaytimeUpdate in the game function list: no entry
 Daypulse hook Installed
-PulseReader observed step 270, updates 1
+PulseReader observed step 268, updates 1
 Daypulse registry status: Hooked
-Daypulse published step 270, updates 1
+Daypulse published step 268, updates 1
 ```
 
 Your numbers can differ. Check that both mods report the **same step and count**.
@@ -510,14 +515,14 @@ Daypulse allows only observation. For a member that allows changes, Kiln runs th
    repair with the same behaviour, update the provider package alone.
 
 The pattern matched once and the signature check passed on server builds `27235125` and
-`27410843` and client build `27410447`. The machine-code check stopped at its 300-instruction
-limit. Only server build `27235125` ran both mods. The other two checks used files on disk.
+`27410843` and client build `27410447`. Both mods ran on the two server builds, with Kiln 33.8
+and Kiln 33.16. The client build was checked from its file on disk only.
 
 ### What players and admins see
 
 Guests get no new screen or warning from these server mods. If the hook can't be set up,
-the reader has no counts to show. Check the **server** log first. In a separate test we left
-`sigdb/server.json` out of Daypulse. The server reached its running state. Kiln unloaded
+the reader has no counts to show. Check the **server** log first. In a separate test on Kiln 33.8
+we left `sigdb/server.json` out of Daypulse. The server reached its running state. Kiln unloaded
 Daypulse and refused its dependent reader.
 
 ```text
