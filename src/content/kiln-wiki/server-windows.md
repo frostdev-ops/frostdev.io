@@ -9,13 +9,13 @@ updated: "2026-12-18"
 > **Since 0.2.0-dev.31.33 (mod API 0.2.30).** Players see server windows with Kiln 0.2.0-dev.31.33 or later.
 > Kilnwarden's in-game setup is one.
 
-A server mod can give players a window with text, fields, switches, drop-downs, buttons, links and tables.
-Players open it from **Kiln menu > Server**. The server builds each page for the player who looks at it,
-and checks every button press before your code sees it.
+**You don't need a client mod for this.** Players need Kiln, not your mod. A server mod can give players a
+window with text, fields, switches, drop-downs, buttons, links and tables, and each player's Kiln draws it. A player
+without Kiln can still join your server. They just don't see the window.
 
-**You don't need a client mod for this.** Players need Kiln, not your mod. A player without Kiln can still
-join your server, they just don't see the window. For your own look, a hotkey or something on the HUD, you need a
-client mod: see [Game UI](/kiln/wiki/game-ui). For a quick action, a [chat command](/kiln/wiki/code-mods#commands-and-permissions)
+Players open it from **Kiln menu > Server**. The server builds each page for the player who looks at it, and checks
+every button press before your code sees it. For your own look, a hotkey or something on the HUD, you need a client
+mod: see [Game UI](/kiln/wiki/game-ui). For a quick action, a [chat command](/kiln/wiki/code-mods#commands-and-permissions)
 may be enough.
 
 Server windows work on a dedicated server and in a world a player hosts. The host sees their own server's windows
@@ -133,15 +133,15 @@ What each part does:
 
 - **`ServerUi.Available`** is false when this server can't reach players' games. Skip the window then.
 - **`ServerUi.Register`** offers the window until the mod unloads. It returns a handle: dispose it to take the window
-  away sooner. Call it on the tick thread, as `OnLoad` is. The window id is lower case letters, digits and `-`, at most
-  64 characters and unique in your mod. The title is 1 to 64 characters.
+  away sooner. Call it on the tick thread, as `OnLoad` is. The window id starts with a lower case letter, then lower case
+  letters, digits and `-`, at most 64 characters, unique in your mod. The title is 1 to 64 characters.
 - **`Visible`** decides who sees the window at all. Kiln asks it before every list, page and button press, so taking
   a right away works at once. A player it refuses doesn't see the entry.
 - **`Page`** builds the page for one player. Kiln calls it when the player opens the window, after each button press,
   when you call `ServerUi.Refresh`, and every `RefreshEvery` (1 to 60 seconds) if you set it. Camp Notes calls
   `Refresh` after a change so everyone with the window open sees the new note.
-- **`Submit`** runs on the tick thread when a button is pressed. `submit.Text(id)` gives a field's value,
-  `submit.Toggle(id)` a switch. The message in your reply shows at the top of the page.
+- **`Submit`** runs on the tick thread when a button is pressed. `submit.Text(id)` gives a field's or a drop-down's value,
+  `submit.Toggle(id)` a switch's. The message in your reply shows at the top of the page.
 - **`submit.Viewer`** is the player who pressed the button, taken from their connection. Nothing a player sends can
   change it, so it's safe to use for names and rights.
 
@@ -159,10 +159,11 @@ the page and the press. Rights come from [Permissions](/kiln/wiki/permissions).
 | `ServerChoiceRow` | a drop-down | 1 to 64 options |
 | `ServerToggleRow` | a switch | |
 | `ServerButtonRow` | a button; `Danger` draws it red, `Confirm` asks first | sends at most 32 rows |
-| `ServerLinkRow` | a link with Open in browser and Copy | https only, at most 2048 characters |
-| `ServerTableRow` | a read-only table | 1 to 8 columns, up to 256 rows |
+| `ServerLinkRow` | a link with Open in browser and Copy | https (http only for `localhost`, `127.0.0.1` or `::1`), at most 2048 characters |
+| `ServerTableRow` | a read-only table | 1 to 8 columns, up to 256 rows, at most 256 characters a cell |
 
-A page has at most 200 rows and 32 KiB. Row ids are lower case letters, digits, `_` and `-`, unique in the page.
+A page has at most 200 rows and 32 KiB. Row ids start with a lower case letter, then lower case letters, digits, `_` and `-`,
+at most 64 characters, unique in the page.
 If a page breaks a rule, or `Page` throws, the player sees a short error and the server log says why.
 
 ## Passwords, links and hints
@@ -178,7 +179,8 @@ If a page breaks a rule, or `Page` throws, the player sees a short error and the
 
 ## Try it
 
-1. Build the mod and put its `.kiln` file in `kiln/mods/` of a [test server](/kiln/wiki/servers). Start the server.
+1. Build the mod from the folder above `CampNotes/`: `dotnet build CampNotes/CampNotes.csproj -c Release -t:KilnPack -p:KilnPackageOutputPath=../artifacts`
+   writes `artifacts/camp-notes-1.0.0.kiln`. Put it in `kiln/mods/` of a [test server](/kiln/wiki/servers) and start the server.
 2. `kiln/logs/kiln.log` should say `Camp Notes: window offered in Kiln menu > Server.`
 3. Join with Kiln, open the Kiln menu, choose **Server**, then **Camp notes**.
 

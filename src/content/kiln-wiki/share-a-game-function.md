@@ -248,9 +248,10 @@ public static readonly SigDescriptor Descriptor = new(Symbol, SigKind.Void, 0, f
 ```
 
 Read `CountUpdate` first. A hook runs on whichever thread called the function. That can
-be a worker thread, so leave the world and the readers alone here. `CallOriginal()` gives the rest of the hook chain its turn, once.
-Then `Interlocked.Increment` adds one safely even if two threads finish together. The count
-means **calls that came back through this hook**. A later hook could replace the game
+be a worker thread, so leave the world and the readers alone here. `CallOriginal()` gives
+the rest of the hook chain, and then the game, its turn, once. Then `Interlocked.Increment`
+adds one safely even if two threads finish together. The count means **calls that came
+back through this hook**. A later hook could replace the game
 function. A count of one doesn't prove that the clock advanced.
 
 **Daypulse/DaypulseMod.cs**
@@ -490,15 +491,15 @@ More readers can use the same contract without installing their own detour.
 Daypulse allows only observation. For a member that allows changes, Kiln runs the
 [shared hooks](/kiln/api/modding/community-libraries.html#share-a-game-function) in this order.
 
-1. **Before** handlers run highest priority first. Equal priorities normally follow
-   registration order. With `edit` they can change what the next handler sees. With
+1. **Before** handlers run highest priority first. Equal priorities follow registration
+   order. With `edit` they can change what the next handler sees. With
    `cancel` one can supply the final answer and skip the remaining before handlers,
    the original, overrides and typed after handlers.
 2. **Original or override.** The last eligible override registered wins. It can call
    the original once, during this call. If it leaves, the next eligible one takes over.
    Check **Conflicts** or `Registries.GameFunctions.Conflicts()` for competing overrides.
-3. **After** handlers see the successful result in reverse order. A native after handler
-   that was reached can still clean up on cancellation.
+3. **After** handlers see the successful result, lowest priority first (on a tie, the latest
+   registered first). A native after handler that was reached can still clean up on cancellation.
 4. **Observers** see the final input and reply, even after cancellation. They can't change them.
 
 ## When the game updates
