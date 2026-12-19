@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.17",
-  "latestId": "dev-33-17",
-  "totalCount": 146,
+  "latestVersion": "0.2.0-dev.33.18",
+  "latestId": "dev-33-18",
+  "totalCount": 147,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 18,
-      "latest": "0.2.0-dev.33.17",
-      "latestId": "dev-33-17",
-      "latestDate": "2026-12-18",
+      "count": 19,
+      "latest": "0.2.0-dev.33.18",
+      "latestId": "dev-33-18",
+      "latestDate": "2026-12-19",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.18",
+      "id": "dev-33-18",
+      "short": "dev.33.18",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-19",
+      "title": "The Character Editor in the launcher, a framework for character editor mods, the admin map without map art, install links",
+      "summary": "A feature and fix release for Kiln, the modding framework for Enshrouded: the launcher's new Character Editor shows your character in 3D as the game draws it, laid out like the game's own creator, for your saves and for server character profiles, and it puts mod looks, body parts and size on. The admin map now shows map art and Find & filter on a rented server or a PC without the game, mods can come from install links with a review first, Kiln now provides the framework for mods to give characters their own sizes, body parts, colours, presets and character-creator tabs, and mods can play the local player's combat inputs from code. Fixed: one ShroudForge mod's crash stopping every ShroudForge mod, tool wear, SET's combat XP and closing talk topics on the current Steam game, Greeneye mods on dedicated servers, a server's Mods page that missed changes made by hand, the rented-server page that would not scroll to its end, Library entries named kiln-unpack-…, and held items that tilted out of the hand on a character a mod makes wider or narrower. Mod API 0.2.68, no breaking changes: everything new is an addition, and the Character Editor APIs are experimental.",
+      "apiVersion": "0.2.68",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln now provides the framework for character editor mods (experimental)",
+        "Uneven scale keeps held items in the hand",
+        "Mods can play the local player's combat inputs",
+        "Fixed: an abilities error when a hosted or single-player world loads"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.18"
+    },
     {
       "version": "0.2.0-dev.33.17",
       "id": "dev-33-17",
