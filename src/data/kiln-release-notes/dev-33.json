@@ -1,8 +1,733 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 17,
+  "count": 18,
   "releases": {
+    "dev-33-17": {
+      "version": "0.2.0-dev.33.17",
+      "id": "dev-33-17",
+      "short": "dev.33.17",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-18",
+      "title": "Character looks for mods, ShroudForge 1.8.5, smoother sliders, map add-on APIs, every Flame Altar counted",
+      "summary": "A feature and fix release for Kiln, the modding framework for Enshrouded: mods can read and change how characters look (preset, hair, beard, voice and colours), Kiln's built-in ShroudForge is now 1.8.5 so ShroudForge mods that need 1.8.5 run, sliders in Kiln's menus keep the mouse wheel and get - and + buttons, map mods can read your journal on a server you joined, draw a round minimap and read the terrain heights (#329, #330), Kiln counts every Flame Altar in big worlds with the same base ids every load, and the Play page gets a small news panel above the hearth (the latest release, your last game, and room for one clearly labelled sponsored card) that can change without a launcher update. Fixed: the Shroud clears again over every Flame Altar area in worlds with many large altars, the world's water memory grows when it fills, creatures a mod spawns (Reward Overhaul's champion packs) drop loot again, Detailed Settings no longer closes the game when a mod gives a slider too many steps (a world settings slider now holds at most 32 steps, the most the game itself can show), ShroudForge's windows and shortcuts start even when Windows is set to run ShroudForge as administrator (and Kiln Doctor can clear such settings), the launcher says Checking… instead of offering Install Kiln while it reads the game, a server linked through its control port shows its page again, the admin map can hide or clear its graves, the skill-tree purchase highlight lands on the node you buy, the Keys page shows which mod owns each clash (#347, #348), weapon attacks a mod plays with UsedItem hit at the weapon's level (#339), and item names come in your language sooner (#322). Mod API 0.2.67, no breaking changes: everything new is an addition, and the character looks and map APIs are experimental.",
+      "apiVersion": "0.2.67",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mods can read and change how characters look (experimental)",
+        "Map mods can read your journal on a server you joined, not only when you host",
+        "Round minimaps",
+        "Map mods can read the terrain heights"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.17",
+      "lead": [
+        "A feature and fix release for Kiln, the modding framework for Enshrouded: mods can read and change how characters look (preset, hair, beard, voice and colours), Kiln's built-in ShroudForge is now 1.8.5 so ShroudForge mods that need 1.8.5 run, sliders in Kiln's menus keep the mouse wheel and get - and + buttons, map mods can read your journal on a server you joined, draw a round minimap and read the terrain heights (#329, #330), Kiln counts every Flame Altar in big worlds with the same base ids every load, and the Play page gets a small news panel above the hearth (the latest release, your last game, and room for one clearly labelled sponsored card) that can change without a launcher update. Fixed: the Shroud clears again over every Flame Altar area in worlds with many large altars, the world's water memory grows when it fills, creatures a mod spawns (Reward Overhaul's champion packs) drop loot again, Detailed Settings no longer closes the game when a mod gives a slider too many steps (a world settings slider now holds at most 32 steps, the most the game itself can show), ShroudForge's windows and shortcuts start even when Windows is set to run ShroudForge as administrator (and Kiln Doctor can clear such settings), the launcher says Checking… instead of offering Install Kiln while it reads the game, a server linked through its control port shows its page again, the admin map can hide or clear its graves, the skill-tree purchase highlight lands on the node you buy, the Keys page shows which mod owns each clash (#347, #348), weapon attacks a mod plays with `UsedItem` hit at the weapon's level (#339), and item names come in your language sooner (#322). Mod API 0.2.67, no breaking changes: everything new is an addition, and the character looks and map APIs are experimental."
+      ],
+      "sections": [
+        {
+          "id": "building-shroud",
+          "kind": "other",
+          "title": "Building & Shroud",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Shroud that stays over Flame Altar areas in worlds with many large altars: Kiln now grows the game's fog memory",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "The game keeps cleared Shroud in its own fog memory, capped at 20 MiB. On a test server, about a dozen large altar areas over Shroud (239 m each, as More Flame Altars makes them at 187%) filled it. After that the game quietly skipped every further clear: the area said \"Flame protected\", but the Shroud stayed, also for a new altar. Kiln now grows that memory when it fills, as it already does for building memory, and on the test server every area then cleared. Worlds that fit use no extra memory."
+                    },
+                    {
+                      "body": "This matches what MiniMageSammy reported, but it is not yet confirmed in a real world. `kiln.log` now says how full the fog memory is each time altars clear the Shroud (`fog store: ...`), and the support report shows it as `Fog store:`. The game clears every altar area again when a world loads, so load your world once after updating. To keep the game's 20 MiB, set `\"fogStoreDynamic\": false` in `kiln/config/build.json`."
+                    },
+                    {
+                      "body": "The \"those levels allow 16\" note about altar limits in `kiln.log` no longer reads as if it overrules a mod that sets its own altar limit, such as More Flame Altars."
+                    },
+                    {
+                      "body": "Thanks to **MiniMageSammy** for the reports, logs and screenshots."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Big worlds: Kiln now finds every Flame Altar, so station mods see every base, with the same id every load",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Kiln used to look at no more than 64 Flame Altars in the whole world. A big world can pass that, for example with More Flame Altars, which allows up to 128. Past 64, which altars Kiln found could change from one load to the next. A base could then come back with a different id after a restart, so a station mod such as Busy Hands could lose that base's settings, and a base whose altars were all missed was skipped by every station mod."
+                    },
+                    {
+                      "body": "Kiln now finds every altar, however many, and always lists them in the same order. The same world gives each base the same id every time it loads. A base's id still changes when an altar that overlaps it is added or removed, as before."
+                    },
+                    {
+                      "body": "Mods now see every altar of a big base, not only the first 16, so Busy Hands and other mods no longer have to look for the rest themselves."
+                    },
+                    {
+                      "body": "Kiln also no longer stops at 4096 production stations in the world, 4096 stations lending their finished items, 4096 linked crafting sources, or 1024 station actions waiting at once."
+                    },
+                    {
+                      "body": "For mod authors: `BaseInfo.Altars` lists every altar, in a fixed order (by the altars' own ids; the first is the one whose id is the base's). New: `BaseInfo.DisplayName` and `BaseAltar.DisplayName`, never empty. Native: `base_altars` in `kiln.stations` lists every altar of a base; `KilnStationBase` keeps its 16 as before. In a world of more than 64 altars, a base id saved with an older Kiln can differ once; it is always the id of one of that base's altars, so look for it in `BaseInfo.Altars`."
+                    },
+                    {
+                      "body": "Thanks to **HadToRegister** for the big More Flame Altars base that showed it, and to Busy Hands 0.2.22's review, which found it."
+                    }
+                  ]
+                },
+                {
+                  "lead": "The World Capacity \"Water\" row: Kiln now grows the game's water memory",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "That row shows how full one memory pool is, 190 MiB, which holds all of the world's simulated water. On a test server, past 90% the game kept trimming its water to stay just under 90%. That is why a busy world's row sits at 88-89% in orange. From the game's code, the trim does not delete water: it stops the water farthest from every player and packs it into less memory. Water is lost only when the memory is so full that even the packed water no longer fits; then adding water fails too, and a base's water can fail to save or load."
+                    },
+                    {
+                      "body": "Kiln now grows that memory when it fills, as it does for building and fog memory: in steps, only as much as the world needs, and only while the PC or server keeps free memory in reserve. On the test server it grew past 600 MiB, the game stopped trimming, and water still went in. Worlds that fit use no extra memory. Far water then keeps flowing instead of being packed away, which uses some more memory and server work in a big world."
+                    },
+                    {
+                      "body": "The row now reads much lower than before, like the Voxels row since 0.2.0-dev.33.10: it counts the room the memory can still grow into. A lower number means more room, not less water."
+                    },
+                    {
+                      "body": "Each player's game, the host's own too, has its own smaller water memory (40 MiB) for the water it shows, and the server sends players all of its water, not only what is near them. Kiln now grows that one on players' games as well, the same way, so a Kiln player's game has room for a server whose water has grown. If it can't (for example when the PC is short on free memory), the player's `kiln.log` says so once, in plain words (`water display: ...`)."
+                    },
+                    {
+                      "body": "Players without Kiln can't get this from the server: on a very big water world, they may not see some distant water, and in the worst case (from the game's code) their game can run out of memory and close. Server owners with such players can keep the water smaller with `\"waterStoreMaxMiB\"` (below)."
+                    },
+                    {
+                      "body": "`kiln.log` says when it grows (`water store: grew ...` on the server, `water display: grew ...` on a player's game) and how full the server's is once the world loads. To keep the game's own sizes (190 MiB on the server, 40 MiB on a player's game), set `\"waterStoreDynamic\": false` in `kiln/config/build.json`. Server owners who want a memory ceiling, or who have players without Kiln, can cap the server's water in the same file, for example `\"waterStoreMaxMiB\": 1024` (in MiB; 190 or less keeps the game's 190 MiB)."
+                    },
+                    {
+                      "body": "Server owners can also set `\"waterStoreCapForVanilla\": true` in the same file: while a player without Kiln is in the world, the server's water memory stays at the game's own 190 MiB (if it had already grown, it only stops growing), and it grows again when they leave. It is off by default, and on a world that needs more than 190 MiB of water it can cost base water, so leave it off there."
+                    },
+                    {
+                      "body": "Thanks to **MiniMageSammy** for the report and the screenshot."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "News and your last game above the hearth on Play",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "On Hearth Dusk, the empty space above the arch on the Play page now holds a small panel that turns every few seconds: the latest Kiln release on your update channel with a **What's new** link to its notes, and the world you played last (and the server you joined last) with how long ago and a **Saves** button."
+                    },
+                    {
+                      "body": "Hover over it or move to it with the keyboard and it holds still; the dots (or the arrow keys) pick a slide. It doesn't turn while the game runs, or at all if your system asks for less motion."
+                    },
+                    {
+                      "body": "What it shows (news, tips, events) can now change from frostdev.io without a launcher update. It only appears where the window has room above the arch: it never covers or shrinks the hearth, and on a short window it stays out of the way."
+                    },
+                    {
+                      "body": "It also has room for one sponsored card, always clearly labelled **Sponsored** and showing the site its link goes to. No tracking: the launcher never reports what you see or click, and its picture comes only from frostdev.io."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Play no longer says \"Install Kiln\" while the launcher starts",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "On Hearth Dusk, the Play card showed a greyed-out **Install Kiln** button for the few seconds the launcher takes to read the game (longer on a slow drive), even with Kiln installed. It now says **Checking…** until the game has been read, then **Play**. **Install Kiln** shows only when Kiln really is not in the game."
+                    },
+                    {
+                      "body": "The Play button at the top of the other pages, the Kiln line beside Play, Classic Hearth's Kiln line, the Steam Deck's Home and the Kiln Runtime page wait the same way: no Install button or \"Not installed\" before the game has been read. If the game can't be read, Play stays off and the launcher shows the error, instead of offering to install Kiln."
+                    },
+                    {
+                      "body": "Thanks to **HadToRegister** for the report and the screenshot."
+                    }
+                  ]
+                },
+                {
+                  "lead": "A server linked through its control port shows its page again",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "After linking a remote server through its control port, the server's page said \"This page failed: ... is not iterable\". The server itself was fine: the launcher misread the lists of mods, removed mods and backups that the server sends. The page now reads them, and if a server ever sends a list the launcher can't read, the Mods or Backups card says so instead of showing an empty list."
+                    },
+                    {
+                      "body": "A finished update check now shows what the server found, instead of \"checking for updates\". The list of removed mods to put back names them by their mods, not by their backup folder."
+                    },
+                    {
+                      "body": "The server doesn't count players yet, so the page no longer says \"0 online\" while the game runs. Stop and Restart start with a one-minute notice for the players, as they do when players are online."
+                    },
+                    {
+                      "body": "Thanks to **sneh0nja** for the report."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Kiln Doctor finds and fixes Windows \"Run as administrator\" settings",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Kiln Doctor now finds Windows \"Run as administrator\" and old compatibility-mode settings on Enshrouded, ShroudForge and the Kiln Launcher. These settings can stop ShroudForge's windows from opening (error 740) or stop Kiln from loading."
+                    },
+                    {
+                      "body": "For your own account, **Fix** clears them after you say Yes, keeps display settings, and offers **Undo**. Settings for all users are fixed under **Windows settings** with one administrator prompt, or by hand."
+                    },
+                    {
+                      "body": "The Runtime page now says when ShroudForge's Updater moved Kiln's `dinput8.dll` instead of blaming an antivirus, and **Repair** puts it back."
+                    },
+                    {
+                      "body": "Thanks to **MrIngramm** for the report."
+                    }
+                  ]
+                },
+                {
+                  "lead": "The admin map's graves can be hidden or cleared",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Every player death leaves a grave on the server admin map, and on a busy server they pile up. The map's Live tab now has **Show graves on the map**, a switch for the graves alone. The map remembers it for each server."
+                    },
+                    {
+                      "body": "**Clear graves** removes all the graves so far from your map. It asks first, because it can't be undone. Only the map changes: players' tombstones in the game stay, and so do other admins' maps. Waypoints and the rest of the map's history stay too. The cleared graves don't come back when the page reloads, even though the server keeps sending its last 50 deaths, and graves from new deaths still show."
+                    },
+                    {
+                      "body": "Kilnwarden's admin map gets the same switch and button in Kilnwarden 0.3.4."
+                    },
+                    {
+                      "body": "Thanks to **peter** for the request."
+                    }
+                  ]
+                },
+                {
+                  "lead": "A clearer message when a folder sits where Kiln keeps a record file",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "When Kiln cleaned up replaced mod versions on Windows and found a folder where one of its own record files should be, it said \"Access is denied\". It now says that path is a folder."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kiln-menu",
+          "kind": "other",
+          "title": "Kiln menu",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Sliders keep the mouse wheel, and have - and + buttons",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "A slider in the Kiln menu could lose the mouse wheel in the middle of a turn, mostly when you spun it fast, and the page scrolled instead. Now, once a slider takes a notch, it keeps the wheel while your pointer stays on it or close to it, however fast you spin and even if the page shifts. It lets go when the pointer leaves or after a second without a notch. Scrolling past a slider still never changes it."
+                    },
+                    {
+                      "body": "Kiln's Settings and Creative menu sliders have a - and a + button at their ends: click for one step, hold to keep stepping."
+                    },
+                    {
+                      "body": "Thanks to **HadToRegister** for the reports and the idea."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "world-settings",
+          "kind": "other",
+          "title": "World settings",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "No more crash when Detailed Settings opens with a mod's longer slider lists: each slider holds at most 32 steps",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "The world settings menu copies each slider's steps into 32 places of its own that cannot grow. A data pack that gave a slider more (Fine Difficulty Sliders' lists held up to 217) closed the game to the desktop (\"No allocator set in BaseDynamicArray\") as soon as **Edit** > **Compare** opened Detailed Settings. Kiln now refuses such a list with one `kiln.log` line naming the mod, the slider, its length and the limit, and that slider keeps the steps it had; the other sliders still get theirs. `kiln lint` reports the same lists as errors. A slider left with no steps at all is refused the same way. The limit is each slider's own: every slider may have 32 steps. (Registry schema: `difficultyUi` 0.2.0.)"
+                    },
+                    {
+                      "body": "A `side: client` mod that doesn't say `clients` itself, such as a data pack that only changes your own menu, is no longer listed as a mod players need to join your world. On a server's Mods page and in its players pack, such a mod now shows as one for players only, not for both. A client mod that every player must have can say `\"clients\": \"mod\"`."
+                    },
+                    {
+                      "body": "Proven from the game's code on every supported client build; a menu with 32-step sliders is not yet seen in a real game. Fine Difficulty Sliders 0.1.1 keeps every slider within 32 steps."
+                    },
+                    {
+                      "body": "Thanks to **HadToRegister** for the report and the support report that pinned it down."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skill-tree",
+          "kind": "other",
+          "title": "Skill tree",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The skill-tree purchase highlight now appears on the node you buy",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "When you buy a skill, the game flashes a short highlight to mark it, but it drew that flash off to the side of the node. Kiln now draws it on the node itself. It's on by default; to keep the game's own flash, set `\"purchaseBurstFix\": false` in `kiln/config/skills.json`."
+                    },
+                    {
+                      "body": "Flameborn Skills carries the same fix. If it got there first, Kiln leaves its change alone, so the two work together."
+                    },
+                    {
+                      "body": "Thanks to **Goose** (author of Flameborn Skills) for finding the bug and the fix."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "keys-page",
+          "kind": "other",
+          "title": "Keys page",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "See which mod owns each clash in the Binding Inspector",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#347",
+                      "href": "https://github.com/frostdev-ops/kiln/pull/347"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "Every conflict row now shows the owning mod's name with the action and its key, so two actions with the same name (two \"Search\" keys) are easy to tell apart."
+                    },
+                    {
+                      "body": "When the panel is short, the mod sits beside the action and the same number of clashes still fit. A cut name shows in full on hover."
+                    },
+                    {
+                      "body": "Thanks to **Greeneye0** for the contribution."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Click an action's name to inspect its clashes without rebinding",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#348",
+                      "href": "https://github.com/frostdev-ops/kiln/pull/348"
+                    },
+                    {
+                      "label": "#333",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/333"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "With the mouse, clicking an action's name or its \"Shared with\" line selects it and shows its clashes in the Binding Inspector. It stays selected when the pointer moves away."
+                    },
+                    {
+                      "body": "Clicking a key still starts a rebind. Keyboard and controller navigation are unchanged."
+                    },
+                    {
+                      "body": "Thanks to **Greeneye0** for the contribution and the report."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shroudforge",
+          "kind": "other",
+          "title": "ShroudForge",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln's built-in ShroudForge is now 1.8.5; mods that need ShroudForge 1.8.5+ now run",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Kiln carried ShroudForge 1.8.2, so a ShroudForge mod that asks for 1.8.5 or newer was turned away. Kiln now carries ShroudForge 1.8.5, the newest ShroudForge release, with all of Kiln's own ShroudForge fixes kept. There is nothing to do: update Kiln and start the game."
+                    },
+                    {
+                      "body": "Thanks to **Sliverton** for the report (KR-PA47)."
+                    }
+                  ]
+                },
+                {
+                  "lead": "\"Use my installed ShroudForge\" works with ShroudForge up to 1.8.4",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "From 1.8.5, ShroudForge keeps its runtime inside its own `dbghelp.dll`, which Kiln can't run. With ShroudForge 1.8.5 or newer installed in the game folder, Kiln runs its own ShroudForge 1.8.5 instead and says so in `kiln.log`."
+                    },
+                    {
+                      "body": "Kiln never loads an old `shroudforge-runtime.dll` that an earlier ShroudForge left in the `shroudforge` folder next to a 1.8.5 install."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Kiln's ShroudForge no longer asks your own ShroudForge Updater to finish an install while the game runs",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "If you also have ShroudForge's own Updater in the game folder and it has not finished installing a new ShroudForge, those last steps wait for the game to close. Since ShroudForge 1.8.5 they can also move `dinput8.dll` (Kiln's loader) out of the game folder. Asking for them from inside the game could freeze the start."
+                    },
+                    {
+                      "body": "Kiln now leaves them to the Updater and says so in `kiln.log`: open ShroudForge's Updater once with the game closed."
+                    },
+                    {
+                      "body": "Updating ShroudForge with its own Updater can still move Kiln's `dinput8.dll` away. If Kiln no longer starts after such an update, open Runtime in the Kiln launcher and choose Repair: it puts Kiln's loader back."
+                    }
+                  ]
+                },
+                {
+                  "lead": "ShroudForge's windows and mod shortcuts work again when Windows is set to run ShroudForge as administrator",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "With \"Run this program as an administrator\" ticked for `shroudforge.exe` (Properties > Compatibility), Windows refused every start of ShroudForge's Modloader window, World Editor window and keyboard helper from the game (`error 740` in `kiln.log`), so ShroudForge mods' shortcuts did nothing. Kiln now starts them with the game's own rights, and the built-in ShroudForge 1.8.5 starts its own keyboard helper the same way, so that setting no longer stops them."
+                    },
+                    {
+                      "body": "If ShroudForge's keyboard helper still isn't running once ShroudForge has started, Kiln passes the game's own keys to ShroudForge mods' shortcuts instead."
+                    },
+                    {
+                      "body": "If a start still fails with error 740, `kiln.log` says what it means and what to untick, and the support report lists these Windows settings for the game's programs and the launcher."
+                    },
+                    {
+                      "body": "Thanks to **MrIngramm** for the reports."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "creatures-loot",
+          "kind": "other",
+          "title": "Creatures & loot",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Creatures a mod spawns can be looted again",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "Creatures a mod spawns through Kiln, such as Reward Overhaul's champion packs, showed \"E Loot\" when they died but gave nothing, and Kiln Auto Loot skipped them too. The game rolls a creature's loot from the loot table of the place it came from. Its own spawners hand that place to every creature they make; Kiln didn't. The corpse rolled from no place, came up empty, and the game then turned its Loot off while the prompt stayed."
+                    },
+                    {
+                      "body": "Kiln now gives such a creature the place of the nearest enemy spawner the game has loaded within 256 m, or of a creature such a spawner made, the same way the game's spawners do, so its loot matches the area. It never takes a chest's place: a chest's place can hold the area's special items, and every such creature would drop another copy. A chest a mod spawns gets its place the same way. A mod that sets the place itself (`RandomLootContainer` or `SceneLootNodeId` in `SpawnOptions.Components`) keeps its own."
+                    },
+                    {
+                      "body": "`kiln.log` names the place on each spawn line (`loot node 0x...`). If no enemy spawner or creature from one is near, it says so and the creature spawns as before, with empty loot."
+                    },
+                    {
+                      "body": "Creatures spawned before this update keep their empty loot."
+                    },
+                    {
+                      "body": "Thanks to **HadToRegister** for the report, the support report and the screenshot, and to **Nero** for confirming it."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Mods can read and change how characters look (experimental)",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "`Appearance.Of` reads a character's look by name: body type, preset, voice, hairstyle, beard and the hair, beard, skin, eye and eyebrow colours. `Appearance.Set` changes it on the server or host; the game saves it with the character and sends it to every player, as it does after a visit to the barber. `CharacterCatalog` lists the game's presets, colours, voices, hairstyles and beards with the names the character creator shows (\"Preset 07\", \"Skin 03\")."
+                    },
+                    {
+                      "body": "Mods can see a look change before it happens and cancel or edit it (`CharacterLookChangingEvent`: when a player joins, uses the barber, or a mod changes it), and after (`CharacterLookChangedEvent`)."
+                    },
+                    {
+                      "body": "A mod's own hairstyle or beard (`Barber.Wear`, hair blocks) now lives in a look layer Kiln keeps with the character: players who have the mod see it, everyone else sees a game hairstyle instead (never a bald head), and the game's save always holds a look every game can draw. Through `Visuals`' new body slots, mods can also tint a character's skin, eyes and eyebrows with any colour, and hair and beard with the nearest of the game's hair colours, without changing the saved look."
+                    },
+                    {
+                      "body": "A server character profile can set a new character's look by name (`\"appearance\"`)."
+                    },
+                    {
+                      "body": "Experimental: opt in with `KILNX037`. Docs: appearance.md; sample mod: `mods/samples/CharacterLooks`."
+                    },
+                    {
+                      "body": "Thanks to **requiredfield** for the request (race presets at character creation) that started the character editor."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Map mods can read your journal on a server you joined, not only when you host",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#329",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/329"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "`LocalJournal.Watch(queries)` reads the journal the game keeps on your own PC: lore pages, discoveries and other progress, as the game's journal and quest pages show them. It works on a joined client and on the host, reads only, and sends nothing to the server."
+                    },
+                    {
+                      "body": "A watch reads again whenever the server sends your game new progress. When you leave a world, it goes back to \"no world\" until the next one."
+                    },
+                    {
+                      "body": "On a dedicated server it says it is not available there (use `Knowledge.Query` on the server), instead of failing."
+                    },
+                    {
+                      "body": "Experimental: opt in with `KILNX002`. Docs: knowledge.md, \"The journal on a joined client\"."
+                    },
+                    {
+                      "body": "Thanks to **sdfox945** (Embervale Minimap) for the request and for proving the game's journal code on a joined client."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Round minimaps",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#329",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/329"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "Set `Shape = MapCanvasShape.Round` on a map canvas to cut the game's map to a circle. The centre, scale and `ToUi` are the same as the rectangle's, so a mod's own frame and markers still line up."
+                    },
+                    {
+                      "body": "The game can only cut its map to rectangles, so the circle is built from up to 25 rectangles and its edge is stepped (4 UI units on a small minimap, about 6 on a 250-unit one). A ring drawn over the edge hides the steps."
+                    },
+                    {
+                      "body": "Experimental (`KILNX002`). Docs: map-views-and-pan.md, \"Round canvases\"."
+                    },
+                    {
+                      "body": "Thanks to **sdfox945** for the request."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Map mods can read the terrain heights",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#330",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/330"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "`MapTerrain.HeightAt(x, z)` and `MapTerrain.ReadHeights(area, columns, rows)` give the ground height in metres, one height a metre, from the same data the game's world map is drawn from. Good for relief shading or a height read-out without shipping your own map tiles."
+                    },
+                    {
+                      "body": "It reads the world as the game ships it: no caves, building or terraforming. On a game client only."
+                    },
+                    {
+                      "body": "Experimental (`KILNX002`). Docs: map.md, \"Terrain heights\"."
+                    },
+                    {
+                      "body": "Thanks to **Marshall** (Lumenlytics, Living Landmarks) for the request."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Item names are in your language sooner",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#322",
+                      "href": "https://github.com/frostdev-ops/kiln/pull/322"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "The first item name a mod asks for now starts loading the game's item list and its text table together. Before, the text table only started on a later read, so a mod that asked once and kept the answer could keep the English name."
+                    },
+                    {
+                      "body": "Thanks to **crypticjunk** for the pull request this finishes."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Buttons that repeat while held, for mod menus",
+                  "body": "",
+                  "children": [
+                    {
+                      "body": "`UiDraw.RepeatButton` presses again while it is held (mouse, Space, or A / Cross on a controller), for - / + steppers; on an older Kiln it is a plain button. `UiDraw.ItemActive` says whether the last item is being held or dragged."
+                    },
+                    {
+                      "body": "Widget options `Repeat` (for `ActionButton`) and `NudgeButtons` (- / + buttons at a `ValueSlider`'s ends), experimental like the other widget options (`KILNX033`). Native: `button_ex` with `KUI_BUTTON_REPEAT` in `kiln.ui.blocks`, and `KILN_UI_W_REPEAT` / `KILN_UI_W_NUDGE`."
+                    },
+                    {
+                      "body": "Thanks to **HadToRegister** for asking for them for Busy Hands."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Weapon attacks played with `UsedItem` now hit, at the weapon's own level",
+                  "body": "",
+                  "tags": [
+                    {
+                      "label": "#339",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/339"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "`Abilities.TryPlaySequence` with `SequenceOptions.UsedItem`, and `UseItem`, now hand the game the item the way its own attack does. That means the item's entity, so the hit uses the weapon's level, and the entity tags of the item's entry for that sequence, which the attack's hits require. Before, a sword's light attack played but hit nothing, and when it did hit, it hit as a level 1 weapon."
+                    },
+                    {
+                      "body": "Combo follow-ups get the tags of the attack that leads into them. With `Ammunition`, the arrow's own entry is used before the bow's, as in the game's own bow shot, so the shot gets the tag its arrow needs to spawn. This works the same for players and villagers."
+                    },
+                    {
+                      "body": "If you wrote `usedItem.pide` or `entityTags` yourself with `World.WriteRaw` as a workaround, you can remove it. It still works if you keep it."
+                    },
+                    {
+                      "body": "Thanks to **cykel-far** for the report and the workaround that pinned it down."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "**The fog memory growth** is proven on a test server with altar-sized Shroud clears pushed into the game (23 areas, all cleared). Real altars, More Flame Altars tier-ups and a world load on this build are still to be seen; `kiln.log`'s `fog store:` line will show it."
+                },
+                {
+                  "body": "**The water memory growth** is proven on a test server with heap memory taken to fill it, and with real water added past the old limit. A hosted world, a real world with more than 190 MiB of water, and the row in a player's panel are still to be seen; `kiln.log`'s `water store:` lines will show it. Two things are read from the game's code, not yet seen in a game: that the game's trim packs water instead of deleting it, and what a player's game does when its own 40 MiB water memory fills."
+                },
+                {
+                  "lead": "The water memory growth on players' games",
+                  "body": "is checked against all six supported game builds and in unit tests. The test lab runs no game client, so a player's game growing it, joined or hosting, is still to be seen; `kiln.log`'s `water display:` lines will show it."
+                },
+                {
+                  "body": "**The skill-tree purchase highlight** is checked against the bytes of all six supported game builds and in unit tests, not yet in a running game or alongside Flameborn Skills."
+                },
+                {
+                  "body": "**The Keys page changes** are tested in Kiln's UI test harness, not yet in a running game."
+                },
+                {
+                  "lead": "ShroudForge starting without administrator rights",
+                  "body": "is proven on Windows 11 with Kiln's own ShroudForge support, a stand-in for ShroudForge and a test copy of `shroudforge.exe` set to run as administrator, not yet in a real game with ShroudForge set that way. Kiln passing the game's keys when ShroudForge's keyboard helper isn't running is tested only with a stand-in for ShroudForge. The built-in 1.8.5's own start of its keyboard helper is checked in a unit test, not yet with a real `shroudforge.exe` set to run as administrator."
+                },
+                {
+                  "body": "**The 32-step slider limit** is read from the game's code on all supported builds and tested in Kiln's registry tests, not yet with Detailed Settings open in a running game."
+                },
+                {
+                  "body": "**Weapon attacks with `UsedItem`** are checked against the game's own sword, bow and arrow data, the field layouts of every cached client and server build, and unit tests, not yet in a running game."
+                },
+                {
+                  "lead": "Loot for creatures a mod spawns",
+                  "body": "is proven from the game's code (its spawners hand on their place the same way) and in Kiln's unit tests through the real spawn path, not yet with such a creature killed and looted in a running game."
+                },
+                {
+                  "lead": "The admin map's Graves switch and Clear graves",
+                  "body": "are tested in the launcher's browser tests, in the launcher and as Kilnwarden shows the pages, with a stand-in server; not yet on a live server."
+                },
+                {
+                  "body": "**The launcher's Checking… state** is tested in the launcher's browser tests with the game status held back, not yet on a slow drive in the desktop app."
+                },
+                {
+                  "lead": "The control port's Mods and Backups cards",
+                  "body": "are tested in the launcher's browser tests with the port's own answers, not yet against a live server."
+                },
+                {
+                  "body": "**Every Flame Altar counted** is proven with tests of worlds of 65, 200 and 1,000 altars, a world loaded twice with its altars handed out in a different order, and bases of 17 and 40 altars, not yet in a real game."
+                },
+                {
+                  "body": "**Character looks** are tested in Kiln's unit tests (the look record and catalog, the look layer, look events, the body slots and their sync to other players) and against the game's code on every supported client build, not yet in a running game: a look or tint drawn in the world, a change reaching other players and the save, the barber read, and a mod hairstyle surviving a rejoin are still to be seen."
+                },
+                {
+                  "lead": "The sliders' mouse wheel and - / + buttons",
+                  "body": "are tested on Dear ImGui's own input handling in Kiln's UI tests, not yet with a real mouse, touchpad or controller in a running game."
+                },
+                {
+                  "body": "**ShroudForge 1.8.5 in Kiln** is built, and tested with ShroudForge's own tests and with stand-in DLLs under Wine, but not yet run in a game: the startup pass, a mod that needs 1.8.5, and live game calls (a mod that reads or changes the world) are still to be seen. `kiln.log` names the runtime that runs (`ShroudForge runtime: bundled 1.8.5 ...`)."
+                },
+                {
+                  "lead": "An installed ShroudForge 1.8.5 next to Kiln",
+                  "body": "is tested with stand-in DLLs only."
+                },
+                {
+                  "lead": "Leaving an unfinished ShroudForge Updater alone",
+                  "body": "is tested with ShroudForge's own tests (on Linux and under Wine), not with a real Updater."
+                },
+                {
+                  "body": "**The joined client's journal** is checked against the game's code on every supported client build, and Embervale Minimap calls the same code successfully, but Kiln's own reads have not run in a game yet."
+                },
+                {
+                  "body": "**Round minimaps** are tested with a stand-in for the game's UI: the rim's look in game and the cost of drawing the map up to 25 times a frame are still to be seen."
+                },
+                {
+                  "body": "**Terrain heights** are tested on made-up map data: reading the game's own map textures, and how the heights match the ground in game, are still to be seen."
+                },
+                {
+                  "lead": "Kiln Doctor's Windows settings check",
+                  "body": "is tested on Linux and Windows against a stand-in for the Windows registry, not yet on a real registry with an administrator prompt; the Runtime page's ShroudForge Updater line is not yet seen after a real Updater run."
+                },
+                {
+                  "body": "**`waterStoreCapForVanilla`** is tested in host tests only, not yet on a server with a player without Kiln."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-16": {
       "version": "0.2.0-dev.33.16",
       "id": "dev-33-16",
