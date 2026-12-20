@@ -1,6 +1,39 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.20",
+      "date": "2026-12-20",
+      "title": "Held features switched on, body shapes at their height, server tool presets and mods' hit changes fixed",
+      "summary": "Creature flight, things mods save with your character in hosted and solo worlds, and mod files on Windows 11 are now on for everyone. Also fixes body shapes from mods, servers' own tool presets ignoring data pack and mod changes, and mods' hit changes on the current game build.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Switched on: creature flight, character saves and mod files on Windows 11",
+          "text": "Mods can make creatures fly without a rider. Things a mod saves with your character can return when you host or play alone. On Windows 11, Kiln uses a file for mod content by default when the game supports it.",
+          "area": "content",
+          "kind": "improved"
+        },
+        {
+          "title": "A body shape from a mod draws at its height, the weapon stays in the hand",
+          "text": "A body shape a mod gives a character now draws at its height, with worn gear and held items, so the weapon stays in the hand; its width is saved but not drawn yet. Collisions, step height and the camera now follow the shape. Thanks to requiredfield.",
+          "area": "core",
+          "kind": "fix"
+        },
+        {
+          "title": "Servers' own tool presets take data pack and mod changes again",
+          "text": "Servers with custom tool presets now apply data pack and mod changes to all player presets within the server's limits, and kiln.log says why if a server's presets are refused.",
+          "area": "servers",
+          "kind": "fix"
+        },
+        {
+          "title": "Mods can change or cancel hits again",
+          "text": "Kiln's before-hit hook works again on the current game build: mods can change or cancel hits on players, creatures and objects, enabling EMF's on_hit_before, hit rules and damage bonuses for enemy orders.",
+          "area": "api",
+          "kind": "fix"
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.19",
       "date": "2026-12-19",
       "title": "Right-click menus in the launcher, old packaged mods load again, steadier menu blur, a mod's own skill-tree start",
@@ -978,8 +1011,7 @@
         {
           "title": "Mod content from a file on Windows 11",
           "text": "An optional setting lets the game's Windows 11 I/O ring read mod content from a file. In dev.33.3, players had to turn it on themselves.",
-          "area": "core",
-          "held": "opt-in"
+          "area": "core"
         }
       ]
     },
@@ -1138,8 +1170,7 @@
         {
           "title": "Creature flight",
           "text": "Mods can set take-off and movement values for hover and momentum flight. In dev.33, only test servers could run these flights.",
-          "area": "api",
-          "held": "all"
+          "area": "api"
         },
         {
           "title": "Creatures mods can steer",
@@ -1272,8 +1303,7 @@
         {
           "title": "Owned things saved with the character",
           "text": "Mods save what a player owns, not only pets, with their character, and placement checks make sure the spot is clear before its body comes back.",
-          "area": "servers",
-          "held": "hosted"
+          "area": "servers"
         },
         {
           "title": "Gear shown or hidden by slot",
@@ -8086,42 +8116,17 @@
   ],
   "upcoming": [
     {
-      "version": "0.2.0-dev.33.20",
+      "version": "0.2.0-dev.33.21",
       "status": "next",
       "title": "Fixes as they are reviewed",
-      "summary": "Fixes from players' reports, small additions and changes to creature flight, character saves and loading mods on Windows 11.",
+      "summary": "The next minor patch: fixes from players' reports and small additions, shipped as each is reviewed.",
       "patch": true,
-      "note": "These changes are planned for this patch. Player riding is still in development and may move to a later release.",
       "features": [
         {
           "title": "Fixes from players' reports",
           "text": "Bugs players report are fixed and shipped as soon as each fix is reviewed.",
           "area": "core",
           "kind": "fix"
-        },
-        {
-          "title": "Player riding and creature flight",
-          "text": "With riding enabled, players can steer a ground mount. Mods can also make creatures fly without a rider. Things a mod saves with your character can return when you host or play alone. On Windows 11, Kiln uses a file for mod content by default when the game supports it.",
-          "area": "content",
-          "kind": "improved",
-          "switchesOn": [
-            {
-              "version": "0.2.0-dev.33",
-              "title": "Riding framework"
-            },
-            {
-              "version": "0.2.0-dev.33",
-              "title": "Creature flight"
-            },
-            {
-              "version": "0.2.0-dev.33",
-              "title": "Owned things saved with the character"
-            },
-            {
-              "version": "0.2.0-dev.33.3",
-              "title": "Mod content from a file on Windows 11"
-            }
-          ]
         }
       ]
     }
@@ -8204,25 +8209,25 @@
     {
       "title": "Kiln 1.0",
       "after": null,
-      "text": "Kiln 1.0 will freeze the C# modding API at 1.0.0. Future versions can add to it while keeping mods built for 1.0 working.",
+      "text": "Kiln 1.0.0 will end early access and freeze the C# modding API at 1.0.0. Future releases can add to the API while keeping mods built for 1.0 working. The goal is for compatible 0.x mods to load without repackaging. Kiln will still check explicit version ranges, required features, game build compatibility and dependencies.",
       "items": [
         {
           "title": "Which registries become stable",
           "text": "Decide which experimental registries become stable, from items and loot to the player's map and camera. Stable registries will only gain new features.",
           "area": "api",
-          "note": "Planned"
+          "note": "In progress"
         },
         {
           "title": "Unavailable parts of the API",
           "text": "Some options are reserved, including villager tasks at a specific place or station. Each needs an implementation or a clear notice that it remains unavailable. New terrain and biome tools can follow 1.0.",
           "area": "api",
-          "note": "Planned"
+          "note": "In progress"
         },
         {
           "title": "Experimental features",
           "text": "Review experimental features such as the in-game UI kit and spell preview numbers. Decide which to include in the freeze.",
           "area": "api",
-          "note": "Planned"
+          "note": "In progress"
         },
         {
           "title": "Character appearance",
@@ -8234,19 +8239,19 @@
           "title": "Item data between worlds",
           "text": "Today, mod data on an item stays in one world. With support in both worlds and on the player's PC, it could travel with saved gear. The new world could decline it.",
           "area": "api",
-          "note": "Planned"
+          "note": "In progress"
         },
         {
           "title": "Transparent shaders of your own",
           "text": "Mods could draw rigid models with their own transparent shaders. Today, Kiln reserves the shader setting but rejects custom surface shaders.",
           "area": "content",
-          "note": "Planned"
+          "note": "In progress"
         },
         {
           "title": "Live fog",
           "text": "Mods could change fog as you play, including height fog. Today, changes need a restart and leave height fog alone.",
           "area": "content",
-          "note": "Planned"
+          "note": "In progress"
         },
         {
           "title": "Chests and doors on a mod's own model",

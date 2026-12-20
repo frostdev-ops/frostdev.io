@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.19",
-  "latestId": "dev-33-19",
-  "totalCount": 148,
+  "latestVersion": "0.2.0-dev.33.20",
+  "latestId": "dev-33-20",
+  "totalCount": 149,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 20,
-      "latest": "0.2.0-dev.33.19",
-      "latestId": "dev-33-19",
-      "latestDate": "2026-12-19",
+      "count": 21,
+      "latest": "0.2.0-dev.33.20",
+      "latestId": "dev-33-20",
+      "latestDate": "2026-12-20",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.20",
+      "id": "dev-33-20",
+      "short": "dev.33.20",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-20",
+      "title": "Held features switched on, body shapes at their height, server tool presets and mods' hit changes fixed",
+      "summary": "Held features switched on: three features of Kiln, the framework for Enshrouded mods, that waited for players to test them are now on for everyone. On Windows 11 the game now loads mod icons, textures and models from a file Kiln writes, through the game's own fast loading path; and Kiln now provides the framework for mods that make creatures fly, and for mods that bring back things they saved for your character when you host or play alone. Also fixed: a body shape a mod gives your character now draws at its height with the weapon staying in your hand, and collisions, step height and the camera follow the shape; servers with their own tool presets apply data pack and mod changes to them again; and mods can change or cancel hits again through Kiln's before-hit hook. Mod API 0.2.69, no breaking changes.",
+      "apiVersion": "0.2.69",
+      "apiUnchanged": false,
+      "changeCount": 5,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Body shapes",
+        "Creature flight outside labs",
+        "Things your character owns",
+        "Tool presets in kiln:playerRules 0.1.5"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.20"
+    },
     {
       "version": "0.2.0-dev.33.19",
       "id": "dev-33-19",

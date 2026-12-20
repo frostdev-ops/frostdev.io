@@ -1,9 +1,9 @@
 ---
 title: "Wired DualSense rumble and touchpad; mod content on Windows 11"
 nav: "DualSense and Windows 11"
-description: "PadRumble reaches a DualSense plugged in by USB, PadInput.OnTouchpad hands client mods its touchpad, and an opt-in file lets the game's Windows 11 I/O ring read mod content."
+description: "PadRumble reaches a DualSense plugged in by USB, PadInput.OnTouchpad hands client mods its touchpad, and on Windows 11 the game's I/O ring reads mod content from a file Kiln writes, by default since 0.2.0-dev.33.20."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-20"
 ---
 
 > **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Host tests with fake controller
@@ -82,13 +82,18 @@ back, and when the controller is unplugged.
 
 Nothing changes for mods. `Assets.AddBlob`, `Assets.OverrideBlob` and `assets.json` work as before.
 
-With `"assets": {"ioRing": "disk"}` in `kiln.json` (opt-in for now), Kiln writes each blob to a fresh range in one
-file, reads it back, and only then lists it for the game's Windows 11 I/O ring, so the game keeps its fast loading
-while mods add content. The default stays `"auto"` for now.
+Since 0.2.0-dev.33.20 the Windows 11 default, `"assets": {"ioRing": "auto"}` in `kiln.json`, requests the same file as
+`"disk"`, which was opt-in before. Kiln writes each blob to its own range in one file, reads it back, and only then
+lists it for the game's Windows 11 I/O ring, so the game keeps its fast loading while mods add content. Kiln leaves
+your settings file unchanged.
 
-- **If the file can't be set up** at the start, Kiln falls back to `"auto"`. After setup, a failed write refuses the
-  registration with `KilnUnavailableException`.
+- **If the file can't be set up** at the start, Kiln goes back to its earlier rules and loads mod content from memory
+  when it expects mod files. The `I/O ring decision` line in kiln.log says why.
+- **To force memory**, set `"assets": {"ioRing": "off"}` and restart (if you use `KILN_IORING`, set that to `off`
+  too). Do this if mod content is missing, or if the game refuses the queue or fails to open the file.
+- **Once the file is in use**, a failed write refuses that registration with `KilnUnavailableException`.
 - **Registrations made before the queue exists** still depend on the game opening the file.
 - **`Capabilities.Is("assets.disk_container")`** says whether this start uses the file.
-- **Wrong textures.** If you set `"off"`, `"disk"` keeps the game's own I/O ring and still reads Kiln's content.
-  Neither setting fixes blocks drawn with wrong textures; that cause is still open.
+- **Dedicated servers, Windows 10 and Linux (Proton)** keep loading mod content from memory.
+- **Wrong textures.** Stretched or repeated terrain textures have also been seen with the game's I/O ring on. That
+  cause is still open.
