@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.20",
-  "latestId": "dev-33-20",
-  "totalCount": 149,
+  "latestVersion": "0.2.0-dev.33.21",
+  "latestId": "dev-33-21",
+  "totalCount": 150,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 21,
-      "latest": "0.2.0-dev.33.20",
-      "latestId": "dev-33-20",
+      "count": 22,
+      "latest": "0.2.0-dev.33.21",
+      "latestId": "dev-33-21",
       "latestDate": "2026-12-20",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,31 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.21",
+      "id": "dev-33-21",
+      "short": "dev.33.21",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-20",
+      "title": "Riding switched on, the pack check's kiln-admin fix and stable game-data catalogs",
+      "summary": "Riding switched on: Kiln, the framework for Enshrouded mods, now provides the framework for mount mods that carry players, on dedicated servers and in hosted or solo worlds. You get off with one press wherever you are, with fall protection until you land. Also fixed: the pack check no longer reports a false \"missing dependency kiln-admin\" for mods such as Kilnwarden, and game-data catalogs come out the same on every build. Mod API 0.2.69, no breaking changes.",
+      "apiVersion": "0.2.69",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Riding",
+        "Riding and the server's teleport program",
+        "Game-data catalogs"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.21"
+    },
     {
       "version": "0.2.0-dev.33.20",
       "id": "dev-33-20",

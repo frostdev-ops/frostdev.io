@@ -3,7 +3,7 @@ title: "EMF mods"
 nav: "EMF mods"
 description: "Install EMF DLL and Lua mods on Kiln with API v49 (EMF 0.6.22) support: how Kiln hosts them without EMF's loader, what works, the current differences and the limits of what was tested."
 status: "partial"
-updated: "2026-12-19"
+updated: "2026-12-20"
 ---
 
 Kiln runs mods made for EMF (the Enshrouded Modding Framework), DLL and Lua mods, up to EMF 0.6.22 / API v49 (0.6.14 / v46
@@ -110,14 +110,15 @@ lists differences for individual functions. Support grew over several releases.
 - since 0.2.0-dev.32.17: player join, leave and death events, item names, the game's language and a player's game
   permissions;
 - since 0.2.0-dev.32.23: villagers that move, paths with jumps, doors and swimming (`path_find`, `path_cancel`), map
-  clicks and map actions, the map cursor and fog, markers with pictures, distance and bars, changing hits before they
-  land (`on_hit_before`, hit rules), fall, shroud, cold and drowning damage as `on_hit` events, doors that can be set and
-  locked, characters' names, `remove_building`, and enemy orders that deal extra damage;
+  clicks and map actions, the map cursor and fog, markers with pictures, distance and bars, fall, shroud, cold and
+  drowning damage as `on_hit` events, doors that can be set and locked, characters' names, and `remove_building`;
 - since 0.2.0-dev.32.24: `ground_at`, which finds the ground (and a lake's surface) under a spot. Since
   **0.2.0-dev.32.30** (GitHub #207), `ground_at` also checks playable world bounds (`playable_bounds`, refusing spots
   outside the reset box or at/above top minus 4 m) and samples shroud fog (`shroud_sample` over 6 or 12 points up to
   5 s), verified in static and host tests.
-- since 0.2.0-dev.33.7, [canvases and Minimap](#canvases-and-minimap) on the client.
+- since 0.2.0-dev.33.7, [canvases and Minimap](#canvases-and-minimap) on the client;
+- since 0.2.0-dev.33.20: changing hits before they land (`on_hit_before`, hit rules) and enemy orders that deal
+  extra damage.
 
 What that means for EMF's own mods, read from their source:
 
@@ -284,6 +285,8 @@ Since **0.2.0-dev.32.23**:
 - Fall, shroud, cold and drowning damage (`EMF_HIT_KIND_FALL` to `_DROWNING`) arrive as `on_hit` events too, after the
   step, with no attacker, weapon or reaction. A fall that the game's own managed code holds and releases later is not
   reported.
+
+Since **0.2.0-dev.33.20** (before that, the game refused both):
 - A mod can change a hit before it lands: `on_hit_before` and hit rules (`hit_rule_add`, `hit_rule_remove`; `emf.hit_rule`
   in Lua) scale or add to the amount, heal, set a minimum health or cancel the hit. Up to 64 rules and 16 callbacks.
 - An enemy order with `damage` adds that bonus to each hit on its target while the order holds.
@@ -305,7 +308,7 @@ added in 0.6.3 to 0.6.22, see [above](#mods-built-for-emf-063-to-068).
 | Attributes and progression | health, stamina and mana work. XP/level adapters retain queued progression timing, thread and request-limit differences |
 | Setting a player's level | queued for a later server step; a nonzero XP adjustment follows the level result and can take more steps |
 | Mod windows | left/right clicks implemented, with Kiln's plain ImGui look. Since 0.2.0-dev.29 a window grows with what is in it (the Beastmaster stable, for one), up to 85 % of the screen height, and scrolls past that, as under EMF's own loader. Refused on dedicated servers, as in EMF |
-| Hits | `on_hit` since 0.2.0-dev.30.3; fall, shroud, cold and drowning events and changing entity hits before they land since 0.2.0-dev.32.23. Changing environment hits is not available ([Hits](#hits)) |
+| Hits | `on_hit` since 0.2.0-dev.30.3; fall, shroud, cold and drowning events since 0.2.0-dev.32.23; changing entity hits before they land since 0.2.0-dev.33.20. Changing environment hits is not available ([Hits](#hits)) |
 | Maps and minimaps | map clicks, map actions, the cursor and fog since 0.2.0-dev.32.23 (with differences). [Map canvases and Minimap](#canvases-and-minimap) work on the client with limits |
 | Ground height | `ground_at` since 0.2.0-dev.32.24; since 0.2.0-dev.32.30 (`#207`) checks reset-box bounds (`playable_bounds`) and shroud fog (`shroud_sample`) in static and host tests |
 | Spawn with an E prompt | the prompt appears a step or two after the spawn |
