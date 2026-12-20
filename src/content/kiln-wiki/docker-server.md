@@ -3,7 +3,7 @@ title: "Docker dedicated server"
 nav: "Docker server"
 description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
 status: "works"
-updated: "2026-12-14"
+updated: "2026-12-20"
 ---
 
 > **Status:** live-tested end-to-end on Linux with Enshrouded dedicated server build `27235125`, Kiln `0.2.0-dev.32.33`, `/dev/ntsync`, and opt-in Kilnwarden `0.3.1` (non-root `PUID=1000`, SteamCMD bootstrap, `starting -> healthy` UDP `A2S_INFO`, Kilnwarden HTTPS `200`, atomic `savegame/` + `kiln/data/` backup and offline restore, and clean `SIGTERM` exit `0`). Report any host-specific quirks or multi-player issues in Discord or GitHub.
@@ -411,6 +411,322 @@ All wrapper commands drop privileges to `PUID:PGID` automatically and talk to th
 - **Healthcheck:** Docker runs `kiln-healthcheck` every 30s (`--interval=30s --timeout=10s --start-period=180s --retries=3`). It stays `starting` during initial first-boot setup, reports healthy during mid-run updates, backups, or graceful shutdown (`maintenance.lock`), and otherwise checks `kilnctl status` plus a UDP `A2S_INFO` query on `QUERY_PORT` (controlled by `HEALTHCHECK_QUERY=true`, `HEALTHCHECK_TIMEOUT=3`, and optional `HEALTHCHECK_QUERY_HOST`).
 - **Restarts and policy refusals:** by default, `AUTO_RESTART=true`, `RESTART_ON_EXIT=true`, and `MAX_CRASH_RESTARTS=10` (`0` means unlimited) supervise `kilnctl run` inside the container: unexpected non-zero exits restart with exponential backoff (`5s`, `10s`, `20s`, `40s`, capped at `60s`), clean exits (`0`) restart inside the container, and Kilnwarden restart requests (exit `75`) always re-sync and restart cleanly inside the container. If `kilnctl run` exits `1`, `2`, or `3` (a Kiln startup policy refusal such as a broken required boot mod, NPC roster overflow, or content build failure), the container always halts instead of loop-restarting so you can fix the mod list. See [When Kiln stops the start](/kiln/wiki/dedicated-servers#when-kiln-stops-the-start).
 - **External orchestrators (`AUTO_RESTART=false` + `RESTART_ON_EXIT=false`):** if you want Docker (`restart: unless-stopped` or `on-failure`), Kubernetes, Pterodactyl, Nomad, or systemd to own container restarts, crash counters, backoff, and alerts instead of the in-container supervisor, set both `AUTO_RESTART=false` and `RESTART_ON_EXIT=false`. Clean server exits (`0`, such as `kiln-cmd stop`) then exit the container with code `0`, and unexpected crashes exit the container immediately with their non-zero code (admin restart requests with exit `75` still re-sync and restart in-container, and policy refusals `1`/`2`/`3` still exit with that code). Note that `BACKUP_ON_STOP=true` runs on container `SIGTERM`/`SIGINT` (`docker stop`), not when the server process exits on its own under `AUTO_RESTART=false` or `RESTART_ON_EXIT=false`.
+
+### HashiCorp Nomad (community example)
+
+For multi-instance hosts already running HashiCorp Nomad, [sneh0nja](https://github.com/sneh0nja) contributed a parameterized Nomad job template and host-volume definition (community example; not exercised in Kiln's automated test suite; source files also live in `docker/server/examples/nomad/` in the Kiln repository).
+
+It runs `registry.frostdev.io/kiln/server:latest` with the Docker or Podman driver, bridge networking, per-instance host volumes, `AUTO_RESTART=false` + `RESTART_ON_EXIT=false`, `STOP_TIMEOUT=90` with `kill_timeout = "120s"`, public UDP game + optional Kiln control port, Traefik ingress for Kilnwarden, and optional Consul Connect service mesh and HashiCorp Vault secrets.
+
+1. **Register a per-instance host volume** (Nomad host volumes cannot be templated inside the job):
+
+```hcl
+# enshrouded.example.volume.hcl
+name      = "enshrouded.example.data"
+type      = "host"
+host_path = "/opt/enshrouded-servers/example"
+node_id   = "<your node id>"
+
+capabilities {
+  access_mode     = "single-node-single-writer"
+  attachment_mode = "file-system"
+}
+```
+
+```sh
+# Static host directory:
+nomad volume register enshrouded.example.volume.hcl
+# Or with the Nomad mkdir host-volume plugin:
+nomad volume create enshrouded.example.volume.hcl
+```
+
+2. **Start the parameterized job:**
+
+```sh
+nomad run \
+  -var='id=example' \
+  -var='name=Example Server' \
+  -var='port=16637' \
+  -var='admin_domain=panel.example.com' \
+  enshrouded.template.hcl
+```
+
+3. **Allow Traefik in Consul Connect** (only if using Consul service mesh with intentions enabled):
+
+```sh
+consul intention create traefik enshrouded-example-admin
+```
+
+**Adapting and caveats:**
+
+- **Without Vault:** remove the `vault {}` block and the `{{ with secret ... }}` / `{{ end }}` wrapper in `template`, and provide passwords from your own secret store or Nomad variables.
+- **Without Consul Connect:** remove the `connect {}` block and `traefik.consulcatalog.connect=true` tag, expose port `8080` in the `network` block, change `KILNWARDEN_BIND=0.0.0.0`, and set `KILNWARDEN_TRUSTED_PROXIES` to your reverse proxy's IP/CIDR.
+- **Health checks and restarts:** Nomad `check` and `restart` stanzas are left for you to add for your cluster's policies (the container's built-in `kiln-healthcheck` still runs).
+- **Storage:** local host volumes are recommended over network volumes due to savegame I/O latency.
+
+<details>
+<summary>Full Nomad job template (<code>enshrouded.template.hcl</code>)</summary>
+
+```hcl
+# Community HashiCorp Nomad job template for registry.frostdev.io/kiln/server:latest
+# Contributed by sneh0nja (https://github.com/sneh0nja)
+
+## Variables used at job creation
+
+# Internal ID of the server. Used to name the Nomad job, host volume, Consul services, and Traefik router.
+variable "id" {
+  type = string
+}
+
+# Game port (UDP; Enshrouded uses a single UDP port for game traffic and server queries).
+variable "port" {
+  type = number
+}
+
+# Optional separate TCP listen port for the Kiln control port.
+# Defaults to var.port (TCP on the same port number as the UDP game port).
+variable "admin_port" {
+  type    = number
+  default = null
+}
+
+# Server name displayed to players. Defaults to var.id.
+variable "name" {
+  type    = string
+  default = null
+}
+
+# Max player count.
+variable "player_count" {
+  type    = number
+  default = 4
+}
+
+# Voice chat mode ("Global" or "Proximity").
+variable "voice_chat" {
+  type    = string
+  default = "Global"
+}
+
+# Difficulty preset ("Default", "Relaxed", "Hard", "Survival", "Custom", etc.).
+variable "difficulty" {
+  type    = string
+  default = "Default"
+}
+
+# Bare DNS hostname for the Kilnwarden admin panel (recommended for TLS/Traefik and KILNWARDEN_ALLOWED_HOSTS).
+# Falls back to the node's fingerprinted IP address if unset (untested).
+variable "admin_domain" {
+  type    = string
+  default = null
+}
+
+# GID and UID inside the container (mapped to host IDs under rootless Podman).
+variable "gid" {
+  type    = number
+  default = 1000
+}
+
+variable "uid" {
+  type    = number
+  default = 1000
+}
+
+locals {
+  effective_name         = coalesce(var.name, "${var.id}")
+  effective_admin_domain = coalesce(var.admin_domain, "${attr.unique.network.ip-address}")
+  effective_admin_port   = coalesce(var.admin_port, "${var.port}")
+}
+
+job "enshrouded.instance" {
+  id = "enshrouded.${var.id}"
+
+  group "server" {
+
+    network {
+      mode = "bridge"
+
+      port "game" {
+        static = var.port
+        to     = var.port
+      }
+
+      dynamic "port" {
+        for_each = compact([var.admin_port])
+        labels   = ["admin"]
+        content {
+          static = port.value
+          to     = port.value
+        }
+      }
+    }
+
+    volume "game-data" {
+      type   = "host"
+      source = "enshrouded.${var.id}.data"
+    }
+
+    service {
+      name = "enshrouded-${var.id}"
+      port = "game"
+    }
+
+    service {
+      name = "enshrouded-${var.id}-admin"
+      port = 8080
+
+      # OPTIONAL - REQUIRES CONSUL CONNECT
+      connect {
+        sidecar_service {}
+      }
+
+      tags = [
+        "traefik.enable=true",
+        "traefik.consulcatalog.connect=true", # only needed if connectByDefault is false in Traefik
+        "traefik.http.routers.${replace(local.effective_admin_domain, ".", "_")}.rule=Host(`${local.effective_admin_domain}`)",
+        "traefik.http.routers.${replace(local.effective_admin_domain, ".", "_")}.entrypoints=websecure",
+      ]
+    }
+
+    task "server" {
+      driver = "docker" # podman works as well
+
+      config {
+        ports      = ["game"]
+        image      = "registry.frostdev.io/kiln/server:latest"
+        force_pull = true
+      }
+
+      # OPTIONAL - REQUIRES HASHICORP VAULT
+      vault {
+        env          = false
+        disable_file = true
+        change_mode  = "noop"
+      }
+
+      volume_mount {
+        volume      = "game-data"
+        destination = "/data"
+      }
+
+      template {
+        destination = "secrets/env"
+        env         = true
+        change_mode = "noop"
+        data        = <<EOF
+{{ with secret (printf "kv/data/nomad/%s/enshrouded.${var.id}" (env "NOMAD_NAMESPACE")) }}
+SERVER_NAME=${local.effective_name}
+SERVER_IP=0.0.0.0
+QUERY_PORT=${var.port}
+
+DATA_DIR=/data
+SAVE_DIRECTORY=./savegame
+LOG_DIRECTORY=./logs
+
+PUID=${var.uid}
+PGID=${var.gid}
+
+KILN_ENABLE=true
+KILN_CHANNEL=dev
+KILN_VERSION=latest
+
+KILN_CONTROL=on
+KILN_CONTROL_PUBLISH=0.0.0.0
+KILN_CONTROL_PORT=${local.effective_admin_port}
+KILN_CONTROL_PASSWORD={{ .Data.data.PASSWORD_ADMIN }}
+
+KILNWARDEN_ENABLED=true
+KILNWARDEN_VERSION=latest
+KILNWARDEN_EDITION=github
+
+KILNWARDEN_PORT=8080
+KILNWARDEN_BIND=127.0.0.1
+KILNWARDEN_USERNAME=admin
+KILNWARDEN_PASSWORD={{ .Data.data.PASSWORD_ADMIN }}
+KILNWARDEN_TLS_MODE=off
+#KILNWARDEN_TLS_CERT=
+#KILNWARDEN_TLS_KEY=
+KILNWARDEN_REVERSE_PROXY=true
+KILNWARDEN_TRUSTED_PROXIES=127.0.0.1,::1
+KILNWARDEN_ALLOWED_HOSTS=${local.effective_admin_domain}
+
+KILN_POLICY=ask
+KILN_SAMPLES=false
+#KILN_MODPACK_URL=
+#KILN_MODPACK_SYNC=on_start
+#KILN_MODPACK_OPTIONAL=
+#KILN_MODPACK_APPLY_SETTINGS=true
+#KILN_MODPACK_ALLOW_HTTP=true
+
+UPDATE_ON_START=true
+UPDATE_CRON=*/30 * * * *
+KILN_HOLD_UNSUPPORTED_GAME_UPDATE=true
+
+BACKUP_ENABLED=true
+BACKUP_COMPRESSION=gzip
+BACKUP_KEEP=10
+BACKUP_CRON=*/15 * * * *
+BACKUP_ON_STOP=true
+BACKUP_ON_START=false
+BACKUP_BEFORE_UPDATE=true
+
+HEALTHCHECK_QUERY=true
+HEALTHCHECK_TIMEOUT=3
+#HEALTHCHECK_QUERY_HOST=
+
+PREFLIGHT_ON_START=true
+AUTO_RESTART=false
+RESTART_ON_EXIT=false
+MAX_CRASH_RESTARTS=1
+
+STOP_TIMEOUT=90
+
+SERVER_CONFIG_MODE=merge
+
+SERVER_SLOT_COUNT=${var.player_count}
+BANNED_ACCOUNTS=[]
+
+GAME_SETTINGS_PRESET=${var.difficulty}
+ENABLE_TEXT_CHAT=true
+ENABLE_VOICE_CHAT=true
+VOICE_CHAT_MODE=${var.voice_chat}
+
+USER_GROUPS={{ sprig_list
+  (sprig_dict
+    "name"                 "Admin"
+    "password"             .Data.data.PASSWORD_ADMIN
+    "canKickBan"           true
+    "canAccessInventories" true
+    "canEditBase"          true
+    "canExtendBase"        true
+    "reservedSlots"        1
+  )
+  (sprig_dict
+    "name"                 "Player"
+    "password"             .Data.data.PASSWORD_PLAYER
+    "canKickBan"           false
+    "canAccessInventories" true
+    "canEditBase"          true
+    "canExtendBase"        true
+    "reservedSlots"        0
+  )
+ | toJSON | toJSON }}
+{{ end }}
+EOF
+      }
+
+      kill_timeout = "120s"
+
+      resources {
+        cpu    = 2000 # MHz
+        memory = 8192 # 8 GiB
+      }
+    }
+  }
+}
+```
+
+</details>
 
 ### Enabling `/dev/ntsync` on Linux 6.14+
 
