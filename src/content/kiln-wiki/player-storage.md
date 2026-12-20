@@ -6,7 +6,7 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.30.7 (mod API 0.2.16).** Tested in real games.
+> **New in 0.2.0-dev.30.7 (mod API 0.2.16).** Registering, moving, saving and the death rules ran in Kiln's tests.
 
 A mod can give every player a storage of its own: a quiver, a spellbook, a satchel. It is not the backpack. The game's
 backpack screen never shows it, crafting does not use it, and it travels with the character through Kiln's character

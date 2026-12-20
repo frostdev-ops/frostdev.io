@@ -6,8 +6,8 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-> **Status.** Spawning creatures, pickups and props is tested in real games, a pickup with a chosen rarity
-> (`Spawn.ItemWithRarity`, since 0.2.0-dev.32.23, mod API 0.2.47) included.
+> **Status.** Spawning a creature, a pickup and a prop ran on a dedicated server in Kiln's lab for a long time. `Spawn.ItemWithRarity`
+> (0.2.0-dev.32.23, mod API 0.2.47) is covered by Kiln's tests with fake pickup layouts.
 
 `Kiln.Spawn` creates and destroys entities in the **server world** from the game's own templates (creatures, item pickups,
 props) and keeps a list of what Kiln spawned, so it can be removed again. It is server side only: a dedicated server, or a

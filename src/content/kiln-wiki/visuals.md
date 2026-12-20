@@ -6,7 +6,7 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. It is tested in real games.
+Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. Native checks and Kiln's lab test mod pass.
 
 ```xml
 <KilnServices>Visuals</KilnServices>

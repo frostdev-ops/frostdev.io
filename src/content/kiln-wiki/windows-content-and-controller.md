@@ -6,7 +6,8 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Tested in real games.
+> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Host tests with fake controller
+> reports and C# tests cover it. Tell us what you see.
 
 Since Kiln 0.2.0-dev.33.3 a **DualSense or DualSense Edge plugged in by USB** rumbles with `PadRumble`, and its
 touchpad reaches client mods. Before, only XInput controllers rumbled: an Xbox controller, or a DualSense with Steam

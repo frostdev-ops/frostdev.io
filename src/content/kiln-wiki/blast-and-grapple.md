@@ -6,7 +6,8 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Both are tested in real games.
+> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Both passed Kiln's tests, and the hook's selector was checked on both
+> game builds' code.
 
 Two of the game's own decisions now take a say from mods:
 

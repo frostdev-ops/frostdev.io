@@ -17,8 +17,9 @@ Set `clients` in your [manifest](/kiln/wiki/manifest):
 
 ## Who can join
 
-> **Tested in real games**, among them a player without Kiln refused by a server whose mods they need, a Kiln player
-> without a required mod refused with a message, and `modSync: off` letting players without Kiln in.
+> **Tested in real games.** Examples include a player without Kiln refused by a server whose mods they need, a Kiln player
+> without a required mod refused with a message, and `modSync: off` letting players without Kiln in. The rest of these
+> rules, the hold before world data among them, pass on test servers.
 
 | Client | Server | Result |
 |---|---|---|

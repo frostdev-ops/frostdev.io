@@ -6,7 +6,8 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.32.16 to 32.18 (mod API 0.2.44 to 0.2.46).** Tested in real games.
+> **New in 0.2.0-dev.32.16 to 32.18 (mod API 0.2.44 to 0.2.46).** Built and run in Kiln's tests, with fake world tables
+> and a lab for some of it.
 
 This page picks up where [World edits](/kiln/wiki/world-edits) stops: the calls a mod uses for edits that are big, that
 should undo as one step, or that need a preview. Everything here runs on the tick thread unless it says otherwise, and

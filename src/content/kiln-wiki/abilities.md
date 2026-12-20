@@ -118,6 +118,8 @@ Server, tick thread; capabilities `abilities.buffs` and `abilities.buff_list`. R
 [`Abilities`](/kiln/api/api/Kiln.Abilities.html), [`BuffImmunity`](/kiln/api/api/Kiln.BuffImmunity.html),
 [`BuffGainedEvent`](/kiln/api/api/Kiln.BuffGainedEvent.html), [`BuffEndedEvent`](/kiln/api/api/Kiln.BuffEndedEvent.html).
 
+If Shroud Fatigue arrives through a source that bypasses immunity, Kiln removes it a step later.
+
 ### Harvesting
 
 `Harvesting.Hit(entity, player)` (0.2.0-dev.32.17, mod API 0.2.45, capability `abilities.harvest`) gives one plant, bush, tree,
@@ -127,7 +129,7 @@ planted crop (Kiln hits its current growth stage). `Harvesting.TargetOf(entity)`
 hitting. Server only, **tick thread** (both throw off it). A `HarvestResult` has a `Status` (`Ok` means the hit was queued,
 not that drops appeared; `NotHarvestable`, `NotLoaded`, `WrongSide`, `Unavailable`, `NotAPlayer`) and the target's
 never-null `DisplayName`. It adds no ownership check beyond the game's own: your mod chooses which nodes to harvest, and
-whether every protected-base case matches a player's swing is not verified in a game.
+you should check how protected bases handle the hit.
 
 ## Restore remaining Shroud time
 

@@ -69,16 +69,17 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
   ([Rented server](/kiln/wiki/dedicated-servers#rented-server)).
 - **EMF mods on Kiln.** Of EMF API v49's 144 C functions, 103 follow the full contract and 41 have limits.
   [Canvases and Minimap](/kiln/wiki/emf-mods#canvases-and-minimap) work on clients in dev.33.7.
-  `ground_at` adds reset-box and shroud checks in 32.30. The in-game notice about skipping EMF's own loader is in
-  English only. See [EMF mods](/kiln/wiki/emf-mods).
+  `ground_at` adds reset-box and shroud checks in 32.30 (host-tested). The in-game notice about skipping EMF's own loader is in English only. See
+  [EMF mods](/kiln/wiki/emf-mods).
+- **`.kiln` files** now load on exFAT and FAT32 drives on Windows (0.2.0-dev.32.30), tested for install and update.
+  Double-clicking a package in Explorer, Finder or GNOME Files is still unverified.
 - **Only Italian and Polish are fully up to date** in the launcher and the in-game menu. The other languages show newer
   texts in English ([Languages](/kiln/wiki/languages)).
 
 ## Tested in real games
 
-The features on this wiki have been tested in real games by Kiln's players. Each page still lists its own limits,
-refusals and anything that is off. If something does not work for you, send a
-[support report](/kiln/wiki/debugging#save-a-support-report).
+Kiln's players have tested the features on this wiki in real games. Each page still lists its own limits, refusals and anything
+that is off. If something does not work for you, send a [support report](/kiln/wiki/debugging#save-a-support-report).
 
 Kiln provides the **framework for pet, taming, NPC-dialogue, map, transmog (`Kiln.Visuals`) and combat-text
 (`Ui.DamageNumbers`) mods**. Installing Kiln alone adds none of those experiences. See each feature page for its

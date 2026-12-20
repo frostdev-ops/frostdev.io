@@ -116,7 +116,7 @@ lists differences for individual functions. Support grew over several releases.
 - since 0.2.0-dev.32.24: `ground_at`, which finds the ground (and a lake's surface) under a spot. Since
   **0.2.0-dev.32.30** (GitHub #207), `ground_at` also checks playable world bounds (`playable_bounds`, refusing spots
   outside the reset box or at/above top minus 4 m) and samples shroud fog (`shroud_sample` over 6 or 12 points up to
-  5 s).
+  5 s), verified in static and host tests.
 - since 0.2.0-dev.33.7, [canvases and Minimap](#canvases-and-minimap) on the client.
 
 What that means for EMF's own mods, read from their source:
@@ -127,7 +127,7 @@ What that means for EMF's own mods, read from their source:
   Kiln 0.2.0-dev.31.12 or later on their own game to see them), and its Training Grounds can order attacks.
 - **teleports**: since 0.2.0-dev.32.23 its map action (Shift and hold on the map) is offered, and since 0.2.0-dev.32.24
   "Teleport here" on the map and `/tp.mark` find the ground, or a lake's surface, and take you there, instead of
-  saying "the ground cannot be read here". Both players need Kiln for the map action.
+  saying "the ground cannot be read here". Both players need Kiln for the map action. Host tests cover both actions.
 - On Kiln an EMF mod's chat line shows under each recipient's own name; a line sent as a notice (EMF's system lines) has
   no name. Since **0.2.0-dev.32.30**, `chat_tell` / `chat_broadcast` (and `chat_tell_ex`, `chat_broadcast_ex`,
   `emf.tell`, `emf.broadcast`) no longer enforce a 30-line / 10 s send budget (#220), `on_chat` overflow warnings (>256
@@ -230,7 +230,7 @@ chained DLLs still load.
 Your EMF mods keep their own folders (`emf/mods/<name>/`) and Kiln's settings files, and Kiln loads them. EMF's own
 files, an older EMF 0.3.3 core among them, can stay in `emf/`; only its loader must not run.
 
-These flows are covered by tests and are tested in real games.
+These flows are covered by tests.
 
 ## dev.21 changes
 
@@ -289,7 +289,7 @@ Since **0.2.0-dev.32.23**:
 - An enemy order with `damage` adds that bonus to each hit on its target while the order holds.
 
 Not yet: changing fall, shroud, cold or drowning hits before they land. A request that includes those kinds is refused
-whole, rather than installing only the entity part.
+whole, rather than installing only the entity part. Host tests cover the hit changes.
 
 Buffs (API v32: `emf.buffs`, `emf.apply_buff`, `emf.on_buff` and the rest) work since 0.2.0-dev.31.13.
 
@@ -307,7 +307,7 @@ added in 0.6.3 to 0.6.22, see [above](#mods-built-for-emf-063-to-068).
 | Mod windows | left/right clicks implemented, with Kiln's plain ImGui look. Since 0.2.0-dev.29 a window grows with what is in it (the Beastmaster stable, for one), up to 85 % of the screen height, and scrolls past that, as under EMF's own loader. Refused on dedicated servers, as in EMF |
 | Hits | `on_hit` since 0.2.0-dev.30.3; fall, shroud, cold and drowning events and changing entity hits before they land since 0.2.0-dev.32.23. Changing environment hits is not available ([Hits](#hits)) |
 | Maps and minimaps | map clicks, map actions, the cursor and fog since 0.2.0-dev.32.23 (with differences). [Map canvases and Minimap](#canvases-and-minimap) work on the client with limits |
-| Ground height | `ground_at` since 0.2.0-dev.32.24; since 0.2.0-dev.32.30 (`#207`) checks reset-box bounds (`playable_bounds`) and shroud fog (`shroud_sample`) |
+| Ground height | `ground_at` since 0.2.0-dev.32.24; since 0.2.0-dev.32.30 (`#207`) checks reset-box bounds (`playable_bounds`) and shroud fog (`shroud_sample`) in static and host tests |
 | Spawn with an E prompt | the prompt appears a step or two after the spawn |
 | Images and portraits | decoded-pixel limits plus a 64 MB encoded-file limit. A portrait asked for from a tick or render thread is empty until its drawing finishes |
 | EMF's console window, debug bridge, save backups and profile manager | EMF's own tools, outside Kiln's EMF C API. Switch mods on and off in [the Kiln menu](/kiln/wiki/kiln-menu) instead |
@@ -318,8 +318,7 @@ call can succeed in the wrong world, without its dependencies or without a welco
 ## Tested
 
 0.2.0-dev.32.23 to 32.25 are checked by host tests of each adapter (villagers, paths, doors, map, markers, hits, chat),
-by tests of the launcher's install, Repair and switch-on code, and by the Kiln menu's switch tests, and they are tested
-in real games.
+by tests of the launcher's install, Repair and switch-on code, and by the Kiln menu's switch tests.
 
 The source before that has host/ABI/adapter checks, the dedicated-server conformance probe and the two mixed-server boots above.
 Earlier compatibility checks loaded all 13 DLL mods shipped with EMF 0.3.3, and its Lua host ran eight Lua mods. The clock

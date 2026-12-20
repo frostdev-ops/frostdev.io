@@ -2,7 +2,7 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-15"
 ---
 
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
@@ -163,6 +163,8 @@ and starts the game after. You don't need Kiln's source.
   cooked files stay outside the file.
 - The launcher doesn't cook mods you put into the game folder by hand, nor the mods of a server it runs. Use
   `kiln cook` for those ([cooking on a server](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
+
+Cooking on Windows was compile-checked for this release, not yet run on a Windows PC.
 
 ### Game data for OnBoot mods
 
@@ -402,7 +404,7 @@ What to do:
 3. If the antivirus also took the launcher, or its uninstaller, restore those too or install the launcher again.
 
 You can also report the file to your antivirus's maker as a false positive. The receipt, `kiln\.install.json` in the
-game folder, lists every file Kiln installed with its SHA-256 checksum.
+game folder, lists every file Kiln installed with its SHA-256 checksum. Not yet run on a Windows PC.
 
 ## Mods from Nexus Mods
 

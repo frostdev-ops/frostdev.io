@@ -6,8 +6,9 @@ status: "works"
 updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Tested in real games. Models and materials in a `.kiln` load since
-> 0.2.0-dev.32.25.
+> **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests.
+> Opening a `.kiln` by double-click in Explorer or Finder is untried. Version 0.2.0-dev.32.25 fixed models and
+> materials in a `.kiln`.
 
 A `.kiln` file is one Kiln mod in one file: an ordinary ZIP with `kiln.mod.json` at its root and no enclosing folder.
 It works beside the mod folders you know. **Folder mods stay supported for good** and stay the way to work: the
