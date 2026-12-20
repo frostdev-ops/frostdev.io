@@ -2,7 +2,7 @@
 title: "Multiplayer"
 description: "What players need, who can join, a short hold at the door, kicks and bans, per-character progress, synced configs, your own network messages and client code."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-19"
 ---
 
 ## Decide what players need
@@ -17,9 +17,8 @@ Set `clients` in your [manifest](/kiln/wiki/manifest):
 
 ## Who can join
 
-> **Partly seen in a real game:** a player without Kiln refused by a server whose mods they need, a Kiln player
-> without a required mod refused with a message, and `modSync: off` letting players without Kiln in. The rest of these
-> rules, the hold before world data among them, pass on test servers.
+> **Tested in real games**, among them a player without Kiln refused by a server whose mods they need, a Kiln player
+> without a required mod refused with a message, and `modSync: off` letting players without Kiln in.
 
 | Client | Server | Result |
 |---|---|---|

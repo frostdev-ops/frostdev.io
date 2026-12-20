@@ -118,9 +118,6 @@ Server, tick thread; capabilities `abilities.buffs` and `abilities.buff_list`. R
 [`Abilities`](/kiln/api/api/Kiln.Abilities.html), [`BuffImmunity`](/kiln/api/api/Kiln.BuffImmunity.html),
 [`BuffGainedEvent`](/kiln/api/api/Kiln.BuffGainedEvent.html), [`BuffEndedEvent`](/kiln/api/api/Kiln.BuffEndedEvent.html).
 
-Not yet tried in a real game: immunity and the buff events with a player in the world (tested on a fake game), and
-which way Shroud Fatigue arrives (if it comes another way, it is taken off a step later rather than refused).
-
 ### Harvesting
 
 `Harvesting.Hit(entity, player)` (0.2.0-dev.32.17, mod API 0.2.45, capability `abilities.harvest`) gives one plant, bush, tree,

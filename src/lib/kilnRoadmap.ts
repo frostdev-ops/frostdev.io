@@ -28,9 +28,9 @@ export type FeatureKind = 'new' | 'improved' | 'fix';
 export const kindLabel: Record<FeatureKind, string> = { new: 'New', improved: 'Improved', fix: 'Fix' };
 export type ReleaseStatus = 'released' | 'next' | 'planned';
 export const statusLabel: Record<ReleaseStatus, string> = { released: 'Released', next: 'Next', planned: 'Planned' };
-/** Where a feature that waits for its game test is switched off until then. */
+/** Where a released feature ships switched off for now (the release that switches it on drops its `held`). */
 export type Held = 'all' | 'hosted';
-export const heldLabel: Record<Held, string> = { all: 'Switched off until then', hosted: 'Only on dedicated servers until then' };
+export const heldLabel: Record<Held, string> = { all: 'Switched off for now', hosted: 'Only on dedicated servers for now' };
 
 export interface RoadmapFeature {
   title: string;
@@ -132,7 +132,6 @@ function feature(raw: RawFeature, where: string): RoadmapFeature {
   const kind = raw.kind ?? 'new';
   if (!kinds.has(kind)) fail(`${where}: unknown kind "${kind}"`);
   if (raw.held !== undefined && !helds.has(raw.held)) fail(`${where}: held "${raw.held}" (all or hosted)`);
-  if (raw.held !== undefined && raw.gamePending !== true) fail(`${where}: held needs gamePending`);
   return {
     title: text(raw.title, where),
     text: text(raw.text, where),

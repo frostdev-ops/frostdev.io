@@ -2,13 +2,11 @@
 title: "A persistent bag, quiver or spellbook"
 nav: "Player storage"
 description: "Register a storage that belongs to each player and stays apart from the backpack: store and retrieve stacks, choose its filter and death rule, show it in the HUD's ammunition lists, and what happens when the mod is off."
-status: "pending"
-updated: "2026-12-09"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.30.7 (mod API 0.2.16).** Registering, moving, saving and the death rules ran in Kiln's tests. Not
-> yet seen in a real game: a stored stack through a restart and a character's travel, a death with `Grave`, the copy a
-> player's own game receives, and the ammunition rows and picks in the HUD.
+> **New in 0.2.0-dev.30.7 (mod API 0.2.16).** Tested in real games.
 
 A mod can give every player a storage of its own: a quiver, a spellbook, a satchel. It is not the backpack. The game's
 backpack screen never shows it, crafting does not use it, and it travels with the character through Kiln's character
@@ -107,8 +105,7 @@ Log.Info(_ammo.ToString());   // "... shown", or why not here (a dedicated serve
 - **In-place selection (`InPlace = true`)**: added in **0.2.0-dev.32.30** (mod API **0.2.51**, mutually exclusive with
   `Activate`; check `Items.InPlaceEquipsAvailable`). Selects `Generic`-kind items (`Arrow`, `Spell`, `FishingBait`,
   `RangedWeapon`) directly from the owned player-storage cell without consuming a backpack slot; `Items.Equip` also
-  supports `EquipOptions { InPlace = true }` and `Items.Unequip` clears storage-selected slots in place. Live client HUD
-  highlighting and projectile consumption from unlinked storage cells have not yet been verified in a real game.
+  supports `EquipOptions { InPlace = true }` and `Items.Unequip` clears storage-selected slots in place.
 
 A client half that cannot ask `Items.Get` what an item is (a game that joined another's world has no item catalog) reads
 `PlayerStorageRow.Flags`, which carries the item's `AmmoKinds`.

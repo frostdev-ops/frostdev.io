@@ -2,13 +2,12 @@
 title: "Chat: lines, rich text and clicks"
 nav: "Chat"
 description: "Read and cancel what players type, send lines to one player or everyone, make lines with colours, images, hover text and clickable buttons, colour a player's name, and mark commands that take a secret."
-status: "pending"
-updated: "2026-12-07"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **Rich lines, clicks and name colours** (0.2.0-dev.32.11, mod API 0.2.39) ran in Kiln's server lab. How a player's game draws
-> them, and clicking them, has not been seen in a real game: it was checked against the game's three client builds offline and
-> with host tests. Players without a Kiln client always get the plain line.
+> **Rich lines, clicks and name colours** (0.2.0-dev.32.11, mod API 0.2.39) are tested in real games. Players without a
+> Kiln client always get the plain line.
 
 `Kiln.Chat` is server side. A typed line reaches your mod before anyone sees it, and a mod can send lines to one player or to
 everyone. The server's chat must be on (`"enableTextChat": true` in `enshrouded_server.json`). Commands are on

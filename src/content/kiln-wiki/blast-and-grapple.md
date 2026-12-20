@@ -2,12 +2,11 @@
 title: "Blast and grapple: explosions and the Grounding Hook"
 nav: "Blast and grapple"
 description: "Two choices a mod can now make: whether guarding can block one explosion (ExplosionSpec.Blockable), and which actors the Grounding Hook may pull (GrappleTargets.Subscribe)."
-status: "pending"
-updated: "2026-12-14"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Both passed Kiln's tests, and the hook's selector was checked on both
-> game builds' code. Neither has been tried in a world yet.
+> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Both are tested in real games.
 
 Two of the game's own decisions now take a say from mods:
 

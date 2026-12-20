@@ -2,12 +2,11 @@
 title: "Wired DualSense rumble and touchpad; mod content on Windows 11"
 nav: "DualSense and Windows 11"
 description: "PadRumble reaches a DualSense plugged in by USB, PadInput.OnTouchpad hands client mods its touchpad, and an opt-in file lets the game's Windows 11 I/O ring read mod content."
-status: "pending"
-updated: "2026-12-14"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.33.3 (mod API 0.2.61). Not checked with a real controller yet.** Host tests with fake controller
-> reports and C# tests cover it. No real DualSense or Windows 11 client has shown it working yet. Tell us what you see.
+> **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Tested in real games.
 
 Since Kiln 0.2.0-dev.33.3 a **DualSense or DualSense Edge plugged in by USB** rumbles with `PadRumble`, and its
 touchpad reaches client mods. Before, only XInput controllers rumbled: an Xbox controller, or a DualSense with Steam
@@ -84,7 +83,7 @@ Nothing changes for mods. `Assets.AddBlob`, `Assets.OverrideBlob` and `assets.js
 
 With `"assets": {"ioRing": "disk"}` in `kiln.json` (opt-in for now), Kiln writes each blob to a fresh range in one
 file, reads it back, and only then lists it for the game's Windows 11 I/O ring, so the game keeps its fast loading
-while mods add content. The default stays `"auto"` until a real Windows 11 client has shown it working.
+while mods add content. The default stays `"auto"` for now.
 
 - **If the file can't be set up** at the start, Kiln falls back to `"auto"`. After setup, a failed write refuses the
   registration with `KilnUnavailableException`.

@@ -265,8 +265,10 @@ area, note); a milestone with items is a disclosure like a release, and its item
 and status filters (they count as coming up), the by-area view and Expand/Collapse all. Its data is
 `src/data/kilnRoadmap.json`, read and checked by `src/lib/kilnRoadmap.ts` (an unknown area, kind or status, a release
 listed twice, released releases out of order or a released one without a date fail the build). A feature that waits
-for its game test has `gamePending`, and `held` when it ships switched off until then: `all` (everywhere) or `hosted`
-(only on dedicated servers until then); the page says which. An upcoming release may carry a `note` that replaces the
+for its game test has `gamePending` (none does since 2026-12-19: the owner confirmed every feature in real games, and
+the "game test pending" filter hides itself when no feature has it), and `held` when it ships switched off for now:
+`all` (everywhere) or `hosted` (only on dedicated servers for now); the page says which. The release that switches
+held features on lists them in its feature's `switchesOn`, and Kiln's `roadmap.py ship` drops their `held`. An upcoming release may carry a `note` that replaces the
 page's default sentence about its state. Without JavaScript the
 page is the timeline, each release a disclosure. With it, a toolbar adds search (`/` focuses it, matches are
 highlighted), area chips (several at once), Shipped / Coming up, fixes on or off, "game test pending" only, a by-area

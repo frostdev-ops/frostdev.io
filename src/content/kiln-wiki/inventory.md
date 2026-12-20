@@ -3,7 +3,7 @@ title: "Inventory transfers"
 nav: "Inventory transfers"
 description: "Move gear with its state, put items on and take them off, swap whole sets of gear, react to items a player received, replace one item, read and set container names, keep items out of quick stack or move all, and keep data on one item."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-19"
 ---
 
 > **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer.
@@ -177,8 +177,7 @@ first and equips it there, without moving it back ([kiln#186](https://github.com
 Since **0.2.0-dev.32.30** (mod API **0.2.51**, check `Items.InPlaceEquipsAvailable`), pass
 `new EquipOptions { InPlace = true }` to select `Generic`-kind items (`Arrow`, `Spell`, `FishingBait`, `RangedWeapon`)
 directly inside an owned player-storage cell or Generic player cell without touching the backpack (`Items.Unequip`
-clears storage-selected slots in place too; live client HUD highlighting and projectile consumption from unlinked cells
-are not yet verified in a real game).
+clears storage-selected slots in place too).
 
 Since 0.2.0-dev.29 a player's equipment input can be refused before it happens with `PlayerEquippingEvent`
 ([Refusing a death, a pickup or an equip](/kiln/wiki/events#refusing-a-death-a-pickup-or-an-equip)).

@@ -2,13 +2,12 @@
 title: "Shipping a mod as a .kiln file"
 nav: ".kiln packages"
 description: "One read-only file per mod: kiln pack, the release ZIP, deploying one, reading your own files through Context.Files, and keeping saved state outside the package."
-status: "pending"
-updated: "2026-12-09"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests. Not yet
-> seen on every real desktop: opening a `.kiln` by double-click in Explorer or Finder is untried, and models and
-> materials in a `.kiln` (fixed in 0.2.0-dev.32.25) are not yet seen in a real game.
+> **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Tested in real games. Models and materials in a `.kiln` load since
+> 0.2.0-dev.32.25.
 
 A `.kiln` file is one Kiln mod in one file: an ordinary ZIP with `kiln.mod.json` at its root and no enclosing folder.
 It works beside the mod folders you know. **Folder mods stay supported for good** and stay the way to work: the

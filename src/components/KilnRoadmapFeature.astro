@@ -26,10 +26,10 @@ const kind = feature.kind ?? 'new';
       <strong data-hl>{feature.title}</strong>
     </p>
     <p class="kiln-rm-feature-text" data-hl>{feature.text}</p>
-    {(feature.gamePending || feature.groundwork || feature.note) && (
+    {(feature.gamePending || feature.held || feature.groundwork || feature.note) && (
       <p class="kiln-rm-feature-badges">
         {feature.gamePending && <span class="kiln-badge" data-status="pending">Game test pending</span>}
-        {feature.gamePending && feature.held && <span class="kiln-rm-note">{heldLabel[feature.held]}</span>}
+        {feature.held && <span class="kiln-rm-note">{heldLabel[feature.held]}</span>}
         {feature.groundwork && <span class="kiln-badge" data-status="partial">Groundwork</span>}
         {feature.note && <span class="kiln-rm-note">{feature.note}</span>}
       </p>

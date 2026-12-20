@@ -2,13 +2,12 @@
 title: "Spawn creatures, pickups and props"
 nav: "Spawning"
 description: "Create and remove entities from the game's templates: look a template up, spawn a creature, a pickup with a rarity or a group, read what Kiln spawned, and clean it up."
-status: "pending"
-updated: "2026-12-09"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **Status.** Spawning a creature, a pickup and a prop ran on a dedicated server in Kiln's lab for a long time. `Spawn.ItemWithRarity`
-> (0.2.0-dev.32.23, mod API 0.2.47) is covered by Kiln's tests with fake pickup layouts; a pickup with a chosen rarity is
-> not yet seen in a real game.
+> **Status.** Spawning creatures, pickups and props is tested in real games, a pickup with a chosen rarity
+> (`Spawn.ItemWithRarity`, since 0.2.0-dev.32.23, mod API 0.2.47) included.
 
 `Kiln.Spawn` creates and destroys entities in the **server world** from the game's own templates (creatures, item pickups,
 props) and keeps a list of what Kiln spawned, so it can be removed again. It is server side only: a dedicated server, or a

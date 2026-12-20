@@ -3,7 +3,7 @@ title: "Run a server"
 nav: "Run a server"
 description: "Install, update and run dedicated servers with Kiln, from the launcher or kilnctl on Linux."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-19"
 ---
 
 > Rented server with only FTP, or a server without the launcher? See
@@ -125,9 +125,8 @@ there by hand, and stopping a running server (it stops, puts the pack on and sta
 
 ## Who may join
 
-> **Partly seen in a real game:** a player without Kiln refused by a server whose mods they need, a Kiln player
-> without a required mod refused with a message, and `modSync: off` letting players without Kiln in. The rest of these
-> rules, the hold before world data among them, pass on test servers.
+> **Tested in real games**, among them a player without Kiln refused by a server whose mods they need, a Kiln player
+> without a required mod refused with a message, and `modSync: off` letting players without Kiln in.
 
 `modSync` in `kiln/config/network.json` sets what happens when a Kiln player's mods don't match:
 

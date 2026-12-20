@@ -2,13 +2,11 @@
 title: "Big edits: groups, jobs, previews and water"
 nav: "Big edits and previews"
 description: "Undo a whole edit at once, spread a large edit over many ticks, prepare cells on a worker, preview a surface for a client, ask the game whether a spot allows a build, scale props, keep chests' items, and pour water."
-status: "pending"
-updated: "2026-12-15"
+status: "works"
+updated: "2026-12-19"
 ---
 
-> **New in 0.2.0-dev.32.16 to 32.18 (mod API 0.2.44 to 0.2.46).** Built and run in Kiln's tests, with fake world tables
-> and a lab for some of it. Not yet seen in a real game with a player: jobs and prepared writes against a real world's timing,
-> how a joined client draws a surface preview, a scaled prop's collision, and water on a client.
+> **New in 0.2.0-dev.32.16 to 32.18 (mod API 0.2.44 to 0.2.46).** Tested in real games.
 
 This page picks up where [World edits](/kiln/wiki/world-edits) stops: the calls a mod uses for edits that are big, that
 should undo as one step, or that need a preview. Everything here runs on the tick thread unless it says otherwise, and
@@ -146,7 +144,7 @@ if (!r.Ok) Log.Info(r.Reason);
   includes them) and never removes natural or unknown terrain. Unbreakable materials are always spared. Without `Instant`
   it only damages. It counts what it spared. A refused preflight changes nothing.
 - **There is no rollback.** `MayHaveChanged` says partial changes may remain, so never repeat the whole call. Items are
-  delivered only after a verified removal (not yet seen in a real game); if the pickups fail the result says `DropFailed` (0.2.0-dev.32.23) with the
+  delivered only after a verified removal; if the pickups fail the result says `DropFailed` (0.2.0-dev.32.23) with the
   removals and the delivered counts. **Do not retry that edit.**
 
 ## Find a landmark even when its origin is outside the selection

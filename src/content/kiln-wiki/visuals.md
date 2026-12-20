@@ -2,11 +2,11 @@
 title: "Visual overrides and transmog"
 nav: "Visuals"
 description: "Override armour, shields, weapons and gliders on players, layer overrides across mods by priority, and render local try-on previews in UiCharacterPreview."
-status: "pending"
-updated: "2026-12-09"
+status: "works"
+updated: "2026-12-19"
 ---
 
-Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. Native checks and Kiln's lab test mod pass; it has not yet been tested in a real running game client.
+Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. It is tested in real games.
 
 ```xml
 <KilnServices>Visuals</KilnServices>
