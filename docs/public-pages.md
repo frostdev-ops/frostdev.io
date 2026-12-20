@@ -264,11 +264,12 @@ release yet, shown as "After 1.0". A milestone's optional `items` have the shape
 area, note); a milestone with items is a disclosure like a release, and its items take part in the search, the area
 and status filters (they count as coming up), the by-area view and Expand/Collapse all. Its data is
 `src/data/kilnRoadmap.json`, read and checked by `src/lib/kilnRoadmap.ts` (an unknown area, kind or status, a release
-listed twice, released releases out of order or a released one without a date fail the build). A feature that waits
-for its game test has `gamePending` (none does since 2026-12-19: the owner confirmed every feature in real games, and
-the "game test pending" filter hides itself when no feature has it), and `held` when it ships switched off for now:
-`all` (everywhere) or `hosted` (only on dedicated servers for now); the page says which. The release that switches
-held features on lists them in its feature's `switchesOn`, and Kiln's `roadmap.py ship` drops their `held`. An upcoming release may carry a `note` that replaces the
+listed twice, releases out of order or a released one without a date fail the build). The game test filter hides
+itself when no feature has `gamePending`. Availability is separate. The page shows `held` features as switched off
+(`all`), limited to dedicated servers (`hosted`) or optional (`opt-in`). An upcoming feature lists the ones it
+enables in `switchesOn`. Kiln's `roadmap.py ship` drops their `held`. The page also clears these labels if the
+download data arrives first. A milestone stays under Coming up when the release it follows ships.
+An upcoming release may carry a `note` that replaces the
 page's default sentence about its state. Without JavaScript the
 page is the timeline, each release a disclosure. With it, a toolbar adds search (`/` focuses it, matches are
 highlighted), area chips (several at once), Shipped / Coming up, fixes on or off, "game test pending" only, a by-area

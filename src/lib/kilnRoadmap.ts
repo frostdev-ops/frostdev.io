@@ -28,9 +28,13 @@ export type FeatureKind = 'new' | 'improved' | 'fix';
 export const kindLabel: Record<FeatureKind, string> = { new: 'New', improved: 'Improved', fix: 'Fix' };
 export type ReleaseStatus = 'released' | 'next' | 'planned';
 export const statusLabel: Record<ReleaseStatus, string> = { released: 'Released', next: 'Next', planned: 'Planned' };
-/** Where a released feature ships switched off for now (the release that switches it on drops its `held`). */
-export type Held = 'all' | 'hosted';
-export const heldLabel: Record<Held, string> = { all: 'Switched off for now', hosted: 'Only on dedicated servers for now' };
+/** Current availability, independent of whether players have tried the feature. */
+export type Held = 'all' | 'hosted' | 'opt-in';
+export const heldLabel: Record<Held, string> = {
+  all: 'Switched off for now',
+  hosted: 'Only on dedicated servers for now',
+  'opt-in': 'Opt-in for now',
+};
 
 export interface RoadmapFeature {
   title: string;
@@ -39,7 +43,7 @@ export interface RoadmapFeature {
   kind: FeatureKind;
   /** Built, but not yet confirmed in a real game. */
   gamePending: boolean;
-  /** Ships switched off until that game test: everywhere, or everywhere but on dedicated servers. */
+  /** Removed when a release enables the feature by default. */
   held?: Held;
   /** Ships as groundwork: in the release, nothing promised with it yet. */
   groundwork: boolean;
@@ -90,6 +94,7 @@ interface RawFeature {
   kind?: string;
   gamePending?: boolean;
   held?: string;
+  switchesOn?: { version: string; title: string }[];
   groundwork?: boolean;
 }
 interface RawRelease {
@@ -116,7 +121,7 @@ interface RawRoadmap {
 
 const areas = new Set<string>(roadmapAreas.map((area) => area.id));
 const kinds = new Set<string>(['new', 'improved', 'fix']);
-const helds = new Set<string>(['all', 'hosted']);
+const helds = new Set(Object.keys(heldLabel));
 function fail(message: string): never {
   throw new Error(`src/data/kilnRoadmap.json: ${message}`);
 }
@@ -131,7 +136,7 @@ function area(value: string, where: string) {
 function feature(raw: RawFeature, where: string): RoadmapFeature {
   const kind = raw.kind ?? 'new';
   if (!kinds.has(kind)) fail(`${where}: unknown kind "${kind}"`);
-  if (raw.held !== undefined && !helds.has(raw.held)) fail(`${where}: held "${raw.held}" (all or hosted)`);
+  if (raw.held !== undefined && !helds.has(raw.held)) fail(`${where}: unknown held value "${raw.held}"`);
   return {
     title: text(raw.title, where),
     text: text(raw.text, where),
@@ -147,7 +152,7 @@ function planned(raw: RawLater, where: string): RoadmapLater {
     title: text(raw.title, where),
     text: text(raw.text, where),
     area: area(raw.area, where),
-    note: raw.note?.trim() || undefined,
+    note: raw.note === undefined ? undefined : text(raw.note, `${where} note`),
   };
 }
 /** A YYYY-MM-DD that is a day of the calendar (2026-02-30 is not). */
@@ -200,7 +205,15 @@ let upcoming = raw.upcoming.map((r) => {
 // A release that went out after the roadmap was written: released, on the download data's date.
 const published = upcoming.find((r) => r.version === currentRelease.version);
 if (published) {
-  released.unshift({ ...published, status: 'released', date: currentRelease.released });
+  // The download data can arrive before roadmap.py ship. Apply the same availability changes in that interval.
+  const entry = raw.upcoming.find((r) => r.version === published.version)!;
+  for (const target of entry.features.flatMap((f) => f.switchesOn ?? [])) {
+    const prior = released.find((r) => r.version === target.version);
+    const matches = prior?.features.filter((f) => f.held && f.title === target.title.trim());
+    if (matches?.length !== 1) fail(`${published.version}: invalid switchesOn target ${target.version} "${target.title}"`);
+    delete matches[0].held;
+  }
+  released.unshift({ ...published, status: 'released', date: currentRelease.released, note: undefined });
   upcoming = upcoming.filter((r) => r !== published);
   if (upcoming.length && !upcoming.some((r) => r.status === 'next')) upcoming[0] = { ...upcoming[0], status: 'next' };
 } else if (!released.some((r) => r.version === currentRelease.version)) {

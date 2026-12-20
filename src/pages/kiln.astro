@@ -5,7 +5,7 @@ import { kilnSource } from '../data/kiln';
 import { activeKilnNotices } from '../data/kilnAnnouncements';
 import { fileHref, release } from '../lib/kilnDownloads';
 import { latestReleaseSummary, releaseNotesPath } from '../lib/kilnReleaseNotes';
-import { latestRelease, nextRelease, upcomingReleases } from '../lib/kilnRoadmap';
+import { freezeMilestone, laterFeatures, latestRelease, nextRelease, upcomingReleases } from '../lib/kilnRoadmap';
 import '../styles/kiln-pages.css';
 
 // Kiln is in early access: the downloads come from /kiln/downloads/<version>/ (src/data/kilnRelease.json, written from the
@@ -393,6 +393,12 @@ const activeNotice = activeKilnNotices[0];
               {upcomingReleases.filter((r) => r.status === 'planned').map((r) => (
                 <li><span>{r.short}</span>{r.title}</li>
               ))}
+              {freezeMilestone && (
+                <li><span>{freezeMilestone.title}</span><a href={`/kiln/roadmap#${freezeMilestone.id}`}>Before the C# API freeze</a></li>
+              )}
+              {freezeMilestone && laterFeatures.length > 0 && (
+                <li><span>After {freezeMilestone.short}</span><a href="/kiln/roadmap#later">Ideas for later releases</a></li>
+              )}
             </ul>
             <a class="kh-card-link-row" href="/kiln/roadmap">
               <span>The whole roadmap</span>

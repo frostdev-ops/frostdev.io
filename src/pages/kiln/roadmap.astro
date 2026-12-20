@@ -37,6 +37,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const notesHref = (r: RoadmapRelease) =>
   hasReleaseNotes(r.id) ? releaseNotesPath(r.id) : `https://github.com/frostdev-ops/kiln/releases/tag/v${r.version}`;
 const after = (r: RoadmapRelease) => milestones.filter((m) => m.after === r.version);
+// A milestone remains ahead of us when the release it follows has shipped.
+const afterReleased = milestones.filter((m) => releasedReleases.some((r) => r.version === m.after));
 const looseMilestones = milestones.filter((m) => m.after === null);
 // The rail: oldest on the left, the future on the right.
 const rail = [...releasedReleases].reverse().concat(upcomingReleases);
@@ -57,7 +59,7 @@ const laterAreas = areasOf(laterFeatures);
 // The features with no release come after the milestone that lists what it needs: "After 1.0".
 const laterTitle = freezeMilestone ? `After ${freezeMilestone.short}` : 'Planned, not scheduled';
 const laterSummary = freezeMilestone
-  ? `Planned features with no release yet. They only add to Kiln, so they can come after ${freezeMilestone.short}.`
+  ? 'These ideas can wait until after the API freeze. None has a release date.'
   : 'Features that are planned but not in a release yet.';
 const milestoneItems = (area?: RoadmapArea) =>
   milestones.reduce((n, m) => n + m.items.filter((f) => area === undefined || f.area === area).length, 0);
@@ -104,7 +106,7 @@ const totalItems =
           >
             <p class="kh-eyebrow"><a href="/kiln">Kiln</a> · Roadmap</p>
             <h1>Every release.<br /><em>And what comes next.</em></h1>
-            <p class="lead">What each Kiln release brought, what the next one brings, and everything planned after it. Plans after the next release can change, and the roadmap has no dates for them.</p>
+            <p class="lead">See what shipped and what’s planned for Kiln. Plans can change, including the next release.</p>
             <dl
               class="kiln-rm-stats"
               data-reveal-group
@@ -117,7 +119,7 @@ const totalItems =
               {counts.patches > 0 && <div><dt>Minor patches</dt><dd>{counts.patches}</dd></div>}
               <div><dt>Features</dt><dd>{counts.shipped}</dd></div>
               <div><dt>Fixes</dt><dd>{counts.fixes}</dd></div>
-              <div><dt>Planned</dt><dd>{counts.planned}</dd></div>
+              <div><dt>Plans &amp; ideas</dt><dd>{counts.planned}</dd></div>
             </dl>
             {firstDate && (
               <p class="kiln-rm-meta-line">
@@ -280,6 +282,7 @@ const totalItems =
         <section class="kiln-rm-part" aria-labelledby="kiln-rm-coming" data-part="coming">
           <h2 id="kiln-rm-coming">Coming up</h2>
           <ol class="kiln-rm-releases" data-releases data-reveal-group data-reveal-selector=":scope > .kiln-rm-item:nth-child(-n+6)" data-reveal-stagger="30" data-reveal-y="14">
+            {afterReleased.map((m) => <KilnRoadmapMilestone milestone={m} />)}
             {upcomingReleases.map((r) => {
               const areas = areasOf(r.features);
               return (
@@ -347,7 +350,7 @@ const totalItems =
                       <h3>{laterTitle}</h3>
                       <span class="kiln-rm-summary">{laterSummary}</span>
                       <span class="kiln-rm-meta">
-                        <span class="kiln-badge" data-status="pending">Planned</span>
+                        <span class="kiln-badge" data-status="pending">{freezeMilestone ? 'Ideas' : 'Planned'}</span>
                         <span>{plural(laterFeatures.length, 'item')}</span>
                         {laterAreas.length > 0 && (
                           <span class="kiln-rm-area-dots" title={`Areas: ${laterAreas.map((a) => a.label).join(', ')}`}>
