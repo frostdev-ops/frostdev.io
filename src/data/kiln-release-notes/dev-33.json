@@ -1,8 +1,275 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 19,
+  "count": 20,
   "releases": {
+    "dev-33-19": {
+      "version": "0.2.0-dev.33.19",
+      "id": "dev-33-19",
+      "short": "dev.33.19",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-19",
+      "title": "Right-click menus in the launcher, old packaged mods load again, steadier menu blur, a mod's own skill-tree start",
+      "summary": "A fix release for Kiln, the modding framework for Enshrouded: right-click now does something useful everywhere in the launcher, and packaged mods (.kiln) that an older launcher had put into the Library load again after a pack update or reinstall, with no steps from you. Also fixed: the blur behind Kiln's menus flickering on some PCs, the × on a mod's details panel hiding behind its title bar, new recipes showing in a mixed-up order in crafting menus, and tamed animals that mods saw named after placement-helper text. Crucible's pack check now looks inside packaged mods, and Kiln now provides the framework for a mod's own start on the skill tree. Mod API 0.2.69, no breaking changes: everything new is an addition.",
+      "apiVersion": "0.2.69",
+      "apiUnchanged": false,
+      "changeCount": 4,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln now provides the framework for a mod's own start on the skill tree",
+        "Fixed: new recipes keep their order in crafting menus",
+        "Fixed: tamed animals' names"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.19",
+      "lead": [
+        "A fix release for Kiln, the modding framework for Enshrouded: right-click now does something useful everywhere in the launcher, and packaged mods (`.kiln`) that an older launcher had put into the Library load again after a pack update or reinstall, with no steps from you. Also fixed: the blur behind Kiln's menus flickering on some PCs, the × on a mod's details panel hiding behind its title bar, new recipes showing in a mixed-up order in crafting menus, and tamed animals that mods saw named after placement-helper text. Crucible's pack check now looks inside packaged mods, and Kiln now provides the framework for a mod's own start on the skill tree. Mod API 0.2.69, no breaking changes: everything new is an addition."
+      ],
+      "sections": [
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Right-click menus everywhere",
+                  "body": "Right-click now does something useful everywhere in the launcher:",
+                  "children": [
+                    {
+                      "body": "A row offers the same actions as its ⋯ menu. Where the only action would be the one a left click does, there is no menu."
+                    },
+                    {
+                      "body": "Text fields offer Cut, Copy, Paste and Select all. Password fields offer only Paste and Select all."
+                    },
+                    {
+                      "body": "Paths, codes and versions offer Copy."
+                    },
+                    {
+                      "body": "Links offer Open in browser and Copy link."
+                    },
+                    {
+                      "body": "The webview's own menu (Reload, Back, Inspect) is gone."
+                    },
+                    {
+                      "body": "The Menu key and Shift+F10 open the same menu, and the arrow keys, Enter and Escape work in it. On the Steam Deck, B closes it."
+                    },
+                    {
+                      "body": "Delete, remove and restore keep their usual confirmations."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Fixed: packaged mods put into the Library by an older launcher failed to load",
+                  "body": "Packaged mods (`.kiln`) that a launcher older than 0.2.0-dev.32.23 had put into the Library no longer fail to load (\"Could not find file …dll\") after a pack update or reinstall. The launcher repairs those Library entries and the game's profile on its own the next time it starts or you press Play.",
+                  "children": [
+                    {
+                      "body": "If an entry's files were changed or damaged since it was added, Kiln does not guess: Play stops and tells you to remove that mod from the Library and add it again. A mod you have switched off never stops Play."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Fixed: the × on a mod's details panel",
+                  "body": "The × on a mod's details panel no longer hides behind the title bar: it stays on top and clickable when you scroll, and long mod names no longer run under it. Thanks to **Oryx593** for the report."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "crucible-packs",
+          "kind": "other",
+          "title": "Crucible packs",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Fixed: Crucible's pack check now looks inside packaged mods",
+                  "body": "For a mod stored as a `.kiln` package (More Flame Altars, Kiln Shaper), the check reads the package itself. It lists the mod's code and what that code touches, and it includes the mod's data in conflict checks and its manifest in load checks. A package that doesn't match its pack entry, or that Kiln can't read, is now reported instead of passing unnoticed.",
+                  "children": [
+                    {
+                      "body": "Code more than 32 folders deep in a pack is now found too, and a zip that hides how many files it holds can no longer slip past the check's limit."
+                    }
+                  ]
+                },
+                {
+                  "lead": "The install preview marks packaged mods that run code",
+                  "body": "The launcher's install preview now marks a packaged mod as code when its package holds code, as it already did for mods stored as folders."
+                },
+                {
+                  "lead": "A pack file with too many files is refused before it is read",
+                  "body": "When you open a pack, the launcher now counts its files from the end of the zip first, the way Crucible's check does. A damaged or hostile file that claims more than 50 000 files is refused with a plain message, instead of the launcher using gigabytes of memory to list them."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "in-the-game",
+          "kind": "other",
+          "title": "In the game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Fixed: the blur behind Kiln's menus flickered on some PCs",
+                  "body": "The blur behind Kiln's menus no longer flickers on some PCs: frames that came out sharp while the graphics card was a few frames behind now get the blur too. It costs no extra GPU time and almost no memory. If a frame still goes out without the blur, kiln.log now notes it (once, not every frame). Thanks to **Mercelin** for the report."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln now provides the framework for a mod's own start on the skill tree",
+                  "body": "A node with `\"type\": \"Root\"` (C# `GameNodeDefinition.Type = \"Root\"`) starts a mod's section on the inner ring, like the game's twelve roots. It is never bought or saved, the nodes next to it can be learned from the start, and its `color` colours the section. `kiln lint` knows it. Thanks to **cykel-far** for the request.",
+                  "tags": [
+                    {
+                      "label": "#355",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/355"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "A root has no `cost`, `maxLevel`, `entry`, `unlocksAbility` or effect; Kiln refuses one that has any of them and says why. `like` still gives it another node's icon."
+                    },
+                    {
+                      "body": "Nothing about a root goes into a save, so players can remove the mod safely. Kiln sets no limit on how many roots mods add."
+                    },
+                    {
+                      "body": "The game's skill page keeps 32 roots for its unlearn check. Past that, kiln.log warns on a client without Kiln's `skills.page_overflow` feature: every root still draws and works, but the page may refuse an unlearn the server allows."
+                    },
+                    {
+                      "body": "Docs: the skills service page (\"A mod's own root\") and the skills schema."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Fixed: new recipes keep their order in crafting menus",
+                  "body": "New recipes in one of the game's crafting lists now show after the game's own recipes in the order they were registered (the order of `Content.Recipes.Register` calls and of a data pack's `recipes.add` list), instead of a mixed-up order. A station of a mod's own keeps the same order in its menu. Thanks to **cykel-far** for the report.",
+                  "tags": [
+                    {
+                      "label": "#356",
+                      "href": "https://github.com/frostdev-ops/kiln/issues/356"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "Across mods, recipes follow the order Kiln gets them: mods' code runs in load order, and a data pack's list keeps its own order. A recipe registered again during a hot reload keeps its place; a brand-new one goes at the end until the next start."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Fixed: tamed animals' names",
+                  "body": "Tamed animals in `Animals.List()` and `Animals.Find()` now show their in-game item name or a readable kind instead of placement-helper text. Mods can read `AnimalInfo.Item` and request another language with `DisplayNameIn(language)`. Thanks to **crypticjunk** for the report ([#354](https://github.com/frostdev-ops/kiln/issues/354)) and the fix.",
+                  "tags": [
+                    {
+                      "label": "#357",
+                      "href": "https://github.com/frostdev-ops/kiln/pull/357"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "body": "Pet bowls and pillows are never taken for the animal's item. A dedicated server has no game texts of its own, so names there are usually in English."
+                    },
+                    {
+                      "body": "The `/creature animals` command names each kind once."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Mod API 0.2.69",
+                  "body": "New: `AnimalInfo.Item` and `AnimalInfo.DisplayNameIn(language)`. A skill node of type `\"Root\"` needs Kiln 0.2.0-dev.33.19 in the game."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "**Right-click menus** are tested in the launcher's unit and browser tests, not yet in the installed launcher. Still to see there:",
+                  "children": [
+                    {
+                      "body": "that the webview's own menu (Reload, Back, Inspect) is gone everywhere, also on the splash and start-up screens;"
+                    },
+                    {
+                      "body": "that Paste works without a permission prompt on Windows and without a paste bubble on Linux, also on a Wayland desktop;"
+                    },
+                    {
+                      "body": "that typing with an input method (IME) is not disturbed;"
+                    },
+                    {
+                      "body": "on a Steam Deck: that a touch or trackpad right-click opens the menu, B closes it, and Copy chosen with the A button works."
+                    }
+                  ]
+                },
+                {
+                  "lead": "The Library repair for old packaged mods",
+                  "body": "is tested in Kiln's Rust tests with Library folders laid out like the real Kiln Shaper and More Flame Altars ones, not yet on a player's PC. A start from Steam right after updating, before the launcher has run once with the game closed, still uses the old profile that one time; the launcher's Play button always repairs first."
+                },
+                {
+                  "body": "**The blur fix** is tested on an NVIDIA card in Kiln's graphics tests, with the graphics card held a few frames behind, not yet in a running game or on an AMD card. It is the best fit for the flicker reported, not proven: the old build never logged a frame without the blur."
+                },
+                {
+                  "lead": "A mod's own skill-tree start",
+                  "body": "is checked in Kiln's native and unit tests and against the game's code, not yet in a running game.",
+                  "tags": [
+                    {
+                      "label": "#355"
+                    }
+                  ]
+                },
+                {
+                  "lead": "The crafting order fix",
+                  "body": "is checked in Kiln's tests, not yet in a running game.",
+                  "tags": [
+                    {
+                      "label": "#356"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Tamed animals' names",
+                  "body": "are tested with the game's item catalog and made-up language tables, not yet in a running game or a multiplayer session.",
+                  "tags": [
+                    {
+                      "label": "#357"
+                    }
+                  ]
+                },
+                {
+                  "lead": "Crucible's pack check inside packaged mods",
+                  "body": "is tested in Kiln's Rust tests with made-up and hostile packages; Crucible's own checker uses it once it is updated to this release."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-18": {
       "version": "0.2.0-dev.33.18",
       "id": "dev-33-18",

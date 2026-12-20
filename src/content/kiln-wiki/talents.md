@@ -36,6 +36,11 @@ from the same files. Start with `kiln new talents MyTalents`.
 - Also `program`, `iconFile`, `unlocksAbility`. From code: `GameTree.Define(...)`. Since 0.2.0-dev.27 Kiln.Sdk
   [bakes](/kiln/wiki/dev-kit#definitions-baked-at-build) such nodes into the mod at build, so they count from the first
   start; with `KilnBake=false`, a dedicated server counts them from the next start.
+- `"type": "Root"` (since 0.2.0-dev.33.19, [#355](https://github.com/frostdev-ops/kiln/issues/355)) starts a mod's own
+  section on the inner ring, like the game's twelve roots. It is never bought or saved, the nodes next to it can be
+  learned from the start, and its `color` colours the section. See
+  [a mod's own root](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/services/skills.md#a-mods-own-root-a-sections-start-at-the-inner-ring-kiln355-since-020-dev3319)
+  in the skills guide.
 
 ### Showing a level total without adding an effect
 

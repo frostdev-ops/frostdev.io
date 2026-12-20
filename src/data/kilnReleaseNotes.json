@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.18",
-  "latestId": "dev-33-18",
-  "totalCount": 147,
+  "latestVersion": "0.2.0-dev.33.19",
+  "latestId": "dev-33-19",
+  "totalCount": 148,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 19,
-      "latest": "0.2.0-dev.33.18",
-      "latestId": "dev-33-18",
+      "count": 20,
+      "latest": "0.2.0-dev.33.19",
+      "latestId": "dev-33-19",
       "latestDate": "2026-12-19",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,31 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.19",
+      "id": "dev-33-19",
+      "short": "dev.33.19",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-19",
+      "title": "Right-click menus in the launcher, old packaged mods load again, steadier menu blur, a mod's own skill-tree start",
+      "summary": "A fix release for Kiln, the modding framework for Enshrouded: right-click now does something useful everywhere in the launcher, and packaged mods (.kiln) that an older launcher had put into the Library load again after a pack update or reinstall, with no steps from you. Also fixed: the blur behind Kiln's menus flickering on some PCs, the × on a mod's details panel hiding behind its title bar, new recipes showing in a mixed-up order in crafting menus, and tamed animals that mods saw named after placement-helper text. Crucible's pack check now looks inside packaged mods, and Kiln now provides the framework for a mod's own start on the skill tree. Mod API 0.2.69, no breaking changes: everything new is an addition.",
+      "apiVersion": "0.2.69",
+      "apiUnchanged": false,
+      "changeCount": 4,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln now provides the framework for a mod's own start on the skill tree",
+        "Fixed: new recipes keep their order in crafting menus",
+        "Fixed: tamed animals' names"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.19"
+    },
     {
       "version": "0.2.0-dev.33.18",
       "id": "dev-33-18",

@@ -94,6 +94,10 @@ unlock if players must see the recipe from the start.
 trade offer is a recipe at the trader, on its crafting tab. New recipes appear in a matching
 crafting tab, with no unlock by default: players see them once they know an ingredient.
 
+New recipes show after the game's own recipes in the order they were registered: the order of
+`Content.Recipes.Register` calls and of a data pack's `recipes.add` list (since 0.2.0-dev.33.19,
+[#356](https://github.com/frostdev-ops/kiln/issues/356)). A station of a mod's own keeps the same order in its menu.
+
 **Water** (0.2.0-dev.30.3, mod API 0.2.13, thanks netjunk): `"water": 5` asks 5 charges a craft from the station's tank,
 or from the player and the base in a crafting menu ([A recipe's water](/kiln/wiki/data-packs#a-recipes-water)). In code it
 is `RecipeDefinition.Water`:
