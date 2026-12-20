@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-19"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -74,6 +74,52 @@ no gap: it stays on, and so do its effects. **`Abilities.ApplyBuffWithItem(targe
 duration uses the item's, a positive one replaces it). It neither uses nor consumes an inventory item, and `Ok` means the
 request went out, not that the buff stuck: the game still checks faction, slots and type. Server, tick thread; capability
 `abilities.buff_item`.
+
+### Buff immunity, cleanses and buff events
+
+New in 0.2.0-dev.32.37 (mod API 0.2.56). Make a player immune to a debuff in one line, cleanse every debuff, and hear
+about any buff that starts or ends:
+
+```csharp
+BuffImmunity? noFatigue;   // a field, so you can end it later
+
+// in OnLoad: nobody gets Shroud Fatigue while your mod runs
+noFatigue = Abilities.GrantImmunityForAll(GameBuffs.Ids.Shroud_Fatigue_51098401);
+
+Abilities.GrantImmunity(player.Entity, GameBuffs.Ids.Hemotoxin_5ac4f364);   // this player never gets Hemotoxin
+await Abilities.RemoveBuffs(player.Entity, BuffSlots.Debuff);              // take off every debuff
+
+Events.On<BuffGainedEvent>(e => Log.Info($"{e.Target} got {e.Buff.DisplayName}"));
+Events.On<BuffEndedEvent>(e => Log.Info($"{e.Buff.DisplayName} ended: {e.Reason}"));   // Expired, Removed, TargetGone
+```
+
+- **Immunity** stops the game from applying the buff at all when an enemy, a debuff or a spell gives it: no icon, no
+  effect. If the buff arrives another way (a food or potion, a buff's timed follow-up, the ground, the weather, hunger)
+  or the player already had it, Kiln takes it off through the game's own removal a step later, so its icon can flash.
+  Creatures and NPCs are only refused it as it is applied, unless you watch them (below).
+- **How long it lasts.** Both calls return a `BuffImmunity`; `Dispose()` ends it. Unloading your mod ends it too. One
+  player's immunity also ends when that player leaves or the world stops; one for everyone lasts across world changes.
+  For the whole session keep the handle in a field as above. Don't write `using var` in `OnLoad`: that ends the immunity
+  as soon as `OnLoad` returns. Two mods can make the same player immune to the same buff: it stays off until both let go.
+- The game has **two** buffs called Shroud Fatigue: grant `Shroud_Fatigue_513d7d7d` as well to block both.
+- **Buff events** cover every source: enemies, food, potions, the game, other mods. Players are watched for you; call
+  `Abilities.WatchBuffs(creature)` to watch a creature or NPC too. Buffs a player already has when they join are not
+  "gained", and a refreshed buff is not gained again. They fire on the server (a dedicated server, or the world you
+  host), never on a joined client.
+- **`BuffId`** is one name for a buff: a `GameBuffs.Ids` number, the buff's GUID or text such as `"game:buff_5ac4f364"`
+  (`BuffId.Parse`). Every buff method that takes a number takes a `BuffId`, and `BuffId.DisplayName` is the buff's name.
+  In a `switch` over `GameBuffs.Ids` cases, switch on `buff.Value`.
+- To **change** a debuff instead of blocking it, use the [buffs registry](/kiln/wiki/new-registries) (fields in the
+  [buffs reference](/kiln/api/modding/registries/buffs.html)): its length, what a second application does, and its
+  amount. Shroud Fatigue's amount is the 240 seconds it takes off your Shroud time; Hemotoxin has no amount (it stops
+  health regeneration for up to 99 hours, until cured).
+
+Server, tick thread; capabilities `abilities.buffs` and `abilities.buff_list`. Reference:
+[`Abilities`](/kiln/api/api/Kiln.Abilities.html), [`BuffImmunity`](/kiln/api/api/Kiln.BuffImmunity.html),
+[`BuffGainedEvent`](/kiln/api/api/Kiln.BuffGainedEvent.html), [`BuffEndedEvent`](/kiln/api/api/Kiln.BuffEndedEvent.html).
+
+Not yet tried in a real game: immunity and the buff events with a player in the world (tested on a fake game), and
+which way Shroud Fatigue arrives (if it comes another way, it is taken off a step later rather than refused).
 
 ### Harvesting
 
