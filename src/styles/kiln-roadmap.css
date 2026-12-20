@@ -1603,8 +1603,14 @@
     color: #a6978c;
   }
 
-  /* Redundant "Later" chip is omitted inside the timeline's own Later section */
-  .kiln-rm-release[data-status="later"] .kiln-rm-chip[data-status="later"] {
+  .kiln-rm-chip[data-status="milestone"] {
+    border-color: #c9943888;
+    color: var(--gold);
+  }
+
+  /* Redundant "Later" and milestone chips are omitted inside the timeline's own sections */
+  .kiln-rm-release[data-status="later"] .kiln-rm-chip[data-status="later"],
+  .kiln-rm-release[data-status="milestone"] .kiln-rm-chip[data-status="milestone"] {
     display: none;
   }
 
@@ -1627,7 +1633,8 @@
     box-shadow: 0 12px 32px #09060466, 0 0 26px #f9c74f14, inset 0 1px #ffe08a42;
   }
 
-  .kiln-rm-milestone > .kiln-rm-node {
+  .kiln-rm-milestone > .kiln-rm-node,
+  .kiln-rm-item[data-status="milestone"] > .kiln-rm-node {
     top: 24px;
     left: 6px;
     width: 12px;
@@ -1639,7 +1646,8 @@
     box-shadow: 0 0 0 4px var(--bg), 0 0 14px #f9c74f70;
   }
 
-  .kiln-rm-milestone .kiln-rm-version {
+  .kiln-rm-milestone .kiln-rm-version,
+  .kiln-rm-release[data-status="milestone"] .kiln-rm-version {
     display: inline-block;
     color: var(--gold);
     font: 700 11px/1.3 system-ui, sans-serif;
@@ -1658,6 +1666,20 @@
     color: #ddd0c6;
     font-size: 14.5px;
     line-height: 1.62;
+  }
+
+  /* A milestone that lists what it needs ("Kiln 1.0"): a release card in the milestone's gold */
+  .kiln-rm-release[data-status="milestone"] {
+    border-color: #c9943888;
+    background:
+      radial-gradient(ellipse at 14% 0, #f9c74f24, transparent 64%),
+      linear-gradient(120deg, #241b13 0%, #161210 100%);
+    box-shadow: 0 12px 32px #09060466, 0 0 26px #f9c74f14, inset 0 1px #ffe08a42;
+  }
+
+  .kiln-rm-release[data-status="milestone"] .kiln-rm-date {
+    color: var(--gold);
+    font-weight: 600;
   }
 
   /* "You are here" divider */
@@ -1975,7 +1997,8 @@
       left: 1px;
     }
 
-    .kiln-rm-milestone > .kiln-rm-node {
+    .kiln-rm-milestone > .kiln-rm-node,
+    .kiln-rm-item[data-status="milestone"] > .kiln-rm-node {
       left: 2px;
     }
 

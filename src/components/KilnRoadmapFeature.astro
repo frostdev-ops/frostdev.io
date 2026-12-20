@@ -5,14 +5,16 @@ import { areaLabel, heldLabel, kindLabel, searchText, type Held, type RoadmapAre
 
 interface Props {
   feature: { title: string; text: string; area: RoadmapArea; kind?: 'new' | 'improved' | 'fix'; gamePending?: boolean; held?: Held; groundwork?: boolean; note?: string };
-  /** shipped, coming (a next or planned release) or later (no release yet). */
-  status: 'shipped' | 'coming' | 'later';
+  /** shipped, coming (a next or planned release), milestone (what a milestone needs) or later (no release yet). */
+  status: 'shipped' | 'coming' | 'milestone' | 'later';
+  /** A milestone's item: the milestone's short name, shown as its chip (1.0). */
+  milestone?: string;
   /** In the by-area view: the release it belongs to (a chip that links there). */
   release?: RoadmapRelease;
   /** The words the search also matches: the release's names. */
   where: string;
 }
-const { feature, status, release, where } = Astro.props;
+const { feature, status, release, milestone, where } = Astro.props;
 const kind = feature.kind ?? 'new';
 ---
 
@@ -45,4 +47,5 @@ const kind = feature.kind ?? 'new';
     </a>
   )}
   {!release && status === 'later' && <span class="kiln-rm-chip" data-status="later">Later</span>}
+  {!release && status === 'milestone' && <span class="kiln-rm-chip" data-status="milestone">{milestone}</span>}
 </li>

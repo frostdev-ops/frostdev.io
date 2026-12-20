@@ -259,7 +259,10 @@ Players read "blueprint" and "Crucible code", never the file format's name. Uplo
 else under `/kiln/crucible/` keeps 2m. Install them with the Crucible release that serves Blueprints.
 
 `/kiln/roadmap` is Kiln's roadmap: every release with what it brought (new, improved, fixes), the next release, the
-planned ones after it, the 1.0 milestone and planned features with no release yet. Its data is
+planned ones after it, the 1.0 milestone with what 1.0 needs before the API freeze, and the planned features with no
+release yet, shown as "After 1.0". A milestone's optional `items` have the shape of the `later` features (title, text,
+area, note); a milestone with items is a disclosure like a release, and its items take part in the search, the area
+and status filters (they count as coming up), the by-area view and Expand/Collapse all. Its data is
 `src/data/kilnRoadmap.json`, read and checked by `src/lib/kilnRoadmap.ts` (an unknown area, kind or status, a release
 listed twice, released releases out of order or a released one without a date fail the build). A feature that waits
 for its game test has `gamePending`, and `held` when it ships switched off until then: `all` (everywhere) or `hosted`

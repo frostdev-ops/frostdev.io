@@ -2,10 +2,12 @@
 import KilnLayout from '../../layouts/KilnLayout.astro';
 import Icon from '../../components/wiki/Icon.astro';
 import KilnRoadmapFeature from '../../components/KilnRoadmapFeature.astro';
+import KilnRoadmapMilestone from '../../components/KilnRoadmapMilestone.astro';
 import { release } from '../../lib/kilnDownloads';
 import { hasReleaseNotes, releaseNotesPath } from '../../lib/kilnReleaseNotes';
 import {
   counts,
+  freezeMilestone,
   laterFeatures,
   latestRelease,
   milestones,
@@ -21,8 +23,9 @@ import {
 } from '../../lib/kilnRoadmap';
 import '../../styles/kiln-roadmap.css';
 
-// Kiln's roadmap: every release with what it brought, the next release, the planned ones and the features with no
-// release yet (src/data/kilnRoadmap.json through src/lib/kilnRoadmap.ts). Without JavaScript the page is the timeline,
+// Kiln's roadmap: every release with what it brought, the next release, the planned ones, the milestones with what
+// they need ("Kiln 1.0") and the features with no release yet, after 1.0 (src/data/kilnRoadmap.json through
+// src/lib/kilnRoadmap.ts). Without JavaScript the page is the timeline,
 // each release a <details>; the script below adds search, area and status filters, a by-area view, the order switch and
 // links that keep the filters (?q=, ?area=, ?show=, ?fixes=, ?pending=, ?view=, ?order=). docs/public-pages.md: "Kiln roadmap".
 const where = (r: RoadmapRelease) => `${r.short} ${r.version} ${r.title} ${statusLabel[r.status]}${r.patch ? ' minor patch' : ''}`.toLowerCase();
@@ -51,8 +54,16 @@ const spotlightHighlights = (r: RoadmapRelease) => {
   return [...primary, ...rest].slice(0, 4);
 };
 const laterAreas = areasOf(laterFeatures);
+// The features with no release come after the milestone that lists what it needs: "After 1.0".
+const laterTitle = freezeMilestone ? `After ${freezeMilestone.short}` : 'Planned, not scheduled';
+const laterSummary = freezeMilestone
+  ? `Planned features with no release yet. They only add to Kiln, so they can come after ${freezeMilestone.short}.`
+  : 'Features that are planned but not in a release yet.';
+const milestoneItems = (area?: RoadmapArea) =>
+  milestones.reduce((n, m) => n + m.items.filter((f) => area === undefined || f.area === area).length, 0);
 const totalItems =
   upcomingReleases.reduce((n, r) => n + r.features.length, 0) +
+  milestoneItems() +
   laterFeatures.length +
   releasedReleases.reduce((n, r) => n + r.features.length, 0);
 ---
@@ -200,9 +211,9 @@ const totalItems =
                 </a>
               </li>
             ))}
-            {milestones.map((m, i) => (
-              <li data-status="milestone" data-rail={`milestone-${i}`} data-rail-milestone>
-                <a href={`#milestone-${i}`} data-goto={`milestone-${i}`} title={m.title}>
+            {milestones.map((m) => (
+              <li data-status="milestone" data-rail={m.id} data-rail-milestone={m.items.length ? undefined : ''}>
+                <a href={`#${m.id}`} data-goto={m.id} title={m.title}>
                   <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
                   <span class="kiln-rm-rail-v">{m.title}</span>
                   <span class="kiln-rm-rail-d">Milestone</span>
@@ -211,9 +222,9 @@ const totalItems =
             ))}
             {laterFeatures.length > 0 && (
               <li data-status="later" data-rail="later">
-                <a href="#later" data-goto="later" title="Planned, not scheduled">
+                <a href="#later" data-goto="later" title={laterTitle}>
                   <span class="kiln-rm-rail-dot" aria-hidden="true"></span>
-                  <span class="kiln-rm-rail-v">Later</span>
+                  <span class="kiln-rm-rail-v">{freezeMilestone ? laterTitle : 'Later'}</span>
                   <span class="kiln-rm-rail-d">{laterFeatures.length} more</span>
                 </a>
               </li>
@@ -318,21 +329,11 @@ const totalItems =
                       </div>
                     </details>
                   </li>
-                  {after(r).map((m) => (
-                    <li class="kiln-rm-item kiln-rm-milestone" id={`milestone-${milestones.indexOf(m)}`} data-item data-milestone>
-                      <span class="kiln-rm-node" aria-hidden="true"></span>
-                      <div data-glimmer><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
-                    </li>
-                  ))}
+                  {after(r).map((m) => <KilnRoadmapMilestone milestone={m} />)}
                 </>
               );
             })}
-            {looseMilestones.map((m) => (
-              <li class="kiln-rm-item kiln-rm-milestone" id={`milestone-${milestones.indexOf(m)}`} data-item data-milestone>
-                <span class="kiln-rm-node" aria-hidden="true"></span>
-                <div data-glimmer><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
-              </li>
-            ))}
+            {looseMilestones.map((m) => <KilnRoadmapMilestone milestone={m} />)}
             {laterFeatures.length > 0 && (
               <li class="kiln-rm-item" data-item data-status="later">
                 <span class="kiln-rm-node" aria-hidden="true"></span>
@@ -343,8 +344,8 @@ const totalItems =
                       <span class="kiln-rm-date">No release yet</span>
                     </span>
                     <span class="kiln-rm-head">
-                      <h3>Planned, not scheduled</h3>
-                      <span class="kiln-rm-summary">Features that are planned but not in a release yet.</span>
+                      <h3>{laterTitle}</h3>
+                      <span class="kiln-rm-summary">{laterSummary}</span>
                       <span class="kiln-rm-meta">
                         <span class="kiln-badge" data-status="pending">Planned</span>
                         <span>{plural(laterFeatures.length, 'item')}</span>
@@ -359,7 +360,7 @@ const totalItems =
                     <span class="kiln-rm-chev" aria-hidden="true"><Icon name="next" /></span>
                   </summary>
                   <div class="kiln-rm-body">
-                    <ul class="kiln-rm-features">{laterFeatures.map((f) => <KilnRoadmapFeature feature={f} status="later" where="later planned not scheduled" />)}</ul>
+                    <ul class="kiln-rm-features">{laterFeatures.map((f) => <KilnRoadmapFeature feature={f} status="later" where={`later planned not scheduled ${laterTitle}`.toLowerCase()} />)}</ul>
                   </div>
                 </details>
               </li>
@@ -440,6 +441,7 @@ const totalItems =
             sortedForArea
               .filter((r) => r.status !== 'released')
               .reduce((n, r) => n + r.features.filter((f) => f.area === a.id).length, 0) +
+            milestoneItems(a.id) +
             laterFeatures.filter((f) => f.area === a.id).length;
           const shippedCount = releasedReleases.reduce(
             (n, r) => n + r.features.filter((f) => f.area === a.id).length,

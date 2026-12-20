@@ -1,0 +1,56 @@
+---
+// A milestone on the Kiln roadmap's timeline. One that lists what it needs ("Kiln 1.0") is a disclosure like a release:
+// its items take part in the search, the filters, the by-area view and Expand/Collapse all. One without items is the
+// plain card, hidden while the filters are on.
+import Icon from './wiki/Icon.astro';
+import KilnRoadmapFeature from './KilnRoadmapFeature.astro';
+import { roadmapAreas, type RoadmapMilestone } from '../lib/kilnRoadmap';
+
+interface Props {
+  milestone: RoadmapMilestone;
+}
+const { milestone: m } = Astro.props;
+const present = new Set(m.items.map((f) => f.area));
+const areas = roadmapAreas.filter((a) => present.has(a.id));
+const where = `${m.title} ${m.short} milestone`.toLowerCase();
+---
+
+{m.items.length > 0 ? (
+  <li class="kiln-rm-item" data-item data-status="milestone">
+    <span class="kiln-rm-node" aria-hidden="true"></span>
+    <details class="kiln-rm-release" id={m.id} data-release data-status="milestone" data-title={m.title} open data-default-open>
+      <summary data-glimmer>
+        <span class="kiln-rm-when">
+          <span class="kiln-rm-version">{m.short}</span>
+          <span class="kiln-rm-date">Milestone</span>
+        </span>
+        <span class="kiln-rm-head">
+          <h3>{m.title}</h3>
+          <span class="kiln-rm-summary">{m.text}</span>
+          <span class="kiln-rm-meta">
+            <span class="kiln-badge" data-status="partial">Milestone</span>
+            <span>{m.items.length} {m.items.length === 1 ? 'item' : 'items'}</span>
+            {areas.length > 0 && (
+              <span class="kiln-rm-area-dots" title={`Areas: ${areas.map((a) => a.label).join(', ')}`}>
+                {areas.map((a) => <span class="kiln-rm-dot" data-area={a.id} aria-hidden="true"></span>)}
+              </span>
+            )}
+            <span class="kiln-rm-match" data-match hidden></span>
+          </span>
+        </span>
+        <span class="kiln-rm-chev" aria-hidden="true"><Icon name="next" /></span>
+      </summary>
+      <div class="kiln-rm-body">
+        <p class="kiln-rm-body-note">What has to happen before {m.title}. This list can still change.</p>
+        <ul class="kiln-rm-features">
+          {m.items.map((f) => <KilnRoadmapFeature feature={f} status="milestone" milestone={m.short} where={where} />)}
+        </ul>
+      </div>
+    </details>
+  </li>
+) : (
+  <li class="kiln-rm-item kiln-rm-milestone" id={m.id} data-item data-milestone>
+    <span class="kiln-rm-node" aria-hidden="true"></span>
+    <div data-glimmer><span class="kiln-rm-version">Milestone</span><h3>{m.title}</h3><p>{m.text}</p></div>
+  </li>
+)}

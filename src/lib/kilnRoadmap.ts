@@ -1,5 +1,6 @@
 // Kiln's roadmap (/kiln/roadmap), read from src/data/kilnRoadmap.json: every release with what it brought, the next
-// release, the planned ones after it, the milestones and the planned features with no release yet. The file is checked
+// release, the planned ones after it, the milestones (a milestone may list what it needs, in the shape of the planned
+// features: "Kiln 1.0" does) and the planned features with no release yet. The file is checked
 // here, so a typo in an area or a status fails the build instead of showing an empty filter.
 // A release published since the file was written is shown as released: when src/data/kilnRelease.json names a version
 // the roadmap still lists as next or planned, that release counts as out, on kilnRelease.json's date. Its list is then
@@ -62,6 +63,7 @@ export interface RoadmapRelease {
   note?: string;
   features: RoadmapFeature[];
 }
+/** A feature with no release yet: planned for after the milestones ("later"), or one a milestone needs. */
 export interface RoadmapLater {
   title: string;
   text: string;
@@ -70,9 +72,15 @@ export interface RoadmapLater {
 }
 export interface RoadmapMilestone {
   title: string;
+  /** The short name used on the page: 1.0 for "Kiln 1.0". */
+  short: string;
+  /** The anchor: milestone-0. */
+  id: string;
   text: string;
   /** The version it follows, or null when no release is named. */
   after: string | null;
+  /** What has to happen before it; empty when it lists nothing. */
+  items: RoadmapLater[];
 }
 
 interface RawFeature {
@@ -93,11 +101,17 @@ interface RawRelease {
   note?: string;
   features: RawFeature[];
 }
+interface RawLater {
+  title: string;
+  text: string;
+  area: string;
+  note?: string;
+}
 interface RawRoadmap {
   released: RawRelease[];
   upcoming: (RawRelease & { status: string })[];
-  later: { title: string; text: string; area: string; note?: string }[];
-  milestones: { title: string; text: string; after: string | null }[];
+  later: RawLater[];
+  milestones: { title: string; text: string; after: string | null; items?: RawLater[] }[];
 }
 
 const areas = new Set<string>(roadmapAreas.map((area) => area.id));
@@ -127,6 +141,14 @@ function feature(raw: RawFeature, where: string): RoadmapFeature {
     gamePending: raw.gamePending === true,
     held: raw.held as Held | undefined,
     groundwork: raw.groundwork === true,
+  };
+}
+function planned(raw: RawLater, where: string): RoadmapLater {
+  return {
+    title: text(raw.title, where),
+    text: text(raw.text, where),
+    area: area(raw.area, where),
+    note: raw.note?.trim() || undefined,
   };
 }
 /** A YYYY-MM-DD that is a day of the calendar (2026-02-30 is not). */
@@ -200,23 +222,31 @@ export const releasedReleases = released;
 export const upcomingReleases = upcoming;
 export const nextRelease = upcoming.find((r) => r.status === 'next');
 export const latestRelease = released[0];
-export const laterFeatures: RoadmapLater[] = raw.later.map((l, i) => ({
-  title: text(l.title, `later ${i + 1}`),
-  text: text(l.text, `later ${i + 1}`),
-  area: area(l.area, `later ${i + 1}`),
-  note: l.note?.trim() || undefined,
-}));
+export const laterFeatures: RoadmapLater[] = raw.later.map((l, i) => planned(l, `later ${i + 1}`));
 export const milestones: RoadmapMilestone[] = raw.milestones.map((m, i) => {
   if (m.after !== null && !seen.has(m.after)) fail(`milestone ${i + 1}: "after" names ${m.after}, which is not on the roadmap`);
-  return { title: text(m.title, `milestone ${i + 1}`), text: text(m.text, `milestone ${i + 1}`), after: m.after };
+  if (m.items !== undefined && (!Array.isArray(m.items) || m.items.length === 0))
+    fail(`milestone ${i + 1}: "items" is a list of at least one item (leave it out when it has none)`);
+  const title = text(m.title, `milestone ${i + 1}`);
+  return {
+    title,
+    short: title.replace(/^Kiln\s+/, ''),
+    id: `milestone-${i}`,
+    text: text(m.text, `milestone ${i + 1}`),
+    after: m.after,
+    items: (m.items ?? []).map((item, j) => planned(item, `milestone ${i + 1} item ${j + 1}`)),
+  };
 });
+/** The last milestone that lists what it needs ("Kiln 1.0"): the page shows the later features as coming after it. */
+export const freezeMilestone = [...milestones].reverse().find((m) => m.items.length > 0);
 
 export const counts = {
   released: released.filter((r) => !r.patch).length,
   patches: released.filter((r) => r.patch).length,
   shipped: released.reduce((n, r) => n + r.features.filter((f) => f.kind !== 'fix').length, 0),
   fixes: released.reduce((n, r) => n + r.features.filter((f) => f.kind === 'fix').length, 0),
-  planned: upcoming.reduce((n, r) => n + r.features.length, 0) + laterFeatures.length,
+  planned:
+    upcoming.reduce((n, r) => n + r.features.length, 0) + milestones.reduce((n, m) => n + m.items.length, 0) + laterFeatures.length,
 };
 
 /** Nov 14, 2026 */
