@@ -238,7 +238,8 @@ holding until the next restart.
 
 **NoClip is off until you allow it.** `/noclip` lets an admin fly through the ground and walls; set
 `"allowNoClip": true` in `kiln/config/rules.json` to allow it (edits apply within a second). See
-[NoClip](/kiln/wiki/player-rules#noclip).
+[NoClip](/kiln/wiki/player-rules#noclip). On a player's own game the config folder is often another one:
+[Where Kiln keeps your files](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md).
 
 ## Mods on the server
 

@@ -51,8 +51,11 @@ in the server's `rules.json` switches it off for every player. `/creative` tells
 | `/noclip on\|off <player>` | for someone else |
 | `/noclip status` | whether it works here, whether the server allows it, and who has it |
 
-- **Off until the server allows it.** Set `"allowNoClip": true` in `kiln/config/rules.json` of the server (for a world
-  you host, of your game folder). It needs the Admin level or the permission node `kiln.command.noclip`. Since
+- **Off until the server allows it.** Set `"allowNoClip": true` in the server's `kiln/config/rules.json`. For a world you
+  host it's your own `rules.json`: with a launcher profile loaded, the one in the profile's config folder, not in the
+  game folder's `kiln/config`
+  ([Where Kiln keeps your files](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md)).
+  It needs the Admin level or the permission node `kiln.command.noclip`. Since
   0.2.0-dev.29 NoClip reads that file itself and follows your edits, also in a world where no mod has applied rules yet
   (a Friends Only or Offline world with only a NoClip key mod, for one); before, it could say "rules.json does not allow
   it" although the file allowed it. On a joined game, `/noclip status` in your own console says to ask the server in chat
@@ -197,7 +200,8 @@ without.
 
 ## Server limits
 
-`rules.json` in the server's Kiln config folder caps what any mod may give: `allowFlyAnywhere`, `allowBuildOutsideBases`,
+`rules.json` in the server's Kiln config folder ([which folder that is](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md))
+caps what any mod may give: `allowFlyAnywhere`, `allowBuildOutsideBases`,
 `allowInvulnerable`, `allowIgnoreBasePermissions` (off by default), `minBuildCost`, `maxDigDamage`, `maxGlideSpeed`,
 `allowGlideSteer` (on by default), `maxGlideSteerAngle` (0 to 85 degrees), `allowNoClip` (off by default) and more. Edits apply within a second. Since 0.2.0-dev.29 a rules mod switches on the game's building hooks only when one of its rule sets keeps builds
 outside bases; where those hooks can't install (after a game update, for one), that one rule isn't kept and every other
