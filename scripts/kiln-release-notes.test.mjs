@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
   classifySection,
   compareVersionsDesc,
+  loadWikiSlugs,
   normalizeMarkdownLinks,
   parseReleaseNotesMarkdown,
   seriesInfo,
@@ -71,6 +72,17 @@ test('relative links rewrite sibling release notes, map wiki docs, and avoid bro
   assert.match(out, /\[PR #322\]\(https:\/\/github\.com\/frostdev-ops\/kiln\/pull\/322\)/);
   assert.match(out, /`\[literal\]\(\.\.\/foo\.md\)`/);
   assert.doesNotMatch(out.replace(/`[^`]+`/g, ''), /\(\.\.\//);
+});
+
+test('committed release notes link only wiki pages that exist, including 33.24 to the files page', () => {
+  const slugs = loadWikiSlugs();
+  const dir = 'src/data/kiln-release-notes';
+  const linked = new Set();
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    for (const m of readFileSync(join(dir, file), 'utf8').matchAll(/\]\(\/kiln\/wiki\/([a-z0-9-]+)/g)) linked.add(m[1]);
+  }
+  for (const slug of linked) assert.ok(slugs.has(slug), `release notes link /kiln/wiki/${slug}, which has no page`);
+  assert.match(readFileSync(join(dir, 'dev-33.json'), 'utf8'), /\[Where Kiln keeps your files\]\(\/kiln\/wiki\/files\)/);
 });
 
 test('splitBullet extracts bold lead-ins and linked PR/issue tags cleanly', () => {

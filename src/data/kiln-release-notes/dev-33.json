@@ -169,7 +169,7 @@
               "type": "list",
               "items": [
                 {
-                  "lead": "A new page, Where Kiln keeps your files,",
+                  "lead": "A new page, [Where Kiln keeps your files](/kiln/wiki/files),",
                   "body": "says where your settings, Kiln's rules (such as `rules.json` and `rules/creative.json`), logs and mod data are on Windows, Linux and Steam Deck, how to tell which settings folder your game uses, and which files you can change while the game runs. Thanks to [Maskinen](https://github.com/matenm) for [the page](https://github.com/frostdev-ops/kiln/pull/366) ([issue 349](https://github.com/frostdev-ops/kiln/issues/349))."
                 }
               ]

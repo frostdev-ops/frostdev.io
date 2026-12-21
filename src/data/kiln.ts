@@ -4,7 +4,7 @@ export const kilnSource = 'https://github.com/frostdev-ops/kiln';
 // The Kiln wiki's sections and page order. Each slug is a Markdown file in src/content/kiln-wiki/; the wiki pages
 // fail the build when a file is missing here or a slug has no file, so the two lists cannot drift.
 export const kilnWikiSections = [
-  { id: 'players', title: 'Players', pages: ['quick-start', 'install', 'profiles', 'kiln-menu', 'launcher-notices', 'backups', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
+  { id: 'players', title: 'Players', pages: ['quick-start', 'install', 'profiles', 'kiln-menu', 'launcher-notices', 'backups', 'files', 'in-game', 'languages', 'modpacks', 'other-mods', 'eml-shroudforge', 'kiln-mode', 'emf-mods', 'more-frameworks'] },
   { id: 'crucible', title: 'Crucible modpacks', pages: ['first-modpack', 'crucible-share', 'crucible-install', 'update-a-modpack', 'pack-studio', 'crucible-website'] },
   { id: 'servers', title: 'Server admins', pages: ['first-modded-server', 'dedicated-servers', 'docker-server', 'servers', 'server-characters', 'permissions', 'admin-pages'] },
   { id: 'modding', title: 'Modding', pages: ['data-pack-or-code', 'first-mod', 'code-mods', 'community-libraries', 'chat', 'server-windows', 'hooks', 'share-a-game-function', 'events', 'world-programs', 'tasks', 'tasks-world', 'manifest', 'packages', 'release-your-mod', 'gate', 'multiplayer', 'network', 'steam-messages', 'replication', 'building-input', 'windows-content-and-controller', 'data-packs', 'game-data', 'registries', 'new-registries', 'loot-rules', 'onboot'] },
