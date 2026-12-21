@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.23",
-  "latestId": "dev-33-23",
-  "totalCount": 152,
+  "latestVersion": "0.2.0-dev.33.24",
+  "latestId": "dev-33-24",
+  "totalCount": 153,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 24,
-      "latest": "0.2.0-dev.33.23",
-      "latestId": "dev-33-23",
+      "count": 25,
+      "latest": "0.2.0-dev.33.24",
+      "latestId": "dev-33-24",
       "latestDate": "2026-12-21",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.24",
+      "id": "dev-33-24",
+      "short": "dev.33.24",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-21",
+      "title": "Fixes for worlds you host, data packs and hot reloads",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. If you host a world, leave it and host another without restarting the game, the second world no longer mixes in the first world's animals, pet states or held taming refunds, and taming refunds saved with a world are no longer lost when it loads. When several mods add costs or other settings to the same ability, every mod's adds now reach the game, and mods can read that ability's costs again. Hot reloads keep a mod's held values and put the game's own values back as they should, Kiln.Admin's raid and spawner creatures go away when the admin mod is reloaded or switched off, a missing mod item shows Kiln's own icon instead of a sword, mods that change the world keep working beside EMF mods that listen to many game events, and a mod's sound and music fades are real fades now instead of instant changes. EMF mods whose programs read components such as DynamicAggro and CurrentTransform together now run instead of being refused when the world starts. An effect a mod changed after it started keeps those values when the game re-creates it. A mod's first input step after the game starts now waits for the game's first input instead of failing with NoPlayer. On the Keys page, the side panel no longer overlaps its text at 150 % UI scale or with large text, a double-click no longer changes a key a second time, and a quick click on a different button still works. The launcher's game data restores, Doctor runs and save backups and restores no longer fail now and then saying they are busy. Kiln no longer reads the game's data after a world stops or while the game exits, the first hit of a spell that deals a share of maximum health no longer holds up the server, and a creature or NPC command sent just before a world closed is no longer carried into the next world you host. A mod's new item has its own name and description as soon as the mod registers it, and Rules.Policy reads the server's rules.json from the start. Mod API 0.2.71, unchanged.",
+      "apiVersion": "0.2.71",
+      "apiUnchanged": true,
+      "changeCount": 19,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A mod's program wrap no longer holds up the game's worker threads the first time it runs",
+        "GameInput: a mod's first input step after the game starts no longer fails with NoPlayer",
+        "An effect a mod changed with Vfx.Set after it started keeps those values when the game re-cre…",
+        "Sound.SetVolume fades and PlayMusic fade-ins are real fades now"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.24"
+    },
     {
       "version": "0.2.0-dev.33.23",
       "id": "dev-33-23",
