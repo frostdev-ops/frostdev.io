@@ -1922,8 +1922,8 @@ html:has(.kiln-shell dialog#detail[open]) {
     display: none;
   }
 
-  /* Testing guide */
-  .ms-testing {
+  /* Getting started */
+  .ms-start {
     position: relative;
     isolation: isolate;
     margin-top: 16px;
@@ -2136,18 +2136,6 @@ html:has(.kiln-shell dialog#detail[open]) {
   }
   dialog#detail.ms-detail .inside p + p {
     margin-top: 8px;
-  }
-  dialog#detail.ms-detail .try {
-    padding: 13px 16px;
-    background: #241913;
-    border: 1px solid #7d4c2e;
-    border-left: 3px solid var(--ember);
-    border-radius: 0 10px 10px 0;
-    margin: 16px 0;
-  }
-  dialog#detail.ms-detail .try h3 {
-    margin-top: 0;
-    color: var(--accent);
   }
   dialog#detail.ms-detail .code {
     margin-top: 14px;

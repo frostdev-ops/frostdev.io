@@ -11,7 +11,7 @@ const version = '0.3.0';
 const kiln = '0.2.0-dev.33.23';
 const title = 'More Spells · Staff spells for Enshrouded by Frostdev';
 const description = `Explore ${spells.length} staff spells and their Eternal forms. More Spells ${version} for Enshrouded, a Kiln mod in English, French and German.`;
-const schools = [...new Set(spells.map((s) => s.school))].sort();
+const schools = [...new Set(spells.map((s) => s.school))];   // the Spells tab's order
 const tiers = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const levels = ['1–11', '12–14', '15–20', '21–27', '28–36', '37–45', '46+'];
 const highlights = ['fire-breath', 'ice-beam', 'magic-missile', 'blink', 'hold-person', 'blade-barrier', 'greater-invisibility', 'conjure-animals', 'drain-life'];
@@ -189,7 +189,7 @@ Screenshot, clip or support report if available`;
       </div>
     </section>
 
-    <section class="ms-testing" id="start" aria-labelledby="start-title">
+    <section class="ms-start" id="start" aria-labelledby="start-title">
       <div class="kh-wrap ms-guide">
         <div class="ms-guide-intro">
           <div class="ms-eyebrow"><span class="ms-spark" aria-hidden="true"></span> Version {version}</div>
@@ -205,28 +205,28 @@ Screenshot, clip or support report if available`;
           <li class="kh-step kh-step-first ms-guide-step">
             <div>
               <h3>Install More Spells</h3>
-              <p>Update <a href="/kiln/download">Kiln</a> to {kiln} or newer first. Close Enshrouded, then drop the <a href={nexus}>ZIP from Nexus Mods</a> onto the Kiln Launcher or choose <b>Add mods</b>, and check that More Spells is enabled on Play. For co-op, the host or server and every player need the same version. Dedicated servers use the .kiln file inside the ZIP.</p>
+              <p>Update <a href="/kiln/download">Kiln</a> to {kiln} or newer first. Close Enshrouded. Drop the <a href={nexus}>ZIP from Nexus Mods</a> onto the Kiln Launcher, or choose <b>Add mods</b>. Check that More Spells is enabled on Play. For co-op, the host or server and every player need the same version. Dedicated servers use the .kiln file inside the ZIP.</p>
               <p>Earthquake, Shape Earth and Disintegrate can change terrain, so back up your saves before you try them in a world you care about.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
             <div>
               <h3>Find charges and equip a staff</h3>
-              <p>Type <code>/spells T1</code> in chat to see the first tier. Look for bonus charges in wooden (10%), silver (25%) and gold (40%) treasure chests, or spend ectoplasm on a mage sarcophagus in the Hollow Halls for a guaranteed roll if space allows. Opening the same chest again gives no extra roll.</p>
-              <p>Enemy casters drop a smaller selection. Ordinary mages and banshees have a 25% chance, elite banshees and necromancers 50%.</p>
+              <p>Type <code>/spells T1</code> in chat to see the first tier. Treasure chests can hold a bonus stack of charges: wooden chests 10% of the time, silver 25% and gold 40%. Spend ectoplasm on a mage sarcophagus in the Hollow Halls and it always has one, if there is room. Opening the same chest again gives no extra stack.</p>
+              <p>Enemy casters can drop charges too, from a smaller set of spells. Ordinary mages and banshees have a 25% chance, elite banshees and necromancers 50%.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
             <div>
               <h3>Craft at the Alchemist</h3>
-              <p>The Alchemist has a <b>Spells</b> tab with a heading for each school. Each recipe makes a stack of charges. Use <code>/spells Hold Person</code> or another spell name to see both of its recipes.</p>
-              <p>Bring 20 matching charges and the listed materials for the Eternal. It still costs mana but never runs out, and it carries a signature perk while you keep it selected.</p>
+              <p>The Alchemist has a <b>Spells</b> tab with a heading for each school. Each spell has two recipes there: a stack of charges, then its Eternal. Type <code>/spells Hold Person</code> or another spell name to see both in chat.</p>
+              <p>Bring 20 matching charges and the listed materials for the Eternal. It still costs mana but never runs out. Its signature perk works while you keep it selected.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
             <div>
               <h3>Play in your language</h3>
-              <p>Spell names, descriptions, buffs, perks and <code>/spells</code> follow your game's language in French and German, and stay in English otherwise. Corrections from native speakers are welcome in <a href={support}>#support</a>.</p>
+              <p>Spell names, descriptions, buffs, perks and the <code>/spells</code> guide follow your game's language if it is French or German. Other languages show English. Corrections from native speakers are welcome in <a href={support}>#support</a>.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
