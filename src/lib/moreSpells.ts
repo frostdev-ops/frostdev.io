@@ -1,27 +1,7 @@
 import { bindSlidingTabs } from '../scripts/kiln/kiln-motion';
 
-// The preview URL is carried in the Discord invitation. Public spell links never include it.
 const one = <T extends HTMLElement = HTMLElement>(selector: string, from: ParentNode = document) => from.querySelector<T>(selector)!;
 const many = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector));
-const download = one<HTMLAnchorElement>('#get-build');
-const testKey = 'more-spells-preview-1';
-const valid = /^[a-f0-9]{32}$/;
-const incoming = new URLSearchParams(location.hash.slice(1)).get('preview') || '';
-let invite = incoming;
-try {
-  if (valid.test(incoming)) sessionStorage.setItem(testKey, incoming);
-  else invite = sessionStorage.getItem(testKey) || '';
-} catch { /* the invitation still works if storage is disabled */ }
-if (valid.test(invite)) {
-  download.href = '/kiln/downloads/ms-preview-' + invite + '/more-spells-0.1.0-preview.1.zip';
-  download.download = 'more-spells-0.1.0-preview.1.zip';
-  one('span',download).textContent = 'Download playtest';
-  download.querySelector('use')!.setAttribute('href','#download');
-  const install = one<HTMLAnchorElement>('#zip-link');
-  install.href = download.href;
-  install.download = download.download;
-  install.textContent = 'preview ZIP';
-}
 const all = many('.card');
 const tabs = many('[data-tier]');
 const forms = many('[data-form]');
@@ -95,7 +75,7 @@ document.addEventListener('keydown', (event) => {
 function openCard(card: HTMLElement, pool: HTMLElement[], update = true) {
   if (!modal.open) {
     restore = document.activeElement as HTMLElement;
-    previous = location.hash.startsWith('#spell-') || location.hash.startsWith('#preview=') ? '' : location.hash;
+    previous = location.hash.startsWith('#spell-') ? '' : location.hash;
     clicked = update;
   }
   cycle = pool;

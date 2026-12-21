@@ -1893,6 +1893,15 @@ html:has(.kiln-shell dialog#detail[open]) {
   .ms-page .eternal .special {
     display: block;
   }
+  /* A card shows three lines of its effect; the spell's own window shows all of it. */
+  .ms-page .cards:not(.eternal) .basic,
+  .ms-page .cards.eternal .special {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
   .ms-page .card .inside {
     padding: 0 20px 20px;
   }

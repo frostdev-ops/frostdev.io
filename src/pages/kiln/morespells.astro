@@ -6,16 +6,18 @@ import '../../styles/kiln-pages.css';
 
 const art = '/projects/kiln/morespells';
 const support = 'https://discord.com/channels/1568454645683195976/1570878082993365042';
-const invite = 'https://discord.com/channels/1568454645683195976/1570838823892689046';
-const title = 'More Spells · An Enshrouded playtest by Frostdev';
-const description = 'Explore 66 staff spells and their Eternal forms. Join the More Spells playtest for Enshrouded, try a spell and tell us what happened.';
+const nexus = 'https://www.nexusmods.com/enshrouded/mods/522';
+const version = '0.3.0';
+const kiln = '0.2.0-dev.33.23';
+const title = 'More Spells · Staff spells for Enshrouded by Frostdev';
+const description = `Explore ${spells.length} staff spells and their Eternal forms. More Spells ${version} for Enshrouded, a Kiln mod in English, French and German.`;
 const schools = [...new Set(spells.map((s) => s.school))].sort();
 const tiers = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const levels = ['1–11', '12–14', '15–20', '21–27', '28–36', '37–45', '46+'];
 const highlights = ['fire-breath', 'ice-beam', 'magic-missile', 'blink', 'hold-person', 'blade-barrier', 'greater-invisibility', 'conjure-animals', 'drain-life'];
 const rank = (key: string) => (highlights.includes(key) ? highlights.indexOf(key) : 99);
 const book = [...spells].sort((a, b) => rank(a.key) - rank(b.key) || a.tier - b.tier || a.name.localeCompare(b.name));
-const report = `More Spells 0.1.0-preview.1
+const report = `More Spells ${version}
 Spell and version (charges or Eternal)
 Kiln version, platform and solo / host / guest
 Other mods
@@ -60,28 +62,30 @@ Screenshot, clip or support report if available`;
         </nav>
 
         <div class="ms-hero-copy" data-reveal-group data-reveal-immediate data-reveal-stagger="44" data-reveal-y="16">
-          <div class="ms-eyebrow"><span class="ms-spark" aria-hidden="true"></span> Enshrouded mod <b aria-hidden="true">✦</b> Playtest 01</div>
+          <div class="ms-eyebrow"><span class="ms-spark" aria-hidden="true"></span> Enshrouded mod <b aria-hidden="true">✦</b> Version {version}</div>
           <h1 id="page-title">More <em>Spells</em></h1>
-          <p>Wield 66 new staff spells in Embervale. Find charges in treasure, craft more at the Alchemist and turn your favourites into Eternal spells.</p>
+          <p>Wield {spells.length} new staff spells in Embervale. Find charges in treasure, craft more in the Alchemist's Spells tab and turn your favourites into Eternal spells.</p>
           <div class="kp-actions">
-            <a id="get-build" class="kh-btn" href={invite} data-glimmer>
-              <svg class="ms-ico" aria-hidden="true"><use href="#external" /></svg>
-              <span>Get the test build</span>
+            <a class="kh-btn" href={nexus} target="_blank" rel="noopener" data-glimmer>
+              <svg class="ms-ico" aria-hidden="true"><use href="#download" /></svg>
+              <span>Download on Nexus Mods</span>
             </a>
-            <a class="kh-btn-ghost" href="#testing">
+            <a class="kh-btn-ghost" href="#start">
               <svg class="ms-ico" aria-hidden="true"><use href="#book" /></svg>
-              <span>Testing guide</span>
+              <span>Getting started</span>
             </a>
             <a class="kh-btn-ghost" href={support} target="_blank" rel="noopener">
-              <span>Give feedback</span>
+              <span>Report a problem</span>
               <svg class="ms-ico" aria-hidden="true"><use href="#external" /></svg>
             </a>
           </div>
           <p class="ms-version">
             <span class="ms-lamp" aria-hidden="true"></span>
-            <span>v0.1.0-preview.1</span>
+            <span>v{version}</span>
             <span aria-hidden="true">·</span>
-            <span>Requires <a href="/kiln/download">Kiln 0.2.0-dev.32.37+</a></span>
+            <span>Requires <a href="/kiln/download">Kiln {kiln}+</a></span>
+            <span aria-hidden="true">·</span>
+            <span>English, French, German</span>
           </p>
         </div>
       </div>
@@ -94,7 +98,7 @@ Screenshot, clip or support report if available`;
 
     <section class="kh-wrap ms-library" id="spellbook" aria-labelledby="book-title">
       <div class="ms-book-head">
-        <h2 id="book-title">Spellbook <small id="counter" aria-live="polite">66 spells</small></h2>
+        <h2 id="book-title">Spellbook <small id="counter" aria-live="polite">{spells.length} spells</small></h2>
         <div class="ms-tools">
           <label class="ms-finder">
             <svg class="ms-ico" aria-hidden="true"><use href="#search" /></svg>
@@ -131,7 +135,7 @@ Screenshot, clip or support report if available`;
       </div>
 
       <noscript>
-        <p class="kh-dl-note">The complete spellbook is below. For the test build, open the invitation in the Kiln Discord.</p>
+        <p class="kh-dl-note">The complete spellbook is below. Download More Spells from <a href={nexus}>Nexus Mods</a>.</p>
       </noscript>
 
       <ul class="cards" id="cards">
@@ -155,20 +159,16 @@ Screenshot, clip or support report if available`;
               </summary>
               <div class="inside">
                 <div class="both">
-                  <h3>Intended effect</h3>
+                  <h3>Effect</h3>
                   <p>{s.effect}</p>
                   <h3>Eternal · {s.perk}</h3>
                   <p>{s.bonus}</p>
                   <p class="mana">Mana cost <b>{s.mana}</b> <span>·</span> Eternal <b>{s.eterMana}</b></p>
                 </div>
-                <div class="try">
-                  <h3>What to test</h3>
-                  <p>{s.check}</p>
-                </div>
                 <h3>Where to find it</h3>
                 <p>Loot level {levels[s.tier - 1]} · Treasure chests and mage sarcophagi{s.caster ? ', plus mages, banshees and necromancers' : ''}.</p>
-                <h3>At the Alchemist</h3>
-                <p><b>{s.key === 'goodberry' ? 4 : 20} charges</b> · {s.recipe}</p>
+                <h3>At the Alchemist · Spells tab, {s.school}</h3>
+                <p><b>{s.makes} charges</b> · {s.recipe}</p>
                 <p><b>One Eternal</b> · {s.eternal}</p>
                 <div class="code">In game <code>/spells {s.name}</code></div>
               </div>
@@ -189,12 +189,12 @@ Screenshot, clip or support report if available`;
       </div>
     </section>
 
-    <section class="ms-testing" id="testing" aria-labelledby="test-title">
+    <section class="ms-testing" id="start" aria-labelledby="start-title">
       <div class="kh-wrap ms-guide">
         <div class="ms-guide-intro">
-          <div class="ms-eyebrow"><span class="ms-spark" aria-hidden="true"></span> Playtest 01</div>
-          <h2 id="test-title">Testing guide</h2>
-          <p>Pick one spell you know well, or let us pick one for you. A single clear report helps, even when everything works.</p>
+          <div class="ms-eyebrow"><span class="ms-spark" aria-hidden="true"></span> Version {version}</div>
+          <h2 id="start-title">Getting started</h2>
+          <p>Install the mod, find your first charges and make a favourite Eternal. Not sure where to begin? Let us pick a spell for you.</p>
           <button type="button" id="surprise" class="kh-btn-ghost" hidden data-glimmer>
             <svg class="ms-ico" aria-hidden="true"><use href="#star" /></svg>
             <span>Pick a spell for me</span>
@@ -204,33 +204,34 @@ Screenshot, clip or support report if available`;
         <ol class="kh-steps ms-guide-steps" data-reveal-group data-reveal-stagger="34" data-reveal-y="14">
           <li class="kh-step kh-step-first ms-guide-step">
             <div>
-              <h3>Start with a test world</h3>
-              <p>Use a spare character and world or back up your saves. Earthquake, Shape Earth and Disintegrate can change terrain. Close Enshrouded before installing.</p>
-            </div>
-          </li>
-          <li class="kh-step ms-guide-step">
-            <div>
-              <h3>Install the preview</h3>
-              <p>Get the <a id="zip-link" href={invite}>preview ZIP from #mod-dev</a>. Drop it onto the <a href="/kiln/download">Kiln Launcher</a> or choose <b>Add mods</b>. Check that More Spells is enabled on Play. Use Kiln 0.2.0-dev.32.37 or newer. For co-op, the host or server and every player need the same preview.</p>
+              <h3>Install More Spells</h3>
+              <p>Update <a href="/kiln/download">Kiln</a> to {kiln} or newer first. Close Enshrouded, then drop the <a href={nexus}>ZIP from Nexus Mods</a> onto the Kiln Launcher or choose <b>Add mods</b>, and check that More Spells is enabled on Play. For co-op, the host or server and every player need the same version. Dedicated servers use the .kiln file inside the ZIP.</p>
+              <p>Earthquake, Shape Earth and Disintegrate can change terrain, so back up your saves before you try them in a world you care about.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
             <div>
               <h3>Find charges and equip a staff</h3>
-              <p>Try <code>/spells T1</code> in chat. Craft at the Alchemist or look for bonus charges in wooden (10%), silver (25%) and gold (40%) treasure chests. Spend ectoplasm on a mage sarcophagus in the Hollow Halls for a guaranteed roll if space allows. Opening the same chest again should give no extra roll.</p>
-              <p>Enemy casters can drop a smaller selection. Ordinary mages and banshees have a 25% chance, elite banshees and necromancers 50%. Use <code>/spells Hold Person</code> or another spell name to check both recipes.</p>
+              <p>Type <code>/spells T1</code> in chat to see the first tier. Look for bonus charges in wooden (10%), silver (25%) and gold (40%) treasure chests, or spend ectoplasm on a mage sarcophagus in the Hollow Halls for a guaranteed roll if space allows. Opening the same chest again gives no extra roll.</p>
+              <p>Enemy casters drop a smaller selection. Ordinary mages and banshees have a 25% chance, elite banshees and necromancers 50%.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
             <div>
-              <h3>Compare both forms</h3>
-              <p>Open a spell in the <a href="#spellbook">spellbook</a> for its test. Watch aim, damage, mana, charge use, duration and visuals. Try a second cast and swap spells. Have a friend compare what they see as a guest.</p>
-              <p>Bring 20 matching charges and the listed materials to the Alchemist for the Eternal. It still costs mana and should never run out. Keep it selected to check its signature perk. A stun can stop a creature completely, while a rooted player can still act.</p>
+              <h3>Craft at the Alchemist</h3>
+              <p>The Alchemist has a <b>Spells</b> tab with a heading for each school. Each recipe makes a stack of charges. Use <code>/spells Hold Person</code> or another spell name to see both of its recipes.</p>
+              <p>Bring 20 matching charges and the listed materials for the Eternal. It still costs mana but never runs out, and it carries a signature perk while you keep it selected.</p>
             </div>
           </li>
           <li class="kh-step ms-guide-step">
             <div>
-              <h3>Share what happened</h3>
+              <h3>Play in your language</h3>
+              <p>Spell names, descriptions, buffs, perks and <code>/spells</code> follow your game's language in French and German, and stay in English otherwise. Corrections from native speakers are welcome in <a href={support}>#support</a>.</p>
+            </div>
+          </li>
+          <li class="kh-step ms-guide-step">
+            <div>
+              <h3>Report a problem</h3>
               <p>In <a href={support}>#support</a>, choose <b>New Post</b>, select <b>Mods</b> and put “More Spells” and the spell name in the title. Include the steps, expected effect and actual result. Attach a short clip for visual issues. Check any logs for private details before sharing.</p>
               <div class="kp-actions">
                 <a href={support} class="kh-btn" data-glimmer>
