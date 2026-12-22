@@ -514,7 +514,7 @@
     "name": "Spiritual Weapon",
     "school": "Conjuration",
     "tier": 4,
-    "effect": "A spirit totem rises ahead in a pale blue pulse and shoots lightning at your enemies for 30 seconds.",
+    "effect": "A spirit blade descends ahead in a shaft of golden light and shoots lightning at your enemies for 30 seconds.",
     "perk": "Guardian Spirit",
     "bonus": "While Eternal Spiritual Weapon is your selected spell, you heal 6 health each time you are hit.",
     "mana": 75,
