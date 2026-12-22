@@ -60,8 +60,10 @@ Sample `TransformScale`.
 Since 0.2.0-dev.29 a kept scale is set again after a restart only when exactly one entity of that template is at the
 saved place (0.5 m for placed things, 16 m for creatures and NPCs). With two or more candidates nothing is scaled: the
 record waits, kiln.log says so once, and `World.GetWaitingTransformScales()` gives you each waiting record's template,
-position, scale and reason, so you can call `SetTransformScale` on the entity you mean. A waiting record is dropped
-after three sessions, and an entity destroyed and made again under the same id no longer inherits a scale. Any finite
+position, scale and reason, so you can call `SetTransformScale` on the entity you mean. Since 0.2.0-dev.33.26 a
+waiting record no longer expires after three sessions: it goes when the entity is destroyed, when something new is made on
+its exact place after three missed sessions, when an admin discards it (`/instances discard`), or past 10,000 waiting
+records per mod. An entity destroyed and made again under the same id no longer inherits a scale. Any finite
 positive size is accepted on any entity with a writable transform, players and mounts too: there is no safe range, and
 extreme sizes can break other calculations.
 

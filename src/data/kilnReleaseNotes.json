@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.25",
-  "latestId": "dev-33-25",
-  "totalCount": 154,
+  "latestVersion": "0.2.0-dev.33.26",
+  "latestId": "dev-33-26",
+  "totalCount": 155,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 26,
-      "latest": "0.2.0-dev.33.25",
-      "latestId": "dev-33-25",
-      "latestDate": "2026-12-21",
+      "count": 27,
+      "latest": "0.2.0-dev.33.26",
+      "latestId": "dev-33-26",
+      "latestDate": "2026-12-22",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,30 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.26",
+      "id": "dev-33-26",
+      "short": "dev.33.26",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-22",
+      "title": "Mod data on world objects stays, protected zones to the edge",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Data that mods keep on chests, doors and other things in the world now stays when you walk away and come back. A brand-new character's mod storage opens in its first session. Mod tools that respect protected zones work right up to a zone's edge and no longer pass over small zones. Your own comments in Kiln's config files stay. With another mod that makes the skill tree very large, Kiln no longer takes skills away at login.",
+      "changeCount": 4,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "EntityData values and kept transform scales no longer expire after three sessions,",
+        "RespectZones edits, water and PlanSite/ApplySite now check the whole box",
+        "Player storage of a character that was never saved is Waiting until the first world save afte…",
+        "A mod that changes only a skill's description no longer blanks the skill's name"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.26"
+    },
     {
       "version": "0.2.0-dev.33.25",
       "id": "dev-33-25",
