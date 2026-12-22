@@ -208,9 +208,9 @@ gets a download link instead.
 The **Runtime** page also updates, rolls back and uninstalls Kiln. A dropped zip there is only for rollback or test builds.
 If you uninstall Kiln and install it again, the profile you used is loaded again, and a mod you drop goes into it.
 
-**Kiln Launcher is already running.** If you start a second launcher while another one still holds the launcher's data
-folder, it says so and offers to show the first one, close it and continue, try again or quit. An older launcher can only be
-closed, not shown. Since **0.2.0-dev.32.30**, the desktop launcher also remembers its logical window size and maximized
+**Kiln Launcher is already running.** Since **0.2.0-dev.33.27**, starting the launcher while it already runs brings the running one to the front.
+If that one does not answer, or is another version, the new one says so and offers to show the first one, close it and
+continue, try again or quit. An older launcher can only be closed, not shown. Since **0.2.0-dev.32.30**, the desktop launcher also remembers its logical window size and maximized
 state separately across restarts in `state/window.json`, clamped to the active monitor work area (bypassed in Steam Deck
 mode).
 
@@ -415,7 +415,7 @@ It cleans up what dev.19 left behind:
 
 - If dev.19 took over `nxm://` links, the launcher gives them back to the handler you had before (Vortex, for example).
   A stray link is forwarded to it, or you get a message on how to reset the handler. If a launcher already runs, that
-  message opens a second window.
+  message shows in its window (since 0.2.0-dev.33.27).
 - A personal Nexus API key stored by dev.19 is deleted when the launcher starts, without being shown.
 
 1. Open [Nexus Mods](https://www.nexusmods.com/enshrouded/mods) in your browser and use **Manual Download** on the mod's file page.

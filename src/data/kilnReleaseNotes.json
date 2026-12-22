@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.26",
-  "latestId": "dev-33-26",
-  "totalCount": 155,
+  "latestVersion": "0.2.0-dev.33.27",
+  "latestId": "dev-33-27",
+  "totalCount": 156,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 27,
-      "latest": "0.2.0-dev.33.26",
-      "latestId": "dev-33-26",
+      "count": 28,
+      "latest": "0.2.0-dev.33.27",
+      "latestId": "dev-33-27",
       "latestDate": "2026-12-22",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,33 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.27",
+      "id": "dev-33-27",
+      "short": "dev.33.27",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-22",
+      "title": "Long mod sounds play, long calculations no longer freeze the game on Linux",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. On Linux and Steam Deck, a mod that calculates for a long time no longer freezes the game. Starting the launcher a second time now brings back the one that is already running.",
+      "apiVersion": "0.2.73",
+      "apiUnchanged": false,
+      "changeCount": 13,
+      "sectionKinds": [
+        "other",
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Characters may now fly in Creative mode without a change to rules.json",
+        "New: circles that lie on the ground",
+        "Effect meshes have about 20 KB of room for all mods together on today's game, not 240 KB,",
+        "A mod with a community library contract can now use all of Kiln's services,"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.27"
+    },
     {
       "version": "0.2.0-dev.33.26",
       "id": "dev-33-26",

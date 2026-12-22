@@ -50,7 +50,7 @@ and Kiln's world records before any mod runs, from Steam's Play button too. See 
 - **Linux / NVIDIA:** a first-loading-screen freeze under Xwayland also happens without Kiln. The release notes give
   `PROTON_ENABLE_WAYLAND=1 %command%` as the Steam launch option workaround.
 - **Server 27054986:** a 16th player joining after a base exists may crash the game server. Keep it at 15 players.
-- **Pets on Patch #2** may catch up by teleporting until their path clearance is measured again.
+- **Pets before 0.2.0-dev.33.27** stay put on the current game version until you are far away, then jump to you. Update Kiln.
 - **Renamed Patch #2 registry content** resolves on dedicated servers, not yet on hosting clients.
 - **ShroudForge 1.8.2 is bundled.** Mods asking for a minimum ShroudForge version are still refused; its modpack
   folders are not listed by the launcher yet. A missing build profile stops its in-game features with a reason.

@@ -153,10 +153,11 @@ decision. The `PetsSample` in Kiln's repository has a `/pet duel` command that d
 
 ## Walking beside the owner
 
-A pet walks routes next to its owner only where Kiln has a **measured clearance profile** for its creature's body at its scale on
-the running game build; otherwise it still follows by catching up to its owner on safe ground. Kiln ships profiles for the creatures it
-measured and for bodies three or more creatures share (most walking enemies at their normal size). A game update retires them until
-a Kiln update measures again. **On Patch #2 builds, pets may teleport to catch up instead of walking** until that measurement is done. A creature of your own needs a profile of your own, made in a lab with a Kiln source checkout on Linux
+A pet walks routes next to its owner only where Kiln has a **measured clearance profile** for its creature's body at its scale;
+otherwise it still follows by catching up to its owner on safe ground. Kiln ships profiles for the creatures it
+measured and for bodies three or more creatures share (most walking enemies at their normal size). Since 0.2.0-dev.33.27 a profile
+measured on an older game version still counts while the body is the same; before, pets could stay put and then jump to their owner
+after a game update. A creature of your own needs a profile of your own, made in a lab with a Kiln source checkout on Linux
 (`tools/pets-clearance/calibrate.sh`, [the guide](https://github.com/frostdev-ops/kiln)); a body wider than 2 m or taller than 3 m
 cannot get one.
 
