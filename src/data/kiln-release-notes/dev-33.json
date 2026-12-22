@@ -1,8 +1,193 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 25,
+  "count": 26,
   "releases": {
+    "dev-33-25": {
+      "version": "0.2.0-dev.33.25",
+      "id": "dev-33-25",
+      "short": "dev.33.25",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-21",
+      "title": "Identical items keep their data, launcher and Kiln Doctor fixes",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Identical items now keep the perks and mod data set on each copy after you leave and come back. A finished install or change in the launcher now shows a plain OK first, with Undo last, and on Steam Deck switching selected mods from the R2 menu ends in a dialog whose Undo the controller can reach. Moving Kiln's data folder no longer fails on Windows with os error 33. Kiln Doctor finds ShroudForge's own loader when your ShroudForge mods are drop-ins, no longer says Steam checked the game's files before that check finished, and no longer blames another mod loader for files Kiln's own ShroudForge or EML wrote. Kiln's ShroudForge no longer starts a standalone ShroudForge's Updater, which could put that loader back in the game folder. The Kiln menu's Keys page is now in eight more languages. For mod authors, a C# mod's ECS program whose components are out of name order now runs, Impact.Root names the caster for area, cone and projectile hits, and Abilities.CauseOf names it for the burns and poisons they apply. A mod can also stop players from moving or resizing its window. Mod API 0.2.72, which only adds those two window options.",
+      "apiVersion": "0.2.72",
+      "apiUnchanged": false,
+      "changeCount": 6,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A mod can now stop players from moving or resizing its window,",
+        "ImpactDamageEvent, ImpactBuffEvent and ImpactSpawnEvent now name the caster in Impact.Root al…",
+        "Docs: GameInput.IsHeld and WasPressed now say what they read: the game's own input, sampled b…",
+        "A C# mod's ECS program that lists components such as DynamicAggro and CurrentTransform togeth…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.25",
+      "lead": [
+        "A bug-fix patch for Kiln, the framework for Enshrouded mods. Identical items now keep the perks and mod data set on each copy after you leave and come back. A finished install or change in the launcher now shows a plain OK first, with Undo last, and on Steam Deck switching selected mods from the R2 menu ends in a dialog whose Undo the controller can reach. Moving Kiln's data folder no longer fails on Windows with os error 33. Kiln Doctor finds ShroudForge's own loader when your ShroudForge mods are drop-ins, no longer says Steam checked the game's files before that check finished, and no longer blames another mod loader for files Kiln's own ShroudForge or EML wrote. Kiln's ShroudForge no longer starts a standalone ShroudForge's Updater, which could put that loader back in the game folder. The Kiln menu's Keys page is now in eight more languages. For mod authors, a C# mod's ECS program whose components are out of name order now runs, `Impact.Root` names the caster for area, cone and projectile hits, and `Abilities.CauseOf` names it for the burns and poisons they apply. A mod can also stop players from moving or resizing its window. Mod API 0.2.72, which only adds those two window options."
+      ],
+      "sections": [
+        {
+          "id": "saved-items",
+          "kind": "other",
+          "title": "Saved items",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Identical items keep their own data after a relog",
+                  "body": "Perks and other mod data now stay on the right copy, also with one copy worn and one in the backpack, and after quitting your own world from the pause menu. If Kiln can't tell two copies apart, for example after a crash, it keeps the data aside instead of guessing. Data already set aside doesn't come back by itself; `/instances claim` puts it back. The first load after this update may set identical items aside one last time. Thanks to cykel-far for the report ([issue 394](https://github.com/frostdev-ops/kiln/issues/394))."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A finished install or change no longer shows Undo as its only button",
+                  "body": "Notices now have a plain OK first, with Undo last and quieter, so a quick click no longer undoes what you just did. On Steam Deck, OK has the focus. Thanks to HadToRegister."
+                },
+                {
+                  "lead": "On Steam Deck, switching selected mods on or off from the R2 menu now ends in a dialog with OK and Undo,",
+                  "body": "so the switch can be undone with the controller. Before, its Undo was on a notice the Deck can't click. OK has the focus, and B closes it like OK."
+                },
+                {
+                  "lead": "Screen readers: each OK and Undo button in the folded \"earlier notices\" list now names its notice,",
+                  "body": "for example \"Undo: Updated Shaper\", instead of only \"OK\" and \"Undo\"."
+                },
+                {
+                  "lead": "Moving Kiln's data folder in Settings no longer fails on Windows with \"cannot read … instance.lock (os error 33)\"",
+                  "body": "The move now leaves behind the lock files a running Kiln holds, instead of trying to copy them. Thanks to koza1258 for the report ([issue 381](https://github.com/frostdev-ops/kiln/issues/381))."
+                },
+                {
+                  "lead": "Kiln Doctor now finds ShroudForge's own loader in the game folder when your ShroudForge mods are drop-ins, before Play and on the Doctor page, instead of asking for Steam's file check again and again",
+                  "body": ""
+                },
+                {
+                  "lead": "Kiln Doctor no longer says Steam already checked the game's files when Kiln hasn't seen that check finish",
+                  "body": "It now says when Kiln asked for it."
+                },
+                {
+                  "lead": "Kiln Doctor no longer blames another mod loader for game data that Kiln's own ShroudForge or EML wrote after a Steam file check,",
+                  "body": "and offers the check again."
+                },
+                {
+                  "lead": "Kiln's ShroudForge no longer starts the Updater of a standalone ShroudForge installed in the same game folder",
+                  "body": "That Updater could queue an update by itself while you played, and installing it put ShroudForge's own loader back in the game folder (KR-2QZ6)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kiln-menu",
+          "kind": "other",
+          "title": "Kiln menu",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The Keys page is now in German, Spanish, French, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese,",
+                  "body": "where most of it was still in English. These are machine translations that native speakers have not checked yet. Italian and Polish get their last two lines, for the Ctrl, Shift or Alt prompt."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servers",
+          "kind": "other",
+          "title": "Servers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The comment on `allowFreeCrafting` in rules.json is corrected",
+                  "body": "free crafting works (crafting menus take no materials; a recipe's water and production stations still cost). Kiln rewrites the comment on the next start and keeps your values."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A mod can now stop players from moving or resizing its window,",
+                  "body": "with `UiWindowOptions.Movable` and `Resizable` (both true by default, mod API 0.2.72). Your own `MoveTo` and `Resize` still work on a locked window. A place or size the player left before the lock is not used, but it is kept in case you unlock the window."
+                },
+                {
+                  "lead": "`ImpactDamageEvent`, `ImpactBuffEvent` and `ImpactSpawnEvent` now name the caster in `Impact.Root` also for spells whose effect ends in the same step it deals damage, applies a buff or spawns",
+                  "body": "(an area, a cone, a projectile's hit). Before, `Impact.Root` was None there. `Abilities.CauseOf` now names that caster for a burn or poison such a spell applied, when nothing else names one."
+                },
+                {
+                  "body": "**Docs: `GameInput.IsHeld` and `WasPressed`** now say what they read: the game's own input, sampled before any `GameInputPlayer` writes its steps, so a play's presses and holds are never in them. The 33.23 notes said `GameInput.IsHeld` sees every key and player together. To include a play's holds, use `play.IsHeld(action) || GameInput.IsHeld(action)`."
+                },
+                {
+                  "lead": "A C# mod's ECS program that lists components such as `DynamicAggro` and `CurrentTransform` together in its `kiln.programs.json` now runs",
+                  "body": "Before, Kiln refused it when the world started (`the engine's type order differs from name order` in kiln.log). Now it follows each world's own type order, as EMF mods' programs do since 33.24, with no change to your code or your kiln.programs.json. A `\"world\": \"both\"` program on a game client still has one layout for both worlds: if kiln.log says a world refused it, declare it once with `\"world\": \"server\"` and once with `\"client\"`. A native plugin that binds a mod's declaration itself sees no change."
+                },
+                {
+                  "lead": "The SDK's impact-natives generator writes the same file on Windows as on Linux",
+                  "body": "(before, a Windows build wrote it with Windows line endings). Thanks to [Maskinen](https://github.com/matenm) for [the fix](https://github.com/frostdev-ops/kiln/pull/383)."
+                },
+                {
+                  "lead": "Docs: Kiln's own Creative preset is `server:creative`",
+                  "body": ", not `kiln:creative` as the playerRules docs said, so a data pack that edits it targets `server:creative`."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Identical items keeping their data after a relog",
+                  "body": "is checked in Kiln's tests only, with 900 random play sessions among them. Nobody has seen it in a running game yet."
+                },
+                {
+                  "lead": "`Impact.Root` on area, cone and projectile-hit damage, buff and spawn events",
+                  "body": "and **a C# mod's ECS program with components out of name order** are checked in Kiln's tests only. Nobody has seen them in a running game yet."
+                },
+                {
+                  "lead": "Kiln's ShroudForge leaving a standalone ShroudForge's Updater alone",
+                  "body": "is checked in Kiln's and ShroudForge's tests, under Wine, only. Nobody has run it in a game folder with a standalone ShroudForge yet."
+                },
+                {
+                  "body": "**Locked windows** (`UiWindowOptions.Movable` and `Resizable`) are checked in Kiln's tests only."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-24": {
       "version": "0.2.0-dev.33.24",
       "id": "dev-33-24",

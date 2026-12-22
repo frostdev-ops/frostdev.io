@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.24",
-  "latestId": "dev-33-24",
-  "totalCount": 153,
+  "latestVersion": "0.2.0-dev.33.25",
+  "latestId": "dev-33-25",
+  "totalCount": 154,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 25,
-      "latest": "0.2.0-dev.33.24",
-      "latestId": "dev-33-24",
+      "count": 26,
+      "latest": "0.2.0-dev.33.25",
+      "latestId": "dev-33-25",
       "latestDate": "2026-12-21",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.25",
+      "id": "dev-33-25",
+      "short": "dev.33.25",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-21",
+      "title": "Identical items keep their data, launcher and Kiln Doctor fixes",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Identical items now keep the perks and mod data set on each copy after you leave and come back. A finished install or change in the launcher now shows a plain OK first, with Undo last, and on Steam Deck switching selected mods from the R2 menu ends in a dialog whose Undo the controller can reach. Moving Kiln's data folder no longer fails on Windows with os error 33. Kiln Doctor finds ShroudForge's own loader when your ShroudForge mods are drop-ins, no longer says Steam checked the game's files before that check finished, and no longer blames another mod loader for files Kiln's own ShroudForge or EML wrote. Kiln's ShroudForge no longer starts a standalone ShroudForge's Updater, which could put that loader back in the game folder. The Kiln menu's Keys page is now in eight more languages. For mod authors, a C# mod's ECS program whose components are out of name order now runs, Impact.Root names the caster for area, cone and projectile hits, and Abilities.CauseOf names it for the burns and poisons they apply. A mod can also stop players from moving or resizing its window. Mod API 0.2.72, which only adds those two window options.",
+      "apiVersion": "0.2.72",
+      "apiUnchanged": false,
+      "changeCount": 6,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A mod can now stop players from moving or resizing its window,",
+        "ImpactDamageEvent, ImpactBuffEvent and ImpactSpawnEvent now name the caster in Impact.Root al…",
+        "Docs: GameInput.IsHeld and WasPressed now say what they read: the game's own input, sampled b…",
+        "A C# mod's ECS program that lists components such as DynamicAggro and CurrentTransform togeth…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.25"
+    },
     {
       "version": "0.2.0-dev.33.24",
       "id": "dev-33-24",
