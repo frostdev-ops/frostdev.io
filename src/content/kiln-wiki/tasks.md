@@ -3,7 +3,7 @@ title: "Tasks: work off the game thread"
 nav: "Tasks"
 description: "Run a mod's heavy work (a search, path finding, a big calculation, files, the network) on Kiln's worker threads, and hand the result back to the game's tick in small pieces."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-22"
 ---
 
 > **New in 0.2.0-dev.29.18** (mod API 0.2.10). See [Limits](#limits).
@@ -114,6 +114,36 @@ A task's hops to the tick (`ToTick`, `OnTick`, `PostToTick`) share a budget so a
 hops and 2 ms a server step (1 ms a client step or menu frame). Since 0.2.0-dev.32.18 a mod can set its own:
 `Context.Tasks.HopBudget = new KilnHopBudget { HopsPerStep = 512, ServerMilliseconds = 8 }`. Kiln sets no upper limit, the
 time is not taken from the other mods' share, and `null` goes back to the default.
+
+### A long loop
+
+A loop that computes for seconds, or until it finds something, must check `ctx.Cancellation` in every round, or every few
+thousand rounds when a round is tiny. Otherwise nothing can end it: `task.Cancel()` and the mod's unload only ask.
+
+```csharp
+Context.Tasks.Run("count", ctx =>
+{
+    for (long i = 0; i < combinations; i++)
+    {
+        if (i % 10_000 == 0) ctx.Cancellation.ThrowIfCancellationRequested();
+        Score(i);
+    }
+}, new KilnTaskOptions(LongRunning: true));
+```
+
+Give the loop an end of its own as well: a limit on rounds or time, and an answer for "not finished". An endless loop keeps
+one processor core busy and holds one of your mod's task slots until the server stops.
+
+**Under Wine and Proton, on Kiln before 0.2.0-dev.33.27,** a loop that only computes can stop the whole game or server at
+.NET's next garbage collection. Checking the token does not prevent that. If your mod must run on those versions, also call
+`Thread.Yield()` every few milliseconds of work:
+
+```csharp
+if (i % 10_000 == 0) { ctx.Cancellation.ThrowIfCancellationRequested(); Thread.Yield(); }
+```
+
+Since 0.2.0-dev.33.27 that call is not needed on Wine 10 and newer. On Wine 9 it still is, and `kiln.log` says at the start
+that this Wine is too old. Windows was never affected.
 
 ## What a task may touch
 

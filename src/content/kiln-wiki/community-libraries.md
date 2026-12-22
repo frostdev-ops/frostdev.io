@@ -2,7 +2,7 @@
 title: "Community libraries"
 description: "Use libraries in Kiln 33.8, try the Shop and Orchard examples, and share a game function that other mods can call or hook."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-22"
 ---
 
 A community library is a mod that gives other mods a named API. For example, a shop can ask
@@ -140,6 +140,50 @@ so the two providers have distinct names.
 Follow the [complete C# example](/kiln/api/modding/community-libraries.html#import-only-what-you-use),
 the [Market contract](/kiln/api/modding/libraries/market.api.html) and the
 [ModLibraries reference](/kiln/api/api/Kiln.ModLibraries.html).
+
+## Share visual effects
+
+Since 0.2.0-dev.33.27 a mod with a library contract can use every Kiln service, `Vfx` included. So one library can keep the
+effects, and other mods play them without its DLL. On 33.26 and older the build stops with `KILN042`, so both mods ask for
+33.27 in `kiln.mod.json`, next to their other dependencies:
+
+```json
+"dependencies": { "kiln": ">=0.2.0-dev.33.27" }
+```
+
+**The library** (here with the ID `sparks`) has its [VFX blocks](/kiln/wiki/blocks#vfx) and
+`<KilnServices>Vfx;World</KilnServices>`. Its contract provides a call, `api.play`, that takes the effect's name, a position,
+a tint, a size and a speed. The handler plays the effect:
+
+```csharp
+public override void OnLoad() => Context.Libraries.Provide(Sparks.Api.Play, Play);
+
+private LibraryAnswer<bool> Play((string effect, float x, float y, float z, uint tint, float size, float speed) ask)
+{
+    var tint = new Color((byte)(ask.tint >> 16), (byte)(ask.tint >> 8), (byte)ask.tint);
+    var handle = Vfx.PlayAt(VfxId.Named(Context, ask.effect), new WorldPosition(ask.x, ask.y, ask.z),
+        parameters: new VfxParams().Set("color", tint).Set("size", ask.size).Set("speed", ask.speed));
+    return LibraryAnswer<bool>.Accept(!handle.IsNone);
+}
+```
+
+**The mod that uses it** binds `Sparks.Api.Play` to a field, `_play`, in `OnLoad`, as under
+[Use another author's library](#use-another-authors-library), and calls it from its own tick:
+
+```csharp
+var reply = _play.TryCall(Context.Libraries.World, ("burst", (float)at.X, (float)at.Y, (float)at.Z, 0x40A0FF, 2f, 0.5f));
+if (!reply.Succeeded) Log.Warn($"{reply.Reason} {reply.Remedy}");
+```
+
+- **Call from `Context.Tick`.** A call straight from a chat command, a key press or a game event is refused with
+  `UnauthorizedOrigin`. Remember what to play and play it in the next tick.
+- **A record has at most seven fields.** To pass more, use one text field and read it in the library.
+- **One member runs on one side.** For effects that a joined client starts for its own player, add a second member with the
+  role `client` and the thread `clientTick`.
+- **The effects belong to the library.** One that runs until it is stopped ends when the library unloads, not when the mod
+  that asked for it does. To let that mod stop it, return a number and provide a second member that takes it.
+
+The [full guide](/kiln/api/modding/community-libraries.html#share-visual-effects) has the contract and both mods' code.
 
 ## When a library doesn't work
 
