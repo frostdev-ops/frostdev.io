@@ -590,6 +590,11 @@
   line-height: 1.5;
 }
 
+/* "Why?" belongs to the paused card: while the update plays, the card still says "Running" */
+.kiln-shell .kw-sim:is([data-phase="v1"], [data-phase="shock"]) .kw-why-btn {
+  visibility: hidden;
+}
+
 .kiln-shell .kw-why-pop[hidden] {
   display: none;
 }
@@ -1274,11 +1279,14 @@
 }
 
 .kiln-shell .kw-code-line:hover,
-.kiln-shell .kw-code-line:focus-visible,
 .kiln-shell .kw-code-line[data-active="true"] {
   background: #2a1d15;
   border-left-color: var(--ember);
-  outline: none;
+}
+
+.kiln-shell .kw-page .kw-code-line:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line {
@@ -2071,6 +2079,7 @@
 @media (scripting: none) {
   .kiln-shell .kw-forge-controls,
   .kiln-shell .kw-sim-bar button,
+  .kiln-shell .kw-why-btn,
   .kiln-shell .kw-rungs,
   .kiln-shell .kw-subtabs,
   .kiln-shell .kw-toggle,
@@ -2089,6 +2098,7 @@
   .kiln-shell .kw-subpanel[hidden],
   .kiln-shell .kw-why-pop[hidden] {
     display: block !important;
+    content-visibility: visible;
   }
 
   .kiln-shell .kw-panel + .kw-panel {
@@ -2182,6 +2192,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* nothing moves, so there is nothing to replay or pause */
+  .kiln-shell :is([data-forge-replay], [data-forge-pause], [data-safety-replay], [data-sim-trigger]) {
+    display: none;
+  }
+
   .kiln-shell .kw-page *,
   .kiln-shell .kw-page *::before,
   .kiln-shell .kw-page *::after {

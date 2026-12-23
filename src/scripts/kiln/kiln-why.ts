@@ -106,7 +106,6 @@ function initHeroForge(root: HTMLElement): void {
 
   pauseBtn?.addEventListener('click', () => {
     userPaused = !userPaused;
-    pauseBtn.setAttribute('aria-pressed', String(userPaused));
     const label = pauseBtn.querySelector('span');
     if (label) label.textContent = userPaused ? 'Resume embers' : 'Pause embers';
     syncEmbers();
@@ -194,6 +193,8 @@ function initShockwaveSim(root: HTMLElement): void {
     // Reset to v1 steady state first
     sim.dataset.phase = 'v1';
     delete sim.dataset.wave;
+    if (whyPop) whyPop.hidden = true;
+    whyBtn?.setAttribute('aria-expanded', 'false');
     versionBadges.forEach((v) => {
       v.textContent = 'Enshrouded v1';
     });
@@ -275,14 +276,17 @@ function initShockwaveSim(root: HTMLElement): void {
     );
   };
 
+  let used = false; // it plays by itself once, and not any more when the visitor was first
   triggerBtn?.addEventListener('click', () => {
+    used = true;
     runSimulation();
     sparks(triggerBtn);
   });
 
   whyBtn?.addEventListener('click', () => {
     if (!whyPop) return;
-    const open = whyPop.hidden;
+    used = true;
+    const open = Boolean(whyPop.hidden); // the page is built with hidden="until-found"
     whyPop.hidden = !open;
     whyBtn.setAttribute('aria-expanded', String(open));
   });
@@ -290,7 +294,9 @@ function initShockwaveSim(root: HTMLElement): void {
   if (prefersReducedMotion()) {
     applyFinalState();
   } else {
-    observeOnce(sim, 0.35, () => runSimulation());
+    observeOnce(sim, 0.35, () => {
+      if (!used) runSimulation();
+    });
   }
 }
 
@@ -308,6 +314,7 @@ function initCapabilityLadder(root: HTMLElement): void {
 
   const tabs = Array.from(ladder.querySelectorAll<HTMLButtonElement>('[data-ladder-tab]'));
   const panels = Array.from(ladder.querySelectorAll<HTMLElement>('[data-ladder-panel]'));
+  const said = ladder.querySelector<HTMLElement>('[data-ladder-said]');
   const revealedPanels = new Set<string>();
 
   const revealCodeOnce = (panel: HTMLElement) => {
@@ -406,11 +413,19 @@ function initCapabilityLadder(root: HTMLElement): void {
       lines.forEach((l) => {
         if (l === lineEl) l.dataset.active = 'true';
         else delete l.dataset.active;
+        l.tabIndex = l === lineEl ? 0 : -1;
       });
       if (explain && lineEl.dataset.note) explain.textContent = lineEl.dataset.note;
     };
 
-    lines.forEach((lineEl) => {
+    // One tab stop per sample; the arrow keys, Home and End go from line to line.
+    lines.forEach((lineEl, index) => {
+      lineEl.addEventListener('keydown', (event) => {
+        const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: lines.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        lines[to]?.focus();
+      });
       lineEl.addEventListener('mouseenter', () => highlightNote(lineEl));
       lineEl.addEventListener('focus', () => highlightNote(lineEl));
       lineEl.addEventListener('click', () => highlightNote(lineEl));
@@ -421,10 +436,12 @@ function initCapabilityLadder(root: HTMLElement): void {
       const label = copyBtn.querySelector('span');
       copyBtn.dataset.copied = 'true';
       if (label) label.textContent = result === 'copied' ? 'Copied' : 'Selected';
+      if (said) said.textContent = result === 'copied' ? 'Copied' : 'Selected. Press Ctrl+C or ⌘C to copy it.';
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
         delete copyBtn.dataset.copied;
         if (label) label.textContent = 'Copy';
+        if (said) said.textContent = '';
       }, 2000);
     });
   });
@@ -434,7 +451,9 @@ function initCapabilityLadder(root: HTMLElement): void {
     const hash = window.location.hash.replace(/^#/, '');
     if (!hash) return;
     const matchIndex = panels.findIndex((p) => p.dataset.hash === hash);
-    if (matchIndex >= 0) activate(matchIndex, false, false);
+    if (matchIndex < 0) return;
+    activate(matchIndex, false, false);
+    panels[matchIndex]?.scrollIntoView({ block: 'start' });
   };
 
   syncFromHash();
