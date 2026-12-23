@@ -1,0 +1,2209 @@
+/* Flagship styles & GPU-composited motion (transform & opacity only) for /kiln/why.
+   Built on KilnLayout's Twilight Hearth palette & primitives in src/styles/kiln-hearth.css.
+   Zero inline styles, zero third-party animation dependencies, fully accessible under
+   prefers-reduced-motion: reduce and @media (scripting: none). */
+
+.kiln-shell .kw-page {
+  --kw-danger: #ff8a73;
+  --kw-danger-bg: #2a1512;
+  --kw-warn-bg: #292011;
+  --kw-ok-bg: #162418;
+  --kw-ease: cubic-bezier(.22, 1, .36, 1);
+
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-bottom: clamp(64px, 8vw, 104px);
+  color: var(--fg);
+}
+
+.kiln-shell .kw-page :is(section, article, aside, nav, div, li, figure, dl, dd, dt) {
+  min-width: 0;
+}
+
+.kiln-shell .kw-page :is(h1, h2) {
+  font-family: var(--serif);
+  font-weight: 540;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+
+.kiln-shell .kw-page :is(h1, h2) em {
+  font-style: normal;
+  color: #ff904a;
+}
+
+.kiln-shell .kw-page h3 {
+  font-family: var(--serif);
+  font-weight: 550;
+  line-height: 1.22;
+  letter-spacing: -.018em;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-page :is(a, button, summary, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+
+.kiln-shell .kw-page :not(pre) > code {
+  font: .86em/1.45 var(--mono);
+  color: var(--accent);
+  background: #ffffff0a;
+  border: 1px solid #453a3488;
+  padding: 1px 6px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+
+.kiln-shell .kw-wrap {
+  max-width: 1180px;
+  width: 89%;
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   Topbar
+   ========================================================================== */
+.kiln-shell .kw-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid #453a3488;
+}
+
+.kiln-shell .kw-topbar-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+  transition: color .16s;
+}
+
+.kiln-shell .kw-topbar-share:hover {
+  color: var(--gold);
+}
+
+.kiln-shell .kw-topbar-share .i {
+  width: 15px;
+  height: 15px;
+}
+
+/* ==========================================================================
+   S1. Hero & Animated Kiln Forge Arch
+   ========================================================================== */
+.kiln-shell .kw-hero {
+  padding: 0 0 clamp(36px, 5vw, 60px);
+}
+
+.kiln-shell .kw-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .96fr);
+  gap: clamp(26px, 4.4vw, 54px);
+  align-items: center;
+  padding-top: clamp(28px, 4vw, 48px);
+}
+
+.kiln-shell .kw-hero-copy h1 {
+  font-size: clamp(40px, 5.1vw, 68px);
+  margin: 12px 0 18px;
+  text-shadow: 0 4px 28px #120805, 0 2px 8px #0f0907;
+}
+
+.kiln-shell .kw-hero-lead {
+  color: #efe5dc;
+  font-size: clamp(16.5px, 1.4vw, 19px);
+  line-height: 1.65;
+  max-width: 52ch;
+  text-wrap: pretty;
+  text-shadow: 0 2px 16px #0f0907;
+}
+
+.kiln-shell .kw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.kiln-shell .kw-author-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #ffa56b55;
+  text-underline-offset: 4px;
+  transition: color .16s, text-decoration-color .16s;
+}
+
+.kiln-shell .kw-author-jump:hover {
+  color: var(--gold);
+  text-decoration-color: var(--gold);
+}
+
+.kiln-shell .kw-author-jump .i {
+  width: 15px;
+  height: 15px;
+}
+
+/* Forge Stage Card */
+.kiln-shell .kw-forge-stage {
+  position: relative;
+  border: 1px solid #6b4530;
+  border-radius: 18px;
+  padding: 16px 16px 14px;
+  background:
+    radial-gradient(ellipse 72% 65% at 50% 62%, #ff6a1a22, transparent 72%),
+    linear-gradient(180deg, #211915, #141110);
+  box-shadow: 0 22px 60px #06030299, inset 0 1px #ffcc9c2e;
+  overflow: hidden;
+}
+
+.kiln-shell .kw-forge-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kiln-shell .kw-forge-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #352b26;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-forge-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kiln-shell .kw-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid #57453a;
+  background: #1f1916;
+  color: var(--muted);
+  font: 600 12px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color .16s, color .16s, background .16s;
+}
+
+.kiln-shell .kw-mini-btn:hover {
+  border-color: var(--accent);
+  color: var(--fg);
+  background: #2b211c;
+}
+
+.kiln-shell .kw-mini-btn[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #2a2114;
+}
+
+/* Hero SVG animation choreography (transform + opacity only) */
+.kiln-shell .kw-hearth-glow {
+  opacity: .92;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-hearth-glow {
+  animation: kw-hearth-breathe 2.5s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-mote {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-forge-stage[data-embers="run"] .kw-mote {
+  animation: kw-mote-rise 4.4s linear infinite;
+}
+
+.kiln-shell .kw-forge-stage[data-embers="paused"] .kw-mote {
+  animation-play-state: paused;
+  opacity: .35;
+}
+
+.kiln-shell .kw-mote-1 { animation-delay: 0s; }
+.kiln-shell .kw-mote-2 { animation-delay: .65s; }
+.kiln-shell .kw-mote-3 { animation-delay: 1.3s; }
+.kiln-shell .kw-mote-4 { animation-delay: 2.0s; }
+.kiln-shell .kw-mote-5 { animation-delay: 2.65s; }
+.kiln-shell .kw-mote-6 { animation-delay: 3.3s; }
+
+/* Mod tiles passing raw -> glazed */
+.kiln-shell .kw-tile-raw {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-tile-glazed {
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-raw {
+  animation: kw-tile-raw-in 1.15s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-glazed {
+  animation: kw-tile-glazed-out 1.25s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-1 .kw-tile-raw { animation-delay: .3s; }
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-1 .kw-tile-glazed { animation-delay: .6s; }
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-2 .kw-tile-raw { animation-delay: .7s; }
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-2 .kw-tile-glazed { animation-delay: 1.0s; }
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-3 .kw-tile-raw { animation-delay: 1.1s; }
+.kiln-shell .kw-forge-stage[data-anim="play"] .kw-tile-3 .kw-tile-glazed { animation-delay: 1.4s; }
+
+@keyframes kw-hearth-breathe {
+  0% { opacity: .25; transform: scale(.86); }
+  55% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: .92; transform: scale(1); }
+}
+
+@keyframes kw-mote-rise {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(.6); }
+  22% { opacity: .88; }
+  75% { opacity: .55; }
+  100% { opacity: 0; transform: translate3d(6px, -64px, 0) scale(.35); }
+}
+
+@keyframes kw-tile-raw-in {
+  0% { opacity: 0; transform: translate3d(-120px, 0, 0) scale(.92); }
+  38% { opacity: 1; transform: translate3d(-44px, 0, 0) scale(1); }
+  78% { opacity: .85; transform: translate3d(24px, 0, 0) scale(.98); }
+  100% { opacity: 0; transform: translate3d(64px, 0, 0) scale(.92); }
+}
+
+@keyframes kw-tile-glazed-out {
+  0% { opacity: 0; transform: translate3d(-56px, 0, 0) scale(.9); }
+  45% { opacity: 1; transform: translate3d(8px, 0, 0) scale(1.03); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Stat Strip */
+.kiln-shell .kw-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: clamp(28px, 4vw, 44px);
+}
+
+.kiln-shell .kw-stat {
+  padding: 16px 18px;
+  border: 1px solid #45362f;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 0, #3a211466, transparent 78%),
+    linear-gradient(180deg, #1d1715, #151210);
+  box-shadow: inset 0 1px #ffcc9c1e;
+}
+
+.kiln-shell .kw-stat dt {
+  font-family: var(--serif);
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 560;
+  line-height: 1.05;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-shell .kw-stat dd {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   Shared Section Structure
+   ========================================================================== */
+.kiln-shell .kw-section {
+  margin-top: clamp(54px, 6.5vw, 84px);
+  padding-top: clamp(46px, 5.5vw, 68px);
+  border-top: 1px solid #352b26;
+}
+
+.kiln-shell .kw-section-head {
+  max-width: 720px;
+  margin-bottom: clamp(24px, 3vw, 36px);
+}
+
+.kiln-shell .kw-section-head h2 {
+  font-size: clamp(30px, 3.4vw, 46px);
+  margin: 10px 0 14px;
+}
+
+.kiln-shell .kw-section-head p:not(.kh-eyebrow) {
+  color: var(--muted);
+  font-size: 16.5px;
+  line-height: 1.66;
+  text-wrap: pretty;
+}
+
+.kiln-shell .kw-quote-bar {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--ember);
+  border-radius: 4px 12px 12px 4px;
+  background: #1b1512;
+  color: #efe5dc;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   S2. Game Update Day — Interactive Shockwave Simulator
+   ========================================================================== */
+.kiln-shell .kw-sim {
+  border: 1px solid #593e30;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 0, #3e221466, transparent 70%),
+    #141110;
+  box-shadow: 0 20px 54px #06030280, inset 0 1px #ffcc9c22;
+  overflow: hidden;
+}
+
+.kiln-shell .kw-sim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 16px 20px;
+  background: linear-gradient(180deg, #211a16, #181412);
+  border-bottom: 1px solid #3a2e28;
+}
+
+.kiln-shell .kw-sim-status {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 48ch;
+}
+
+.kiln-shell .kw-sim-status strong {
+  color: var(--fg);
+}
+
+.kiln-shell .kw-sim-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: #352b26;
+}
+
+.kiln-shell .kw-sim-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(18px, 2.5vw, 26px);
+  background: #141110;
+  overflow: hidden;
+}
+
+.kiln-shell .kw-sim-col-kiln {
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 72%, #ff6a1a14, transparent 72%),
+    #161210;
+}
+
+.kiln-shell .kw-sim-col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.kiln-shell .kw-sim-col-head h3 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.kiln-shell .kw-sim-tag {
+  font: 600 11.5px/1.3 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #4d3e36;
+  color: var(--muted);
+  background: #1e1815;
+}
+
+.kiln-shell .kw-sim-tag-kiln {
+  border-color: #8f512b;
+  color: var(--gold);
+  background: #291a12;
+}
+
+.kiln-shell .kw-sim-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kiln-shell .kw-mod-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1px solid #3f342e;
+  background: #1c1715;
+  transition: border-color .28s, background .28s, transform .28s var(--kw-ease);
+}
+
+.kiln-shell .kw-mod-name {
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-mod-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  border: 1px solid #4c3e37;
+  background: #231d19;
+  color: var(--muted);
+  transition: border-color .24s, background .24s, color .24s;
+}
+
+.kiln-shell .kw-status-ic {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+/* Status tones — always icon + word */
+.kiln-shell .kw-mod-card[data-state="ok"] {
+  border-color: #49754d;
+  background: linear-gradient(180deg, #1b241c, #161d17);
+}
+
+.kiln-shell .kw-mod-card[data-state="ok"] .kw-mod-status {
+  border-color: #8eda9266;
+  background: var(--kw-ok-bg);
+  color: var(--ok);
+}
+
+.kiln-shell .kw-mod-card[data-state="broken"] {
+  border-color: #9e483c;
+  background: linear-gradient(180deg, #2a1715, #1e1312);
+}
+
+.kiln-shell .kw-mod-card[data-state="broken"] .kw-mod-status {
+  border-color: #ff8a7366;
+  background: var(--kw-danger-bg);
+  color: var(--kw-danger);
+}
+
+.kiln-shell .kw-mod-card[data-state="paused"] {
+  border-color: #9c7934;
+  background: linear-gradient(180deg, #262015, #1b1711);
+}
+
+.kiln-shell .kw-mod-card[data-state="paused"] .kw-mod-status {
+  border-color: #f9c74f66;
+  background: var(--kw-warn-bg);
+  color: var(--gold);
+}
+
+.kiln-shell .kw-mod-card[data-state="jolt"] {
+  animation: kw-card-jolt .42s var(--kw-ease);
+}
+
+@keyframes kw-card-jolt {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, -3px, 0); }
+  55% { transform: translate3d(4px, 1px, 0); }
+  80% { transform: translate3d(-2px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.kiln-shell .kw-why-btn {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #7d622c;
+  background: #261f12;
+  color: var(--gold);
+  font: 600 11.5px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .16s, border-color .16s;
+}
+
+.kiln-shell .kw-why-btn:hover {
+  background: #362a16;
+  border-color: var(--gold);
+}
+
+.kiln-shell .kw-why-pop {
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #6b5328;
+  background: #17130d;
+  color: #e6dac8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.kiln-shell .kw-why-pop[hidden] {
+  display: none;
+}
+
+/* Direct-hook fragile bridge vs Kiln foundation slab */
+.kiln-shell .kw-direct-wires {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px dashed #6b3b34;
+  background: #1d1312;
+  color: #d6a49a;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.kiln-shell .kw-kiln-slab {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #a85b2c;
+  background:
+    radial-gradient(ellipse 80% 120% at 50% 50%, #ff6a1a2a, transparent 74%),
+    linear-gradient(95deg, #2d1a11, #221611, #2d1a11);
+  box-shadow: 0 0 26px #ff6a1a24, inset 0 1px #ffd0a644;
+  transition: border-color .28s, box-shadow .28s;
+}
+
+.kiln-shell .kw-kiln-slab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, #ffb55944 50%, transparent 100%);
+  opacity: 0;
+  transform: translate3d(-100%, 0, 0);
+  pointer-events: none;
+}
+
+.kiln-shell .kw-kiln-slab[data-slab="updating"] {
+  border-color: var(--gold);
+  box-shadow: 0 0 34px #ff7b2d4d, inset 0 1px #ffe29488;
+}
+
+.kiln-shell .kw-kiln-slab[data-slab="updating"]::before {
+  opacity: 1;
+  animation: kw-slab-sweep .75s var(--kw-ease);
+}
+
+.kiln-shell .kw-kiln-slab[data-slab="ready"] {
+  border-color: #6ea873;
+  box-shadow: 0 0 26px #8eda9224, inset 0 1px #b6f0ba44;
+}
+
+@keyframes kw-slab-sweep {
+  0% { transform: translate3d(-100%, 0, 0); opacity: .9; }
+  100% { transform: translate3d(100%, 0, 0); opacity: 0; }
+}
+
+.kiln-shell .kw-slab-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kiln-shell .kw-slab-title strong {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-slab-title span {
+  font: 500 11.5px/1.3 var(--mono);
+  color: var(--muted);
+}
+
+.kiln-shell .kw-slab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid #98603b;
+  background: #271911;
+  color: var(--accent);
+}
+
+.kiln-shell .kw-kiln-slab[data-slab="updating"] .kw-slab-pill {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #2c2210;
+}
+
+.kiln-shell .kw-kiln-slab[data-slab="ready"] .kw-slab-pill {
+  border-color: #8eda9277;
+  color: var(--ok);
+  background: var(--kw-ok-bg);
+}
+
+/* Game build box + shockwave ring */
+.kiln-shell .kw-game-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  border: 1px solid #52453e;
+  background: #1a1614;
+  font-size: 13.5px;
+  color: var(--fg);
+  margin-top: auto;
+}
+
+.kiln-shell .kw-game-ver {
+  font: 700 12.5px/1.2 var(--mono);
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid #6b564a;
+  background: #26201c;
+  color: var(--gold);
+  transition: transform .25s var(--kw-ease), border-color .25s;
+}
+
+.kiln-shell .kw-sim[data-phase="shock"] .kw-game-ver,
+.kiln-shell .kw-sim[data-phase="done"] .kw-game-ver {
+  border-color: var(--ember);
+  color: #fff3e8;
+  background: #3d1f11;
+}
+
+.kiln-shell .kw-wave {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 54px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #ff7b2dcc 30%, #f9c74fee 50%, #ff7b2dcc 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0) scaleY(.7);
+}
+
+.kiln-shell .kw-sim[data-wave="run"] .kw-wave-direct {
+  animation: kw-wave-direct 1.05s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-sim[data-wave="run"] .kw-wave-kiln {
+  animation: kw-wave-kiln .75s var(--kw-ease) both;
+}
+
+@keyframes kw-wave-direct {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scaleY(.7); }
+  18% { opacity: .95; }
+  85% { opacity: .7; transform: translate3d(0, -175px, 0) scaleY(1.25); }
+  100% { opacity: 0; transform: translate3d(0, -210px, 0) scaleY(1.4); }
+}
+
+@keyframes kw-wave-kiln {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scaleY(.7); }
+  28% { opacity: .95; }
+  75% { opacity: .85; transform: translate3d(0, -56px, 0) scaleY(1.1); }
+  100% { opacity: 0; transform: translate3d(0, -64px, 0) scaleY(.5); }
+}
+
+.kiln-shell .kw-sim-foot {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Dec 2026 5-of-5 Timeline */
+.kiln-shell .kw-timeline-wrap {
+  margin-top: 28px;
+  padding: 22px 24px 20px;
+  border: 1px solid #45362f;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1b1614, #141110);
+}
+
+.kiln-shell .kw-timeline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+
+.kiln-shell .kw-timeline-head h3 {
+  font-size: 21px;
+  margin: 0;
+}
+
+.kiln-shell .kw-timeline-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-timeline {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kiln-shell .kw-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 14px 13px;
+  border-radius: 12px;
+  border: 1px solid #3f342e;
+  background: #1a1513;
+}
+
+.kiln-shell .kw-stop-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 560;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-stop-date {
+  font: 600 12px/1.3 var(--mono);
+  color: var(--gold);
+}
+
+.kiln-shell .kw-stop-times {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-shell .kw-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #8eda9266;
+  background: var(--kw-ok-bg);
+  color: var(--ok);
+  font: 700 11.5px/1.3 system-ui, sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.kiln-shell .kw-timeline[data-stamped="run"] .kw-stamp {
+  animation: kw-stamp-in .38s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-timeline[data-stamped="run"] .kw-stop:nth-child(1) .kw-stamp { animation-delay: 0ms; }
+.kiln-shell .kw-timeline[data-stamped="run"] .kw-stop:nth-child(2) .kw-stamp { animation-delay: 120ms; }
+.kiln-shell .kw-timeline[data-stamped="run"] .kw-stop:nth-child(3) .kw-stamp { animation-delay: 240ms; }
+.kiln-shell .kw-timeline[data-stamped="run"] .kw-stop:nth-child(4) .kw-stamp { animation-delay: 360ms; }
+.kiln-shell .kw-timeline[data-stamped="run"] .kw-stop:nth-child(5) .kw-stamp { animation-delay: 480ms; }
+
+@keyframes kw-stamp-in {
+  0% { opacity: 0; transform: scale(1.22) translate3d(0, -4px, 0); }
+  100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+
+/* Three summary cards + How Kiln does it disclosure */
+.kiln-shell .kw-tri-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.kiln-shell .kw-tri-card {
+  padding: 20px 22px;
+}
+
+.kiln-shell .kw-tri-card h3 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+
+.kiln-shell .kw-tri-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.62;
+}
+
+.kiln-shell .kw-details {
+  margin-top: 20px;
+  border: 1px solid #4d3c33;
+  border-radius: 14px;
+  background: #141110;
+  overflow: hidden;
+  transition: border-color .2s;
+}
+
+.kiln-shell .kw-details:hover,
+.kiln-shell .kw-details[open] {
+  border-color: #8f5734;
+}
+
+.kiln-shell .kw-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  cursor: pointer;
+  list-style: none;
+  background: #1a1513;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 560;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.kiln-shell .kw-details-chev {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex: none;
+  transition: transform .22s var(--kw-ease);
+}
+
+.kiln-shell .kw-details[open]:not([data-anim-closing]) .kw-details-chev {
+  transform: rotate(90deg);
+}
+
+.kiln-shell .kw-details-body {
+  padding: 20px 22px 24px;
+  border-top: 1px solid #352b26;
+  display: grid;
+  gap: 24px;
+}
+
+.kiln-shell .kw-layer-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kiln-shell .kw-layer-card {
+  padding: 14px;
+  border-radius: 11px;
+  border: 1px solid #3a2f29;
+  background: #1a1513;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kiln-shell .kw-layer-card strong {
+  font-size: 14.5px;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-layer-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.54;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-tiers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kiln-shell .kw-tier {
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid #3f342e;
+  background: #181412;
+}
+
+.kiln-shell .kw-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.kiln-shell .kw-tier-badge {
+  font: 700 11.5px/1.3 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.kiln-shell .kw-tier[data-tone="stable"] .kw-tier-badge {
+  background: var(--kw-ok-bg);
+  color: var(--ok);
+  border: 1px solid #8eda9255;
+}
+
+.kiln-shell .kw-tier[data-tone="advanced"] .kw-tier-badge {
+  background: var(--kw-warn-bg);
+  color: var(--gold);
+  border: 1px solid #f9c74f55;
+}
+
+.kiln-shell .kw-tier[data-tone="native"] .kw-tier-badge {
+  background: #271c16;
+  color: var(--accent);
+  border: 1px solid #ff8a3d55;
+}
+
+.kiln-shell .kw-tier p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-tier strong {
+  color: var(--fg);
+}
+
+.kiln-shell .kw-roadmap-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid #6b4e2b;
+  background: linear-gradient(95deg, #271d12, #181412);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-roadmap-callout strong {
+  color: var(--gold);
+}
+
+.kiln-shell .kw-roadmap-callout a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   S3. Capability Ladder — Start Simple, Go Anywhere
+   ========================================================================== */
+.kiln-shell .kw-ladder {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.kiln-shell .kw-rungs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kiln-shell .kw-rung {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid #3f342e;
+  background: #171311;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .22s var(--kw-ease), border-color .2s, background .2s, color .2s;
+}
+
+.kiln-shell .kw-rung:hover {
+  border-color: #7d5034;
+  color: var(--fg);
+  background: #1e1815;
+}
+
+.kiln-shell .kw-rung[aria-selected="true"] {
+  transform: translate3d(5px, 0, 0);
+  border-color: #d47b3f;
+  background:
+    radial-gradient(ellipse at 0% 50%, #ff6a1a28, transparent 70%),
+    #251913;
+  color: var(--fg);
+  box-shadow: 0 10px 26px #07040366, inset 0 1px #ffd0a633;
+}
+
+.kiln-shell .kw-rung-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #52423a;
+  background: #211a17;
+  font: 700 12.5px/1 var(--mono);
+  color: var(--gold);
+  flex: none;
+}
+
+.kiln-shell .kw-rung[aria-selected="true"] .kw-rung-num {
+  border-color: var(--ember);
+  background: var(--ember);
+  color: #190c06;
+}
+
+.kiln-shell .kw-rung-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kiln-shell .kw-rung-text strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: inherit;
+}
+
+.kiln-shell .kw-rung-text span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-panel {
+  border: 1px solid #523b2e;
+  border-radius: 16px;
+  padding: clamp(20px, 2.8vw, 28px);
+  background:
+    radial-gradient(ellipse 70% 45% at 85% 0, #ff6a1a14, transparent 70%),
+    #161210;
+  box-shadow: 0 18px 46px #06030270, inset 0 1px #ffcc9c22;
+}
+
+.kiln-shell .kw-panel[hidden] {
+  display: none;
+}
+
+.kiln-shell .kw-panel-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  font: 700 11.5px/1.3 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.kiln-shell .kw-panel h3 {
+  font-size: clamp(22px, 2.4vw, 28px);
+  margin: 0 0 10px;
+}
+
+.kiln-shell .kw-panel-lead {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.62;
+  max-width: 66ch;
+}
+
+/* Interactive Code Explorer */
+.kiln-shell .kw-code-card {
+  border: 1px solid #453a34;
+  border-radius: 13px;
+  background: #120f0e;
+  overflow: hidden;
+  box-shadow: 0 12px 30px #05030355;
+}
+
+.kiln-shell .kw-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  background: #1c1715;
+  border-bottom: 1px solid #352b26;
+}
+
+.kiln-shell .kw-code-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12.5px/1.3 var(--mono);
+  color: var(--fg);
+}
+
+.kiln-shell .kw-code-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.kiln-shell .kw-code-card[data-lang="csharp"] .kw-code-dot {
+  background: var(--ember);
+}
+
+.kiln-shell .kw-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid #52423a;
+  border-radius: 7px;
+  background: #211b18;
+  color: var(--muted);
+  font: 600 12px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .16s, color .16s, background .16s;
+}
+
+.kiln-shell .kw-copy-btn .i {
+  width: 14px;
+  height: 14px;
+}
+
+.kiln-shell .kw-copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--fg);
+  background: #2b221d;
+}
+
+.kiln-shell .kw-copy-btn[data-copied="true"] {
+  border-color: #8eda9266;
+  color: var(--ok);
+  background: #1a261b;
+}
+
+.kiln-shell .kw-code-pre {
+  margin: 0;
+  padding: 14px 0;
+  overflow-x: auto;
+  font: 13px/1.68 var(--mono);
+  color: var(--fg);
+  tab-size: 4;
+}
+
+.kiln-shell .kw-code-pre code {
+  display: block;
+  min-width: max-content;
+}
+
+.kiln-shell .kw-code-line {
+  display: block;
+  padding: 1px 16px;
+  border-left: 2px solid transparent;
+  transition: background .14s, border-color .14s;
+  cursor: pointer;
+}
+
+.kiln-shell .kw-code-line:hover,
+.kiln-shell .kw-code-line:focus-visible,
+.kiln-shell .kw-code-line[data-active="true"] {
+  background: #2a1d15;
+  border-left-color: var(--ember);
+  outline: none;
+}
+
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line {
+  animation: kw-line-in .26s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(1) { animation-delay: 0ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(2) { animation-delay: 25ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(3) { animation-delay: 50ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(4) { animation-delay: 75ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(5) { animation-delay: 100ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(6) { animation-delay: 125ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(7) { animation-delay: 150ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(8) { animation-delay: 175ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(9) { animation-delay: 200ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(10) { animation-delay: 225ms; }
+.kiln-shell .kw-code-card[data-reveal="run"] .kw-code-line:nth-child(n+11) { animation-delay: 250ms; }
+
+@keyframes kw-line-in {
+  0% { opacity: 0; transform: translate3d(-8px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.kiln-shell .kw-code-pre .t-k { color: #ff8e4d; }
+.kiln-shell .kw-code-pre .t-t { color: #f9c74f; }
+.kiln-shell .kw-code-pre .t-s { color: #ffb988; }
+.kiln-shell .kw-code-pre .t-c { color: #9b8c81; }
+.kiln-shell .kw-code-pre .t-a { color: #8eda92; }
+
+.kiln-shell .kw-code-explain {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 15px;
+  border-top: 1px solid #2e2521;
+  background: #181311;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #e6dad0;
+}
+
+.kiln-shell .kw-code-explain-label {
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  flex: none;
+}
+
+.kiln-shell .kw-manifest-box {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #352b26;
+  background: #120f0e;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-manifest-box pre {
+  margin: 6px 0 0;
+  overflow-x: auto;
+  font: 12.5px/1.55 var(--mono);
+  color: var(--fg);
+}
+
+/* Block groups chips */
+.kiln-shell .kw-block-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.kiln-shell .kw-block-group {
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid #3a2f29;
+  background: #1a1513;
+}
+
+.kiln-shell .kw-block-group strong {
+  display: block;
+  font-size: 13px;
+  color: var(--gold);
+  margin-bottom: 7px;
+}
+
+.kiln-shell .kw-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.kiln-shell .kw-chip {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid #453a34;
+  background: #13100f;
+  font: 500 11.5px/1.35 var(--mono);
+  color: #dfd4ca;
+}
+
+/* Creative tools & C# cards */
+.kiln-shell .kw-card-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kiln-shell .kw-sub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 13px;
+  border: 1px solid #45362f;
+  background: #1a1513;
+}
+
+.kiln-shell .kw-sub-card h4 {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 560;
+  margin: 0;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-sub-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-honesty-tag {
+  width: fit-content;
+  font: 600 11px/1.3 var(--mono);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #6b5328;
+  background: #241c10;
+  color: var(--gold);
+}
+
+/* Sub-tabs inside C# panel */
+.kiln-shell .kw-subtabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid #45362f;
+  background: #120f0e;
+  margin-bottom: 16px;
+}
+
+.kiln-shell .kw-subtab {
+  min-height: 34px;
+  padding: 5px 13px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 600 13px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .16s, color .16s, border-color .16s;
+}
+
+.kiln-shell .kw-subtab:hover {
+  color: var(--fg);
+}
+
+.kiln-shell .kw-subtab[aria-selected="true"] {
+  background: #2b1d15;
+  border-color: #98603b;
+  color: #fff3e8;
+}
+
+.kiln-shell .kw-subpanel[hidden] {
+  display: none;
+}
+
+.kiln-shell .kw-sdk-bullets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.kiln-shell .kw-sdk-bullets li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 1.56;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-sdk-bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--gold);
+}
+
+.kiln-shell .kw-sdk-bullets strong {
+  color: var(--fg);
+}
+
+.kiln-shell .kw-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #2e2521;
+}
+
+.kiln-shell .kw-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 600;
+  transition: color .16s;
+}
+
+.kiln-shell .kw-text-link:hover {
+  color: var(--gold);
+}
+
+.kiln-shell .kw-text-link .i {
+  width: 15px;
+  height: 15px;
+}
+
+/* Launcher illustration card in Play panel */
+.kiln-shell .kw-illus-frame {
+  border: 1px solid #4d3a30;
+  border-radius: 14px;
+  padding: 16px;
+  background: #120f0e;
+  margin-bottom: 16px;
+}
+
+.kiln-shell .kw-illus-frame svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kiln-shell .kw-illus-cap {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   S4. Multiplayer Topology & Loader Coexistence Ribbon
+   ========================================================================== */
+.kiln-shell .kw-net-card {
+  border: 1px solid #593e30;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 45%, #ff6a1a14, transparent 70%),
+    #141110;
+  padding: clamp(18px, 2.8vw, 28px);
+  box-shadow: 0 18px 50px #06030270, inset 0 1px #ffcc9c22;
+}
+
+.kiln-shell .kw-net-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 18px;
+}
+
+.kiln-shell .kw-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid #524036;
+  background: #1b1614;
+}
+
+.kiln-shell .kw-toggle button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 600 13.5px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .16s, color .16s, border-color .16s;
+}
+
+.kiln-shell .kw-toggle button:hover {
+  color: var(--fg);
+}
+
+.kiln-shell .kw-toggle button[aria-pressed="true"] {
+  background: linear-gradient(125deg, #ff7b2d, #e86016);
+  color: #190c06;
+  border-color: #ff9c59;
+}
+
+.kiln-shell .kw-net-note {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 52ch;
+}
+
+.kiln-shell .kw-net-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Packet pulse animation along topology lines (transform + opacity only) */
+.kiln-shell .kw-pkt {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-net-card[data-active="true"] .kw-pkt-shared {
+  animation: kw-pkt-pulse 2.2s var(--kw-ease) infinite;
+}
+
+.kiln-shell .kw-net-card[data-active="true"][data-mode="server-only"] .kw-pkt-vanilla {
+  animation: kw-pkt-pulse 2.2s var(--kw-ease) .35s infinite;
+}
+
+.kiln-shell .kw-net-card[data-mode="shared"] .kw-vanilla-open {
+  opacity: 0;
+}
+
+.kiln-shell .kw-net-card[data-mode="server-only"] .kw-vanilla-gate {
+  opacity: 0;
+}
+
+.kiln-shell .kw-vanilla-open,
+.kiln-shell .kw-vanilla-gate {
+  transition: opacity .26s ease;
+}
+
+@keyframes kw-pkt-pulse {
+  0% { opacity: 0; transform: scale(.7); }
+  25% { opacity: 1; transform: scale(1.15); }
+  70% { opacity: .85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.7); }
+}
+
+.kiln-shell .kw-net-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.kiln-shell .kw-net-tile {
+  padding: 16px 18px;
+  border-radius: 13px;
+  border: 1px solid #3f342e;
+  background: #181412;
+}
+
+.kiln-shell .kw-net-tile h3 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+
+.kiln-shell .kw-net-tile p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.56;
+  color: var(--muted);
+}
+
+/* Loader Coexistence Strip */
+.kiln-shell .kw-coexist {
+  margin-top: 24px;
+  padding: 22px 24px;
+  border: 1px solid #45362f;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1b1614, #141110);
+}
+
+.kiln-shell .kw-coexist h3 {
+  font-size: 21px;
+  margin: 0 0 6px;
+}
+
+.kiln-shell .kw-coexist > p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.kiln-shell .kw-loader-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.kiln-shell .kw-loader-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.kiln-shell .kw-loader-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #52423a;
+  background: #1f1916;
+  font: 600 12.5px/1.2 var(--mono);
+  color: var(--fg);
+}
+
+.kiln-shell .kw-flow-arrow {
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.kiln-shell .kw-gate-bar {
+  padding: 12px 15px;
+  border-radius: 11px;
+  border: 1.5px solid #98603b;
+  background: linear-gradient(125deg, #2d1b12, #1f1612);
+  text-align: center;
+}
+
+.kiln-shell .kw-gate-bar strong {
+  display: block;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.kiln-shell .kw-gate-bar span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-game-pill {
+  padding: 11px 16px;
+  border-radius: 11px;
+  border: 1px solid #52453e;
+  background: #1a1614;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.kiln-shell .kw-coexist-foot {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-coexist-foot a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kiln-shell .kw-policy-box {
+  margin-top: 22px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border: 1px solid #98603b;
+  background:
+    radial-gradient(ellipse at 10% 0, #ff6a1a22, transparent 65%),
+    #1d1511;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.kiln-shell .kw-policy-box p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #f4e9df;
+  max-width: 66ch;
+}
+
+/* ==========================================================================
+   S5. Careful With Your World
+   ========================================================================== */
+.kiln-shell .kw-safety-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.kiln-shell .kw-safety-visual {
+  border: 1px solid #4d3a30;
+  border-radius: 16px;
+  padding: 18px 20px 16px;
+  background: linear-gradient(180deg, #1b1614, #141110);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kiln-shell .kw-safety-vis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kiln-shell .kw-safety-vis-head strong {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--fg);
+}
+
+.kiln-shell .kw-safety-visual svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kiln-shell .kw-backup-copy {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-safety-stage[data-anim="play"] .kw-backup-copy {
+  animation: kw-backup-peel 1.05s var(--kw-ease) both;
+}
+
+.kiln-shell .kw-safety-stage[data-anim="play"] .kw-update-arrow {
+  animation: kw-update-arrive .85s var(--kw-ease) .75s both;
+}
+
+.kiln-shell .kw-slot-before,
+.kiln-shell .kw-slot-after {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kiln-shell .kw-slot-before { opacity: 0; }
+.kiln-shell .kw-slot-after { opacity: 1; }
+
+.kiln-shell .kw-safety-stage[data-anim="play"] .kw-slot-before {
+  animation: kw-slot-fade-out 1.2s var(--kw-ease) .35s both;
+}
+
+.kiln-shell .kw-safety-stage[data-anim="play"] .kw-slot-after {
+  animation: kw-slot-fade-in 1.2s var(--kw-ease) .75s both;
+}
+
+@keyframes kw-backup-peel {
+  0% { opacity: 0; transform: translate3d(-118px, 0, 0) scale(.92); }
+  25% { opacity: 1; transform: translate3d(-96px, -10px, 0) scale(1.03); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes kw-update-arrive {
+  0% { opacity: 0; transform: translate3d(0, -18px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes kw-slot-fade-out {
+  0% { opacity: 1; transform: scale(1); }
+  45% { opacity: 1; transform: scale(.98); }
+  100% { opacity: 0; transform: scale(.9); }
+}
+
+@keyframes kw-slot-fade-in {
+  0% { opacity: 0; transform: scale(.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.kiln-shell .kw-risk-callout {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border: 1px solid #9e483c;
+  background:
+    radial-gradient(ellipse at 0 0, #ff6a1a1f, transparent 60%),
+    linear-gradient(180deg, #241513, #191110);
+  margin-bottom: 20px;
+}
+
+.kiln-shell .kw-risk-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #ff8a7355;
+  background: #2e1714;
+  color: var(--kw-danger);
+}
+
+.kiln-shell .kw-risk-callout h3 {
+  font-size: 19px;
+  margin: 0 0 6px;
+  color: #ffdcd5;
+}
+
+.kiln-shell .kw-risk-callout p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: #e2cfc9;
+}
+
+.kiln-shell .kw-safety-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kiln-shell .kw-safety-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kiln-shell .kw-safety-card h3 {
+  font-size: 18.5px;
+  margin: 0;
+}
+
+.kiln-shell .kw-safety-card p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-safety-limit {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #2e2521;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #bfa99c;
+}
+
+/* ==========================================================================
+   S6. Share With a Mod Author
+   ========================================================================== */
+.kiln-shell .kw-share-card {
+  padding: clamp(26px, 3.8vw, 42px);
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 0, #ff6a1a29, transparent 74%),
+    linear-gradient(180deg, #231914, #151110);
+}
+
+.kiln-shell .kw-share-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 3.5vw, 40px);
+  align-items: center;
+}
+
+.kiln-shell .kw-share-card h2 {
+  font-size: clamp(28px, 3.2vw, 42px);
+  margin: 10px 0 12px;
+}
+
+.kiln-shell .kw-share-body {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #f0e5dc;
+}
+
+.kiln-shell .kw-share-authors {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.kiln-shell .kw-share-note-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kiln-shell .kw-note-label {
+  font: 700 11.5px/1.3 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.kiln-shell .kw-note-area {
+  width: 100%;
+  min-height: 112px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px solid #6b4936;
+  background: #120f0e;
+  color: var(--fg);
+  font: 14px/1.6 system-ui, sans-serif;
+  resize: vertical;
+}
+
+.kiln-shell .kw-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.kiln-shell .kw-copy-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ok);
+  min-height: 22px;
+}
+
+/* ==========================================================================
+   S7. Get Started — Dual CTA Cards
+   ========================================================================== */
+.kiln-shell .kw-cta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.kiln-shell .kw-cta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(24px, 3.2vw, 34px);
+}
+
+.kiln-shell .kw-cta-card h3 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  margin: 0;
+}
+
+.kiln-shell .kw-cta-card p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.kiln-shell .kw-cta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* ==========================================================================
+   No-JS Graceful Fallback (@media (scripting: none))
+   ========================================================================== */
+@media (scripting: none) {
+  .kiln-shell .kw-forge-controls,
+  .kiln-shell .kw-sim-bar button,
+  .kiln-shell .kw-rungs,
+  .kiln-shell .kw-subtabs,
+  .kiln-shell .kw-toggle,
+  .kiln-shell .kw-safety-vis-head button,
+  .kiln-shell [data-copy-sample],
+  .kiln-shell [data-share-copy],
+  .kiln-shell [data-share-link] {
+    display: none !important;
+  }
+
+  .kiln-shell .kw-ladder {
+    grid-template-columns: 1fr;
+  }
+
+  .kiln-shell .kw-panel[hidden],
+  .kiln-shell .kw-subpanel[hidden],
+  .kiln-shell .kw-why-pop[hidden] {
+    display: block !important;
+  }
+
+  .kiln-shell .kw-panel + .kw-panel {
+    margin-top: 16px;
+  }
+
+  .kiln-shell .kw-subpanel + .kw-subpanel {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #352b26;
+  }
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (clean down to 360px, zero horizontal overflow)
+   ========================================================================== */
+@media (max-width: 1040px) {
+  .kiln-shell .kw-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kiln-shell .kw-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kiln-shell .kw-layer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kiln-shell .kw-net-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kiln-shell .kw-loader-flow {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .kiln-shell .kw-flow-arrow {
+    transform: rotate(90deg);
+  }
+}
+
+@media (max-width: 860px) {
+  .kiln-shell .kw-sim-grid,
+  .kiln-shell .kw-timeline,
+  .kiln-shell .kw-tri-grid,
+  .kiln-shell .kw-tiers,
+  .kiln-shell .kw-ladder,
+  .kiln-shell .kw-safety-stage,
+  .kiln-shell .kw-safety-grid,
+  .kiln-shell .kw-share-grid,
+  .kiln-shell .kw-cta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kiln-shell .kw-rungs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kiln-shell .kw-rung[aria-selected="true"] {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+@media (max-width: 620px) {
+  .kiln-shell .kw-wrap {
+    width: 91%;
+  }
+
+  .kiln-shell .kw-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kiln-shell .kw-sim-cards,
+  .kiln-shell .kw-block-groups,
+  .kiln-shell .kw-card-grid-2,
+  .kiln-shell .kw-sdk-bullets,
+  .kiln-shell .kw-layer-grid,
+  .kiln-shell .kw-net-grid,
+  .kiln-shell .kw-rungs {
+    grid-template-columns: 1fr;
+  }
+
+  .kiln-shell .kw-actions > :is(.kh-btn, .kh-btn-ghost) {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiln-shell .kw-page *,
+  .kiln-shell .kw-page *::before,
+  .kiln-shell .kw-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .kiln-shell .kw-mote {
+    opacity: .3;
+  }
+
+  .kiln-shell .kw-tile-raw,
+  .kiln-shell .kw-slot-before {
+    opacity: 0 !important;
+  }
+
+  .kiln-shell .kw-tile-glazed,
+  .kiln-shell .kw-slot-after {
+    opacity: 1 !important;
+  }
+
+  .kiln-shell .kw-rung[aria-selected="true"] {
+    transform: none;
+  }
+}

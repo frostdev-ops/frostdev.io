@@ -90,6 +90,8 @@ previous and next links, reading times and search all come from those two files.
 - Tests: `npm run test:wiki` (the built pages: links, headings, sitemap) and `e2e/wiki.spec.ts` in
   `npm run test:palette:e2e` (Chromium, Firefox and WebKit).
 
+**Why use Kiln.** `/kiln/why` explains how Kiln handles game updates, scales from JSON data packs and typed blocks to C# and hooks, supports multiplayer and existing loaders, and protects worlds with automatic backups. Data and verified code samples live in `src/data/kilnWhy.ts`, styling in `src/styles/kiln-why.css`, and progressive interactive controls in `src/scripts/kiln/kiln-why.ts`.
+
 **Effect Builder.** `/kiln/effect-builder` puts visual effects together in 3D in the browser and exports them for a mod. The logic, the stage and the interface are in
 `src/lib/effect-builder` (no page or asset address inside it), the files it loads in `public/projects/kiln/effect-builder`. A build renames that folder to
 `effect-builder-<hash of its files>` (`scripts/effect-files.mjs`), so that a browser never mixes old and new files. Effects, shaders and pictures come from the GlimmerFX library:

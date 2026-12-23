@@ -34,6 +34,7 @@ export const wikiDirectorySiteLinks: readonly KilnNavLink[] = [
   { label: 'Discord', href: '/kiln/discord' },
   { label: 'API reference', href: kilnApi },
   { label: 'Roadmap', href: '/kiln/roadmap' },
+  { label: 'Why Kiln', href: '/kiln/why' },
   { label: 'Release notes', href: '/kiln/announcements', matchPrefix: true },
   { label: 'Live build', href: '/kiln/build' },
   { label: 'Crucible', href: '/kiln/crucible' },
@@ -46,6 +47,7 @@ export const kilnDrawerGroups: readonly KilnNavGroup[] = [
     title: 'Kiln',
     links: [
       { label: 'Kiln home', href: '/kiln' },
+      { label: 'Why Kiln', href: '/kiln/why' },
       { label: 'Download', href: '/kiln/download', matchPrefix: true },
       { label: 'Wiki', href: '/kiln/wiki', matchPrefix: true },
       { label: 'Roadmap', href: '/kiln/roadmap' },
@@ -79,9 +81,11 @@ export const kilnDrawerGroups: readonly KilnNavGroup[] = [
 /** Unified Kiln footer links shared across KilnLayout and WikiLayout. */
 export const kilnFooterLinks: readonly KilnNavLink[] = [
   { label: 'Kiln home', href: '/kiln' },
+  { label: 'Why Kiln', href: '/kiln/why' },
   { label: 'Download Kiln', href: '/kiln/download' },
   { label: 'Wiki', href: '/kiln/wiki' },
   { label: 'Roadmap', href: '/kiln/roadmap' },
+  { label: 'Why Kiln', href: '/kiln/why' },
   { label: 'Release notes', href: '/kiln/announcements', matchPrefix: true },
   { label: 'Live build', href: '/kiln/build' },
   { label: 'Crucible', href: '/kiln/crucible' },

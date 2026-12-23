@@ -1,0 +1,1286 @@
+---
+import KilnLayout from '../../layouts/KilnLayout.astro';
+import Icon from '../../components/wiki/Icon.astro';
+import {
+  ARCH_LAYERS,
+  AUTHOR_HELP_LINE,
+  AUTHOR_POLICY_QUOTE,
+  BLOCK_GROUPS,
+  COMPARISON_QUOTE,
+  DEC_UPDATE_TIMELINE,
+  SAFETY_CARDS,
+  SAMPLE_BLOCKS,
+  SAMPLE_CSHARP,
+  SAMPLE_DATAPACK,
+  SAMPLE_DATAPACK_MANIFEST,
+  SHARE_NOTE_TEXT,
+  STABILITY_TIERS,
+  SUPPORTED_LOADERS,
+  WHY_LINKS,
+  WHY_MCP_URL,
+  WHY_PAGE_URL,
+  WHY_STATS,
+  highlightLine,
+  sampleText,
+} from '../../data/kilnWhy';
+import '../../styles/kiln-why.css';
+
+const datapackRaw = sampleText(SAMPLE_DATAPACK);
+const blocksRaw = sampleText(SAMPLE_BLOCKS);
+const csharpRaw = sampleText(SAMPLE_CSHARP);
+
+const directMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance'] as const;
+const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance'] as const;
+---
+
+<KilnLayout
+  title="Why use Kiln — Mods for Enshrouded"
+  description="Why players and mod authors build on Kiln for Enshrouded: mods that keep up with game updates, a ladder from JSON data packs to C#, multiplayer and loader coexistence, and automatic world backups."
+  path="/kiln/why"
+>
+  <div class="kw-page" data-kiln-why>
+    {/* ===================================================================
+        S1. HERO
+       =================================================================== */}
+    <section class="kh-hero kw-hero" aria-labelledby="why-hero-title">
+      <div class="kh-land" aria-hidden="true">
+        <div class="kh-valley"></div>
+      </div>
+
+      <div class="kw-wrap">
+        <div class="kw-topbar">
+          <nav class="crumb" aria-label="Breadcrumb">
+            <a href={WHY_LINKS.home}>Kiln</a>
+            <Icon name="next" />
+            <span aria-current="page">Why use Kiln</span>
+          </nav>
+          <a class="kw-topbar-share" href="#share-author">
+            <span>Share with a mod author</span>
+            <Icon name="down" />
+          </a>
+        </div>
+
+        <div class="kw-hero-grid">
+          <div class="kw-hero-copy" data-reveal-group data-reveal-immediate data-reveal-stagger="40" data-reveal-y="14">
+            <p class="kh-eyebrow">Why use Kiln &middot; Enshrouded</p>
+            <h1 id="why-hero-title">Mods that <em>keep up</em> with the game.</h1>
+            <p class="kw-hero-lead">
+              Kiln is the modding framework for Enshrouded. Start with a JSON file, go as far as you like, and play it with friends.
+            </p>
+
+            <div class="kw-actions">
+              <a class="kh-btn" href={WHY_LINKS.download} data-glimmer>
+                <span>Get Kiln</span>
+                <Icon name="arrow" />
+              </a>
+              <a class="kh-btn-ghost" href={WHY_LINKS.quickStart}>
+                <span>Make a mod</span>
+                <Icon name="next" />
+              </a>
+            </div>
+
+            <a class="kw-author-jump" href="#share-author">
+              <span>Share this page with a mod author</span>
+              <Icon name="down" />
+            </a>
+          </div>
+
+          <figure class="kw-forge-stage" data-why-forge data-embers="paused">
+            <svg class="kw-forge-svg" viewBox="0 0 540 310" role="img" aria-labelledby="kw-forge-title kw-forge-desc">
+              <title id="kw-forge-title">Illustration: raw mod tiles passing through the Kiln forge</title>
+              <desc id="kw-forge-desc">
+                Three mod tiles representing a scroll, a blade, and a hearthstone pass through a glowing Kiln arch and emerge glazed and lit.
+              </desc>
+              <defs>
+                <radialGradient id="kw-arch-core" cx="50%" cy="68%" r="54%">
+                  <stop offset="0%" stop-color="#ffd97d" stop-opacity=".95" />
+                  <stop offset="42%" stop-color="#ff7a24" stop-opacity=".75" />
+                  <stop offset="78%" stop-color="#8c2d0b" stop-opacity=".28" />
+                  <stop offset="100%" stop-color="#141110" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="kw-stone-arch" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4d3d35" />
+                  <stop offset="100%" stop-color="#261e1a" />
+                </linearGradient>
+                <linearGradient id="kw-glazed-fill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#3c2315" />
+                  <stop offset="100%" stop-color="#221712" />
+                </linearGradient>
+                <linearGradient id="kw-belt" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#2c2522" />
+                  <stop offset="50%" stop-color="#8a441f" />
+                  <stop offset="100%" stop-color="#f9c74f" />
+                </linearGradient>
+              </defs>
+
+              {/* Subtle forge floor & rail */}
+              <rect x="20" y="232" width="500" height="4" rx="2" fill="url(#kw-belt)" opacity=".65" />
+              <ellipse cx="270" cy="244" rx="158" ry="18" fill="#ff6a1a" opacity=".16" />
+
+              {/* Kiln Arch Mouth */}
+              <g>
+                <path
+                  d="M170 236 V132 C170 72 215 32 270 32 C325 32 370 72 370 132 V236 H334 V136 C334 96 306 68 270 68 C234 68 206 96 206 136 V236 Z"
+                  fill="url(#kw-stone-arch)"
+                  stroke="#7d5945"
+                  stroke-width="2"
+                />
+                {/* Keystone diamond */}
+                <path d="M270 40 L282 54 L270 68 L258 54 Z" fill="#f9c74f" stroke="#2c190e" stroke-width="1.5" />
+                {/* Inner glowing hearth */}
+                <path
+                  class="kw-hearth-glow"
+                  d="M206 236 V136 C206 96 234 68 270 68 C306 68 334 96 334 136 V236 Z"
+                  fill="url(#kw-arch-core)"
+                />
+                <path
+                  class="kw-hearth-glow"
+                  d="M270 118 L296 154 L270 184 L244 154 Z"
+                  fill="#ffd27d"
+                  opacity=".82"
+                />
+              </g>
+
+              {/* Rising CSS ember motes */}
+              <g aria-hidden="true">
+                <circle class="kw-mote kw-mote-1" cx="242" cy="186" r="2.6" fill="#ffd27d" />
+                <circle class="kw-mote kw-mote-2" cx="268" cy="196" r="3.1" fill="#ff8540" />
+                <circle class="kw-mote kw-mote-3" cx="294" cy="182" r="2.3" fill="#f9c74f" />
+                <circle class="kw-mote kw-mote-4" cx="255" cy="172" r="2.1" fill="#ffa56b" />
+                <circle class="kw-mote kw-mote-5" cx="282" cy="190" r="2.8" fill="#ff6a1a" />
+                <circle class="kw-mote kw-mote-6" cx="264" cy="178" r="2.2" fill="#ffe294" />
+              </g>
+
+              {/* Input label / Output label */}
+              <text x="58" y="266" fill="#9b8c81" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.2">RAW MODS</text>
+              <text x="270" y="266" text-anchor="middle" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4">KILN LAYER</text>
+              <text x="484" y="266" text-anchor="end" fill="#ffa56b" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.2">READY TO PLAY</text>
+
+              {/* Tile 1: Scroll (Data pack) */}
+              <g class="kw-tile-1">
+                <g class="kw-tile-raw">
+                  <rect x="34" y="156" width="84" height="68" rx="11" fill="#25211f" stroke="#5b504a" stroke-width="1.6" />
+                  <path d="M62 174 h26 a5 5 0 0 1 5 5 v22 a5 5 0 0 1 -5 5 H62 a5 5 0 0 1 -5 -5 v-22 a5 5 0 0 1 5 -5 z M65 184 h20 M65 192 h14" stroke="#9b8c81" stroke-width="2" fill="none" stroke-linecap="round" />
+                </g>
+                <g class="kw-tile-glazed">
+                  <rect x="386" y="72" width="128" height="46" rx="11" fill="url(#kw-glazed-fill)" stroke="#f9c74f" stroke-width="1.6" />
+                  <path d="M404 86 h16 a3 3 0 0 1 3 3 v12 a3 3 0 0 1 -3 3 h-16 a3 3 0 0 1 -3 -3 v-12 a3 3 0 0 1 3 -3 z M406 93 h12 M406 98 h8" stroke="#f9c74f" stroke-width="1.8" fill="none" stroke-linecap="round" />
+                  <text x="434" y="93" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="12.5" font-weight="650">Scroll</text>
+                  <text x="434" y="108" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10">JSON data pack</text>
+                </g>
+              </g>
+
+              {/* Tile 2: Blade (Blocks & gear) */}
+              <g class="kw-tile-2">
+                <g class="kw-tile-raw">
+                  <rect x="64" y="156" width="84" height="68" rx="11" fill="#25211f" stroke="#5b504a" stroke-width="1.6" />
+                  <path d="M96 202 l20 -20 M112 178 l6 6 M92 198 l10 10" stroke="#9b8c81" stroke-width="2.2" fill="none" stroke-linecap="round" />
+                </g>
+                <g class="kw-tile-glazed">
+                  <rect x="386" y="128" width="128" height="46" rx="11" fill="url(#kw-glazed-fill)" stroke="#ff8a3d" stroke-width="1.6" />
+                  <path d="M402 159 l16 -16 M414 140 l5 5 M400 155 l8 8" stroke="#ffa56b" stroke-width="2" fill="none" stroke-linecap="round" />
+                  <text x="434" y="149" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="12.5" font-weight="650">Blade</text>
+                  <text x="434" y="164" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10">Spells &amp; gear</text>
+                </g>
+              </g>
+
+              {/* Tile 3: Hearthstone (C# & co-op) */}
+              <g class="kw-tile-3">
+                <g class="kw-tile-raw">
+                  <rect x="94" y="156" width="84" height="68" rx="11" fill="#25211f" stroke="#5b504a" stroke-width="1.6" />
+                  <path d="M136 174 l13 13 v16 h-26 v-16 z M131 203 v-9 h10 v9" stroke="#9b8c81" stroke-width="2" fill="none" stroke-linejoin="round" />
+                </g>
+                <g class="kw-tile-glazed">
+                  <rect x="386" y="184" width="128" height="46" rx="11" fill="url(#kw-glazed-fill)" stroke="#8eda92" stroke-width="1.6" />
+                  <path d="M411 196 l10 9 v12 h-20 v-12 z M407 217 v-7 h8 v7" stroke="#8eda92" stroke-width="1.8" fill="none" stroke-linejoin="round" />
+                  <text x="434" y="205" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="12.5" font-weight="650">Hearth</text>
+                  <text x="434" y="220" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10">C# &amp; co-op</text>
+                </g>
+              </g>
+            </svg>
+
+            <figcaption class="kw-forge-controls">
+              <span>Illustration &mdash; one foundation under every mod</span>
+              <span class="kw-forge-btns">
+                <button type="button" class="kw-mini-btn" data-forge-replay>Replay</button>
+                <button type="button" class="kw-mini-btn" data-forge-pause aria-pressed="false">
+                  <span>Pause embers</span>
+                </button>
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <dl class="kw-stats" aria-label="Kiln by the numbers" data-reveal-group data-reveal-immediate data-reveal-stagger="35" data-reveal-y="10">
+          {WHY_STATS.map((stat) => (
+            <div class="kw-stat">
+              <dt>{stat.value}</dt>
+              <dd>{stat.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <div class="kw-wrap">
+      {/* ===================================================================
+          S2. CENTREPIECE — GAME UPDATE DAY
+         =================================================================== */}
+      <section class="kw-section" id="game-update-day" aria-labelledby="why-updates-title">
+        <div class="kw-section-head">
+          <p class="kh-eyebrow">Game update day</p>
+          <h2 id="why-updates-title">The game updates. <em>Your mods shouldn&rsquo;t all have to.</em></h2>
+          <blockquote class="kw-quote-bar">{COMPARISON_QUOTE}</blockquote>
+          <p>
+            Non-Kiln mods that hook the game directly outside Kiln break when a game update shifts internal layouts&mdash;and worlds loaded with them carry a serious risk of breaking saves across updates, which Kiln cannot help recover. Kiln mods rely on Kiln&rsquo;s automated update systems (signature porting, typed reflection, build packs, and capability gating) so authors&rsquo; mods keep working as they were the day they made them.
+          </p>
+        </div>
+
+        <div class="kw-sim" data-why-sim data-phase="done">
+          <div class="kw-sim-bar">
+            <button type="button" class="kh-btn" data-sim-trigger data-glimmer>
+              <span>Ship a game update</span>
+              <Icon name="arrow" />
+            </button>
+            <p class="kw-sim-status" data-sim-status aria-live="polite">
+              <strong>After update v2:</strong> Direct-hook mods broke individually; Kiln updated once&mdash;3 mods stayed running and 1 paused safely with a reason.
+            </p>
+          </div>
+
+          <div class="kw-sim-grid">
+            {/* Left panel: Direct-hook mods on their own */}
+            <div class="kw-sim-col">
+              <div class="kw-sim-col-head">
+                <h3>Direct-hook mods on their own</h3>
+                <span class="kw-sim-tag">Hooks game directly</span>
+              </div>
+
+              <div class="kw-sim-cards">
+                {directMods.map((name, idx) => (
+                  <div class="kw-mod-card" data-direct-card data-state={idx === 1 ? 'ok' : 'broken'}>
+                    <span class="kw-mod-name">{name}</span>
+                    <span class="kw-mod-status">
+                      <svg class="kw-status-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-card-icon>
+                        <path d={idx === 1 ? 'M5 13l4 4L19 7' : 'M6 6l12 12M18 6L6 18'} />
+                      </svg>
+                      <span data-card-label>{idx === 1 ? 'Patched 3 days later' : 'Needs update'}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div class="kw-direct-wires">
+                <svg class="kw-status-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                </svg>
+                <span>Each mod hooks internals directly &mdash; update breaks &amp; save risk</span>
+              </div>
+
+              <div class="kw-wave kw-wave-direct" aria-hidden="true"></div>
+
+              <div class="kw-game-box">
+                <strong>Enshrouded</strong>
+                <span class="kw-game-ver" data-game-ver>v1 &rarr; v2</span>
+              </div>
+
+              <p class="kw-sim-foot">
+                When a mod hooks the game outside Kiln, every game patch can break it separately and put saves loaded with it at serious risk.
+              </p>
+            </div>
+
+            {/* Right panel: Mods built on Kiln */}
+            <div class="kw-sim-col kw-sim-col-kiln">
+              <div class="kw-sim-col-head">
+                <h3>Mods built on Kiln</h3>
+                <span class="kw-sim-tag kw-sim-tag-kiln">Managed foundation</span>
+              </div>
+
+              <div class="kw-sim-cards">
+                {kilnMods.map((name, idx) => (
+                  <div class="kw-mod-card" data-kiln-card data-state={idx === 3 ? 'paused' : 'ok'}>
+                    <span class="kw-mod-name">{name}</span>
+                    <span class="kw-mod-status">
+                      <svg class="kw-status-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-card-icon>
+                        <path d={idx === 3 ? 'M9 5v14M15 5v14' : 'M5 13l4 4L19 7'} />
+                      </svg>
+                      <span data-card-label>{idx === 3 ? 'Paused: feature not on this build' : 'Running'}</span>
+                    </span>
+                    {idx === 3 && (
+                      <>
+                        <button
+                          type="button"
+                          class="kw-why-btn"
+                          data-sim-why
+                          aria-expanded="false"
+                          aria-controls="kw-why-cap-pop"
+                        >
+                          Why?
+                        </button>
+                        <div class="kw-why-pop" id="kw-why-cap-pop" data-sim-why-pop hidden>
+                          <code>Capabilities.Is("combat.creature_speed")</code> returned <code>false</code> with a clear reason, so only that feature paused while the rest of your mods kept running.
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div class="kw-kiln-slab" data-kiln-slab data-slab="ready">
+                <div class="kw-slab-title">
+                  <strong>Kiln</strong>
+                  <span>sigdb + reflection + build pack</span>
+                </div>
+                <span class="kw-slab-pill" data-slab-pill>Updated once</span>
+              </div>
+
+              <div class="kw-wave kw-wave-kiln" aria-hidden="true"></div>
+
+              <div class="kw-game-box">
+                <strong>Enshrouded</strong>
+                <span class="kw-game-ver" data-game-ver>v1 &rarr; v2</span>
+              </div>
+
+              <p class="kw-sim-foot">
+                Mods built on Kiln&rsquo;s own names are built to ride out game updates. Anything Kiln cannot verify on a build turns off cleanly and says why.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Dec 2026 5-of-5 Update Timeline */}
+        <div class="kw-timeline-wrap">
+          <div class="kw-timeline-head">
+            <h3>December 2026: 5 of 5 game updates supported the same day</h3>
+            <span class="kw-timeline-note">All times UTC (Steam news &amp; GitHub releases). Our record so far, not a guarantee.</span>
+          </div>
+          <ol class="kw-timeline" data-why-timeline>
+            {DEC_UPDATE_TIMELINE.map((stop) => (
+              <li class="kw-stop">
+                <span class="kw-stop-date">{stop.date}</span>
+                <strong class="kw-stop-title">{stop.update}</strong>
+                <span class="kw-stop-times">
+                  Game: {stop.gameUtc}<br />
+                  Kiln: {stop.kilnRelease}<br />
+                  ({stop.kilnUtc})
+                </span>
+                <span class="kw-stamp">
+                  <svg class="kw-status-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                  {stop.badge}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        {/* 3 crisp summary cards */}
+        <div class="kw-tri-grid" data-reveal-group data-reveal-stagger="35" data-reveal-y="14">
+          <article class="kh-card kw-tri-card">
+            <h3>Stable names for mods</h3>
+            <p>
+              Mods built on Kiln&rsquo;s own names&mdash;registries, typed blocks, and Kiln services&mdash;are built to ride out game updates while Kiln updates the mapping underneath.
+            </p>
+          </article>
+          <article class="kh-card kw-tri-card">
+            <h3>Turns off only what it must, and says why</h3>
+            <p>
+              If Kiln cannot prove a feature on the current build, <code>Capabilities.Is(...)</code> pauses just that feature with a plain reason while the rest of your mods keep running.
+            </p>
+          </article>
+          <article class="kh-card kw-tri-card">
+            <h3>Warns you and copies saves on a new game version</h3>
+            <p>
+              A game version Kiln has not checked yet? It tells you, asks before running mods, and copies your saves first. Dedicated servers warn and continue (or stay idle with <code>verified-only</code>).
+            </p>
+          </article>
+        </div>
+
+        {/* Expandable "How Kiln does it" */}
+        <details class="kw-details" data-animate-details=".kw-details-body">
+          <summary>
+            <span>How Kiln does it: five architecture layers &amp; three honesty tiers</span>
+            <svg class="kw-details-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </summary>
+          <div class="kw-details-body">
+            <div>
+              <p class="kh-eyebrow">Five layers underneath every mod</p>
+              <div class="kw-layer-grid">
+                {ARCH_LAYERS.map((layer) => (
+                  <div class="kw-layer-card">
+                    <code>{layer.code}</code>
+                    <strong>{layer.name}</strong>
+                    <p>{layer.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p class="kh-eyebrow">The honest limit: three stability tiers</p>
+              <div class="kw-tiers">
+                {STABILITY_TIERS.map((item) => (
+                  <div class="kw-tier" data-tone={item.tone}>
+                    <div class="kw-tier-head">
+                      <span class="kw-tier-badge">{item.tier}</span>
+                    </div>
+                    <p><strong>Uses:</strong> {item.uses}</p>
+                    <p><strong>After a game update:</strong> {item.afterUpdate}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div class="kw-roadmap-callout">
+              <span>
+                <strong>Coming in Kiln 1.0 (no fixed date):</strong> Kiln 1.0.0 will end early access and freeze the C# modding API at 1.0.0. Future releases can add to the API while keeping mods built for 1.0 working. The goal is for compatible 0.x mods to load without repackaging.
+              </span>
+              <a href={WHY_LINKS.roadmap}>Read the roadmap</a>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      {/* ===================================================================
+          S3. START SIMPLE. GO ANYWHERE. (5-STEP LADDER)
+         =================================================================== */}
+      <section class="kw-section" id="start-simple" aria-labelledby="why-ladder-title">
+        <div class="kw-section-head">
+          <p class="kh-eyebrow">Easy to start, no ceiling</p>
+          <h2 id="why-ladder-title">Start simple. <em>Go anywhere.</em></h2>
+          <p>
+            Use Kiln to install mods in one click, tweak game numbers in JSON without a compiler, declare brand-new spells and items, or drop all the way down to C# and shared detour hooks.
+          </p>
+        </div>
+
+        <div class="kw-ladder" data-why-ladder>
+          <div class="kw-rungs" role="tablist" aria-label="Five levels of using Kiln">
+            <button
+              type="button"
+              role="tab"
+              id="kw-tab-play"
+              class="kw-rung"
+              data-ladder-tab
+              aria-selected="true"
+              aria-controls="kw-panel-play"
+              tabindex={0}
+            >
+              <span class="kw-rung-num">0</span>
+              <span class="kw-rung-text">
+                <strong>Play</strong>
+                <span>One-click launcher</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="kw-tab-datapack"
+              class="kw-rung"
+              data-ladder-tab
+              aria-selected="false"
+              aria-controls="kw-panel-datapack"
+              tabindex={-1}
+            >
+              <span class="kw-rung-num">1</span>
+              <span class="kw-rung-text">
+                <strong>Data pack</strong>
+                <span>JSON tweaks, no code</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="kw-tab-blocks"
+              class="kw-rung"
+              data-ladder-tab
+              aria-selected="false"
+              aria-controls="kw-panel-blocks"
+              tabindex={-1}
+            >
+              <span class="kw-rung-num">2</span>
+              <span class="kw-rung-text">
+                <strong>Blocks</strong>
+                <span>81 JSON content kinds</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="kw-tab-creative"
+              class="kw-rung"
+              data-ladder-tab
+              aria-selected="false"
+              aria-controls="kw-panel-creative"
+              tabindex={-1}
+            >
+              <span class="kw-rung-num">3</span>
+              <span class="kw-rung-text">
+                <strong>Creative tools</strong>
+                <span>VFX, models &amp; audio</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="kw-tab-csharp"
+              class="kw-rung"
+              data-ladder-tab
+              aria-selected="false"
+              aria-controls="kw-panel-csharp"
+              tabindex={-1}
+            >
+              <span class="kw-rung-num">4</span>
+              <span class="kw-rung-text">
+                <strong>C# &amp; hooks</strong>
+                <span>40+ services &amp; escape hatch</span>
+              </span>
+            </button>
+          </div>
+
+          <div>
+            {/* Panel 0: Play */}
+            <div
+              role="tabpanel"
+              id="kw-panel-play"
+              aria-labelledby="kw-tab-play"
+              class="kw-panel"
+              data-ladder-panel
+              data-hash="play"
+            >
+              <span class="kw-panel-eyebrow">Level 0 &middot; Just play</span>
+              <h3>One-click launcher on Windows, Linux &amp; Steam Deck</h3>
+              <p class="kw-panel-lead">
+                Drop a mod&rsquo;s zip onto the launcher, click &ldquo;Mod Manager Download&rdquo; on Nexus Mods, or paste a Crucible share code like <code>H7QK-3MZP</code>. Press <code>Insert</code> in game for a controller-friendly mod menu, and use Kiln Doctor whenever you want to verify an install.
+              </p>
+
+              <figure class="kw-illus-frame">
+                <svg viewBox="0 0 640 220" role="img" aria-labelledby="kw-launcher-illus-title">
+                  <title id="kw-launcher-illus-title">Illustration of the Kiln Launcher installation flows</title>
+                  <rect x="2" y="2" width="636" height="216" rx="12" fill="#171311" stroke="#45362f" stroke-width="1.5" />
+                  <rect x="2" y="2" width="636" height="36" rx="12" fill="#211a16" />
+                  <circle cx="24" cy="20" r="5" fill="#ff6a1a" />
+                  <text x="40" y="24" fill="#f4ece6" font-family="Georgia, serif" font-size="14" font-weight="600">KILN LAUNCHER</text>
+                  <text x="616" y="24" text-anchor="end" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="11">Windows &middot; Linux &middot; Steam Deck</text>
+
+                  {/* 3 install ways */}
+                  <rect x="22" y="54" width="184" height="72" rx="10" fill="#1f1916" stroke="#57463d" />
+                  <text x="36" y="79" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="11" font-weight="600">01 &middot; DROP A ZIP</text>
+                  <text x="36" y="100" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13">Drag any mod archive</text>
+                  <text x="36" y="116" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Straight into your profile</text>
+
+                  <rect x="220" y="54" width="194" height="72" rx="10" fill="#1f1916" stroke="#57463d" />
+                  <text x="234" y="79" fill="#ffa56b" font-family="ui-monospace, monospace" font-size="11" font-weight="600">02 &middot; ONE-CLICK LINK</text>
+                  <text x="234" y="100" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13">Mod Manager Download</text>
+                  <text x="234" y="116" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Installs from Nexus Mods</text>
+
+                  <rect x="428" y="54" width="190" height="72" rx="10" fill="#251a13" stroke="#98603b" />
+                  <text x="442" y="79" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11" font-weight="600">03 &middot; SHARE CODE</text>
+                  <text x="442" y="100" fill="#f4ece6" font-family="ui-monospace, monospace" font-size="14" font-weight="700">H7QK-3MZP</text>
+                  <text x="442" y="116" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Join friends with one paste</text>
+
+                  {/* Bottom bar */}
+                  <rect x="22" y="144" width="444" height="54" rx="10" fill="#1a1513" stroke="#3c312b" />
+                  <text x="38" y="168" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">✓ Profile ready &middot; Automatic backups armed</text>
+                  <text x="38" y="186" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="12">In-game menu on Insert &middot; Kiln Doctor checks installs &amp; builds support reports</text>
+
+                  <rect x="480" y="144" width="138" height="54" rx="10" fill="#ff7324" stroke="#ffa56b" />
+                  <text x="549" y="177" text-anchor="middle" fill="#190c06" font-family="Georgia, serif" font-size="20" font-weight="700">Play</text>
+                </svg>
+                <figcaption class="kw-illus-cap">
+                  Illustration &mdash; Kiln Launcher: three ways to add mods, profiles, and one-click Play.
+                </figcaption>
+              </figure>
+
+              <div class="kw-panel-links">
+                <a class="kh-btn" href={WHY_LINKS.download}>
+                  <span>Get Kiln</span>
+                  <Icon name="arrow" />
+                </a>
+                <a class="kw-text-link" href={WHY_LINKS.quickStart}>
+                  <span>Quick start guide</span>
+                  <Icon name="next" />
+                </a>
+                <a class="kw-text-link" href={WHY_LINKS.packs}>
+                  <span>Browse Crucible packs</span>
+                  <Icon name="next" />
+                </a>
+              </div>
+            </div>
+
+            {/* Panel 1: Data Pack */}
+            <div
+              role="tabpanel"
+              id="kw-panel-datapack"
+              aria-labelledby="kw-tab-datapack"
+              class="kw-panel"
+              data-ladder-panel
+              data-hash="data-pack"
+              hidden
+            >
+              <span class="kw-panel-eyebrow">Level 1 &middot; Data packs, no code</span>
+              <h3>Change stacks, recipes, and loot with one JSON file</h3>
+              <p class="kw-panel-lead">
+                A data pack is just <code>kiln.mod.json</code> plus <code>content/*.json</code>&mdash;no C#, no compiler. Match whole categories at once with <code>*</code> and <code>@where</code>, or build visually in the browser Data Pack Generator. Remove the pack and its value edits are put back.
+              </p>
+
+              <div class="kw-code-card" data-code-card data-lang="json" data-raw={datapackRaw}>
+                <div class="kw-code-head">
+                  <span class="kw-code-file">
+                    <span class="kw-code-dot" aria-hidden="true"></span>
+                    <span>{SAMPLE_DATAPACK.filename}</span>
+                  </span>
+                  <button type="button" class="kw-copy-btn" data-copy-sample aria-label="Copy content/tweaks.json">
+                    <Icon name="copy" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <pre class="kw-code-pre"><code>{SAMPLE_DATAPACK.lines.map((line, i) => (
+                  <span
+                    class="kw-code-line"
+                    tabindex={0}
+                    data-code-line
+                    data-active={i === 7 ? 'true' : undefined}
+                    data-note={line.note}
+                    set:html={highlightLine(line.text, 'json')}
+                  />
+                ))}</code></pre>
+                <div class="kw-code-explain">
+                  <span class="kw-code-explain-label">Line note</span>
+                  <span data-code-explain-text>{SAMPLE_DATAPACK.lines[7].note}</span>
+                </div>
+              </div>
+
+              <div class="kw-manifest-box">
+                <span><strong>{SAMPLE_DATAPACK.caption}</strong> &middot; With its <code>kiln.mod.json</code>:</span>
+                <pre><code>{SAMPLE_DATAPACK_MANIFEST}</code></pre>
+              </div>
+
+              <div class="kw-panel-links">
+                <a class="kh-btn" href={WHY_LINKS.datapackGenerator}>
+                  <span>Open Data Pack Generator</span>
+                  <Icon name="arrow" />
+                </a>
+                <a class="kw-text-link" href={WHY_LINKS.dataPacks}>
+                  <span>Data packs guide</span>
+                  <Icon name="next" />
+                </a>
+              </div>
+            </div>
+
+            {/* Panel 2: Blocks */}
+            <div
+              role="tabpanel"
+              id="kw-panel-blocks"
+              aria-labelledby="kw-tab-blocks"
+              class="kw-panel"
+              data-ladder-panel
+              data-hash="blocks"
+              hidden
+            >
+              <span class="kw-panel-eyebrow">Level 2 &middot; Blocks, new content in JSON</span>
+              <h3>Declare brand-new spells, gear, quests &amp; UI across 81 section kinds</h3>
+              <p class="kw-panel-lead">
+                <code>blocks/*.json</code> defines new content declaratively across <strong>81 kinds of section</strong> (some parts, like <code>characterColors</code> and <code>characterPresets</code>, are still experimental). Mods can also register their own block kinds for other mods to use.
+              </p>
+
+              <div class="kw-code-card" data-code-card data-lang="json" data-raw={blocksRaw}>
+                <div class="kw-code-head">
+                  <span class="kw-code-file">
+                    <span class="kw-code-dot" aria-hidden="true"></span>
+                    <span>{SAMPLE_BLOCKS.filename}</span>
+                  </span>
+                  <button type="button" class="kw-copy-btn" data-copy-sample aria-label="Copy blocks/frost.json">
+                    <Icon name="copy" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <pre class="kw-code-pre"><code>{SAMPLE_BLOCKS.lines.map((line, i) => (
+                  <span
+                    class="kw-code-line"
+                    tabindex={0}
+                    data-code-line
+                    data-active={i === 3 ? 'true' : undefined}
+                    data-note={line.note}
+                    set:html={highlightLine(line.text, 'json')}
+                  />
+                ))}</code></pre>
+                <div class="kw-code-explain">
+                  <span class="kw-code-explain-label">Line note</span>
+                  <span data-code-explain-text>{SAMPLE_BLOCKS.lines[3].note}</span>
+                </div>
+              </div>
+
+              <p class="kw-illus-cap">
+                <strong>{SAMPLE_BLOCKS.caption}</strong> {SAMPLE_BLOCKS.manifestNote}
+              </p>
+
+              <div class="kw-block-groups" aria-label="Block section groups">
+                {BLOCK_GROUPS.map((group) => (
+                  <div class="kw-block-group">
+                    <strong>{group.name}</strong>
+                    <div class="kw-chip-row">
+                      {group.sections.map((section) => (
+                        <span class="kw-chip">{section}</span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div class="kw-panel-links">
+                <a class="kh-btn" href={WHY_LINKS.blocks}>
+                  <span>Read the Blocks guide</span>
+                  <Icon name="arrow" />
+                </a>
+              </div>
+            </div>
+
+            {/* Panel 3: Creative tools */}
+            <div
+              role="tabpanel"
+              id="kw-panel-creative"
+              aria-labelledby="kw-tab-creative"
+              class="kw-panel"
+              data-ladder-panel
+              data-hash="creative"
+              hidden
+            >
+              <span class="kw-panel-eyebrow">Level 3 &middot; Creative tools</span>
+              <h3>Visual effects, custom 3D models, animations &amp; sound pipelines</h3>
+              <p class="kw-panel-lead">
+                Build visual effects in the browser, bring your own glTF/GLB models and audio, and cook assets locally from each player&rsquo;s install without shipping any game files.
+              </p>
+
+              <div class="kw-card-grid-2">
+                <article class="kw-sub-card">
+                  <span class="kw-honesty-tag">Browser 3D preview</span>
+                  <h4>Effect Builder</h4>
+                  <p>
+                    Pick from over a hundred ready effects, preview them in 3D in your browser, and export C#, a block file, or a zip. Your project stays in your browser.
+                  </p>
+                  <a class="kw-text-link" href={WHY_LINKS.effectBuilder}>
+                    <span>Open Effect Builder</span>
+                    <Icon name="next" />
+                  </a>
+                </article>
+
+                <article class="kw-sub-card">
+                  <span class="kw-honesty-tag">MIT &middot; Tested offline</span>
+                  <h4>GlimmerFX 0.1.0</h4>
+                  <p>
+                    <strong>135 effects and 19 ready sequences</strong> (42 looping effects), usable from a block file or C# (requires Kiln 33.28). Tested offline.
+                  </p>
+                </article>
+
+                <article class="kw-sub-card">
+                  <span class="kw-honesty-tag">Never ships game files</span>
+                  <h4><code>kiln cook</code></h4>
+                  <p>
+                    Model (glTF/GLB, rigid and skinned), animation, sound, and Impact program pipelines. Assets are cooked on each player&rsquo;s machine from their own game&mdash;so your download carries your sources and recipes, never the game&rsquo;s files.
+                  </p>
+                </article>
+
+                <article class="kw-sub-card">
+                  <span class="kw-honesty-tag">Worn gear modeling</span>
+                  <h4><code>kiln skeleton player</code></h4>
+                  <p>
+                    Export the player&rsquo;s skeleton directly from your own install to model worn gear cleanly around the rig.
+                  </p>
+                </article>
+              </div>
+
+              <div class="kw-panel-links">
+                <a class="kh-btn" href={WHY_LINKS.effectBuilder}>
+                  <span>Try Effect Builder</span>
+                  <Icon name="arrow" />
+                </a>
+                <a class="kw-text-link" href={WHY_LINKS.quickStart}>
+                  <span>Modding quick start</span>
+                  <Icon name="next" />
+                </a>
+              </div>
+            </div>
+
+            {/* Panel 4: C# & hooks */}
+            <div
+              role="tabpanel"
+              id="kw-panel-csharp"
+              aria-labelledby="kw-tab-csharp"
+              class="kw-panel"
+              data-ladder-panel
+              data-hash="csharp"
+              hidden
+            >
+              <span class="kw-panel-eyebrow">Level 4 &amp; 5 &middot; C# SDK, libraries &amp; hooks</span>
+              <h3>Full C# SDK with 40+ services&mdash;and an escape hatch underneath</h3>
+
+              <div class="kw-subtabs" role="tablist" aria-label="C# and native extensions">
+                <button
+                  type="button"
+                  role="tab"
+                  id="kw-subtab-sdk"
+                  class="kw-subtab"
+                  data-subtab
+                  aria-selected="true"
+                  aria-controls="kw-subpanel-sdk"
+                  tabindex={0}
+                >
+                  C# SDK
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="kw-subtab-hooks"
+                  class="kw-subtab"
+                  data-subtab
+                  aria-selected="false"
+                  aria-controls="kw-subpanel-hooks"
+                  tabindex={-1}
+                >
+                  Libraries &amp; hooks
+                </button>
+              </div>
+
+              <div
+                role="tabpanel"
+                id="kw-subpanel-sdk"
+                aria-labelledby="kw-subtab-sdk"
+                class="kw-subpanel"
+                data-subpanel
+              >
+                <div class="kw-code-card" data-code-card data-lang="csharp" data-raw={csharpRaw}>
+                  <div class="kw-code-head">
+                    <span class="kw-code-file">
+                      <span class="kw-code-dot" aria-hidden="true"></span>
+                      <span>{SAMPLE_CSHARP.filename}</span>
+                    </span>
+                    <button type="button" class="kw-copy-btn" data-copy-sample aria-label="Copy ChillMod.cs">
+                      <Icon name="copy" />
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre class="kw-code-pre"><code>{SAMPLE_CSHARP.lines.map((line, i) => (
+                    <span
+                      class="kw-code-line"
+                      tabindex={0}
+                      data-code-line
+                      data-active={i === 11 ? 'true' : undefined}
+                      data-note={line.note}
+                      set:html={highlightLine(line.text, 'csharp')}
+                    />
+                  ))}</code></pre>
+                  <div class="kw-code-explain">
+                    <span class="kw-code-explain-label">Line note</span>
+                    <span data-code-explain-text>{SAMPLE_CSHARP.lines[11].note}</span>
+                  </div>
+                </div>
+
+                <p class="kw-illus-cap">
+                  <strong>{SAMPLE_CSHARP.caption}</strong> {SAMPLE_CSHARP.manifestNote}
+                </p>
+
+                <ul class="kw-sdk-bullets">
+                  <li><strong>40+ C# services:</strong> NuGet SDK feed, <strong>35</strong> <code>kiln new</code> project templates, and <strong>100+</strong> sample mods.</li>
+                  <li><strong>Compiler &amp; lint guardrails:</strong> <strong>40</strong> <code>KILN</code> analyzer diagnostics and <strong>107</strong> <code>kiln lint</code> rules catch issues before launch.</li>
+                  <li><strong>Fast iteration:</strong> <code>kiln build &amp;&amp; kiln deploy --reload</code> hot-reloads code on a running server (boot-time content needs a restart).</li>
+                  <li><strong>Dual testing:</strong> Offline unit tests via <code>KilnHarness</code> (no game data or native code) plus <code>[KilnTest]</code> inside a running server.</li>
+                  <li><strong>UI &amp; Saves:</strong> <code>Kiln.Ui</code> windows, HUD, rebindable keys, radial wheel, and controller menu (<code>UiKit</code> is experimental until 1.0); <code>Kiln.Saves</code> per world, player, or character.</li>
+                  <li><strong>AI assistant ready:</strong> Agent skill, hosted read-only MCP with <strong>12 tools</strong> at <code>{WHY_MCP_URL}</code> (no sign-in), plus <strong>11</strong> local project tools in <code>kiln mcp</code>.</li>
+                </ul>
+              </div>
+
+              <div
+                role="tabpanel"
+                id="kw-subpanel-hooks"
+                aria-labelledby="kw-subtab-hooks"
+                class="kw-subpanel"
+                data-subpanel
+                hidden
+              >
+                <p class="kw-panel-lead">
+                  <strong>If Kiln does not have it yet, you can still reach it.</strong> Two escape hatches let advanced authors publish and share lower-level hooks without fighting over game patches.
+                </p>
+                <div class="kw-card-grid-2">
+                  <article class="kw-sub-card">
+                    <span class="kw-honesty-tag">On by default (API 0.2.64+)</span>
+                    <h4>Community libraries</h4>
+                    <p>
+                      A mod can publish new game functions and hooks behind a versioned contract, and other mods call them without shipping its DLL. Kiln never downloads a missing library automatically.
+                    </p>
+                    <a class="kw-text-link" href={WHY_LINKS.communityLibraries}>
+                      <span>Community libraries guide</span>
+                      <Icon name="next" />
+                    </a>
+                  </article>
+
+                  <article class="kw-sub-card">
+                    <span class="kw-honesty-tag">Native tier</span>
+                    <h4><code>kiln.hooks</code></h4>
+                    <p>
+                      Shared, priority-ordered detour chains that detach cleanly when a mod unloads. Native tier: powerful, and yours to maintain across game updates.
+                    </p>
+                    <a class="kw-text-link" href={WHY_LINKS.hooks}>
+                      <span>Hooks &amp; patches guide</span>
+                      <Icon name="next" />
+                    </a>
+                  </article>
+                </div>
+              </div>
+
+              <div class="kw-panel-links">
+                <a class="kh-btn" href={WHY_LINKS.firstMod}>
+                  <span>Build your first mod</span>
+                  <Icon name="arrow" />
+                </a>
+                <a class="kw-text-link" href={WHY_LINKS.api}>
+                  <span>API reference</span>
+                  <Icon name="next" />
+                </a>
+                <a class="kw-text-link" href={WHY_LINKS.agents}>
+                  <span>Use your AI assistant</span>
+                  <Icon name="next" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================
+          S4. BUILT TO PLAY TOGETHER (MULTIPLAYER & COEXISTENCE)
+         =================================================================== */}
+      <section class="kw-section" id="multiplayer" aria-labelledby="why-mp-title">
+        <div class="kw-section-head">
+          <p class="kh-eyebrow">Multiplayer &amp; coexistence</p>
+          <h2 id="why-mp-title">Built to <em>play together</em>.</h2>
+          <p>
+            One mod format covers solo, hosted co-op, and dedicated servers. Server-only mods can stay vanilla-friendly, while shared-content mods send definitions cleanly and keep everyone in sync.
+          </p>
+        </div>
+
+        <div class="kw-net-card" data-why-net data-mode="server-only" data-active="false">
+          <div class="kw-net-bar">
+            <div class="kw-toggle" role="group" aria-label="Multiplayer mod mode">
+              <button type="button" data-net-mode="server-only" aria-pressed="true">Server-only mod</button>
+              <button type="button" data-net-mode="shared" aria-pressed="false">Shared content mod</button>
+            </div>
+            <p class="kw-net-note" data-net-note aria-live="polite">
+              clients: &ldquo;none&rdquo; &mdash; Vanilla players can join for server logic, chat commands, and terrain or build changes made through the game&rsquo;s own build paths.
+            </p>
+          </div>
+
+          <svg class="kw-net-svg" viewBox="0 0 760 250" role="img" aria-labelledby="kw-net-title">
+            <title id="kw-net-title">Illustration: Kiln server connecting host, Kiln players, and vanilla players</title>
+
+            {/* Connection traces */}
+            <line x1="250" y1="125" x2="108" y2="54" stroke="#8eda92" stroke-width="2" stroke-opacity=".65" />
+            <line x1="250" y1="125" x2="108" y2="196" stroke="#8eda92" stroke-width="2" stroke-opacity=".65" />
+            <line x1="510" y1="125" x2="646" y2="54" stroke="#8eda92" stroke-width="2" stroke-opacity=".65" />
+            <line class="kw-vanilla-open" x1="510" y1="125" x2="646" y2="196" stroke="#8eda92" stroke-width="2" stroke-opacity=".75" />
+            <line class="kw-vanilla-gate" x1="510" y1="125" x2="578" y2="161" stroke="#ff8a73" stroke-width="2" stroke-dasharray="5 5" />
+
+            {/* Pulse packets */}
+            <circle class="kw-pkt kw-pkt-shared" cx="178" cy="89" r="5" fill="#f9c74f" />
+            <circle class="kw-pkt kw-pkt-shared" cx="178" cy="160" r="5" fill="#ff8540" />
+            <circle class="kw-pkt kw-pkt-shared" cx="578" cy="89" r="5" fill="#ff8540" />
+            <circle class="kw-pkt kw-pkt-vanilla" cx="578" cy="160" r="5" fill="#8eda92" />
+
+            {/* Vanilla stop gate in Shared Content mode */}
+            <g class="kw-vanilla-gate">
+              <rect x="556" y="147" width="84" height="24" rx="12" fill="#2a1512" stroke="#ff8a73" stroke-width="1.4" />
+              <text x="598" y="163" text-anchor="middle" fill="#ff8a73" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Needs Kiln</text>
+            </g>
+
+            {/* Center Server Hub */}
+            <rect x="250" y="66" width="260" height="118" rx="16" fill="#241914" stroke="#d47b3f" stroke-width="2" />
+            <text x="380" y="96" text-anchor="middle" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4">AUTHORITATIVE HUB</text>
+            <text x="380" y="124" text-anchor="middle" fill="#f4ece6" font-family="Georgia, serif" font-size="22" font-weight="600">Kiln Server</text>
+            <text x="380" y="147" text-anchor="middle" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="12">Decides inventories &amp; damage</text>
+            <text x="380" y="166" text-anchor="middle" fill="#ffa56b" font-family="ui-monospace, monospace" font-size="11">[Synced] &amp; server-locked settings</text>
+
+            {/* Node: Host */}
+            <rect x="14" y="20" width="146" height="68" rx="12" fill="#1b1614" stroke="#5b7c5e" stroke-width="1.5" />
+            <text x="30" y="47" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Host</text>
+            <text x="30" y="68" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11">✓ Kiln active</text>
+
+            {/* Node: Kiln Player 1 */}
+            <rect x="14" y="162" width="146" height="68" rx="12" fill="#1b1614" stroke="#5b7c5e" stroke-width="1.5" />
+            <text x="30" y="189" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Kiln Player 1</text>
+            <text x="30" y="210" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11">✓ Synced</text>
+
+            {/* Node: Kiln Player 2 */}
+            <rect x="600" y="20" width="146" height="68" rx="12" fill="#1b1614" stroke="#5b7c5e" stroke-width="1.5" />
+            <text x="616" y="47" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Kiln Player 2</text>
+            <text x="616" y="68" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11">✓ Synced</text>
+
+            {/* Node: Vanilla Player */}
+            <rect x="600" y="162" width="146" height="68" rx="12" fill="#1b1614" stroke="#6b564a" stroke-width="1.5" />
+            <text x="616" y="189" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Vanilla Player</text>
+            <text x="616" y="210" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="11" data-vanilla-status>✓ Connected</text>
+          </svg>
+
+          <div class="kw-net-grid">
+            <div class="kw-net-tile">
+              <h3>Manifest modes</h3>
+              <p>Declare <code>clients: "none"</code>, <code>"kiln"</code>, or <code>"mod"</code>. The launcher can offer the server&rsquo;s modpack automatically.</p>
+            </div>
+            <div class="kw-net-tile">
+              <h3>Windows &amp; Linux servers</h3>
+              <p>Dedicated servers on Windows or Linux (under Wine), Docker image, rented-host pack, Kilnwarden web panel, and staged updates with rollback.</p>
+            </div>
+            <div class="kw-net-tile">
+              <h3>Server Characters</h3>
+              <p>Optional separate character life per world on a dedicated server (off by default). Server owners can lock any Kiln mod setting.</p>
+            </div>
+            <div class="kw-net-tile">
+              <h3>Crucible share codes</h3>
+              <p>Share a profile as a link or code like <code>H7QK-3MZP</code> so everyone joins with the exact same mod list.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Loader Coexistence Ribbon */}
+        <div class="kw-coexist">
+          <h3>Many mods, one game</h3>
+          <p>
+            One shared hook chain and one data path (the Gate) track which mod changed what, keep a fixed load order (dependencies, <code>loadAfter</code>/<code>loadBefore</code>, then id), and let Kiln run mods made for nine existing loaders alongside Kiln mods.
+          </p>
+
+          <div class="kw-loader-flow">
+            <div class="kw-loader-chips" aria-label="Supported existing loaders">
+              {SUPPORTED_LOADERS.map((loader) => (
+                <span class="kw-loader-chip">{loader}</span>
+              ))}
+            </div>
+            <span class="kw-flow-arrow" aria-hidden="true">&rarr;</span>
+            <div class="kw-gate-bar">
+              <strong>One shared hook chain &amp; data gate</strong>
+              <span>Fixed load order &middot; tracked value edits</span>
+            </div>
+            <span class="kw-flow-arrow" aria-hidden="true">&rarr;</span>
+            <span class="kw-game-pill">Enshrouded</span>
+          </div>
+
+          <p class="kw-coexist-foot">
+            Support varies by mod and game version (for example, EMF support is partial and still expanding). Running a mod made for another loader runs that mod&rsquo;s own code&mdash;install mods only from sources you trust. <a href={WHY_LINKS.otherMods}>Read the other loaders guide</a> or <a href={WHY_LINKS.servers}>dedicated servers guide</a>.
+          </p>
+        </div>
+
+        <aside class="kw-policy-box" aria-label="Kiln loader support policy">
+          <p>{AUTHOR_POLICY_QUOTE}</p>
+          <a class="kh-btn-ghost" href="#share-author">
+            <span>Copy a note for an author</span>
+            <Icon name="down" />
+          </a>
+        </aside>
+      </section>
+
+      {/* ===================================================================
+          S5. CAREFUL WITH YOUR WORLD
+         =================================================================== */}
+      <section class="kw-section" id="world-safety" aria-labelledby="why-safety-title">
+        <div class="kw-section-head">
+          <p class="kh-eyebrow">Save &amp; world safety</p>
+          <h2 id="why-safety-title">Careful with <em>your world</em>.</h2>
+          <p>
+            Kiln backs up saves before risky starts and preserves removed items as readable placeholders&mdash;while being upfront about the real limits of modding.
+          </p>
+        </div>
+
+        <div class="kw-safety-stage" data-why-safety>
+          <figure class="kw-safety-visual">
+            <div class="kw-safety-vis-head">
+              <strong>Backup before the update hits</strong>
+              <button type="button" class="kw-mini-btn" data-safety-replay>Replay</button>
+            </div>
+            <svg viewBox="0 0 460 154" role="img" aria-labelledby="kw-backup-svg-title">
+              <title id="kw-backup-svg-title">Illustration: a world save peels a backup copy into Backups before a game update arrives</title>
+              {/* Original world save */}
+              <rect x="16" y="42" width="124" height="86" rx="12" fill="#211a16" stroke="#7d5945" stroke-width="1.6" />
+              <text x="78" y="75" text-anchor="middle" fill="#f4ece6" font-family="Georgia, serif" font-size="16" font-weight="600">World Save</text>
+              <text x="78" y="96" text-anchor="middle" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10.5">Active slot</text>
+              <text x="78" y="114" text-anchor="middle" fill="#ffa56b" font-family="ui-monospace, monospace" font-size="10">1. Copied first</text>
+
+              {/* Update wave arriving at original */}
+              <g class="kw-update-arrow">
+                <rect x="30" y="6" width="96" height="24" rx="12" fill="#3a1e13" stroke="#ff8a3d" />
+                <text x="78" y="22" text-anchor="middle" fill="#ffc98d" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Game update ↓</text>
+              </g>
+
+              {/* Flow dashed arrow */}
+              <line x1="146" y1="85" x2="210" y2="85" stroke="#f9c74f" stroke-width="2" stroke-dasharray="5 5" />
+
+              {/* Backups Vault */}
+              <rect x="218" y="24" width="226" height="114" rx="14" fill="#162118" stroke="#65996a" stroke-width="1.6" />
+              <text x="236" y="47" fill="#8eda92" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">KILN/BACKUPS/NEW-BUILD/</text>
+
+              {/* Peeled glowing copy */}
+              <g class="kw-backup-copy">
+                <rect x="236" y="58" width="190" height="64" rx="10" fill="#1e2b1f" stroke="#8eda92" stroke-width="1.6" />
+                <text x="252" y="83" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13.5" font-weight="650">✓ Read-only backup</text>
+                <text x="252" y="103" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10.5">Last 3 kept &middot; needs 2 GiB free</text>
+              </g>
+            </svg>
+          </figure>
+
+          <figure class="kw-safety-visual">
+            <div class="kw-safety-vis-head">
+              <strong>Removed mod? Safe bag slot</strong>
+            </div>
+            <svg viewBox="0 0 340 154" role="img" aria-labelledby="kw-slot-svg-title">
+              <title id="kw-slot-svg-title">Illustration: a modded bag slot turning into a Missing item placeholder when its mod is removed</title>
+              <rect x="16" y="24" width="308" height="114" rx="14" fill="#181412" stroke="#45362f" stroke-width="1.5" />
+              <text x="34" y="48" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1">BACKPACK SLOT</text>
+
+              {/* Before state */}
+              <g class="kw-slot-before">
+                <rect x="34" y="62" width="272" height="60" rx="10" fill="#251a14" stroke="#ffa56b" stroke-width="1.6" />
+                <text x="52" y="89" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Frost Wand</text>
+                <text x="52" y="108" fill="#ffa56b" font-family="ui-monospace, monospace" font-size="11">mymod:item &middot; active</text>
+              </g>
+
+              {/* After state (visible by default / reduced motion) */}
+              <g class="kw-slot-after">
+                <rect x="34" y="62" width="272" height="60" rx="10" fill="#221c12" stroke="#f9c74f" stroke-width="1.6" stroke-dasharray="6 4" />
+                <text x="52" y="89" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="13.5" font-weight="700">[Missing: mymod:item]</text>
+                <text x="52" y="108" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Kept safely in bag (placed objects do not stay)</text>
+              </g>
+            </svg>
+          </figure>
+        </div>
+
+        {/* Owner 2:34 PM ruling — direct-hook save risk warning */}
+        <aside class="kw-risk-callout" aria-labelledby="kw-risk-title">
+          <span class="kw-risk-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+            </svg>
+          </span>
+          <div>
+            <h3 id="kw-risk-title">Watch out for direct-hook save risk across updates</h3>
+            <p>
+              Non-Kiln mods that hook the game directly outside Kiln can break whenever a game update shifts internal structures. Worlds loaded with direct-hook mods carry a serious risk of breaking saves across updates, and <strong>Kiln cannot help recover them</strong>. Building and playing on Kiln keeps update handling inside one managed layer with automatic pre-update backups.
+            </p>
+          </div>
+        </aside>
+
+        <div class="kw-safety-grid" data-reveal-group data-reveal-stagger="28" data-reveal-y="14">
+          {SAFETY_CARDS.map((card) => (
+            <article class="kh-card kw-safety-card">
+              <h3>{card.title}</h3>
+              <p>{card.summary}</p>
+              {card.limit && <p class="kw-safety-limit"><strong>Fine print:</strong> {card.limit}</p>}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* ===================================================================
+          S6. SHARE WITH A MOD AUTHOR
+         =================================================================== */}
+      <section class="kw-section" id="share-author" aria-labelledby="why-share-title">
+        <div class="kh-card kh-card-featured kw-share-card" data-why-share data-url={WHY_PAGE_URL}>
+          <div class="kw-share-grid">
+            <div>
+              <p class="kh-eyebrow">Share with an author</p>
+              <h2 id="why-share-title">Is your favorite mod <em>not on Kiln yet?</em></h2>
+              <p class="kw-share-body">{AUTHOR_POLICY_QUOTE}</p>
+              <p class="kw-share-authors">{AUTHOR_HELP_LINE}</p>
+            </div>
+
+            <div class="kw-share-note-box">
+              <label class="kw-note-label" for="kw-author-note">Ready-to-send note (never posted automatically)</label>
+              <textarea
+                id="kw-author-note"
+                class="kw-note-area"
+                readonly
+                data-share-note
+              >{SHARE_NOTE_TEXT}</textarea>
+              <div class="kw-share-actions">
+                <button type="button" class="kh-btn" data-share-copy data-glimmer>
+                  <Icon name="copy" />
+                  <span>Copy a friendly note</span>
+                </button>
+                <button type="button" class="kh-btn-ghost" data-share-link>
+                  <span>Copy link</span>
+                </button>
+                <a class="kw-text-link" href={WHY_LINKS.discord}>
+                  <span>Ask in #mod-dev</span>
+                  <Icon name="next" />
+                </a>
+              </div>
+              <p class="kw-copy-ok" role="status" aria-live="polite" data-share-feedback></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================
+          S7. GET STARTED — DUAL CTA CARDS
+         =================================================================== */}
+      <section class="kw-section" id="get-started" aria-labelledby="why-start-title">
+        <div class="kw-section-head">
+          <p class="kh-eyebrow">Get started</p>
+          <h2 id="why-start-title">Pick where you want to <em>begin</em>.</h2>
+        </div>
+
+        <div class="kw-cta-grid" data-reveal-group data-reveal-stagger="40" data-reveal-y="14">
+          <article class="kh-card kh-card-featured kw-cta-card">
+            <p class="kh-eyebrow">Players</p>
+            <h3>Play with mods in minutes</h3>
+            <p>
+              Install the Kiln Launcher on Windows, Linux, or Steam Deck, grab a community modpack from Crucible, and join the Discord if you need a hand.
+            </p>
+            <div class="kw-cta-links">
+              <a class="kh-btn" href={WHY_LINKS.download} data-glimmer>
+                <span>Get Kiln</span>
+                <Icon name="arrow" />
+              </a>
+              <a class="kh-btn-ghost" href={WHY_LINKS.packs}>
+                <span>Browse packs</span>
+                <Icon name="next" />
+              </a>
+              <a class="kh-btn-ghost" href={WHY_LINKS.discord}>
+                <span>Join the Discord</span>
+                <Icon name="next" />
+              </a>
+            </div>
+          </article>
+
+          <article class="kh-card kh-card-featured kw-cta-card">
+            <p class="kh-eyebrow">Modders</p>
+            <h3>Start with JSON or jump into C#</h3>
+            <p>
+              Follow the quick start, tune values in the Data Pack Generator, preview visuals in the Effect Builder, or plug your AI coding assistant into Kiln&rsquo;s MCP server.
+            </p>
+            <div class="kw-cta-links">
+              <a class="kh-btn" href={WHY_LINKS.quickStart} data-glimmer>
+                <span>Quick start</span>
+                <Icon name="arrow" />
+              </a>
+              <a class="kh-btn-ghost" href={WHY_LINKS.datapackGenerator}>
+                <span>Data Pack Generator</span>
+                <Icon name="next" />
+              </a>
+              <a class="kh-btn-ghost" href={WHY_LINKS.effectBuilder}>
+                <span>Effect Builder</span>
+                <Icon name="next" />
+              </a>
+              <a class="kh-btn-ghost" href={WHY_LINKS.agents}>
+                <span>Use your AI assistant</span>
+                <Icon name="next" />
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+</KilnLayout>
+
+<script>
+  import { initKilnWhy } from '../../scripts/kiln/kiln-why';
+  initKilnWhy();
+</script>
