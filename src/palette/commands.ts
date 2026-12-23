@@ -23,6 +23,7 @@ export function commands(site: 'wiki' | 'api', recents: boolean): Command[] {
     { id: 'roadmap', title: 'Roadmap', summary: 'What Kiln is working on next, and what shipped.', keywords: 'roadmap plans next features upcoming changelog', url: '/kiln/roadmap', icon: 'map' },
     { id: 'crucible', title: 'Crucible modpacks', summary: 'Find, share and install modpacks.', keywords: 'crucible modpacks packs share browse', url: '/kiln/crucible', icon: 'flask' },
     { id: 'datapack', title: 'Data Pack Generator', summary: 'Make a data pack in the browser: items, recipes, loot and more, without code.', keywords: 'data pack generator datapack json maker no code', url: '/kiln/datapack-generator', icon: 'package' },
+    { id: 'effect-builder', title: 'Effect Builder', summary: 'Put visual effects together in 3D in the browser and take them into your mod.', keywords: 'effect builder vfx visual effects particles glimmerfx 3d maker spell magic', url: '/kiln/effect-builder', icon: 'flask' },
     { id: 'status', title: 'What works today', summary: 'Kiln’s status page: every feature and how far along it is.', keywords: 'status features works known issues', url: '/kiln/wiki/status', icon: 'pulse' },
   ];
   if (recents) list.push({ id: 'clear', title: 'Clear recent pages', summary: 'Forget the pages you opened from the palette (kept in this browser only).', keywords: 'clear recent history forget', icon: 'clock', action: 'clear' });

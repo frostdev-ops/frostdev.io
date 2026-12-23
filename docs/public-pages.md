@@ -90,6 +90,10 @@ previous and next links, reading times and search all come from those two files.
 - Tests: `npm run test:wiki` (the built pages: links, headings, sitemap) and `e2e/wiki.spec.ts` in
   `npm run test:palette:e2e` (Chromium, Firefox and WebKit).
 
+**Effect Builder.** `/kiln/effect-builder` puts visual effects together in 3D in the browser and exports them for a mod. The logic, the stage and the interface are in
+`src/lib/effect-builder` (no page or asset address inside it), the files it loads in `public/projects/kiln/effect-builder`. Effects, shaders and pictures come from the GlimmerFX library:
+`node tools/effect-builder/import.mjs <library folder>` takes a newer one in. Tests: `npm run test:effects`, and `npm run test:effects:e2e` after a build.
+
 **Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
 Its validators compile schemas mirrored from the release identified in `src/lib/datapack/schema/README.md`.
 Its browsable game index carries identifiers, numeric metadata, buff names, and arsenal sources exported from Kiln’s client catalog. Localized names and art for items and creatures come from `assets.kiln.nexus` for the same data build. The browser can also read a catalog from the user’s installation. To include drop-table labels, pass the output of Kiln’s `tools/registrygen/regmap_entries.py` for the same game build as the third argument to `scripts/export-kiln-datapack-index.mjs`. The exporter checks that every drop-table GUID agrees.
