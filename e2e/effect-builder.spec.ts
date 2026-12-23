@@ -188,6 +188,12 @@ test('without WebGL 2 the shelf has its words and the rest still works', async (
   const errors = await open(page);
   await expect(page.locator('.eb-stage')).toContainText('No 3D in this browser');
   await empty(page);
+  // the names are all there is to choose by: none may end in dots
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const cut = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.eb-card .eb-nm > span')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+  expect(await page.locator('.eb-card .eb-nm > span').count()).toBeGreaterThan(50);
+  expect(await cut()).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
   await expect(page.locator('.eb-card .eb-about').first()).toBeVisible();
   await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
@@ -200,6 +206,38 @@ test('without WebGL 2 the shelf has its words and the rest still works', async (
   else await expect(yet).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('files that make no sense end in words, not in an empty page', async ({ page }) => {
+  await page.route('**/library.json', (route) => route.fulfill({ json: {} }));
+  await page.goto('/kiln/effect-builder');
+  await expect(page.locator('.eb').getByRole('alert')).toContainText('The Effect Builder did not start');
+  await expect(page.getByRole('heading', { name: 'Effect Builder', exact: true })).toBeVisible();
+  await page.unroute('**/library.json');
+  await page.getByRole('button', { name: 'Load the page again' }).click();
+  await expect(rows(page).first()).toBeAttached();
+});
+
+for (const width of [1000, 1366, 1600])
+  test(`the stage gets as large as the window and back, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 768 });
+    const errors = await open(page);
+    await started(page);
+    await pause(page);
+    const box = () => page.locator('.eb-canvas').boundingBox(), before = await box();
+    await page.getByRole('button', { name: 'Larger stage', exact: true }).click();
+    await expect.poll(async () => (await box())?.width).toBe(width);
+    const large = (await box())!;
+    expect(large.x).toBe(0);
+    expect(large.y).toBe(0);
+    expect(large.height).toBeGreaterThan(768 - 80);
+    // nothing of the page lies over it: along the top edge and in the corners every place is the tool's
+    const strange = await page.evaluate(() => [[4, 4], [innerWidth / 4, 20], [innerWidth / 2, 20], [innerWidth - 20, 20], [4, innerHeight - 4], [innerWidth - 20, innerHeight - 4]]
+      .filter(([x, y]) => !document.elementFromPoint(x!, y!)?.closest('.eb')).map(String));
+    expect(strange).toEqual([]);
+    await page.getByRole('button', { name: 'Back to the tools', exact: true }).click();
+    await expect.poll(box).toEqual(before);
+    expect(errors).toEqual([]);
+  });
 
 test('nothing moves by itself for those who asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -438,3 +476,29 @@ test('one part at a time, large enough for a finger @phone', async ({ page }) =>
   await page.getByRole('button', { name: 'Close', exact: true }).tap();
   expect(errors).toEqual([]);
 });
+
+for (const [width, height] of [[320, 568], [844, 390]] as const)
+  test(`every button has its place on a ${width}x${height} screen @phone`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const errors = await open(page);
+    await started(page);
+    await pause(page);
+    /** the bars' buttons that are not wholly in the window and in their bar, or lie on one another */
+    const wrong = () => page.evaluate(() => {
+      const bad: string[] = [];
+      for (const bar of document.querySelectorAll('.eb-bar, .eb-look, .eb-transport')) {
+        const room = bar.getBoundingClientRect();
+        if (!room.width) continue;
+        const all = [...bar.querySelectorAll('button, select, input:not([type=file])')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
+        all.forEach(({ name, b }, i) => {
+          if (b.left < Math.max(0, room.left) - 1 || b.right > Math.min(innerWidth, room.right) + 1) bad.push(`${bar.className}: ${name} ${b.left}-${b.right} in ${room.left}-${room.right}`);
+          for (const o of all.slice(i + 1)) if (Math.min(b.right, o.b.right) - Math.max(b.left, o.b.left) > 1 && Math.min(b.bottom, o.b.bottom) - Math.max(b.top, o.b.top) > 1) bad.push(`${bar.className}: ${name} on ${o.name}`);
+        });
+      }
+      return bad;
+    });
+    expect(await page.locator('.eb-look button:visible').count()).toBeGreaterThan(4);
+    expect(await wrong()).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(errors).toEqual([]);
+  });

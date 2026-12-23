@@ -25,5 +25,13 @@ export async function start(root: HTMLElement): Promise<void> {
     fill(first, h('div', { class: 'eb-card-say', role: 'alert' }, icon('warn'), h('h2', {}, 'The effects did not load'), h('p', {}, 'Look at your connection and try again.'), again));
     return;
   }
-  await app(root, data, { assets, guide, source });
+  const bar = root.querySelector('.eb-bar')?.cloneNode(true);
+  try {
+    await app(root, data, { assets, guide, source });
+  } catch (error) {
+    console.error(error);
+    const again = h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => location.reload() } }, 'Load the page again');
+    fill(first, h('div', { class: 'eb-card-say', role: 'alert' }, icon('warn'), h('h2', {}, 'The Effect Builder did not start'), h('p', {}, 'Load the page again. If it stays like this, update the browser.'), again));
+    root.replaceChildren(...(bar ? [bar] : []), first);
+  }
 }

@@ -80,10 +80,6 @@
 
 .eb-panes { display: none; }
 
-/* a stage as large as the window */
-.eb-large { position: fixed; inset: 0; z-index: 60; height: auto; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-.eb-large > .eb-bar, .eb-large > .eb-shelf, .eb-large > .eb-knobs, .eb-large .eb-time { display: none; }
-
 @media (max-width: 1439px) {
   .eb { grid-template-columns: 296px minmax(0, 1fr) 306px; }
   .eb-with { display: none; }
@@ -97,3 +93,7 @@
   .eb-bar-acts .eb-btn:not(.eb-main) span { display: none; }
   .eb-gap { margin: 0 4px; }
 }
+
+/* a stage as large as the window: after the widths above, because it has one column in every window */
+.eb-large { position: fixed; inset: 0; z-index: 60; height: auto; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.eb-large > .eb-bar, .eb-large > .eb-shelf, .eb-large > .eb-knobs, .eb-large .eb-time { display: none; }

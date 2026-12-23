@@ -25,6 +25,8 @@
 .kiln-shell:has(.eb) > .head .logo { font-size: 23px; }
 .kiln-shell:has(.eb) > .head .logo img { width: 32px; height: 32px; }
 @media (max-width: 899px) { .kiln-shell:has(.eb) > .head { padding: 0 14px; } }
+/* a stage as large as the window lies over the header, which is at 4 */
+.kiln-root:has(> .eb-large) { z-index: 5; }
 
 /* the words under the tool */
 .eb-words-below { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 48px; max-width: 1220px; width: 89%; margin: 0 auto; padding: 72px 0 88px; color: var(--muted); }

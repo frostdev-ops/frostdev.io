@@ -77,17 +77,28 @@
 @media (pointer: coarse) and (max-width: 1199px) { .eb .eb-bar-acts .eb-btn:not(.eb-main) { width: 44px; } }
 @media (pointer: coarse) {
   @container eb-stage (max-width: 860px) { .eb-which:not(:empty) { top: 68px; } }
+  /* a phone, upright or on its side: nine signs do not go side by side at that size, and a finger turns the camera anyway */
+  @container eb-stage (max-width: 480px) {
+    .eb-look { left: 8px; right: 8px; }
+    .eb-look button[data-turn] { display: none; }
+    .eb-look .eb-seg { flex: auto; }
+    .eb .eb-look .eb-seg button { flex: 1; min-width: 0; }
+  }
 }
-/* a phone upright: nine signs do not go side by side at that size, and a finger turns the camera anyway */
+/* a phone upright */
 @media (pointer: coarse) and (max-width: 480px) {
-  .eb-look button[data-turn] { display: none; }
-  .eb-look .eb-seg { flex: auto; }
-  .eb .eb-look .eb-seg button { flex: 1; min-width: 0; }
   .eb-which:not(:empty) { top: 62px; }
   .eb-transport { padding: 0 6px; gap: 5px; }
   .eb-transport .eb-clock { min-width: 84px; }
   .eb-transport:has(.eb-back:not([hidden])) .eb-clock { min-width: 44px; }
   .eb-transport:has(.eb-back:not([hidden])) .eb-clock span { display: none; }
+}
+/* the smallest phones: the buttons keep their size, so the words go */
+@media (pointer: coarse) and (max-width: 359px) {
+  .eb-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .eb-bar { padding-left: 6px; }
+  .eb-transport .eb-clock { min-width: 44px; }
+  .eb-transport .eb-clock span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .eb *, .eb *::before, .eb *::after { transition: none !important; }

@@ -91,7 +91,8 @@ previous and next links, reading times and search all come from those two files.
   `npm run test:palette:e2e` (Chromium, Firefox and WebKit).
 
 **Effect Builder.** `/kiln/effect-builder` puts visual effects together in 3D in the browser and exports them for a mod. The logic, the stage and the interface are in
-`src/lib/effect-builder` (no page or asset address inside it), the files it loads in `public/projects/kiln/effect-builder`. Effects, shaders and pictures come from the GlimmerFX library:
+`src/lib/effect-builder` (no page or asset address inside it), the files it loads in `public/projects/kiln/effect-builder`. A build renames that folder to
+`effect-builder-<hash of its files>` (`scripts/effect-files.mjs`), so that a browser never mixes old and new files. Effects, shaders and pictures come from the GlimmerFX library:
 `node tools/effect-builder/import.mjs <library folder>` takes a newer one in. Tests: `npm run test:effects`, and `npm run test:effects:e2e` after a build.
 
 **Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
