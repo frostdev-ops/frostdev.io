@@ -1,0 +1,369 @@
+// Draws one moment: land and figures, the sprites over them, bloom and the tone curve. The passes are the film tool's (stage.py, film_render.py).
+import {
+  AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, HalfFloatType, InstancedBufferAttribute,
+  InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, NearestFilter, NoBlending, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
+  RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, SrcAlphaFactor, Texture, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
+  type IUniform,
+} from 'three';
+import * as glsl from './glsl.ts';
+import { animal, country, groundNet, noisePicture, NOISE_SIDE, person, solids } from './land.ts';
+import { DRAW, GLOW, KS, type LayerNumbers } from './numbers.ts';
+import { FAR, type Cast } from './rules.ts';
+import { DRAWN, type LightNow, type Sprites } from './sim.ts';
+import { axes, type Q, type V3 } from './turn.ts';
+import type { StageLook } from '../types.ts';
+
+/** Where the picture is taken from. fov: up and down, degrees. */
+export interface View {
+  eye: V3;
+  turn: Q;
+  fov: number;
+  /** metres to what it looks at: from far off the haze is thinned, or it would wash a large effect out */
+  distance: number;
+}
+interface Sky { sun: V3; power: number; color: V3; haze: number; ambient: V3; fog: V3; zenith: V3 }
+const DAY: Sky = { sun: [0.45, 0.62, -0.38], power: 1.55, color: [1, 0.93, 0.8], haze: 0.0017, ambient: [0.42, 0.47, 0.55], fog: [0.52, 0.53, 0.52], zenith: [0.24, 0.36, 0.56] };
+const SKIES: Record<StageLook['sky'], Sky> = {
+  day: DAY,
+  night: { sun: [0.3, 0.7, -0.4], power: 0.1, color: [0.55, 0.68, 1], haze: 0.0014, ambient: [0.045, 0.055, 0.085], fog: [0.03, 0.038, 0.056], zenith: [0.008, 0.011, 0.022] },
+  black: { ...DAY, haze: 0, fog: [0, 0, 0], zenith: [0, 0, 0] },
+};
+const NEAR = 0.1, LEVELS = 6, FILM = 720, MOST_PIXELS = 3.7e6, ROW = 256;
+/** How many times over the sprites may cover the whole picture. The library's fullest effects do it 20 times, and some hundred when somebody stands in
+    them. A graphics chip that gets much more is taken away from the page. */
+const COVERED = 700;
+
+/** Everything whose size is the picture's. */
+class Canvases {
+  readonly land: WebGLRenderTarget;
+  readonly light: WebGLRenderTarget;
+  readonly mips: WebGLRenderTarget[] = [];
+  /** so many steps down come before the film's six, on a picture larger than the films were */
+  readonly before: number;
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number, samples: number) {
+    this.width = width;
+    this.height = height;
+    const half = { type: HalfFloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, generateMipmaps: false, stencilBuffer: false } as const;
+    this.land = new WebGLRenderTarget(width, height, { ...half, samples, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: true, depthTexture: new DepthTexture(width, height, UnsignedIntType) });
+    this.light = new WebGLRenderTarget(width, height, { ...half, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter });
+    this.before = Math.max(0, Math.round(Math.log2(height / FILM)));
+    for (let i = 0, w = width, h = height; i < LEVELS + this.before; i++) {
+      w = Math.max(w >> 1, 2);
+      h = Math.max(h >> 1, 2);
+      this.mips.push(new WebGLRenderTarget(w, h, { ...half, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }));
+    }
+  }
+  dispose(): void {
+    this.land.depthTexture?.dispose();
+    for (const t of [this.land, this.light, ...this.mips]) t.dispose();
+  }
+}
+
+interface Batch { from: number; count: number; pictures: Texture[] }
+
+export class Picture {
+  readonly renderer: WebGLRenderer;
+  private canvases: Canvases | null = null;
+  private readonly camera = new OrthographicCamera();
+  private readonly frame: Record<string, IUniform> = {
+    eye: { value: new Vector3() }, axes: { value: new Matrix3() }, lens: { value: new Vector4() }, sun: { value: new Vector4() }, sunColor: { value: new Vector4() }, ambient: { value: new Vector3() },
+    hazeColor: { value: new Vector3() }, zenith: { value: new Vector3() }, lightCount: { value: 0 }, lightPos: { value: Array.from({ length: 16 }, () => new Vector4()) },
+    lightColor: { value: Array.from({ length: 16 }, () => new Vector3()) }, noise: { value: null }, clearing: { value: 0 },
+  };
+  private readonly land = new Scene();
+  private readonly screen = new Scene();
+  private readonly things: { boxes: InstancedBufferGeometry; cones: InstancedBufferGeometry };
+  private readonly ground: Mesh[];
+  private readonly people: Mesh;
+  private readonly copy: RawShaderMaterial;
+  private readonly down: RawShaderMaterial;
+  private readonly up: RawShaderMaterial;
+  private readonly final: RawShaderMaterial;
+  private readonly full: Mesh;
+  private readonly spriteScene = new Scene();
+  private readonly spriteMeshes: Mesh<BufferGeometry, RawShaderMaterial>[] = [];
+  private records: DataTexture;
+  private batches: Batch[] = [];
+  private look: StageLook = { sky: 'day', figure: 'person', ground: true, turn: false };
+  private cast: Cast = { first: [0, 0, 0], second: false };
+  /** the land as it was drawn last: with the same camera and no lights it need not be drawn again */
+  private drawn = '';
+  private order = new Uint32Array(0);
+  private spare = new Uint32Array(0);
+  private keys = new Uint32Array(0);
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    this.renderer.autoClear = false;
+    this.renderer.sortObjects = false;
+    this.renderer.outputColorSpace = LinearSRGBColorSpace;      // the last pass writes the screen's own colours
+    this.renderer.info.autoReset = false;
+
+    const noise = new DataTexture(noisePicture(), NOISE_SIDE, NOISE_SIDE, RedFormat, UnsignedByteType);
+    Object.assign(noise, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, needsUpdate: true });
+    this.frame.noise.value = noise;
+
+    const solid = (vertexShader: string, fragmentShader: string): RawShaderMaterial => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.frame, side: DoubleSide, blending: NoBlending });
+    const triangle = new BufferGeometry();
+    triangle.setDrawRange(0, 3);
+    const add = (scene: Scene, geometry: BufferGeometry, material: RawShaderMaterial): Mesh => {
+      const m = new Mesh(geometry, material);
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+      scene.add(m);
+      return m;
+    };
+    const sky = add(this.land, triangle, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: glsl.FULL_VS, fragmentShader: glsl.SKY_FS, uniforms: this.frame, depthTest: false, depthWrite: false, blending: NoBlending }));
+    const net = groundNet(), field = new BufferGeometry(), inOne = (g: BufferGeometry, points: Float32Array): void => {
+      const split = (at: number): Float32Array => Float32Array.from({ length: points.length / 2 }, (_, i) => points[Math.floor(i / 3) * 6 + at + (i % 3)]);
+      g.setAttribute('position', new BufferAttribute(split(0), 3));
+      g.setAttribute('normal', new BufferAttribute(split(3), 3));
+    };
+    inOne(field, net.points);
+    field.setIndex(new BufferAttribute(net.index, 1));
+    const shape = solids(), thing = solid(glsl.THING_VS, glsl.THING_FS), standing = (from: number, count: number): InstancedBufferGeometry => {
+      const g = new InstancedBufferGeometry();
+      inOne(g, shape.points.subarray(from * 6, (from + count) * 6));
+      return g;
+    };
+    const wild = country(), boxes = standing(0, shape.box), cones = standing(shape.box, shape.cone), figures = standing(0, shape.box);
+    this.fill(boxes, wild.boxes);
+    this.fill(cones, wild.cones);
+    this.fill(figures, []);
+    this.things = { boxes: figures, cones };
+    this.ground = [sky, add(this.land, field, solid(glsl.GROUND_VS, glsl.GROUND_FS)), add(this.land, boxes, thing), add(this.land, cones, thing)];
+    this.people = add(this.land, figures, thing);
+
+    const pass = (fragmentShader: string, more: Record<string, IUniform> = {}): RawShaderMaterial =>
+      new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: glsl.FULL_VS, fragmentShader, uniforms: { source: { value: null }, texel: { value: new Vector2() }, ...more }, depthTest: false, depthWrite: false, blending: NoBlending });
+    this.copy = pass(glsl.COPY_FS);
+    this.down = pass(glsl.DOWN_FS);
+    this.up = pass(glsl.UP_FS);
+    Object.assign(this.up, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor });
+    this.final = pass(glsl.FINAL_FS, { bloom: { value: null }, grain: { value: 1 / 255 } });
+    this.full = add(this.screen, triangle, this.copy);
+    this.records = this.recordsFor(ROW);
+  }
+
+  private fill(g: InstancedBufferGeometry, things: number[][]): void {
+    const part = (from: number): InstancedBufferAttribute => new InstancedBufferAttribute(new Float32Array(things.flatMap((t) => t.slice(from, from + 4))), 4);
+    g.dispose();
+    g.setAttribute('place', part(0));
+    g.setAttribute('size', part(4));
+    g.instanceCount = things.length;
+  }
+  private recordsFor(n: number): DataTexture {
+    const rows = Math.ceil(n / ROW), t = new DataTexture(new Float32Array(ROW * 4 * rows * 4), ROW * 4, rows, RGBAFormat, FloatType);
+    Object.assign(t, { minFilter: NearestFilter, magFilter: NearestFilter, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, generateMipmaps: false });
+    return t;
+  }
+
+  /** How it looks and who is on the stage. */
+  set(look: StageLook, cast: Cast): void {
+    this.look = look;
+    this.cast = cast;
+    const [x, , z] = cast.first, face = cast.first[0] ? -Math.PI / 2 : 0, things: number[][] = [];
+    if (look.figure === 'person') things.push(...person(x, z, face, !cast.first[0]));
+    if (look.figure === 'animal') things.push(...animal(x ? x + 0.8 : 0, z, x ? 0 : face));
+    if (cast.second && look.figure !== 'none') things.push(...person(FAR[0], FAR[2], Math.PI, false));
+    this.fill(this.things.boxes, things);
+    this.people.visible = things.length > 0;
+    this.drawn = '';
+  }
+  resize(width: number, height: number, ratio: number): void {
+    const r = Math.min(ratio, Math.sqrt(MOST_PIXELS / Math.max(width * height, 1)));
+    const w = Math.max(Math.round(width * r), 2), h = Math.max(Math.round(height * r), 2);
+    if (this.canvases?.width === w && this.canvases.height === h) return;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    this.canvases?.dispose();
+    // edges are smoothed where the screen's points are large
+    this.canvases = new Canvases(w, h, r < 1.75 ? 4 : 0);
+    this.drawn = '';
+  }
+
+  /** A library picture, not yet on the graphics chip. */
+  static texture(image: HTMLImageElement): Texture {
+    const t = new Texture(image);
+    Object.assign(t, { flipY: false, premultiplyAlpha: false, colorSpace: SRGBColorSpace, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, needsUpdate: true });
+    return t;
+  }
+
+  /** Puts the sprites in order, far ones first, and writes down what the shader reads. picture: a layer's, null when it is not there yet. */
+  sprites(list: Sprites, layers: LayerNumbers[], { eye, fov }: View, picture: (name: string) => Texture | null): number {
+    const n = list.count, D = list.data, lens = 0.5 / Math.tan((fov * Math.PI) / 360), aspect = this.canvases ? this.canvases.width / this.canvases.height : 1;
+    if (this.order.length < n) [this.order, this.spare, this.keys] = [0, 1, 2].map(() => new Uint32Array(Math.ceil((n * 1.5) / ROW) * ROW));
+    if (this.records.image.height * ROW < n) {
+      this.records.dispose();
+      this.records = this.recordsFor(this.order.length);
+    }
+    const what = layers.map((l) => {
+      const flags = l.sprite.u32[KS.drawFlags], flip = l.sprite.u32[KS.flipbook], glow = l.texture === GLOW, t = l.texture && !glow ? picture(l.texture) : undefined;
+      if (t === null) return null;
+      return { code: (flags & DRAW.additive ? 1 : 0) | (flags & DRAW.lit ? 2 : 0) | (l.flat ? 4 : 0) | (glow ? 8 : 0) | (((flip & 0xffff) || 1) << 9) | (((flip >>> 16) || 1) << 15), texture: t, fade: l.sprite.f32[KS.depthFade] };
+    });
+    // squares of distances are not negative, so as whole numbers they are in the same order; what is equally far stays in the order it came in
+    const near = new Float32Array(this.keys.buffer, 0, n);
+    let { order, spare } = this, m = 0, covered = 0;
+    const cover = (k: number, d: number): number => Math.min((D[k + 7] * lens) / (d * aspect), 1) * Math.min((D[k + 8] * lens) / d, 1);
+    for (let i = 0; i < n; i++) {
+      if (!what[list.layer[i]]) continue;
+      const k = i * DRAWN, x = D[k] - eye[0], y = D[k + 1] - eye[1], z = D[k + 2] - eye[2];
+      near[i] = x * x + y * y + z * z;
+      covered += cover(k, Math.sqrt(near[i]) + 1e-6);
+      order[m++] = i;
+    }
+    if (covered > COVERED) {
+      // evenly out of all that are large
+      const share = COVERED / covered, all = m;
+      m = 0;
+      for (let j = 0, sum = 0; j < all; j++) {
+        const i = order[j];
+        if (cover(i * DRAWN, Math.sqrt(near[i]) + 1e-6) > 0.001) {
+          sum += share;
+          if (sum < 1) continue;
+          sum -= 1;
+        }
+        order[m++] = i;
+      }
+    }
+    const counts = new Uint32Array(2048);
+    for (let shift = 0; shift < 33; shift += 11) {
+      counts.fill(0);
+      for (let i = 0; i < m; i++) counts[(this.keys[order[i]] >>> shift) & 2047]++;
+      for (let b = 2047, sum = 0; b >= 0; b--) { const c = counts[b]; counts[b] = sum; sum += c; }
+      for (let i = 0; i < m; i++) spare[counts[(this.keys[order[i]] >>> shift) & 2047]++] = order[i];
+      [order, spare] = [spare, order];
+    }
+    const out = this.records.image.data as unknown as Float32Array;
+    this.batches = [];
+    let batch: Batch | null = null;
+    for (let i = 0; i < m; i++) {
+      const s = order[i], k = s * DRAWN, w = what[list.layer[s]]!, o = i * 16;
+      if (!batch) this.batches.push((batch = { from: i, count: 0, pictures: [] }));
+      let unit = 31;
+      if (w.texture) {
+        unit = batch.pictures.indexOf(w.texture);
+        if (unit < 0) {
+          if (batch.pictures.length === glsl.UNITS) this.batches.push((batch = { from: i, count: 0, pictures: [] }));
+          unit = batch.pictures.push(w.texture) - 1;
+        }
+      }
+      batch.count++;
+      out[o] = D[k]; out[o + 1] = D[k + 1]; out[o + 2] = D[k + 2]; out[o + 3] = D[k + 7];
+      out[o + 4] = D[k + 3]; out[o + 5] = D[k + 4]; out[o + 6] = D[k + 5]; out[o + 7] = D[k + 6];
+      out[o + 8] = D[k + 9]; out[o + 9] = D[k + 10]; out[o + 10] = D[k + 11]; out[o + 11] = D[k + 12];
+      out[o + 12] = D[k + 8]; out[o + 13] = D[k + 13]; out[o + 14] = w.code | (unit << 4); out[o + 15] = w.fade;
+    }
+    if (m) this.records.needsUpdate = true;
+    return m;
+  }
+
+  /** The picture on the canvas, or in a canvas of its own (still). */
+  draw(view: View, lights: LightNow[], into: Canvases | null = this.canvases, target: WebGLRenderTarget | null = null): void {
+    if (!into) return;
+    const { renderer, frame } = this, sky = SKIES[this.look.sky], [right, up, ahead] = axes(view.turn), lens = 1 / Math.tan((view.fov * Math.PI) / 360), aspect = into.width / into.height;
+    const l = Math.hypot(...sky.sun);
+    frame.eye.value.set(...view.eye);
+    (frame.axes.value as Matrix3).set(right[0], up[0], ahead[0], right[1], up[1], ahead[1], right[2], up[2], ahead[2]);
+    frame.lens.value.set(lens / aspect, lens, NEAR, aspect);
+    frame.sun.value.set(sky.sun[0] / l, sky.sun[1] / l, sky.sun[2] / l, sky.power);
+    frame.sunColor.value.set(...sky.color, view.distance > 40 ? (sky.haze * 40) / view.distance : sky.haze);
+    frame.ambient.value.set(...sky.ambient);
+    frame.hazeColor.value.set(...sky.fog);
+    frame.zenith.value.set(...sky.zenith);
+    frame.clearing.value = view.distance > 24 ? Math.max(view.distance * 1.25, Math.hypot(view.eye[0], view.eye[2]) + 6) : 0;
+    const bright = lights.map((x) => ({ x, power: Math.max(...x.color) * x.radius })).sort((a, b) => b.power - a.power).slice(0, 16);
+    frame.lightCount.value = bright.length;
+    bright.forEach(({ x }, i) => {
+      frame.lightPos.value[i].set(...x.position, x.radius);
+      frame.lightColor.value[i].set(...x.color);
+    });
+
+    const bare = this.look.sky === 'black';
+    this.ground[0].visible = !bare;
+    for (const g of this.ground.slice(1)) g.visible = !bare && this.look.ground;
+    const key = bright.length || into !== this.canvases ? '' : JSON.stringify([view, this.look]);
+    if (!key || key !== this.drawn) {
+      renderer.setRenderTarget(into.land);
+      renderer.setClearColor(0x000000, 1);
+      renderer.clear(true, true, false);
+      renderer.render(this.land, this.camera);
+      this.drawn = into === this.canvases ? key : '';
+    }
+    this.pass(this.copy, into.land.texture, into.light);
+    if (this.batches.length) {
+      this.batches.forEach((b, i) => {
+        const m = (this.spriteMeshes[i] ??= this.spriteMesh());
+        m.geometry.setDrawRange(b.from * 6, b.count * 6);
+        const u = m.material.uniforms;
+        u.sprites.value = this.records;
+        u.sceneDepth.value = into.land.depthTexture;
+        u.pictures.value = Array.from({ length: glsl.UNITS }, (_, k) => b.pictures[k] ?? b.pictures[0] ?? frame.noise.value);
+      });
+      this.spriteMeshes.forEach((m, i) => { m.visible = i < this.batches.length; });
+      renderer.setRenderTarget(into.light);
+      renderer.render(this.spriteScene, this.camera);
+    }
+    let from = into.light;
+    for (const m of into.mips) {
+      this.pass(this.down, from.texture, m, from);
+      from = m;
+    }
+    for (let i = into.mips.length - 1; i > into.before; i--) this.pass(this.up, into.mips[i].texture, into.mips[i - 1], into.mips[i]);
+    this.final.uniforms.bloom.value = into.mips[into.before].texture;
+    this.pass(this.final, into.light.texture, target);
+  }
+  private spriteMesh(): Mesh<BufferGeometry, RawShaderMaterial> {
+    const material = new RawShaderMaterial({
+      glslVersion: GLSL3, vertexShader: glsl.SPRITE_VS, fragmentShader: glsl.SPRITE_FS, side: DoubleSide, depthTest: false, depthWrite: false,
+      uniforms: { ...this.frame, sprites: { value: null }, sceneDepth: { value: null }, pictures: { value: [] } },
+      blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+    });
+    const m = new Mesh(new BufferGeometry(), material);
+    m.frustumCulled = false;
+    m.matrixAutoUpdate = false;
+    this.spriteScene.add(m);
+    return m;
+  }
+  private pass(material: RawShaderMaterial, source: Texture, target: WebGLRenderTarget | null, size?: WebGLRenderTarget): void {
+    this.full.material = material;
+    material.uniforms.source.value = source;
+    if (size) material.uniforms.texel.value.set(1 / size.width, 1 / size.height);
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.screen, this.camera);
+  }
+
+  /** The same moment as points of any size, row 0 at the top. */
+  still(view: View, lights: LightNow[], width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
+    const canvases = new Canvases(width, height, 4), target = new WebGLRenderTarget(width, height, { depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false });
+    try {
+      this.draw(view, lights, canvases, target);
+      const upside = new Uint8Array(width * height * 4), out = new Uint8ClampedArray(width * height * 4), row = width * 4;
+      this.renderer.readRenderTargetPixels(target, 0, 0, width, height, upside);
+      for (let y = 0; y < height; y++) out.set(upside.subarray(y * row, y * row + row), (height - 1 - y) * row);
+      return out;
+    } finally {
+      this.renderer.setRenderTarget(null);
+      canvases.dispose();
+      target.dispose();
+      this.drawn = '';
+    }
+  }
+  /** Lets go of all that is on the graphics chip. What is drawn after comes there again by itself: so it is when the chip went away. */
+  release(): void {
+    for (const scene of [this.land, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as RawShaderMaterial).dispose(); } });
+    for (const m of [this.copy, this.down, this.up, this.final]) m.dispose();
+    this.canvases?.dispose();
+    this.records.dispose();
+    this.frame.noise.value?.dispose();
+    this.drawn = '';
+  }
+  dispose(): void {
+    this.release();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+}

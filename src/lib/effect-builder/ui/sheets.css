@@ -1,0 +1,100 @@
+/* The sheets: taking it home, and bringing something in. */
+.eb-sheet { width: min(1130px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; border: 1px solid var(--eb-line-strong); border-radius: 14px; background: #171413; color: var(--eb-text); box-shadow: 0 30px 90px #000a; overflow: hidden; }
+.eb-sheet[open] { display: grid; grid-template: 64px minmax(0, 1fr) / minmax(0, 1fr); }
+.eb-sheet::backdrop { background: #0a0908b8; }
+.eb-sheet > header { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 24px; border-bottom: 1px solid var(--eb-line); }
+.eb-sheet h2 { font: 560 23px/1 var(--eb-serif); letter-spacing: -.025em; }
+.eb-sheet > header button { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; color: var(--eb-dim); }
+.eb-sheet > header button:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-export { height: min(700px, calc(100dvh - 32px)); }
+.eb-export-in { display: grid; grid-template-columns: 350px minmax(0, 1fr); min-height: 0; }
+.eb-ways { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 18px; border-right: 1px solid var(--eb-line); background: var(--eb-panel); overflow: hidden auto; }
+.eb-shot-big { position: relative; flex: none; aspect-ratio: 12 / 7; margin-bottom: 4px; border-radius: 10px; overflow: hidden; background: #000; }
+.eb-shot-big img { width: 100%; height: 100%; object-fit: cover; }
+.eb-shot-big img:not([src]) { visibility: hidden; }
+.eb-shot-big .eb-btn { position: absolute; right: 8px; top: 8px; height: 30px; background: #0f0d0ccc; border: 1px solid #ffffff1f; color: #fff; font-size: 12.5px; }
+.eb-way { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 13px; padding: 14px 15px 15px; border-radius: 10px; border: 1px solid var(--eb-line); color: var(--eb-dim); }
+.eb-way .eb-i { width: 22px; height: 22px; margin-top: 1px; color: var(--eb-faint); }
+.eb-way b { display: block; color: var(--eb-text); font-size: 15px; font-weight: 640; }
+.eb-way > span > span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; }
+.eb-way:hover { border-color: var(--eb-line-strong); }
+.eb-way[aria-pressed=true] { background: var(--eb-raised); border-color: var(--eb-text); }
+.eb-way[aria-pressed=true] .eb-i { color: var(--eb-text); }
+
+.eb-what { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; padding: 18px 24px 22px; overflow: hidden auto; }
+.eb-what-page { display: flex; flex-direction: column; gap: 14px; }
+.eb-what > *, .eb-what-page > * { flex: none; min-width: 0; }
+.eb-mod { display: flex; align-items: center; gap: 11px; color: var(--eb-dim); font-size: 13.5px; }
+.eb-mod input { width: 210px; height: 34px; padding: 0 11px; border-radius: 7px; background: var(--eb-deep); border: 1px solid var(--eb-line-strong); font: 13px var(--eb-mono); }
+.eb-goes { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border-radius: 10px; background: #2a1c12; color: #ecc9ae; font-size: 13.5px; line-height: 1.4; }
+.eb-goes > .eb-i { color: #ffb27d; }
+.eb-goes b { color: var(--eb-text); font-weight: 620; }
+.eb-goes p { flex: 1; min-width: 0; }
+.eb-tabbed { display: grid; gap: 14px; }
+.eb-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--eb-line); }
+.eb-tabs button { position: relative; padding: 9px 13px 11px; color: var(--eb-faint); font-weight: 560; }
+.eb-tabs button:hover { color: var(--eb-text); }
+.eb-tabs button[aria-selected=true] { color: var(--eb-text); }
+.eb-tabs button[aria-selected=true]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--eb-ember); }
+.eb-tab-page { display: grid; gap: 12px; min-width: 0; }
+.eb-code { min-width: 0; border-radius: 10px; background: #0f0d0c; border: 1px solid var(--eb-line); overflow: hidden; }
+.eb-code-cap { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 7px 0 15px; border-bottom: 1px solid var(--eb-line); color: var(--eb-faint); font-size: 12.5px; }
+.eb-code-cap .eb-btn { height: 31px; }
+.eb-code pre { max-height: 330px; padding: 13px 16px 15px; border: 0; background: none; font: 13px/1.75 var(--eb-mono); color: #d9c9be; white-space: pre; tab-size: 4; overflow: auto; }
+.eb-code pre code { font: inherit; background: none; }
+.eb-code pre:focus-visible { outline-offset: -3px; }
+.eb-c-note { color: #9b8d83; }
+.eb-c-text { color: #efca93; }
+.eb-c-word { color: #ffae7d; }
+.eb-c-value { color: #bfd9bd; }
+.eb-c-dot { display: inline-block; width: 9px; height: 9px; margin: 0 4px 0 3px; border-radius: 50%; background: var(--c); }
+.eb-needs h3 { margin-bottom: 4px; font-size: 13px; font-weight: 640; }
+.eb-needs ul, .eb-inside { list-style: none; }
+.eb-needs li, .eb-inside li { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--eb-line); color: var(--eb-dim); font-size: 13.5px; }
+.eb-needs li > span, .eb-inside li > span { flex: 1; min-width: 0; }
+.eb-not-yet { display: block; margin-top: 2px; color: #ecc9ae; }
+.eb-needs li .eb-i, .eb-inside li .eb-i { width: 18px; height: 18px; color: var(--eb-faint); }
+.eb-needs li .eb-btn { height: 30px; }
+.eb-sheet code { font: 12.5px var(--eb-mono); color: var(--eb-text); overflow-wrap: anywhere; }
+.eb-hint { color: var(--eb-faint); font-size: 13px; line-height: 1.45; }
+.eb-cannot { display: flex; gap: 10px; padding: 14px 16px; border-radius: 10px; background: var(--eb-raised); color: var(--eb-dim); }
+.eb-cannot .eb-i { color: #ffb27d; }
+.eb-try, .eb-zip { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 17px; border-radius: 10px; background: var(--eb-raised); border: 1px solid var(--eb-line-strong); }
+.eb-try p, .eb-zip p { margin-top: 3px; color: var(--eb-dim); font-size: 13px; line-height: 1.45; }
+.eb-try b, .eb-zip b { font-size: 15px; font-weight: 640; }
+.eb-save { display: grid; flex: none; justify-items: end; gap: 5px; max-width: 220px; }
+.eb-went-wrong { color: #ffb27d; font-size: 12.5px; }
+.eb-went-wrong:empty { display: none; }
+
+.eb-opening { width: min(560px, calc(100vw - 32px)); }
+.eb-open-in { display: grid; gap: 18px; padding: 20px 24px 24px; overflow: auto; }
+.eb-drop { display: grid; justify-items: center; gap: 4px; padding: 26px 18px; border: 1.5px dashed #5d4f46; border-radius: 12px; color: var(--eb-dim); text-align: center; cursor: pointer; }
+.eb-drop:hover, .eb-drop:focus-within { border-color: var(--eb-accent); background: var(--eb-panel); }
+.eb-drop b { color: var(--eb-text); font-weight: 620; font-size: 15px; }
+.eb-drop .eb-i { width: 26px; height: 26px; margin-bottom: 4px; }
+.eb-paste { display: grid; justify-items: start; gap: 8px; }
+.eb-paste h3 { font-size: 14px; font-weight: 620; }
+.eb-paste textarea { width: 100%; padding: 10px 12px; border-radius: 9px; background: var(--eb-deep); border: 1px solid var(--eb-line-strong); font: 13px/1.6 var(--eb-mono); resize: vertical; }
+.eb-paste textarea::placeholder { color: var(--eb-faint); opacity: 1; }
+.eb-said { display: grid; gap: 7px; }
+.eb-said:empty { display: none; }
+.eb-said p:not(.eb-hint) { display: flex; gap: 9px; color: #ecc9ae; font-size: 13px; line-height: 1.4; }
+.eb-said .eb-i { width: 17px; height: 17px; color: #ffb27d; }
+.eb-said .eb-ok, .eb-said .eb-ok .eb-i { color: var(--eb-text); }
+
+@media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
+  .eb-sheet { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .eb-opening { height: auto; margin-bottom: 0; border-radius: 14px 14px 0 0; }
+  .eb-sheet[open] { grid-template-rows: 54px minmax(0, 1fr); }
+  .eb-sheet > header { padding: 0 8px 0 16px; }
+  .eb-export-in { display: block; overflow: auto; }
+  .eb-ways { padding: 14px 16px; border: 0; border-bottom: 1px solid var(--eb-line); overflow: visible; }
+  .eb-shot-big { display: none; }
+  .eb-way { padding: 11px 13px 12px; }
+  .eb-what { padding: 16px; overflow: visible; }
+  .eb-try, .eb-zip, .eb-goes { flex-wrap: wrap; }
+  .eb-tabs { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
+  .eb-tabs button { white-space: nowrap; }
+  .eb-code pre { font-size: 12px; }
+  .eb-open-in { padding: 16px; }
+}

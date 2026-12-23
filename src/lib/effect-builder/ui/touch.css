@@ -1,0 +1,95 @@
+/* For fingers: everything one presses answers to 44 pixels each way, and what is pulled does not stop the page from scrolling. Comes last. */
+@media (pointer: coarse) {
+  .eb-btn, .eb-btn.eb-only, .eb .eb-bar-acts .eb-btn, .eb-looking .eb-btn, .eb-code-cap .eb-btn, .eb-needs li .eb-btn, .eb-shot-big .eb-btn, .eb-back { height: 44px; min-width: 44px; }
+  .eb-seg { padding: 2px; }
+  .eb .eb-seg button { min-width: 44px; height: 44px; }
+  .eb-go { width: 44px; height: 44px; }
+  .eb-news button { height: 44px; min-width: 44px; }
+  .eb-news button[aria-label] { display: grid; place-items: center; }
+  .eb-sheet > header button { width: 44px; height: 44px; }
+
+  /* the shelf */
+  .eb-rail button { flex: 0 0 48px; min-width: 52px; min-height: 46px; }
+  .eb-search { height: 44px; }
+  .eb-signs { grid-template-columns: repeat(14, 44px); overflow: auto hidden; scrollbar-width: none; }
+  .eb-signs button { height: 44px; }
+  .eb-groups { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; }
+  .eb-groups button { flex: none; height: 44px; min-width: 44px; padding: 0 13px; text-align: center; }
+  .eb-tag { position: relative; height: 32px; padding: 0 11px; }
+  .eb-tag::after { content: ''; position: absolute; inset: -7px 0; }
+  .eb-plus { width: 34px; height: 34px; right: 6px; top: calc(100% - 23px - 40px); }
+  .eb-plus::after { content: ''; position: absolute; inset: -6px; }
+
+  /* the time line: a finger that goes up or down scrolls the rows, one that goes sideways pulls. Only the chosen row has ends to take hold of. */
+  .eb-time { --eb-row: 48px; }
+  .eb-ruler { height: 44px; }
+  .eb-corner button { display: grid; width: 44px; height: 44px; }
+  .eb-ruler span { top: 12px; }
+  .eb-marker::before { top: 26px; }
+  .eb-land, .eb-snap { top: 44px; }
+  .eb-span { top: 2px; bottom: 2px; touch-action: pan-y; }
+  .eb-acts button { width: 44px; height: 44px; }
+  .eb-row:not(.eb-on) .eb-end { display: none; }
+  .eb-end { width: 26px; }
+  .eb-left { left: -13px; }
+  .eb-rightend { right: -13px; }
+  .eb-row .eb-left::after { left: 15px; }
+  .eb-row .eb-rightend::after { left: 6px; }
+  .eb-fade-knob { width: 14px; height: 14px; margin-left: -7px; }
+  .eb-fade-knob::after { inset: -9px; }
+
+  /* the settings */
+  .eb-chip, .eb-pick, .eb-switch, .eb-val, .eb-curve-box .eb-val { height: 44px; min-height: 44px; }
+  .eb-chip { padding: 0 13px 0 9px; }
+  .eb-well { width: 26px; height: 26px; }
+  .eb-knob { min-height: 46px; }
+  .eb-open, .eb-square { height: 46px; }
+  .eb-square { width: 46px; }
+  .eb-open > :not(svg) { line-height: 44px; }
+  .eb-own-name { min-height: 44px; }
+  .eb-tints { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+  .eb-tints button { position: relative; height: 40px; }
+  .eb-tints button::after { content: ''; position: absolute; inset: -2px; }
+  .eb-track, .eb input[type=range] { height: 44px; }
+  .eb-track::before { inset: 21px 0; }
+  .eb-good { top: 19px; bottom: 19px; }
+  .eb-between { top: 20px; bottom: 20px; }
+  .eb-dot { top: 19px; }
+  .eb-usual { top: 15px; bottom: 15px; }
+  .eb input[type=range]::-webkit-slider-runnable-track { height: 44px; }
+  .eb input[type=range]::-moz-range-track { height: 44px; }
+  .eb input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: 11px; }
+  .eb input[type=range]::-moz-range-thumb { width: 22px; height: 22px; }
+  .eb-named-label { touch-action: pan-y; }
+  .eb-map, .eb-curve { touch-action: pan-y; }
+  .eb-map-knob, .eb-map-arrow, .eb-curve-dot { touch-action: none; }
+  .eb-ramp-line { padding-bottom: 14px; }
+  .eb-ramp-band { height: 34px; }
+  .eb-ramp-dots, .eb-ramp-dots button { height: 22px; }
+  .eb-ramp-dots button { width: 22px; margin-left: -11px; }
+  .eb-ramp-dots button::after { content: ''; position: absolute; inset: -13px; }
+  .eb-advice button { min-height: 44px; }
+
+  /* the sheets */
+  .eb-tabs button { min-height: 46px; }
+  .eb-mod input { height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 1199px) { .eb .eb-bar-acts .eb-btn:not(.eb-main) { width: 44px; } }
+@media (pointer: coarse) {
+  @container eb-stage (max-width: 860px) { .eb-which:not(:empty) { top: 68px; } }
+}
+/* a phone upright: nine signs do not go side by side at that size, and a finger turns the camera anyway */
+@media (pointer: coarse) and (max-width: 480px) {
+  .eb-look button[data-turn] { display: none; }
+  .eb-look .eb-seg { flex: auto; }
+  .eb .eb-look .eb-seg button { flex: 1; min-width: 0; }
+  .eb-which:not(:empty) { top: 62px; }
+  .eb-transport { padding: 0 6px; gap: 5px; }
+  .eb-transport .eb-clock { min-width: 84px; }
+  .eb-transport:has(.eb-back:not([hidden])) .eb-clock { min-width: 44px; }
+  .eb-transport:has(.eb-back:not([hidden])) .eb-clock span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eb *, .eb *::before, .eb *::after { transition: none !important; }
+  .eb-wait i, .eb-busy i { animation: none; border-color: var(--eb-text); }
+}

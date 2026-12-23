@@ -1,0 +1,1752 @@
+[
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 0,
+    "id": "motion.gather",
+    "name": "Draw in",
+    "about": "Sprites rush in from all round to one point.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Start distance", "about": "How far from the middle the sprites start.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 2, "id": "turns", "name": "Swirl", "about": "Turns round the middle on the way in. Below 0 they go the other way.", "unit": "turns", "min": -2, "max": 2, "step": 0.01 },
+      { "index": 3, "id": "above", "name": "Start higher", "about": "How much higher they start, as a share of the start distance.", "unit": "share", "min": -1, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "flat", "name": "Flatness", "about": "0 comes from a ball round the middle, 1 from a flat circle.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 1,
+    "id": "motion.burst",
+    "name": "Burst",
+    "about": "Sprites fly out from a point, slow down, and can fall.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Fly speed", "about": "How fast they leave the middle. Each sprite gets its own share of it.", "unit": "m/s", "min": 0, "max": 60, "step": 0.1 },
+      { "index": 2, "id": "aim", "name": "Lowest aim", "about": "Where they may fly: -1 all round, 0 level and up, 1 straight up only.", "min": -1, "max": 1, "step": 0.05 },
+      { "index": 3, "id": "gravity", "name": "Gravity", "about": "How fast they fall more and more. Below 0 they rise.", "min": -10, "max": 25, "step": 0.1 },
+      { "index": 4, "id": "drag", "name": "Air drag", "about": "How fast the air stops them. More drag means they stop closer.", "min": 0.1, "max": 10, "step": 0.1 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "They start this far from the middle, not at one point.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 6, "id": "height", "name": "Height share", "about": "How tall the burst is: 1 round like a ball, less is squashed.", "unit": "share", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 7, "id": "floor", "name": "Floor depth", "about": "Sprites stop on a floor this far below the effect. 0: no floor.", "unit": "m", "min": 0, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 2,
+    "id": "motion.trail",
+    "name": "Left behind",
+    "about": "What flies drops sprites along its way. They stay, then drift.",
+    "knobs": [
+      { "index": 1, "id": "flight", "name": "Flight speed", "about": "How fast the thing that carries the effect flies. It closes the gaps.", "unit": "m/s", "min": 0, "max": 80, "step": 1 },
+      { "index": 2, "id": "radius", "name": "Trail radius", "about": "How far from the flight line they are left.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 3, "id": "braid", "name": "Twist or lift", "about": "With strands: turns a meter. Without: meters left higher or lower.", "min": -3, "max": 3, "step": 0.05 },
+      { "index": 4, "id": "strands", "name": "Strands", "about": "Threads that wind round the flight line. 0: a loose cloud.", "unit": "count", "min": 0, "max": 8, "step": 1 },
+      { "index": 5, "id": "wander", "name": "Wander", "about": "How fast each sprite drifts off in its own direction.", "unit": "m/s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "back", "name": "Push back", "about": "How fast they are pushed backward. Below 0 they go along.", "unit": "m/s", "min": -5, "max": 10, "step": 0.1 },
+      { "index": 7, "id": "behind", "name": "Distance behind", "about": "How far behind the carrier they appear.", "unit": "m", "min": 0, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 3,
+    "id": "motion.orbit",
+    "name": "Orbit round a body",
+    "about": "Sprites circle the middle, as threads or as a loose ring.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Circle radius", "about": "How wide the circle is.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Middle height", "about": "Height of the middle of the circles above the effect.", "unit": "m", "min": -2, "max": 4, "step": 0.01 },
+      { "index": 3, "id": "turn", "name": "Turn speed", "about": "How fast they circle. Below 0 they go the other way.", "unit": "rad/s", "min": -12, "max": 12, "step": 0.1 },
+      { "index": 4, "id": "span", "name": "Height spread", "about": "How far apart the rings are from the lowest to the highest.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 5, "id": "strands", "name": "Threads", "about": "Number of long threads. 0: single sprites in a loose ring.", "unit": "count", "min": 0, "max": 8, "step": 1 },
+      { "index": 6, "id": "wave", "name": "Up and down", "about": "How far the rings wave up and down.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "climb", "name": "Climb speed", "about": "Loose ring only: how fast sprites climb through the height spread.", "unit": "m/s", "min": -3, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 4,
+    "id": "motion.winding-beam",
+    "name": "Winding beam",
+    "about": "Sprites wind round a 10 m line and run along it.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Winding radius", "about": "How far the strands wind out from the middle of the line.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 2, "id": "turns", "name": "Turns", "about": "How often the strands wind round the line. More turns also spin faster.", "unit": "turns", "min": -8, "max": 8, "step": 0.25 },
+      { "index": 3, "id": "strands", "name": "Strands", "about": "How many strands wind side by side.", "unit": "count", "min": 1, "max": 8, "step": 1 },
+      { "index": 4, "id": "flow", "name": "Flow speed", "about": "Line lengths the sprites move in a second. Below 0 they run back.", "min": -4, "max": 4, "step": 0.01 },
+      { "index": 5, "id": "scatter", "name": "Scatter", "about": "How far each sprite is thrown off its strand.", "unit": "m", "min": 0, "max": 1, "step": 0.005 },
+      { "index": 6, "id": "narrow", "name": "Narrowing", "about": "How much the winding shrinks to the far end. 1: to a point.", "unit": "share", "min": -1, "max": 1, "step": 0.05 },
+      { "index": 7, "id": "fall", "name": "Falls after", "about": "Age at which each sprite lets go and drops. 0: never.", "unit": "s", "min": 0, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 5,
+    "id": "motion.sheet",
+    "name": "Picture along a line",
+    "about": "One picture lies along the whole 10 m line. It can strike again and again.",
+    "knobs": [
+      { "index": 1, "id": "roll", "name": "Turned about line", "about": "Turns the flat picture round the line. Use three sheets a third apart.", "unit": "turns", "min": 0, "max": 1, "step": 0.0001 },
+      { "index": 2, "id": "strikes", "name": "Strikes a second", "about": "0: one steady picture. Else a new angle this often. Above 2 it flickers.", "min": 0, "max": 30, "step": 1 },
+      { "index": 3, "id": "run", "name": "Run-out time", "about": "Seconds until it has reached the far end. 0: there at once.", "unit": "s", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "spin", "name": "Roll speed", "about": "Turns the picture rolls round the line in a second.", "min": -3, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "height", "name": "Line height", "about": "Height of the line above the effect.", "unit": "m", "min": -2, "max": 3, "step": 0.05 },
+      { "index": 6, "id": "glow", "name": "Glow from", "about": "Seconds until only a dim glow is left. 0: never.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 7, "id": "left", "name": "Glow strength", "about": "How bright the glow that is left is.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "mesh": "quad-xz" },
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 6,
+    "id": "motion.cone",
+    "name": "Cone spray",
+    "about": "Sprites shoot forward in a cone and slow down toward its end.",
+    "knobs": [
+      { "index": 1, "id": "reach", "name": "Reach", "about": "How far forward the sprites get.", "unit": "m", "min": 0, "max": 20, "step": 0.1 },
+      { "index": 2, "id": "angle", "name": "Half angle", "about": "Half the width of the cone, in radians. 0.35 is about 20 degrees.", "min": 0, "max": 3.15, "step": 0.01 },
+      { "index": 3, "id": "curl", "name": "Curl", "about": "How much the sprites curl to the sides, in radians.", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "lift", "name": "Rise at the end", "about": "How far they rise by the end. Below 0 they sink.", "unit": "m", "min": -3, "max": 6, "step": 0.1 },
+      { "index": 5, "id": "start", "name": "Start length", "about": "Sprites are born up to this far in front.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 6, "id": "tall", "name": "Cone height", "about": "How tall the cone is compared with its width.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "floor", "name": "Floor below", "about": "Sprites stop on a floor this far below the effect. 0: none.", "unit": "m", "min": 0, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 7,
+    "id": "motion.front",
+    "name": "Running ring",
+    "about": "A ring of puffs or flames that runs outward over the ground.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the ring leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out the ring goes.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Height", "about": "How high the puffs or flames stand.", "unit": "m", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 4, "id": "start", "name": "Start radius", "about": "The ring begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "depth", "name": "Ring depth", "about": "Share by which the slowest sprites lag behind the fastest.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "tumble", "name": "Tumbling", "about": "How fast the puffs roll over and over. Only without flames.", "unit": "rad/s", "min": -10, "max": 10, "step": 0.1 },
+      { "index": 7, "id": "lean", "name": "Flames lean back", "about": "0: rolling puffs. Above 0: flames that lean back by this share of height.", "unit": "share", "min": 0, "max": 2, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 8,
+    "id": "motion.tail",
+    "name": "Towed tail",
+    "about": "A chain that follows behind what flies and bends with its way.",
+    "knobs": [
+      { "index": 1, "id": "length", "name": "Tail length", "about": "How long the tail is.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 2, "id": "end", "name": "Radius at the end", "about": "How far out the end of the tail is. For a solid body: its radius.", "unit": "m", "min": 0, "max": 2, "step": 0.005 },
+      { "index": 3, "id": "turns", "name": "Turns", "about": "How often it winds round over its length.", "unit": "turns", "min": -4, "max": 4, "step": 0.05 },
+      { "index": 4, "id": "begin", "name": "Start angle", "about": "Where it starts round the axis. Give two threads different values.", "unit": "turns", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "kind", "name": "Kind", "about": "A thin thread, a loose crowd, or a stiff body that goes out with the flight.", "min": 0, "max": 2, "step": 0.5, "choices": [{ "value": 0, "name": "A thread" },{ "value": 1, "name": "A loose crowd" },{ "value": 2, "name": "A solid body" }] },
+      { "index": 6, "id": "head", "name": "Head radius or gleam", "about": "Thread or crowd: radius at the head. Solid body: brightness of a gleam.", "min": 0, "max": 4, "step": 0.005 },
+      { "index": 7, "id": "lift", "name": "End lift or spin", "about": "Thread or crowd: meters the end rises. Solid body: turns a second.", "min": -2, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 9,
+    "id": "motion.patch",
+    "name": "Patch on the ground",
+    "about": "Spikes, flames or veils that come up on a patch or along a wall.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "Size of the patch, or half the length of a wall.", "unit": "m", "min": 0, "max": 15, "step": 0.05 },
+      { "index": 2, "id": "speed", "name": "Wake speed", "about": "How fast the patch wakes from the middle. Below 0: veils fall for so long.", "min": -3, "max": 900, "step": 0.01 },
+      { "index": 3, "id": "height", "name": "Height", "about": "How high the pieces stand, or the veils hang.", "unit": "m", "min": 0, "max": 15, "step": 0.05 },
+      { "index": 4, "id": "lean", "name": "Lean outward", "about": "How far the tops lean out, as a share of their height.", "unit": "share", "min": -2, "max": 2, "step": 0.01 },
+      { "index": 5, "id": "wall", "name": "Wall depth", "about": "0: a round patch. Above 0: a wall across, this deep.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "hollow", "name": "Hollow or width", "about": "Round: 1 pushes all to the rim, below 0 presses flat. Wall: width share.", "min": -0.9, "max": 1.5, "step": 0.01 },
+      { "index": 7, "id": "sway", "name": "Sway", "about": "How far the tops sway.", "unit": "m", "min": 0, "max": 0.5, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 10,
+    "id": "motion.fall",
+    "name": "Falling",
+    "about": "Sprites fall from above again and again, like drips or embers.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the area is that they fall in.", "unit": "m", "min": 0, "max": 20, "step": 0.02 },
+      { "index": 2, "id": "height", "name": "Fall height", "about": "How high above the foot they start.", "unit": "m", "min": 0.1, "max": 30, "step": 0.05 },
+      { "index": 3, "id": "speed", "name": "Fall speed", "about": "How fast they fall.", "unit": "m/s", "min": 0, "max": 30, "step": 0.05 },
+      { "index": 4, "id": "slant", "name": "Slant", "about": "Meters aside for every meter of height.", "min": -2, "max": 2, "step": 0.05 },
+      { "index": 5, "id": "sway", "name": "Sway", "about": "How far they swing about while they fall.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "foot", "name": "Foot height", "about": "Height of the lower end above the effect. Below 0 is under it.", "unit": "m", "min": -2, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 11,
+    "id": "motion.rise",
+    "name": "Rising",
+    "about": "Sprites rise from a disc or ring. They can wind and draw together.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the disc or ring is.", "unit": "m", "min": 0, "max": 15, "step": 0.02 },
+      { "index": 2, "id": "height", "name": "Rise height", "about": "How high they rise. Below 0 they sink.", "unit": "m", "min": -3, "max": 10, "step": 0.05 },
+      { "index": 3, "id": "turns", "name": "Turns", "about": "How often they wind round on the way up.", "unit": "turns", "min": -4, "max": 4, "step": 0.05 },
+      { "index": 4, "id": "together", "name": "Draw together", "about": "1: they meet in the middle. Below 0: they spread out.", "unit": "share", "min": -1, "max": 1, "step": 0.05 },
+      { "index": 5, "id": "foot", "name": "Foot height", "about": "Height they start at.", "unit": "m", "min": -2, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "ring", "name": "Ring or disc", "about": "0 fills the whole disc, 1 only its rim.", "unit": "share", "min": 0, "max": 1, "step": 0.05 },
+      { "index": 7, "id": "slow", "name": "Slow start", "about": "0: an even rise. 1: they start slowly.", "unit": "share", "min": 0, "max": 1, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 12,
+    "id": "motion.stroke",
+    "name": "Drawn ring or star",
+    "about": "A ring or star is drawn line by line, flashing where the pen is.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "Size of the ring or star.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 2, "id": "draw", "name": "Draw time", "about": "Seconds to draw it. 0: all at once.", "unit": "s", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 3, "id": "strokes", "name": "Strokes or points", "about": "Ring: number of strokes. Star: number of points.", "unit": "count", "min": 1, "max": 64, "step": 1 },
+      { "index": 4, "id": "turn", "name": "Turn speed", "about": "How fast the whole drawing turns.", "unit": "rad/s", "min": -6, "max": 6, "step": 0.1 },
+      { "index": 5, "id": "skip", "name": "Star step", "about": "0: a ring. Else a star: each line goes this many points further.", "unit": "count", "min": 0, "max": 12, "step": 1 },
+      { "index": 6, "id": "height", "name": "Height", "about": "Height of the drawing above the effect.", "unit": "m", "min": -2, "max": 4, "step": 0.05 },
+      { "index": 7, "id": "upright", "name": "Lie or stand", "about": "Whether it lies flat or stands upright.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "Lies flat" },{ "value": 1, "name": "Stands upright" }] }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.075 }
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 13,
+    "id": "motion.billow",
+    "name": "Billowing cloud",
+    "about": "Puffs swell up in a cloud, turn slowly and rise or sink.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the cloud gets.", "unit": "m", "min": 0.05, "max": 12, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Height", "about": "How tall the cloud is.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 3, "id": "turn", "name": "Turn speed", "about": "How fast the cloud turns. The middle turns faster than the rim.", "unit": "rad/s", "min": -3, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "rise", "name": "Rise speed", "about": "How fast puffs rise. Below 0 they sink.", "unit": "m/s", "min": -3, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "swell", "name": "Swell time", "about": "Seconds a puff takes to get to its full place.", "unit": "s", "min": 0.01, "max": 5, "step": 0.01 },
+      { "index": 6, "id": "hollow", "name": "Hollow", "about": "0: full to the middle. 1: puffs only at the rim.", "unit": "share", "min": 0, "max": 1, "step": 0.05 },
+      { "index": 7, "id": "foot", "name": "Foot height", "about": "Height of the lowest puffs above the effect.", "unit": "m", "min": -3, "max": 4, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 14,
+    "id": "motion.arms",
+    "name": "Spiral arms",
+    "about": "Sprites turn round the middle in arms, like a storm.",
+    "knobs": [
+      { "index": 1, "id": "inner", "name": "Inner radius", "about": "Where the arms begin.", "unit": "m", "min": 0.05, "max": 10, "step": 0.05 },
+      { "index": 2, "id": "outer", "name": "Outer radius", "about": "Where the arms end.", "unit": "m", "min": 0, "max": 25, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Height", "about": "Height of the arms above the effect.", "unit": "m", "min": -3, "max": 30, "step": 0.1 },
+      { "index": 4, "id": "speed", "name": "Turn speed", "about": "How fast the arms turn. The middle is faster.", "unit": "rad/s", "min": -5, "max": 5, "step": 0.01 },
+      { "index": 5, "id": "thick", "name": "Thickness", "about": "How far sprites sit above and below the arms.", "unit": "m", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 6, "id": "arms", "name": "Arms", "about": "Number of arms.", "unit": "count", "min": 1, "max": 12, "step": 1 },
+      { "index": 7, "id": "wind", "name": "Winding", "about": "How far the arms wind from the inner end to the outer, in radians.", "min": -6, "max": 6, "step": 0.1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 15,
+    "id": "motion.stream",
+    "name": "Stream along a line",
+    "about": "Sprites flow along a bowed path to a point 10 m ahead.",
+    "knobs": [
+      { "index": 1, "id": "bow", "name": "Bow", "about": "How far the path bends out from the straight line.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 2, "id": "strands", "name": "Strands", "about": "Number of paths. One lies flat in a plane, more wind round.", "unit": "count", "min": 1, "max": 8, "step": 1 },
+      { "index": 3, "id": "wobble", "name": "Wobble", "about": "How far each sprite sits off its path.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "spread", "name": "Leave spread", "about": "How far apart they set off, as a share of their life.", "unit": "share", "min": 0, "max": 0.95, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 16,
+    "id": "motion.slash",
+    "name": "Slash",
+    "about": "A curved cut in front that is drawn from one side to the other.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "Size of the curve.", "unit": "m", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 2, "id": "sweep", "name": "Sweep", "about": "How far round the curve goes, in radians.", "min": 0, "max": 6.3, "step": 0.05 },
+      { "index": 3, "id": "time", "name": "Cut time", "about": "Seconds the cut takes to be drawn.", "unit": "s", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "tilt", "name": "Tilt", "about": "How far the cut leans over, in radians. 0 is level.", "min": -3.15, "max": 3.15, "step": 0.01 },
+      { "index": 5, "id": "width", "name": "Width", "about": "How wide the cut is in its middle.", "unit": "m", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.06 }
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 17,
+    "id": "motion.hold",
+    "name": "Hold in place",
+    "about": "One picture stays with what carries the effect: a glow, ring or mark.",
+    "knobs": [
+      { "index": 1, "id": "height", "name": "Height", "about": "Height above the effect. 0 to 0.25 keeps a flat picture just off the ground.", "unit": "m", "min": -2, "max": 20, "step": 0.01 },
+      { "index": 2, "id": "ends", "name": "When the carrier stops", "about": "Whether it goes out when what carries it stands still.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "Stays" },{ "value": 1, "name": "Goes out" }] },
+      { "index": 3, "id": "open", "name": "Grow time", "about": "Seconds to open to full size. 0: at once.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "spin", "name": "Spin", "about": "How fast the picture turns. Below 0 the other way.", "unit": "rad/s", "min": -10, "max": 10, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 18,
+    "id": "motion.rays",
+    "name": "Rays",
+    "about": "Spikes of light or ice shoot out from the middle.",
+    "knobs": [
+      { "index": 1, "id": "length", "name": "Ray length", "about": "How long the longest rays get.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 2, "id": "aim", "name": "Lowest aim", "about": "Where rays may point: -1 all round, 0 level and up, 1 straight up.", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 3, "id": "shoot", "name": "Shoot time", "about": "Seconds the rays take to shoot out.", "unit": "s", "min": 0.01, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "start", "name": "Start radius", "about": "The rays begin this far from the middle.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "height", "name": "Height share", "about": "How tall the star of rays is: 1 round, less is flat.", "unit": "share", "min": 0, "max": 2, "step": 0.05 },
+      { "index": 6, "id": "pull", "name": "Pull back after", "about": "Seconds until the rays pull in from the middle. 0: they stay.", "unit": "s", "min": 0, "max": 3, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 1 }
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 19,
+    "id": "motion.bank",
+    "name": "Bank of dust",
+    "about": "Wide pictures of dust run out over the ground. Use a left and a right one.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the dust leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it runs.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "tall", "name": "End height", "about": "Height at the end. Above 0 the picture running right, below 0 left.", "unit": "m", "min": -6, "max": 6, "step": 0.05 },
+      { "index": 4, "id": "start", "name": "Start radius", "about": "The dust begins this far out.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 5, "id": "depth", "name": "Ring depth", "about": "Share by which the slowest pieces lag behind.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "birth", "name": "Start height", "about": "Height at the start, as a share of the end height.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "drift", "name": "Drift", "about": "Speed the dust still moves out with after it has slowed.", "unit": "m/s", "min": -3, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0, "size": 1 }
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 20,
+    "id": "motion.shed",
+    "name": "Torn off a flight",
+    "about": "Flames or smoke come off what flies and are torn about by the air.",
+    "knobs": [
+      { "index": 1, "id": "keep", "name": "Keeps speed", "about": "Share of the flight speed each sprite starts with. The layer drag slows it.", "unit": "share", "min": 0, "max": 1.5, "step": 0.01 },
+      { "index": 2, "id": "scatter", "name": "Scatter", "about": "How far from the flight line they start.", "unit": "m", "min": 0, "max": 0.5, "step": 0.01 },
+      { "index": 3, "id": "tear", "name": "Air tearing", "about": "How hard the swirls of air pull at them.", "unit": "m/s", "min": 0, "max": 8, "step": 0.1 },
+      { "index": 4, "id": "eddies", "name": "Swirl fineness", "about": "How small the swirls are. Higher means more, smaller swirls.", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 5, "id": "rise", "name": "Rise", "about": "How fast they rise. Below 0 they sink.", "unit": "m/s", "min": -3, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "behind", "name": "Distance behind", "about": "How far behind the carrier they start.", "unit": "m", "min": 0, "max": 3, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "drag": 4 }
+  },
+  {
+    "shader": "shaders/build/motion.spv",
+    "mode": 21,
+    "id": "motion.crown",
+    "name": "Flames behind a ball",
+    "about": "Flames stand up only behind a round body, like a crown round a fireball.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Ball radius", "about": "Size of the round body that hides them in front.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 2, "id": "height", "name": "Height", "about": "Height of the middle of the flames.", "unit": "m", "min": -1, "max": 4, "step": 0.01 },
+      { "index": 3, "id": "lean", "name": "Lean outward", "about": "How far the flames lean out, in radians.", "min": -1.5, "max": 1.5, "step": 0.01 },
+      { "index": 4, "id": "climb", "name": "Climb speed", "about": "How fast the flames climb.", "unit": "m/s", "min": -2, "max": 3, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.12 }
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 0,
+    "id": "bodies.gather",
+    "name": "Gather into a body",
+    "about": "Embers run in from a ring on the ground and climb to cover a body.",
+    "knobs": [
+      { "index": 1, "id": "ring", "name": "Ring radius", "about": "How far out the ring is that they start from.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 2, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 3, "id": "low", "name": "Run height", "about": "How high above the ground they run.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "feet", "name": "Feet arrive at", "about": "Seconds until the first are there, at the feet.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "head", "name": "Head arrives at", "about": "Seconds until the last are there, at the head.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "swirl", "name": "Swirl", "about": "How far the air carries them off their way.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "arms", "name": "Arms", "about": "Number of arms the pieces run in. 0: from everywhere.", "unit": "count", "min": 0, "max": 12, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.007 }
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 1,
+    "id": "bodies.scatter",
+    "name": "Scatter from a body",
+    "about": "The embers of a body let go, fall and run off over the ground.",
+    "knobs": [
+      { "index": 1, "id": "far", "name": "Run distance", "about": "How far they run off.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 2, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 3, "id": "low", "name": "Run height", "about": "How high they run. Below 0 the pieces turn to dust as they fall.", "unit": "m", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "head", "name": "Head lets go at", "about": "Seconds until the pieces at the head let go.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "feet", "name": "Feet let go at", "about": "Seconds until the pieces at the feet let go.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "swirl", "name": "Swirl", "about": "How far the air carries them off their way.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "arms", "name": "Arms", "about": "Number of arms the pieces run in. 0: from everywhere.", "unit": "count", "min": 0, "max": 12, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 2,
+    "id": "bodies.burn",
+    "name": "Burn on a body",
+    "about": "Flames catch all over a body, from the feet up, and lift off.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "catch", "name": "Feet catch at", "about": "Seconds until the feet catch fire.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "climb", "name": "Head catches later", "about": "Seconds more until the head catches fire.", "unit": "s", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "lift", "name": "Lift speed", "about": "How fast the flames lift off at the end.", "unit": "m/s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "push", "name": "Push speed", "about": "How fast they are pushed away from the body.", "unit": "m/s", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 6, "id": "under", "name": "Under the skin", "about": "How deep the flames sit in the body. Below 0 they sit outside it.", "unit": "m", "min": -0.5, "max": 0.5, "step": 0.01 },
+      { "index": 7, "id": "middle", "name": "Raise the picture", "about": "How high the middle of a flame sits above its foot, as a share of size.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 3,
+    "id": "bodies.sparks",
+    "name": "Sparks off a body",
+    "about": "Sparks fly off a body, up and out, and fall.",
+    "knobs": [
+      { "index": 1, "id": "out", "name": "Speed outward", "about": "How fast they leave the body.", "unit": "m/s", "min": 0, "max": 8, "step": 0.1 },
+      { "index": 2, "id": "up", "name": "Speed upward", "about": "How fast they rise at the start.", "unit": "m/s", "min": -3, "max": 8, "step": 0.1 },
+      { "index": 3, "id": "gravity", "name": "Gravity", "about": "How fast they fall more and more. Below 0 they rise.", "min": -5, "max": 15, "step": 0.1 },
+      { "index": 4, "id": "drag", "name": "Air drag", "about": "How fast the air stops them.", "min": 0.05, "max": 8, "step": 0.05 },
+      { "index": 5, "id": "first", "name": "First fly at", "about": "Seconds until the first ones fly.", "unit": "s", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 6, "id": "last", "name": "Last fly at", "about": "Seconds until the last ones fly.", "unit": "s", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 7, "id": "air", "name": "Carried by air", "about": "How far the air carries them about.", "unit": "m", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 4,
+    "id": "bodies.fire-arms",
+    "name": "Ground fire inward",
+    "about": "Small flames light on the ground in arms and run in to the middle.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "ring", "name": "Ring radius", "about": "How far out the flames start.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 3, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Time to the middle", "about": "Seconds until the flames are in the middle.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "arms", "name": "Arms", "about": "Number of arms the pieces run in. 0: from everywhere.", "unit": "count", "min": 0, "max": 12, "step": 1 },
+      { "index": 6, "id": "end", "name": "Where they end", "about": "How far from the middle they end, as a share of the ring.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "loose", "name": "Looseness", "about": "How far the flames sit off their arms.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 5,
+    "id": "bodies.wind",
+    "name": "Fire round a body",
+    "about": "Flames light round a body in fronts, and some climb and circle it.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "radius", "name": "Circle radius", "about": "How far from the middle of the body.", "unit": "m", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 3, "id": "turns", "name": "Turns", "about": "How far round each front goes. Below 0 the other way.", "unit": "turns", "min": -4, "max": 4, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Front time", "about": "Seconds a front takes for its way.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "end", "name": "End radius", "about": "Radius at the end of the way, as a share of the start.", "unit": "share", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "fronts", "name": "Fronts", "about": "Number of fronts round the body.", "unit": "count", "min": 1, "max": 8, "step": 1 },
+      { "index": 7, "id": "climb", "name": "Climb speed", "about": "How fast the flames climb. 0: they stand where they were lit.", "unit": "m/s", "min": 0, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 6,
+    "id": "bodies.run",
+    "name": "Racing fire tongues",
+    "about": "Tongues of fire with tails run over the ground to the middle.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "ring", "name": "Ring radius", "about": "How far out they start.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 3, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Run time", "about": "Seconds they run for.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "count", "name": "Tongues", "about": "Number of tongues.", "unit": "count", "min": 1, "max": 12, "step": 1 },
+      { "index": 6, "id": "tail", "name": "Tail time", "about": "How long the tail is, in seconds.", "unit": "s", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "end", "name": "End radius", "about": "Radius where they end, as a share of the ring.", "unit": "share", "min": 0, "max": 1.5, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.03 }
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 7,
+    "id": "bodies.bed",
+    "name": "Small ground fires",
+    "about": "Small fires burn on in places on a patch of ground.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "radius", "name": "Patch radius", "about": "How wide the patch is.", "unit": "m", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 3, "id": "places", "name": "Fire places", "about": "Number of places that burn.", "unit": "count", "min": 1, "max": 40, "step": 1 },
+      { "index": 4, "id": "loose", "name": "Looseness", "about": "How far the flames sit from their place.", "unit": "m", "min": 0, "max": 0.5, "step": 0.01 },
+      { "index": 5, "id": "raise", "name": "Raise the picture", "about": "Height of its middle over the ground, as a share of its size. 0: it lies.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "own", "name": "Picture size by place", "about": "Whether each place has its own size of picture.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "By place" },{ "value": 1, "name": "All the same" }] }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 16,
+    "id": "bodies.gather-animal",
+    "name": "Gather into a body (animal)",
+    "about": "Embers run in from a ring on the ground and climb to cover an animal.",
+    "knobs": [
+      { "index": 1, "id": "ring", "name": "Ring radius", "about": "How far out the ring is that they start from.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 2, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 3, "id": "low", "name": "Run height", "about": "How high above the ground they run.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "feet", "name": "Feet arrive at", "about": "Seconds until the first are there, at the feet.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "head", "name": "Head arrives at", "about": "Seconds until the last are there, at the head.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "swirl", "name": "Swirl", "about": "How far the air carries them off their way.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "arms", "name": "Arms", "about": "Number of arms the pieces run in. 0: from everywhere.", "unit": "count", "min": 0, "max": 12, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.007 }
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 17,
+    "id": "bodies.scatter-animal",
+    "name": "Scatter from a body (animal)",
+    "about": "The embers of an animal let go, fall and run off over the ground.",
+    "knobs": [
+      { "index": 1, "id": "far", "name": "Run distance", "about": "How far they run off.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 2, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 3, "id": "low", "name": "Run height", "about": "How high they run. Below 0 the pieces turn to dust as they fall.", "unit": "m", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "head", "name": "Head lets go at", "about": "Seconds until the pieces at the head let go.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "feet", "name": "Feet let go at", "about": "Seconds until the pieces at the feet let go.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "swirl", "name": "Swirl", "about": "How far the air carries them off their way.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "arms", "name": "Arms", "about": "Number of arms the pieces run in. 0: from everywhere.", "unit": "count", "min": 0, "max": 12, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 18,
+    "id": "bodies.burn-animal",
+    "name": "Burn on a body (animal)",
+    "about": "Flames catch all over an animal, from the feet up, and lift off.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "catch", "name": "Feet catch at", "about": "Seconds until the feet catch fire.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "climb", "name": "Head catches later", "about": "Seconds more until the head catches fire.", "unit": "s", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "lift", "name": "Lift speed", "about": "How fast the flames lift off at the end.", "unit": "m/s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "push", "name": "Push speed", "about": "How fast they are pushed away from the body.", "unit": "m/s", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 6, "id": "under", "name": "Under the skin", "about": "How deep the flames sit in the body. Below 0 they sit outside it.", "unit": "m", "min": -0.5, "max": 0.5, "step": 0.01 },
+      { "index": 7, "id": "middle", "name": "Raise the picture", "about": "How high the middle of a flame sits above its foot, as a share of size.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 19,
+    "id": "bodies.sparks-animal",
+    "name": "Sparks off a body (animal)",
+    "about": "Sparks fly off an animal, up and out, and fall.",
+    "knobs": [
+      { "index": 1, "id": "out", "name": "Speed outward", "about": "How fast they leave the body.", "unit": "m/s", "min": 0, "max": 8, "step": 0.1 },
+      { "index": 2, "id": "up", "name": "Speed upward", "about": "How fast they rise at the start.", "unit": "m/s", "min": -3, "max": 8, "step": 0.1 },
+      { "index": 3, "id": "gravity", "name": "Gravity", "about": "How fast they fall more and more. Below 0 they rise.", "min": -5, "max": 15, "step": 0.1 },
+      { "index": 4, "id": "drag", "name": "Air drag", "about": "How fast the air stops them.", "min": 0.05, "max": 8, "step": 0.05 },
+      { "index": 5, "id": "first", "name": "First fly at", "about": "Seconds until the first ones fly.", "unit": "s", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 6, "id": "last", "name": "Last fly at", "about": "Seconds until the last ones fly.", "unit": "s", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 7, "id": "air", "name": "Carried by air", "about": "How far the air carries them about.", "unit": "m", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 20,
+    "id": "bodies.fire-arms-animal",
+    "name": "Ground fire inward (animal)",
+    "about": "Small flames light on the ground in arms and run in to the middle.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "ring", "name": "Ring radius", "about": "How far out the flames start.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 3, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Time to the middle", "about": "Seconds until the flames are in the middle.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "arms", "name": "Arms", "about": "Number of arms the pieces run in. 0: from everywhere.", "unit": "count", "min": 0, "max": 12, "step": 1 },
+      { "index": 6, "id": "end", "name": "Where they end", "about": "How far from the middle they end, as a share of the ring.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "loose", "name": "Looseness", "about": "How far the flames sit off their arms.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 21,
+    "id": "bodies.wind-animal",
+    "name": "Fire round a body (animal)",
+    "about": "Flames light round an animal in fronts, and some climb and circle it.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "radius", "name": "Circle radius", "about": "How far from the middle of the body.", "unit": "m", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 3, "id": "turns", "name": "Turns", "about": "How far round each front goes. Below 0 the other way.", "unit": "turns", "min": -4, "max": 4, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Front time", "about": "Seconds a front takes for its way.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "end", "name": "End radius", "about": "Radius at the end of the way, as a share of the start.", "unit": "share", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "fronts", "name": "Fronts", "about": "Number of fronts round the body.", "unit": "count", "min": 1, "max": 8, "step": 1 },
+      { "index": 7, "id": "climb", "name": "Climb speed", "about": "How fast the flames climb. 0: they stand where they were lit.", "unit": "m/s", "min": 0, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 22,
+    "id": "bodies.run-animal",
+    "name": "Racing fire tongues (animal)",
+    "about": "Tongues of fire with tails run over the ground to the middle.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "ring", "name": "Ring radius", "about": "How far out they start.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 3, "id": "winds", "name": "Winding", "about": "How far the way winds round on the way, in radians.", "min": -6.3, "max": 6.3, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Run time", "about": "Seconds they run for.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "count", "name": "Tongues", "about": "Number of tongues.", "unit": "count", "min": 1, "max": 12, "step": 1 },
+      { "index": 6, "id": "tail", "name": "Tail time", "about": "How long the tail is, in seconds.", "unit": "s", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "end", "name": "End radius", "about": "Radius where they end, as a share of the ring.", "unit": "share", "min": 0, "max": 1.5, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.03 }
+  },
+  {
+    "shader": "shaders/build/motion-bodies.spv",
+    "mode": 23,
+    "id": "bodies.bed-animal",
+    "name": "Small ground fires (animal)",
+    "about": "Small fires burn on in places on a patch of ground.",
+    "knobs": [
+      { "index": 1, "id": "picture", "name": "Picture size", "about": "How large a piece is. Give the layer's size the same number.", "unit": "m", "min": 0, "max": 2, "step": 0.0001 },
+      { "index": 2, "id": "radius", "name": "Patch radius", "about": "How wide the patch is.", "unit": "m", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 3, "id": "places", "name": "Fire places", "about": "Number of places that burn.", "unit": "count", "min": 1, "max": 40, "step": 1 },
+      { "index": 4, "id": "loose", "name": "Looseness", "about": "How far the flames sit from their place.", "unit": "m", "min": 0, "max": 0.5, "step": 0.01 },
+      { "index": 5, "id": "raise", "name": "Raise the picture", "about": "Height of its middle over the ground, as a share of its size. 0: it lies.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "own", "name": "Picture size by place", "about": "Whether each place has its own size of picture.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "By place" },{ "value": 1, "name": "All the same" }] }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 0,
+    "id": "fields.thread",
+    "name": "Silk threads",
+    "about": "Threads of silk tie legs to the ground, stretch and let go.",
+    "knobs": [
+      { "index": 1, "id": "legs", "name": "Leg radius", "about": "How far from the middle the legs are that the threads hold to.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 2, "id": "low", "name": "Lowest hold", "about": "Lowest height a thread holds at.", "unit": "m", "min": 0, "max": 2.5, "step": 0.01 },
+      { "index": 3, "id": "high", "name": "Highest hold", "about": "Highest height a thread holds at.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "near", "name": "Nearest ground point", "about": "Nearest distance at which a thread meets the ground.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "far", "name": "Farthest ground point", "about": "Farthest distance at which a thread meets the ground.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 6, "id": "slack", "name": "Slack", "about": "How loose the threads are. More means they sag more.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust"],
+    "needs": { "align": "velocity", "stretch": 1, "flipbook": { "columns": 4, "rows": 2, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 1,
+    "id": "fields.sheet",
+    "name": "Torn silk sheet",
+    "about": "Sheets of torn silk hang between a leg and the ground.",
+    "knobs": [
+      { "index": 1, "id": "legs", "name": "Leg radius", "about": "How far from the middle the legs are that the threads hold to.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 2, "id": "low", "name": "Lowest hold", "about": "Lowest height a thread holds at.", "unit": "m", "min": 0, "max": 2.5, "step": 0.01 },
+      { "index": 3, "id": "high", "name": "Highest hold", "about": "Highest height a thread holds at.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "near", "name": "Nearest ground point", "about": "Nearest distance at which a thread meets the ground.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "far", "name": "Farthest ground point", "about": "Farthest distance at which a thread meets the ground.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 6, "id": "slack", "name": "Slack", "about": "How loose the threads are. More means they sag more.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "side", "name": "Side", "about": "The side of its leg the sheet hangs to, as seen on screen. It only shows when that fits.", "min": -1, "max": 1, "step": 2, "choices": [{ "value": 1, "name": "Right" },{ "value": -1, "name": "Left" }] }
+    ],
+    "flags": ["pale", "dust"],
+    "needs": { "align": "velocity", "stretch": 0, "flipbook": { "columns": 4, "rows": 2, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 2,
+    "id": "fields.glint",
+    "name": "Glint on a thread",
+    "about": "Small lights that run down the silk threads. Give them the same numbers as the threads.",
+    "knobs": [
+      { "index": 1, "id": "legs", "name": "Leg radius", "about": "How far from the middle the legs are that the threads hold to.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 2, "id": "low", "name": "Lowest hold", "about": "Lowest height a thread holds at.", "unit": "m", "min": 0, "max": 2.5, "step": 0.01 },
+      { "index": 3, "id": "high", "name": "Highest hold", "about": "Highest height a thread holds at.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "near", "name": "Nearest ground point", "about": "Nearest distance at which a thread meets the ground.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "far", "name": "Farthest ground point", "about": "Farthest distance at which a thread meets the ground.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 6, "id": "slack", "name": "Slack", "about": "How loose the threads are. More means they sag more.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "late"]
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 3,
+    "id": "fields.wall",
+    "name": "Wall of dust",
+    "about": "The head of a wave that rolls over itself as it runs out, then breaks up.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Wall height", "about": "How tall the wall stands.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 4, "id": "roll", "name": "Roll", "about": "How far the dust rolls over, in radians.", "min": -10, "max": 10, "step": 0.1 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "depth", "name": "Depth share", "about": "How deep the roll is, as a share of the height.", "unit": "share", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 7, "id": "breaks", "name": "Breaks up at", "about": "Seconds until the wall breaks up.", "unit": "s", "min": 0, "max": 4, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 0 }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 4,
+    "id": "fields.foot-dust",
+    "name": "Dust at the foot",
+    "about": "Pictures of dust that run low over the ground. Use a left and a right one.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Picture height", "about": "Height of the dust. Above 0 the picture running right, below 0 left.", "unit": "m", "min": -6, "max": 6, "step": 0.01 },
+      { "index": 4, "id": "apart", "name": "Spread", "about": "How far behind the front the slowest ones lie.", "unit": "m", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "birth", "name": "Start height", "about": "Height at birth, as a share of the full height.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "drift", "name": "Drift", "about": "Speed they still move out with after they have slowed.", "unit": "m/s", "min": -3, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 0, "size": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 5,
+    "id": "fields.crest",
+    "name": "Dust torn off the top",
+    "about": "Dust that tears off the top of the wall and stays behind.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Wall height", "about": "Height of the wall it comes off.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 4, "id": "lag", "name": "Falls behind", "about": "How fast the torn dust lags behind the wall.", "unit": "m/s", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "lift", "name": "Lift speed", "about": "How fast it rises.", "unit": "m/s", "min": 0, "max": 4, "step": 0.05 },
+      { "index": 7, "id": "over", "name": "Come off over", "about": "Seconds over which the pieces come off.", "unit": "s", "min": 0, "max": 4, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 0 }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 6,
+    "id": "fields.hang",
+    "name": "Left in the air",
+    "about": "Stays in the air behind the front as it passes, then drifts out.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Height", "about": "How high it hangs. Under 0.25 it lies on the ground, at any size.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 4, "id": "rise", "name": "Rise speed", "about": "How fast it rises. Below 0 it sinks.", "unit": "m/s", "min": -3, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "drift", "name": "Drift further", "about": "How far out it still drifts after the front has passed.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 7, "id": "rim", "name": "Height at the rim", "about": "Height at the far end, as a share of the height in the middle.", "unit": "share", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "late"]
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 7,
+    "id": "fields.fold",
+    "name": "Curtain swept outward",
+    "about": "A curtain with folds is swept out in a ring and then lifts.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Curtain height", "about": "How tall the curtain is.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 4, "id": "sway", "name": "Fold sway", "about": "How far the folds swing in and out.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "lifts", "name": "Lifts at", "about": "Seconds until the curtain lifts away.", "unit": "s", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Pictures", "about": "Number of pictures in the film. Each fold keeps one. Film speed 0.01.", "unit": "count", "min": 1, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 0 }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 8,
+    "id": "fields.hem",
+    "name": "Light at the foot",
+    "about": "A wavy band of light along the foot of the curtain.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Band height", "about": "Height of the band above the ground.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 4, "id": "waves", "name": "Wave height", "about": "How far the band goes up and down with the folds.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "thick", "name": "Band thickness", "about": "How tall the band is.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "gone", "name": "Gone after", "about": "Seconds until the light is gone.", "unit": "s", "min": 0.05, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 9,
+    "id": "fields.stars",
+    "name": "Stars left behind",
+    "about": "Each light comes on where the front has passed, hangs there and sinks.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the wave leaves the middle.", "unit": "m/s", "min": 0, "max": 40, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it gets.", "unit": "m", "min": 0.1, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "height", "name": "Highest", "about": "Highest point a light hangs at.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 4, "id": "fall", "name": "Sink speed", "about": "How fast they sink more and more.", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "start", "name": "Start radius", "about": "The wave begins this far out.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "lowest", "name": "Lowest", "about": "Lowest height a light hangs at.", "unit": "m", "min": 0, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "late"]
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 10,
+    "id": "fields.rain",
+    "name": "Rain drops",
+    "about": "Drops fall again and again. Gusts cross the place and lean them over.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the area is that it rains on.", "unit": "m", "min": 0, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "height", "name": "Fall height", "about": "How high above the ground the rain starts.", "unit": "m", "min": 0.5, "max": 40, "step": 0.5 },
+      { "index": 3, "id": "speed", "name": "Fall speed", "about": "How fast it falls.", "unit": "m/s", "min": 1, "max": 50, "step": 0.5 },
+      { "index": 4, "id": "lull", "name": "Slant in a lull", "about": "Meters aside for every meter of height between gusts.", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "gust", "name": "Slant in a gust", "about": "Meters aside for every meter of height during a gust.", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "sky", "name": "Shade against sky", "about": "Brightness above eye height. Less than 1 is darker, to show on a bright sky.", "unit": "share", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 0.085 }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 11,
+    "id": "fields.rain-curtain",
+    "name": "Sheets of rain",
+    "about": "Wide sheets of rain that fall with the drops.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the area is that it rains on.", "unit": "m", "min": 0, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "height", "name": "Fall height", "about": "How high above the ground the rain starts.", "unit": "m", "min": 0.5, "max": 40, "step": 0.5 },
+      { "index": 3, "id": "speed", "name": "Fall speed", "about": "How fast it falls.", "unit": "m/s", "min": 1, "max": 50, "step": 0.5 },
+      { "index": 4, "id": "lull", "name": "Slant in a lull", "about": "Meters aside for every meter of height between gusts.", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "gust", "name": "Slant in a gust", "about": "Meters aside for every meter of height during a gust.", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "sky", "name": "Shade against sky", "about": "Brightness above eye height. Less than 1 is darker, to show on a bright sky.", "unit": "share", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Pictures", "about": "Number of pictures in the film. Each streak keeps one.", "unit": "count", "min": 1, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "align": "velocity", "stretch": 0, "flipbook": { "columns": 8, "rows": 4, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 12,
+    "id": "fields.splash",
+    "name": "Splashes",
+    "about": "Splashes where the drops land, each time in another place.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the area is that it rains on.", "unit": "m", "min": 0, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "time", "name": "Splash time", "about": "Seconds one splash takes. Match the length of the film.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "height", "name": "Middle height", "about": "Height of the middle of a splash above the ground.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "flat", "name": "Standing or flat", "about": "A splash that stands, or a flat ring on the ground.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "Stands" },{ "value": 1, "name": "Flat ring" }] }
+    ],
+    "flags": ["pale", "dust", "late"]
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 13,
+    "id": "fields.mist",
+    "name": "Driven spray",
+    "about": "Spray that the gusts drive over the ground.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the area is that it rains on.", "unit": "m", "min": 0, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "time", "name": "Puff time", "about": "Seconds one puff takes.", "unit": "s", "min": 0.05, "max": 8, "step": 0.05 },
+      { "index": 3, "id": "height", "name": "Height", "about": "How high the spray is.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 4, "id": "drive", "name": "Drive speed", "about": "How fast the gusts drive it.", "unit": "m/s", "min": 0, "max": 15, "step": 0.1 }
+    ],
+    "flags": ["pale", "dust", "late"]
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 14,
+    "id": "fields.wet",
+    "name": "Wet patch",
+    "about": "A dark wet patch that comes up on the ground.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the patch is.", "unit": "m", "min": 0, "max": 30, "step": 0.1 }
+    ],
+    "flags": ["pale", "dust", "late"],
+    "needs": { "mesh": "quad-xz" }
+  },
+  {
+    "shader": "shaders/build/motion-fields.spv",
+    "mode": 15,
+    "id": "fields.net",
+    "name": "Web on the ground",
+    "about": "A spider web lies flat where it was spun. It fades sooner when its legs walk off it.",
+    "knobs": [
+      { "index": 4, "id": "picture", "name": "Which web", "about": "Which of the four web pictures it shows, from whole to torn.", "min": 0, "max": 3, "step": 1, "choices": [{ "value": 0, "name": "Whole" },{ "value": 1, "name": "Open middle" },{ "value": 2, "name": "Thin rim" },{ "value": 3, "name": "Torn" }] }
+    ],
+    "flags": ["pale", "dust"],
+    "needs": { "mesh": "quad-xz", "flipbook": { "columns": 2, "rows": 2, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-flow.spv",
+    "mode": 0,
+    "id": "flow.track",
+    "name": "Dropped and left",
+    "about": "Sprites stay where they were dropped, grow up, then shrink away.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How far from the middle they are dropped.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 2, "id": "height", "name": "Height", "about": "Height of their middle above the effect. Below 0 is under it.", "unit": "m", "min": -2, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "rise", "name": "Rise speed", "about": "How fast they rise.", "unit": "m/s", "min": -3, "max": 5, "step": 0.01 },
+      { "index": 4, "id": "grow", "name": "Grow time", "about": "Seconds until a sprite stands at full size.", "unit": "s", "min": 0.01, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "left", "name": "Size at the end", "about": "Share of its size that is left at the end.", "unit": "share", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "foot", "name": "Keep the foot down", "about": "The picture size, so that its foot stays on the ground. 0: it shrinks in place.", "unit": "m", "min": 0, "max": 4, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-flow.spv",
+    "mode": 1,
+    "id": "flow.plate",
+    "name": "Plates on a body",
+    "about": "Pictures that lie on a body: a metal glow, or films that lie flat on it.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Body radius", "about": "How wide the body is.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 2, "id": "foot", "name": "Foot height", "about": "Height of the lowest plates above the effect. Below 0 is under it.", "unit": "m", "min": -2, "max": 2, "step": 0.01 },
+      { "index": 3, "id": "height", "name": "Body height", "about": "How tall the covered part is.", "unit": "m", "min": 0, "max": 4, "step": 0.05 },
+      { "index": 4, "id": "white", "name": "White heat", "about": "How white the metal gets when it glows most. 0 stays orange.", "unit": "share", "min": 0, "max": 2, "step": 0.05 },
+      { "index": 5, "id": "films", "name": "Film time", "about": "0: a still picture that glows. Above 0: films, each this many seconds long.", "unit": "s", "min": 0, "max": 8, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-flow.spv",
+    "mode": 2,
+    "id": "flow.body",
+    "name": "Carried body",
+    "about": "One picture that a flight carries. It can turn and tumble.",
+    "knobs": [
+      { "index": 1, "id": "height", "name": "Height", "about": "Height above the flight.", "unit": "m", "min": -2, "max": 3, "step": 0.01 },
+      { "index": 2, "id": "ends", "name": "When the flight ends", "about": "Whether it goes out when what carries it stands still.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "Stays" },{ "value": 1, "name": "Goes out" }] },
+      { "index": 3, "id": "open", "name": "Grow time", "about": "Seconds to get to full size. 0: at once.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "turn", "name": "Turn speed", "about": "How fast the picture turns. Below 0 the other way.", "unit": "rad/s", "min": -10, "max": 10, "step": 0.1 },
+      { "index": 5, "id": "tumble", "name": "Tumble", "about": "How far it swings round its middle.", "unit": "m", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"]
+  },
+  {
+    "shader": "shaders/build/motion-flow.spv",
+    "mode": 3,
+    "id": "flow.drop",
+    "name": "Drop along a flight",
+    "about": "One picture that always lies along the flight, its head in front.",
+    "knobs": [
+      { "index": 1, "id": "behind", "name": "Middle behind", "about": "How far behind the head the middle of the picture is.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 2, "id": "ends", "name": "When the flight ends", "about": "Whether it goes out when what carries it stands still.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "Stays" },{ "value": 1, "name": "Goes out" }] },
+      { "index": 3, "id": "open", "name": "Grow time", "about": "Seconds to get to full size. 0: at once.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "short", "name": "Short from behind", "about": "Length left when it flies straight away from the eye, as a share.", "unit": "share", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-flow.spv",
+    "mode": 4,
+    "id": "flow.left-thread",
+    "name": "Thread left behind",
+    "about": "Stretches of the flight way are left where they were, then sag.",
+    "knobs": [
+      { "index": 1, "id": "length", "name": "Piece length", "about": "How long one piece is. Pieces join when enough are born.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 2, "id": "behind", "name": "Distance behind", "about": "How far behind the flight the piece is left.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 3, "id": "sag", "name": "Sag", "about": "How fast it sags more and more.", "min": 0, "max": 10, "step": 0.1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-flow.spv",
+    "mode": 5,
+    "id": "flow.streaks",
+    "name": "Racing streaks",
+    "about": "Long streaks race ahead side by side, like a gust of wind.",
+    "knobs": [
+      { "index": 1, "id": "reach", "name": "Reach", "about": "How far forward the streaks run.", "unit": "m", "min": 0.1, "max": 25, "step": 0.1 },
+      { "index": 2, "id": "start", "name": "Half width at the start", "about": "Half the width of the band where they begin.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 3, "id": "end", "name": "Half width at the end", "about": "Half the width of the band where they end.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 4, "id": "height", "name": "Middle height", "about": "Height of the middle above the effect.", "unit": "m", "min": -2, "max": 3, "step": 0.01 },
+      { "index": 5, "id": "half", "name": "Half height", "about": "Half the height of the band.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 6, "id": "sway", "name": "Sway", "about": "How far they all swing together.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 7, "id": "length", "name": "Streak length", "about": "How long one streak is.", "unit": "m", "min": 0, "max": 10, "step": 0.1 }
+    ],
+    "flags": ["pale", "dust", "loop", "real", "cold"],
+    "needs": { "align": "velocity", "stretch": 0.01 }
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 0,
+    "id": "lines.stream",
+    "name": "Earth streaming back",
+    "about": "Pieces come loose along the line and stream back to its start.",
+    "knobs": [
+      { "index": 1, "id": "over", "name": "Leave over", "about": "Seconds over which the pieces leave.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 2, "id": "time", "name": "Way time", "about": "Seconds a piece needs for the whole way.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "spread", "name": "Spread", "about": "How wide the pieces spread round the way.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "drawn", "name": "Drawn out", "about": "How long a piece is along its way. 0: a round piece.", "unit": "m", "min": 0, "max": 5, "step": 0.1 },
+      { "index": 5, "id": "film", "name": "Film pictures", "about": "Pictures in the film. Below 0 played once on the way, above 0 again and again.", "unit": "count", "min": -64, "max": 64, "step": 1 },
+      { "index": 6, "id": "high", "name": "Height over the way", "about": "How far above the way it hangs.", "unit": "m", "min": -2, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "flipbook": { "columns": 8, "rows": 8, "fps": 100 }},
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 1,
+    "id": "lines.clods",
+    "name": "Clods dropping off",
+    "about": "Clods come loose from the stream, fly off to the side and fall.",
+    "knobs": [
+      { "index": 1, "id": "first", "name": "First lets go after", "about": "Seconds after the first earth when the earliest clod lets go.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 2, "id": "last", "name": "Last lets go after", "about": "Seconds after the first earth when the latest clod lets go.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "time", "name": "Way time", "about": "Seconds a clod needs for the whole way.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "width", "name": "Stream width", "about": "How wide the stream is where they come off.", "unit": "m", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "flipbook": { "columns": 8, "rows": 8, "fps": 100 }},
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 2,
+    "id": "lines.heap",
+    "name": "Puff at a line end",
+    "about": "A puff at one end of the line, at a set time.",
+    "knobs": [
+      { "index": 1, "id": "end", "name": "Which end", "about": "Where on the line: 0 the start, 1 the far end.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 2, "id": "when", "name": "When", "about": "Seconds until the puff comes.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "lasts", "name": "Lasts", "about": "Seconds the puff lasts.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "out", "name": "Spread speed", "about": "How fast it goes out.", "unit": "m/s", "min": -5, "max": 5, "step": 0.1 },
+      { "index": 5, "id": "rise", "name": "Rise speed", "about": "How fast it rises.", "unit": "m/s", "min": -2, "max": 4, "step": 0.05 },
+      { "index": 6, "id": "film", "name": "Film pictures", "about": "Pictures in the film, played once over the life of the puff.", "unit": "count", "min": 1, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "flipbook": { "columns": 8, "rows": 8, "fps": 100 }},
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 3,
+    "id": "lines.vine",
+    "name": "Vine along a line",
+    "about": "A vine is cast along the line, pulls taut, dries and breaks.",
+    "knobs": [
+      { "index": 1, "id": "strand", "name": "Which strand", "about": "The thick stem, or one of the two thin ones that wind round it.", "min": 0, "max": 2, "step": 1, "choices": [{ "value": 0, "name": "Stem" },{ "value": 1, "name": "First thin one" },{ "value": 2, "name": "Second thin one" }] },
+      { "index": 2, "id": "places", "name": "Pieces", "about": "Number of pieces along the line. Give the layer at least this many sprites.", "unit": "count", "min": 4, "max": 128, "step": 1 },
+      { "index": 3, "id": "cover", "name": "Piece length", "about": "How many places one piece covers. A little over 1 closes the gaps.", "min": 0.5, "max": 4, "step": 0.05 },
+      { "index": 4, "id": "shine", "name": "Vine or shine", "about": "The vine itself, or a light that runs along it.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "The vine" },{ "value": 1, "name": "Its light" }] },
+      { "index": 5, "id": "film", "name": "Film pictures", "about": "How many pictures the film has. 16 is the bark, 8 the thin threads.", "unit": "count", "min": 1, "max": 64, "step": 1 },
+      { "index": 6, "id": "from", "name": "First picture", "about": "Where in the film the pictures start.", "unit": "count", "min": 0, "max": 63, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "align": "velocity", "stretch": 0, "flipbook": { "columns": 4, "rows": 4, "fps": 100 }},
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 4,
+    "id": "lines.leaves",
+    "name": "Leaves on a vine",
+    "about": "Leaves come out along the vine and flutter down when it breaks.",
+    "knobs": [
+      { "index": 1, "id": "delay", "name": "Come out after", "about": "Seconds after the tip has passed until a leaf comes out.", "unit": "s", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 2, "id": "off", "name": "Off the stem", "about": "How far the middle of a leaf sits from the vine.", "unit": "m", "min": 0, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "align": "velocity", "stretch": 0, "flipbook": { "columns": 4, "rows": 4, "fps": 100 }},
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 5,
+    "id": "lines.flying-body",
+    "name": "Body of a flight",
+    "about": "One picture lies along a flight: a head or a fang with its tail.",
+    "knobs": [
+      { "index": 1, "id": "behind", "name": "Middle behind", "about": "How far behind the head the middle of the picture is.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 2, "id": "first", "name": "First picture", "about": "Where in the film it starts.", "unit": "count", "min": 0, "max": 63, "step": 1 },
+      { "index": 3, "id": "speed", "name": "Pictures a second", "about": "How fast the film plays.", "min": 0, "max": 60, "step": 1 },
+      { "index": 4, "id": "count", "name": "Pictures", "about": "How many pictures it goes through.", "unit": "count", "min": 1, "max": 64, "step": 1 },
+      { "index": 5, "id": "length", "name": "Picture length", "about": "How long the picture is along the flight.", "unit": "m", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 6, "id": "side", "name": "Side", "about": "Shown only when it flies one way across the screen, or always.", "min": -1, "max": 1, "step": 1, "choices": [{ "value": -1, "name": "Flying left" },{ "value": 0, "name": "Always" },{ "value": 1, "name": "Flying right" }] },
+      { "index": 7, "id": "swing", "name": "Swing", "about": "How far it wags from side to side, in radians.", "min": -1, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "align": "velocity", "stretch": 0, "flipbook": { "columns": 8, "rows": 1, "fps": 100 }}
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 6,
+    "id": "lines.drips",
+    "name": "Drips off a flight",
+    "about": "Drops or wisps come off what flies and fall behind it.",
+    "knobs": [
+      { "index": 1, "id": "keep", "name": "Keeps speed", "about": "Share of the flight speed a drop starts with.", "unit": "share", "min": 0, "max": 1.5, "step": 0.01 },
+      { "index": 2, "id": "drag", "name": "Air drag", "about": "How fast the air slows it.", "min": 0, "max": 8, "step": 0.1 },
+      { "index": 3, "id": "gravity", "name": "Gravity", "about": "How fast it falls more and more. Below 0 it rises.", "min": -5, "max": 20, "step": 0.1 },
+      { "index": 4, "id": "behind", "name": "Behind the head", "about": "How far behind the head it comes off.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 5, "id": "scatter", "name": "Scatter", "about": "How fast it is thrown aside.", "unit": "m/s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "length", "name": "Length", "about": "How long a drop is along its way. 0: a round puff.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 7, "id": "film", "name": "Film pictures", "about": "Above 0 one picture out of so many. Below 0 a film played once.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "align": "velocity", "flipbook": { "columns": 8, "rows": 8, "fps": 100 }}
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 7,
+    "id": "lines.chain",
+    "name": "Chain from the ground",
+    "about": "A chain is thrown out of a hole, winds round a body and is pulled back.",
+    "knobs": [
+      { "index": 1, "id": "which", "name": "Which chain", "about": "There are three chains, each with its own side and time.", "min": 0, "max": 2, "step": 1, "choices": [{ "value": 0, "name": "First chain" },{ "value": 1, "name": "Second chain" },{ "value": 2, "name": "Third chain" }] },
+      { "index": 2, "id": "links", "name": "Links", "about": "Number of links in the chain. Give the layer at least this many sprites.", "unit": "count", "min": 4, "max": 128, "step": 1 },
+      { "index": 3, "id": "size", "name": "Link size", "about": "How long one link is.", "unit": "m", "min": 0.05, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "shine", "name": "Chain or gleam", "about": "The links, or a gleam that runs along them.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "The links" },{ "value": 1, "name": "Their gleam" }] }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "align": "velocity", "stretch": 0, "flipbook": { "columns": 4, "rows": 1, "fps": 100 }}
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 8,
+    "id": "lines.hole",
+    "name": "Hole in the ground",
+    "about": "What lies round the hole a chain comes out of.",
+    "knobs": [
+      { "index": 1, "id": "kind", "name": "What", "about": "A flat picture, clods on the rim, or a film that stands.", "min": 0, "max": 2, "step": 1, "choices": [{ "value": 0, "name": "Flat picture" },{ "value": 1, "name": "Clods on the rim" },{ "value": 2, "name": "Standing film" }] },
+      { "index": 2, "id": "which", "name": "Which hole", "about": "The hole of which chain. Clods on the rim pick one by chance.", "min": 0, "max": 2, "step": 1, "choices": [{ "value": 0, "name": "First chain" },{ "value": 1, "name": "Second chain" },{ "value": 2, "name": "Third chain" }] },
+      { "index": 3, "id": "height", "name": "Height", "about": "Height above the ground.", "unit": "m", "min": -1, "max": 3, "step": 0.005 },
+      { "index": 4, "id": "radius", "name": "Rim radius", "about": "How wide the rim of clods is.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 5, "id": "film", "name": "Film pictures", "about": "Pictures in the film.", "unit": "count", "min": 0, "max": 64, "step": 1 },
+      { "index": 6, "id": "lasts", "name": "Lasts", "about": "Seconds a film takes to play. A standing film needs it, and is gone after it.", "unit": "s", "min": 0, "max": 5, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "mesh": "quad-xz" }
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 9,
+    "id": "lines.thrown",
+    "name": "Earth from the holes",
+    "about": "Earth is thrown out of the holes when the chains break through.",
+    "knobs": [
+      { "index": 1, "id": "kind", "name": "What", "about": "Clods that land and hop, or dust.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "Clods" },{ "value": 1, "name": "Dust" }] },
+      { "index": 2, "id": "speed", "name": "Throw speed", "about": "How fast it is thrown.", "unit": "m/s", "min": 0, "max": 10, "step": 0.1 },
+      { "index": 4, "id": "film", "name": "Film pictures", "about": "Dust only: pictures in its film.", "unit": "count", "min": 0, "max": 64, "step": 1 },
+      { "index": 5, "id": "lasts", "name": "Dust time", "about": "Dust only: seconds it lasts.", "unit": "s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "height", "name": "Dust height", "about": "Dust only: height of its middle.", "unit": "m", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "own"],
+    "needs": { "flipbook": { "columns": 8, "rows": 8, "fps": 100 }}
+  },
+  {
+    "shader": "shaders/build/motion-lines.spv",
+    "mode": 10,
+    "id": "lines.glint",
+    "name": "Glint where chains close",
+    "about": "Bright flecks where the chains close round the body.",
+    "knobs": [
+      { "index": 7, "id": "pictures", "name": "Film pictures", "about": "Pictures in the film. Above 0: each fleck keeps one. Below 0: it plays once. 0: no film.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "own"]
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 0,
+    "id": "shapes.line",
+    "name": "Steady picture on a line",
+    "about": "A flat picture lies along the whole 10 m line. It can run out from the start.",
+    "knobs": [
+      { "index": 1, "id": "roll", "name": "Turned about line", "about": "Turns the flat picture round the line. Use three a third apart.", "unit": "turns", "min": 0, "max": 1, "step": 0.0001 },
+      { "index": 2, "id": "height", "name": "Line height", "about": "Height of the line above the effect.", "unit": "m", "min": -2, "max": 3, "step": 0.05 },
+      { "index": 3, "id": "run", "name": "Run-out time", "about": "Seconds until it has reached the far end. 0: there at once.", "unit": "s", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "every", "name": "Next one after", "about": "Seconds until the next one is born, so that they fade into each other. 0: none.", "unit": "s", "min": 0, "max": 3, "step": 0.0001 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad-xz" },
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 1,
+    "id": "shapes.runner",
+    "name": "Streak along a line",
+    "about": "Flat streaks run along the line, or run back along it.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Run speed", "about": "How fast a streak runs. Below 0 it runs toward the start.", "unit": "m/s", "min": -60, "max": 60, "step": 0.5 },
+      { "index": 2, "id": "length", "name": "Streak length", "about": "How long a streak is.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 3, "id": "off", "name": "Off the middle", "about": "How far the streaks may run beside the line.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad-xz" },
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 2,
+    "id": "shapes.shaft-dust",
+    "name": "Dust in a shaft",
+    "about": "Specks drift along a 10 m line inside a shaft that widens or narrows.",
+    "knobs": [
+      { "index": 1, "id": "near", "name": "Width at the start", "about": "How wide the shaft is at its start.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 2, "id": "far", "name": "Width at the end", "about": "How wide the shaft is at its end.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 3, "id": "speed", "name": "Drift speed", "about": "How fast the specks run toward the end.", "unit": "m/s", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 4, "id": "gather", "name": "Gather near start", "about": "1 spreads them evenly. More puts more of them near the start.", "min": 0.2, "max": 4, "step": 0.05 },
+      { "index": 5, "id": "sink", "name": "Sink speed", "about": "How fast they sink.", "unit": "m/s", "min": -3, "max": 3, "step": 0.05 },
+      { "index": 6, "id": "glitter", "name": "Glitter or fall", "about": "0 glitters. Above 0 steady and falls faster. Below 0 steady.", "min": -1, "max": 20, "step": 0.5 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 3,
+    "id": "shapes.hail",
+    "name": "Hail",
+    "about": "Stones or drops fall on a patch, bounce, lie for a while and melt.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Patch radius", "about": "How wide the patch is that they land on.", "unit": "m", "min": 0, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "height", "name": "Fall height", "about": "How high above the ground they start.", "unit": "m", "min": 0.5, "max": 40, "step": 0.5 },
+      { "index": 3, "id": "speed", "name": "Fall speed", "about": "How fast they fall.", "unit": "m/s", "min": 1, "max": 50, "step": 0.5 },
+      { "index": 4, "id": "slant", "name": "Slant", "about": "Meters aside for every meter of height.", "min": -2, "max": 2, "step": 0.01 },
+      { "index": 5, "id": "bounce", "name": "Bounce", "about": "How fast they spring up again when they land. 0: no bounce.", "unit": "m/s", "min": 0, "max": 8, "step": 0.1 },
+      { "index": 6, "id": "lie", "name": "Lie time", "about": "Seconds they lie on the ground before they melt.", "unit": "s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 0.03 }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 4,
+    "id": "shapes.plume",
+    "name": "Smoke plume",
+    "about": "Smoke stands up from a patch, leans, curls and spreads.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Patch radius", "about": "How wide the patch is that the smoke starts from.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Plume height", "about": "How high the smoke gets.", "unit": "m", "min": 0, "max": 12, "step": 0.1 },
+      { "index": 3, "id": "rise", "name": "Rise time", "about": "Seconds to get most of the way up. Less is faster.", "unit": "s", "min": 0.05, "max": 8, "step": 0.05 },
+      { "index": 4, "id": "lean", "name": "Lean", "about": "How far the top leans aside.", "unit": "m", "min": -4, "max": 4, "step": 0.05 },
+      { "index": 5, "id": "curl", "name": "Curl", "about": "How far the smoke winds from side to side.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "spread", "name": "Spread", "about": "How much wider it gets on the way up, as a share.", "unit": "share", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"]
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 5,
+    "id": "shapes.vine-piece",
+    "name": "Lashing vine",
+    "about": "Flat pieces form a vine that lashes out along a line, hums and breaks.",
+    "knobs": [
+      { "index": 1, "id": "places", "name": "Pieces", "about": "Number of pieces the vine is made of.", "unit": "count", "min": 4, "max": 200, "step": 1 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad-xz" },
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 6,
+    "id": "shapes.thorn",
+    "name": "Thorns on a vine",
+    "about": "Thorns sit on a lashing vine and point out from it.",
+    "knobs": [
+      { "index": 1, "id": "out", "name": "Off the stem", "about": "How far the thorns sit from the middle of the vine.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 1 },
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 7,
+    "id": "shapes.vine-leaf",
+    "name": "Leaves on a lashing vine",
+    "about": "Leaves sit on a lashing vine and fly off when it breaks.",
+    "knobs": [
+      { "index": 1, "id": "out", "name": "Off the stem", "about": "How far the leaves sit from the middle of the vine.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 8,
+    "id": "shapes.web",
+    "name": "Ring of web",
+    "about": "One flat picture on the ground that flashes as it is spun and goes again.",
+    "knobs": [
+      { "index": 1, "id": "spun", "name": "Spin time", "about": "Seconds until it is there.", "unit": "s", "min": 0, "max": 3, "step": 0.001 },
+      { "index": 2, "id": "height", "name": "Height", "about": "Height above the ground. 0 to 0.25 is only a small gap that keeps it off the grass.", "unit": "m", "min": 0, "max": 3, "step": 0.001 },
+      { "index": 3, "id": "turn", "name": "Turned over", "about": "Turns the flat picture round its middle.", "unit": "turns", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "goes", "name": "Goes before the end", "about": "Seconds before the end of its life when it starts to go.", "unit": "s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "sink", "name": "Sinks", "about": "How far it sinks while it goes.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "lift", "name": "Height when laid down", "about": "Height above the ground of a picture that only the pitch of the effect lays down.", "unit": "m", "min": 0, "max": 3, "step": 0.001 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad-xz" }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 9,
+    "id": "shapes.guy",
+    "name": "Taut thread to the ground",
+    "about": "A thread is shot from high up to the ground and stays taut.",
+    "knobs": [
+      { "index": 1, "id": "top", "name": "Top distance", "about": "How far from the middle its upper end is.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Top height", "about": "How high its upper end is.", "unit": "m", "min": 0, "max": 6, "step": 0.05 },
+      { "index": 3, "id": "foot", "name": "Foot distance", "about": "How far from the middle it meets the ground.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 4, "id": "shot", "name": "Shot at", "about": "Seconds until it is shot.", "unit": "s", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 5, "id": "uneven", "name": "Unevenness", "about": "How much the height differs from one thread to the next, as a share.", "unit": "share", "min": 0, "max": 1, "step": 0.05 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 10,
+    "id": "shapes.chain-loop",
+    "name": "Chain loop",
+    "about": "A loop of links round the middle that snaps shut and glints.",
+    "knobs": [
+      { "index": 1, "id": "links", "name": "Links", "about": "Number of links in the loop.", "unit": "count", "min": 4, "max": 64, "step": 1 },
+      { "index": 2, "id": "radius", "name": "Shut radius", "about": "Size of the loop when it is shut.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "shut", "name": "Shut time", "about": "Seconds until it snaps shut. 0: it is shut from the start.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "open", "name": "Open radius", "about": "Size of the loop before it shuts.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "every", "name": "Next one after", "about": "Seconds between two births, so that one loop hands over to the next.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "glint", "name": "Glint round", "about": "Seconds a glint takes to go once round the loop.", "unit": "s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. Any other number: each link keeps one picture, broad side or edge.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 0.001, "flipbook": { "columns": 4, "rows": 1, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 11,
+    "id": "shapes.clock-hand",
+    "name": "Ticking clock hand",
+    "about": "A flat hand on the ground ticks round in eight steps. Pitch the effect by -90.",
+    "knobs": [
+      { "index": 1, "id": "length", "name": "Hand length", "about": "How long the hand is.", "unit": "m", "min": 0, "max": 10, "step": 0.01 },
+      { "index": 2, "id": "tick", "name": "Turn a tick", "about": "Degrees the hand moves at each tick.", "unit": "deg", "min": -90, "max": 90, "step": 1 },
+      { "index": 3, "id": "height", "name": "Height over the face", "about": "Gap above the ground, so that the hand shows over the dial.", "unit": "m", "min": 0, "max": 1, "step": 0.001 },
+      { "index": 4, "id": "behind", "name": "Picture behind", "about": "Degrees the picture sits behind the hand. For a trail of light.", "unit": "deg", "min": -180, "max": 180, "step": 1 },
+      { "index": 5, "id": "light", "name": "Hand or light", "about": "The hand itself, or the light it leaves at each tick.", "min": 0, "max": 1, "step": 1, "choices": [{ "value": 0, "name": "The hand" },{ "value": 1, "name": "Its light" }] },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad", "faceCamera": false, "flipbook": { "columns": 4, "rows": 1, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 12,
+    "id": "shapes.feather",
+    "name": "Falling feathers",
+    "about": "Feathers rock to and fro as they sink.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How far from the middle they start.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Start height", "about": "Height they start at.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 3, "id": "speed", "name": "Sink speed", "about": "How fast they sink.", "unit": "m/s", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 4, "id": "rock", "name": "Rock width", "about": "How far they swing to each side.", "unit": "m", "min": 0, "max": 1.5, "step": 0.01 },
+      { "index": 5, "id": "period", "name": "Rock time", "about": "Seconds for one swing to and fro. The film needs 16 pictures over this time.", "unit": "s", "min": 0.2, "max": 8, "step": 0.1 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "flipbook": { "columns": 4, "rows": 4, "fps": 6.6667 }}
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 13,
+    "id": "shapes.berries",
+    "name": "Bunch of berries",
+    "about": "Berries ripen one by one in a bunch, then drop.",
+    "knobs": [
+      { "index": 1, "id": "count", "name": "Berries", "about": "Number of places in the bunch.", "unit": "count", "min": 1, "max": 64, "step": 1 },
+      { "index": 2, "id": "radius", "name": "Bunch radius", "about": "How wide the bunch is.", "unit": "m", "min": 0, "max": 1, "step": 0.005 },
+      { "index": 3, "id": "drop", "name": "Drop at", "about": "Seconds until they let go.", "unit": "s", "min": 0, "max": 5, "step": 0.01 },
+      { "index": 4, "id": "between", "name": "Time between two", "about": "Seconds between one berry and the next.", "unit": "s", "min": 0, "max": 0.5, "step": 0.005 },
+      { "index": 5, "id": "fall", "name": "Fall distance", "about": "How far they fall before they lie still.", "unit": "m", "min": 0, "max": 3, "step": 0.005 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "flipbook": { "columns": 4, "rows": 4, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 14,
+    "id": "shapes.plates",
+    "name": "Armor plates",
+    "about": "Plates fly in from all round, form a shell round a body and fade.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Body radius", "about": "How wide the body is that they cover.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 2, "id": "height", "name": "Body height", "about": "How tall the covered part is.", "unit": "m", "min": 0, "max": 4, "step": 0.01 },
+      { "index": 3, "id": "from", "name": "Come from", "about": "How far out they start.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 4, "id": "foot", "name": "Foot height", "about": "Height of the lowest plates above the effect. Below 0 is under it.", "unit": "m", "min": -2, "max": 2, "step": 0.01 },
+      { "index": 5, "id": "arrive", "name": "Time to cover", "about": "Seconds until all plates are in place. From the foot up.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "stand", "name": "Stay time", "about": "Seconds they stay after that.", "unit": "s", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 0.001, "flipbook": { "columns": 4, "rows": 4, "fps": 0.01 }}
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 15,
+    "id": "shapes.guardians",
+    "name": "Guardians going round",
+    "about": "Three figures, or their veils of light, go round somebody.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Circle radius", "about": "How far from the middle they go.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Height", "about": "Height they hover at.", "unit": "m", "min": -1, "max": 4, "step": 0.01 },
+      { "index": 3, "id": "round", "name": "Time for a round", "about": "Seconds to go round once.", "unit": "s", "min": 1, "max": 30, "step": 0.5 },
+      { "index": 4, "id": "start", "name": "Start angle", "about": "Where it starts on the circle. A third apart makes three figures.", "unit": "turns", "min": -0.5, "max": 1, "step": 0.00001 },
+      { "index": 5, "id": "veil", "name": "Veil length", "about": "0: a figure. Above 0: the veil behind it, this long.", "unit": "turns", "min": 0, "max": 0.5, "step": 0.005 },
+      { "index": 6, "id": "every", "name": "Next one after", "about": "Seconds between two births. A third of the time for a round.", "unit": "s", "min": 0.1, "max": 10, "step": 0.5 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "loop": true }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 16,
+    "id": "shapes.threads",
+    "name": "Threads along a line",
+    "about": "Threads or drops are drawn from the far end of a line to its start.",
+    "knobs": [
+      { "index": 1, "id": "threads", "name": "Threads", "about": "Number of threads.", "unit": "count", "min": 1, "max": 16, "step": 1 },
+      { "index": 2, "id": "sag", "name": "Sag", "about": "How far they hang down in the middle.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "bundle", "name": "Bundle radius", "about": "How far apart the threads run.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 4, "id": "time", "name": "Way time", "about": "Seconds a piece takes from the far end to the start.", "unit": "s", "min": 0.05, "max": 5, "step": 0.01 },
+      { "index": 5, "id": "wander", "name": "Wander", "about": "How far the threads wave about.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "piece", "name": "Piece length", "about": "Length of a piece as a share of the line. 0: a round drop.", "unit": "share", "min": 0, "max": 0.3, "step": 0.005 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad-xz" },
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 17,
+    "id": "shapes.veil",
+    "name": "Veils in a shaft",
+    "about": "Tall sheets of light go slowly round inside a shaft.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Shaft radius", "about": "How wide the circle is that the sheets go on.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Shaft height", "about": "How tall the shaft is.", "unit": "m", "min": 0.5, "max": 20, "step": 0.1 },
+      { "index": 3, "id": "spin", "name": "Turn speed", "about": "Turns a second the sheets make round the shaft.", "min": -1, "max": 1, "step": 0.005 },
+      { "index": 4, "id": "narrow", "name": "Narrower at the top", "about": "Share by which the top is narrower than the foot.", "unit": "share", "min": -1, "max": 1, "step": 0.05 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 0.001 }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 18,
+    "id": "shapes.rim",
+    "name": "Edge of a zone",
+    "about": "Pieces or flames along a circle on the ground. Pitch the effect by -90.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "Size of the circle. It grows with the size of the play.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Height", "about": "Height above the ground.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 3, "id": "creep", "name": "Creep speed", "about": "How fast pieces move along the circle. Half of them go the other way.", "unit": "m/s", "min": -3, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "around", "name": "Pieces round", "about": "Flat pieces that make one circle. 0: pictures that face the eye.", "unit": "count", "min": 0, "max": 64, "step": 1 },
+      { "index": 5, "id": "uneven", "name": "Unevenness", "about": "How far pieces sit in or out of the circle.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "rise", "name": "Rise speed", "about": "How fast they rise.", "unit": "m/s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "mesh": "quad", "faceCamera": false }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 19,
+    "id": "shapes.swords",
+    "name": "Ring of swords",
+    "about": "Swords fly round somebody, point first, and leave a trail of light.",
+    "knobs": [
+      { "index": 1, "id": "count", "name": "Swords", "about": "Number of swords in the ring.", "unit": "count", "min": 1, "max": 16, "step": 1 },
+      { "index": 2, "id": "radius", "name": "Circle radius", "about": "How far from the middle they fly.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 3, "id": "round", "name": "Time for a round", "about": "Seconds to go round once. Below 0 the other way.", "unit": "s", "min": -10, "max": 10, "step": 0.0001 },
+      { "index": 4, "id": "height", "name": "Height", "about": "Height of the ring above the effect.", "unit": "m", "min": -1, "max": 4, "step": 0.05 },
+      { "index": 5, "id": "every", "name": "Next one after", "about": "Seconds between two births. The sword flies a whole number of places in this.", "unit": "s", "min": 0.1, "max": 3, "step": 0.0001 },
+      { "index": 6, "id": "trail", "name": "Sword or trail", "about": "0: the sword. Else trail light: after the point its length in turns, before it its place.", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "align": "velocity", "stretch": 0.001, "loop": true }
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 20,
+    "id": "shapes.spray",
+    "name": "Spray at a place on a line",
+    "about": "Pieces are thrown from one point of a line, back along it or on beyond it.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Throw speed", "about": "Above 0 thrown back to the start, below 0 on to the end.", "unit": "m/s", "min": -30, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "side", "name": "Sideways share", "about": "How wide the spray opens, as a share of its speed.", "unit": "share", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 3, "id": "gravity", "name": "Gravity", "about": "How fast they fall more and more. Below 0 they rise.", "min": -5, "max": 20, "step": 0.1 },
+      { "index": 4, "id": "place", "name": "Place on the line", "about": "0 is the start, 1 the end.", "unit": "share", "min": 0, "max": 1, "step": 0.001 },
+      { "index": 5, "id": "drag", "name": "Air drag", "about": "How fast the air stops them.", "min": 0.05, "max": 10, "step": 0.05 },
+      { "index": 6, "id": "thick", "name": "Start size", "about": "How wide the place is that they come from.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures, -1 the first, -2 the second. Film speed 0.01.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-shapes.spv",
+    "mode": 21,
+    "id": "shapes.stand",
+    "name": "Hover and sway",
+    "about": "One picture hovers in place until it is stopped, and can sway.",
+    "knobs": [
+      { "index": 1, "id": "height", "name": "Height", "about": "Height of its middle above the effect.", "unit": "m", "min": -1, "max": 5, "step": 0.01 },
+      { "index": 2, "id": "width", "name": "Width", "about": "Width as a share of its height.", "unit": "share", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 3, "id": "every", "name": "Next one after", "about": "Seconds between two births. It lives twice as long, so two always overlap.", "unit": "s", "min": 0.05, "max": 3, "step": 0.0001 },
+      { "index": 4, "id": "born", "name": "Born in the sway", "about": "Share of a sway at which this one is born. Give each layer the next step.", "unit": "share", "min": 0, "max": 1, "step": 0.00001 },
+      { "index": 5, "id": "sway", "name": "Sway time", "about": "Seconds for one sway to and fro. 0: it only stands, for light that adds up.", "unit": "s", "min": 0, "max": 30, "step": 0.5 },
+      { "index": 6, "id": "angle", "name": "Sway angle", "about": "How far the picture turns to each side.", "unit": "deg", "min": 0, "max": 90, "step": 1 },
+      { "index": 7, "id": "pictures", "name": "Held pictures", "about": "0 plays the film. n keeps one of n pictures. With a sway: how many pictures it has.", "unit": "count", "min": -64, "max": 64, "step": 1 }
+    ],
+    "flags": ["pale", "dust", "keep"],
+    "needs": { "loop": true }
+  },
+  {
+    "shader": "shaders/build/motion-steps.spv",
+    "mode": 0,
+    "id": "steps.puff",
+    "name": "Puff of dust",
+    "about": "Dust is thrown off the ground, slows in the air and opens.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Throw speed", "about": "How fast it is thrown. Below 0: all about as fast, a ring.", "unit": "m/s", "min": -30, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "low", "name": "Lowest throw", "about": "Lowest angle it is thrown at.", "unit": "deg", "min": -90, "max": 90, "step": 1 },
+      { "index": 3, "id": "high", "name": "Highest throw", "about": "Highest angle it is thrown at.", "unit": "deg", "min": -90, "max": 90, "step": 1 },
+      { "index": 4, "id": "round", "name": "How far round", "about": "1 all round, 0.3 a fan ahead. Below 0 the same fan behind.", "unit": "share", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "drag", "name": "Air drag", "about": "How fast the air stops it.", "min": 0.1, "max": 8, "step": 0.1 },
+      { "index": 6, "id": "patch", "name": "Patch radius", "about": "How wide the patch is that it leaves from. Sliding: how far the foot slides.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 7, "id": "rise", "name": "Rise to", "about": "Half the height it has at the end, so that it opens above the ground.", "unit": "m", "min": 0, "max": 3, "step": 0.001 }
+    ],
+    "flags": ["pale", "dust", "film", "slide"]
+  },
+  {
+    "shader": "shaders/build/motion-steps.spv",
+    "mode": 1,
+    "id": "steps.clod",
+    "name": "Flying clods",
+    "about": "Stones fly out, land, hop twice and lie still.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Throw speed", "about": "How fast they are thrown.", "unit": "m/s", "min": 0, "max": 20, "step": 0.1 },
+      { "index": 2, "id": "low", "name": "Lowest throw", "about": "Lowest angle they are thrown at.", "unit": "deg", "min": -90, "max": 90, "step": 1 },
+      { "index": 3, "id": "high", "name": "Highest throw", "about": "Highest angle they are thrown at.", "unit": "deg", "min": -90, "max": 90, "step": 1 },
+      { "index": 4, "id": "round", "name": "How far round", "about": "1 all round, 0.3 a fan ahead. Below 0 the same fan behind.", "unit": "share", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "bounce", "name": "Bounce", "about": "Speed kept at each landing. Below 0: no ground, they fall past.", "unit": "share", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "patch", "name": "Patch radius", "about": "How wide the patch is that it leaves from. Sliding: how far the foot slides.", "unit": "m", "min": 0, "max": 8, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "film", "slide"]
+  },
+  {
+    "shader": "shaders/build/motion-steps.spv",
+    "mode": 2,
+    "id": "steps.bank",
+    "name": "Bank of dust",
+    "about": "Wide pictures of dust run out over the ground. Use a left and a right one.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Start speed", "about": "How fast the dust leaves the middle.", "unit": "m/s", "min": 0, "max": 30, "step": 0.1 },
+      { "index": 2, "id": "reach", "name": "Reach", "about": "How far out it runs.", "unit": "m", "min": 0.1, "max": 10, "step": 0.05 },
+      { "index": 3, "id": "tall", "name": "End height", "about": "Height at the end. Above 0 the picture running right, below 0 left.", "unit": "m", "min": -3, "max": 3, "step": 0.01 },
+      { "index": 4, "id": "round", "name": "How far round", "about": "1 all round, 0.3 a fan ahead. Below 0 the same fan behind.", "unit": "share", "min": -1, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "patch", "name": "Start radius", "about": "Where the dust begins. Sliding: how far the foot slides.", "unit": "m", "min": 0, "max": 8, "step": 0.01 },
+      { "index": 6, "id": "birth", "name": "Start height", "about": "Height at the start, as a share of the end height.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "drift", "name": "Drift", "about": "Speed it still moves out with after it has slowed.", "unit": "m/s", "min": -3, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust", "film", "slide"],
+    "needs": { "align": "velocity", "stretch": 0, "size": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-steps.spv",
+    "mode": 3,
+    "id": "steps.standing",
+    "name": "Standing puff",
+    "about": "One picture stays where the effect threw it up.",
+    "knobs": [
+      { "index": 1, "id": "height", "name": "Middle height", "about": "Height of its middle above the effect.", "unit": "m", "min": -1, "max": 4, "step": 0.001 },
+      { "index": 2, "id": "drift", "name": "Drift ahead", "about": "How fast it starts to drift ahead. It soon slows.", "unit": "m/s", "min": -10, "max": 10, "step": 0.1 },
+      { "index": 3, "id": "open", "name": "Grow time", "about": "Seconds to get to full size.", "unit": "s", "min": 0, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "film"]
+  },
+  {
+    "shader": "shaders/build/motion-steps.spv",
+    "mode": 4,
+    "id": "steps.breath",
+    "name": "Breath",
+    "about": "Puffs come out of a mouth, spread and fade.",
+    "knobs": [
+      { "index": 1, "id": "speed", "name": "Breath speed", "about": "How fast the puffs come out.", "unit": "m/s", "min": 0, "max": 10, "step": 0.1 },
+      { "index": 2, "id": "angle", "name": "Half angle", "about": "Half the width of the cone, in degrees.", "unit": "deg", "min": 0, "max": 90, "step": 1 },
+      { "index": 3, "id": "drag", "name": "Air drag", "about": "How fast the air stops it.", "min": 0.1, "max": 8, "step": 0.1 },
+      { "index": 4, "id": "mouth", "name": "Before the mouth", "about": "How far in front of the mouth it begins.", "unit": "m", "min": 0, "max": 2, "step": 0.01 },
+      { "index": 5, "id": "length", "name": "Breath time", "about": "Seconds the whole breath takes.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "rise", "name": "Rise", "about": "How fast it rises more and more.", "min": -1, "max": 1, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust", "film"]
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 0,
+    "id": "zones.roll",
+    "name": "Rolling wave",
+    "about": "A front like a breaking wave that rolls forward in an arc.",
+    "knobs": [
+      { "index": 1, "id": "bend", "name": "Bend radius", "about": "How wide the arc is.", "unit": "m", "min": 0, "max": 20, "step": 0.1 },
+      { "index": 2, "id": "angle", "name": "Half angle", "about": "Half the width of the arc, in radians.", "min": 0, "max": 3.15, "step": 0.05 },
+      { "index": 3, "id": "height", "name": "Height", "about": "How tall the wave is.", "unit": "m", "min": 0, "max": 10, "step": 0.1 },
+      { "index": 4, "id": "turn", "name": "Roll speed", "about": "How fast it rolls. The top goes ahead.", "unit": "rad/s", "min": -6, "max": 6, "step": 0.1 },
+      { "index": 5, "id": "depth", "name": "Depth share", "about": "How deep the roll is, as a share of the height.", "unit": "share", "min": 0, "max": 2, "step": 0.05 },
+      { "index": 6, "id": "ends", "name": "Ends height", "about": "How low it is at its two ends, as a share of the height.", "unit": "share", "min": 0, "max": 1, "step": 0.05 },
+      { "index": 7, "id": "stands", "name": "Stand-up time", "about": "Seconds until it stands.", "unit": "s", "min": 0, "max": 4, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust"]
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 1,
+    "id": "zones.sink",
+    "name": "Drawn into a point",
+    "about": "Sprites turn and rise into something that hangs over the ground.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Start radius", "about": "How far out they start.", "unit": "m", "min": 0, "max": 12, "step": 0.1 },
+      { "index": 2, "id": "height", "name": "Target height", "about": "Height they end at.", "unit": "m", "min": 0, "max": 8, "step": 0.05 },
+      { "index": 3, "id": "turns", "name": "Turns", "about": "How often they turn round on the way.", "unit": "turns", "min": -4, "max": 4, "step": 0.01 },
+      { "index": 4, "id": "low", "name": "Start height", "about": "Height they start from.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 5, "id": "hurry", "name": "Speeds up", "about": "1: an even way. More: slow at first, fast at the end.", "min": 0.1, "max": 5, "step": 0.05 },
+      { "index": 6, "id": "end", "name": "End radius", "about": "How far from the middle they end.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 7, "id": "leaves", "name": "Leaves the ground at", "about": "Share of the way at which they start to rise.", "unit": "share", "min": 0, "max": 0.95, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust"]
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 2,
+    "id": "zones.tether",
+    "name": "Chain to the ground",
+    "about": "One chain from a spot on the ground to a body. Use one sprite a chain.",
+    "knobs": [
+      { "index": 1, "id": "where", "name": "Where round the body", "about": "On which side of the body it is.", "unit": "turns", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 2, "id": "far", "name": "Ground distance", "about": "How far from the middle it meets the ground.", "unit": "m", "min": 0, "max": 4, "step": 0.05 },
+      { "index": 3, "id": "height", "name": "Hold height", "about": "Height it holds the body at.", "unit": "m", "min": 0, "max": 3, "step": 0.05 },
+      { "index": 4, "id": "body", "name": "Body radius", "about": "How wide the body is.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 5, "id": "time", "name": "Time to get there", "about": "Seconds until it is taut.", "unit": "s", "min": 0.01, "max": 2, "step": 0.01 },
+      { "index": 6, "id": "shake", "name": "Shake", "about": "How far it trembles when it goes taut.", "unit": "m", "min": 0, "max": 0.5, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust"],
+    "needs": { "align": "velocity", "stretch": 1 }
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 3,
+    "id": "zones.draw",
+    "name": "Pulled out along a line",
+    "about": "Strands come from the far end of a line into its start.",
+    "knobs": [
+      { "index": 1, "id": "bow", "name": "Bow", "about": "How far the strands bend out.", "unit": "m", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 2, "id": "strands", "name": "Strands", "about": "Number of strands.", "unit": "count", "min": 1, "max": 12, "step": 1 },
+      { "index": 3, "id": "wobble", "name": "Wobble", "about": "How far each sprite sits off its strand.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 4, "id": "hurry", "name": "Speeds up", "about": "1: an even way. Below 1 fast at first, above 1 fast at the end.", "min": 0.1, "max": 5, "step": 0.01 },
+      { "index": 5, "id": "turn", "name": "Turn speed", "about": "How fast the strands turn round the line.", "unit": "rad/s", "min": -6, "max": 6, "step": 0.1 },
+      { "index": 6, "id": "mouth", "name": "Leave radius", "about": "How wide the spot is that they leave from.", "unit": "m", "min": 0, "max": 2, "step": 0.05 },
+      { "index": 7, "id": "tall", "name": "Height share", "about": "How high the bow is compared with its width.", "unit": "share", "min": 0, "max": 2, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust"],
+    "line": true
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 4,
+    "id": "zones.brake",
+    "name": "Slowing swirl",
+    "about": "Sprites turn round the middle and slow down, as in thick air.",
+    "knobs": [
+      { "index": 1, "id": "radius", "name": "Radius", "about": "How wide the swirl is.", "unit": "m", "min": 0, "max": 10, "step": 0.05 },
+      { "index": 2, "id": "height", "name": "Height", "about": "How tall the swirl is.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 3, "id": "turn", "name": "Start turn speed", "about": "How fast they circle at the start. Below 0 the other way.", "unit": "rad/s", "min": -15, "max": 15, "step": 0.1 },
+      { "index": 4, "id": "brake", "name": "Braking", "about": "How hard they are slowed.", "min": 0.05, "max": 8, "step": 0.05 },
+      { "index": 5, "id": "inner", "name": "Inner radius", "about": "Where the inner edge is, as a share of the radius.", "unit": "share", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 6, "id": "sink", "name": "Sinks at the end", "about": "How far they sink by the end. Below 0 they rise.", "unit": "m", "min": -2, "max": 3, "step": 0.05 },
+      { "index": 7, "id": "foot", "name": "Foot height", "about": "Height of the lowest ones above the effect.", "unit": "m", "min": -1, "max": 3, "step": 0.05 }
+    ],
+    "flags": ["pale", "dust"]
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 5,
+    "id": "zones.prints",
+    "name": "Prints on the ground",
+    "about": "Prints show one by one along a line that runs in, left and right.",
+    "knobs": [
+      { "index": 1, "id": "from", "name": "Comes from", "about": "Which side the line comes from, round the effect.", "unit": "turns", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 2, "id": "start", "name": "Start distance", "about": "How far off the first print is.", "unit": "m", "min": 0, "max": 15, "step": 0.1 },
+      { "index": 3, "id": "prints", "name": "Prints", "about": "Number of prints.", "unit": "count", "min": 1, "max": 24, "step": 1 },
+      { "index": 4, "id": "end", "name": "End distance", "about": "How far from the middle the last print is.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "time", "name": "Time to get there", "about": "Seconds until the last print shows.", "unit": "s", "min": 0, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "half", "name": "Half width", "about": "How far the prints sit left and right of the line.", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 7, "id": "glow", "name": "Glow time", "about": "Seconds a print glows.", "unit": "s", "min": 0.01, "max": 3, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust"],
+    "needs": { "mesh": "quad-xz" }
+  },
+  {
+    "shader": "shaders/build/motion-zones.spv",
+    "mode": 6,
+    "id": "zones.runner",
+    "name": "Running figure",
+    "about": "A picture of a figure runs in over the ground. Make a left and a right one.",
+    "knobs": [
+      { "index": 1, "id": "from", "name": "Comes from", "about": "Which side it comes from, round the effect.", "unit": "turns", "min": 0, "max": 1, "step": 0.01 },
+      { "index": 2, "id": "start", "name": "Start distance", "about": "How far off it starts.", "unit": "m", "min": 0, "max": 15, "step": 0.1 },
+      { "index": 3, "id": "tall", "name": "Height", "about": "Height of the figure. Above 0 the picture running right, below 0 left.", "unit": "m", "min": -4, "max": 4, "step": 0.05 },
+      { "index": 4, "id": "stop", "name": "Stop distance", "about": "How far from the middle it stops.", "unit": "m", "min": 0, "max": 5, "step": 0.05 },
+      { "index": 5, "id": "time", "name": "Run time", "about": "Seconds until it stops.", "unit": "s", "min": 0.05, "max": 3, "step": 0.01 },
+      { "index": 6, "id": "fade", "name": "Fade time", "about": "Seconds from then until it is gone.", "unit": "s", "min": 0.01, "max": 3, "step": 0.01 },
+      { "index": 7, "id": "bow", "name": "Bend of the path", "about": "How far the path bends aside.", "unit": "m", "min": -2, "max": 2, "step": 0.01 }
+    ],
+    "flags": ["pale", "dust"],
+    "needs": { "align": "velocity", "stretch": 0 }
+  }
+]

@@ -1,0 +1,438 @@
+// The Effect Builder in a browser (/kiln/effect-builder): with the mouse, with the keyboard alone, and where there is no WebGL 2.
+import { expect, test, type Page } from '@playwright/test';
+import { strFromU8, unzipSync } from 'fflate';
+
+const rows = (page: Page) => page.locator('.eb-row-name');
+const knob = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
+/** What is on the screen of a page that works: no error was written, and the tool is there. */
+async function open(page: Page, address = '/kiln/effect-builder'): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(address);
+  await expect(page.locator('.eb-stage')).toBeVisible();
+  await expect(rows(page).first()).toBeVisible();
+  return errors;
+}
+/** The stage has its picture, or says that it has none. */
+const started = (page: Page) => expect(page.locator('.eb-wait')).toHaveCount(0, { timeout: 40_000 });
+/** A stage that rests leaves the processor to the test. */
+const pause = async (page: Page) => {
+  const button = page.locator('.eb-go');
+  if ((await button.getAttribute('aria-label')) === 'Pause') await button.click();
+  await expect(button).toHaveAttribute('aria-label', 'Play');
+};
+/** the first visit without its sequence */
+const empty = async (page: Page) => {
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(rows(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+};
+
+type Keeping = Window & { zip?: Blob };
+test('an effect is added, changed, opened, taken back, kept and exported', async ({ page }) => {
+  // what the page hands over to be saved, to look into it
+  await page.addInitScript(() => {
+    const make = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (thing) => {
+      if (thing instanceof Blob && thing.type === 'application/zip') (window as Keeping).zip = thing;
+      return make(thing);
+    };
+  });
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hole void');
+  await page.locator('.eb-card', { hasText: 'hole-void' }).hover();
+  await page.getByRole('button', { name: 'Add hole-void', exact: true }).click();
+  await expect(rows(page)).toHaveText(['hole-void']);
+
+  await page.getByRole('textbox', { name: 'Size, exact' }).fill('1.5');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'violet', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'violet', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('.eb-open').click();
+  await expect(rows(page).first()).not.toHaveText('hole-void');
+  const layers = await rows(page).count();
+  await page.getByRole('textbox', { name: 'Brightness, exact' }).fill('9');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.eb-news')).toContainText('your own effect');
+  await expect(page.getByRole('textbox', { name: 'Name of your effect' })).toHaveValue('my-hole-void');
+  await page.locator('.eb-news').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('textbox', { name: 'Name of your effect' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Name of your effect' })).toHaveValue('my-hole-void');
+  await expect(rows(page)).toHaveCount(layers);
+  await page.getByRole('button', { name: 'All effects' }).first().click();
+  await expect(rows(page)).toHaveText(['my-hole-void']);
+
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('effect-builder:project') ?? '')).toContain('my-hole-void');
+  await page.reload();
+  await expect(rows(page)).toHaveText(['my-hole-void']);
+  await expect(page.getByRole('textbox', { name: 'Size, exact' })).toHaveValue('1.5');
+
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
+  await expect(sheet).toContainText('all of it is your own');
+  const saved = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Download the zip' }).click();
+  expect((await saved).suggestedFilename()).toBe('my-effect.zip');
+  const zip = unzipSync(Uint8Array.from(await page.evaluate(async () => [...new Uint8Array(await (window as Keeping).zip!.arrayBuffer())])));
+  const files = Object.keys(zip), blocks = files.find((f) => f.endsWith('blocks/my-effect.json'));
+  expect(blocks, files.join(' ')).toBeTruthy();
+  // every picture and shader the block file names is there, and the pictures are PNG files
+  const named = [...new Set([...strFromU8(zip[blocks!]).matchAll(/"([\w/.-]+\.(?:png|spv))"/g)].map((m) => m[1]))];
+  expect(named.length).toBeGreaterThan(1);
+  for (const name of named) {
+    const file = files.find((f) => f.endsWith(name));
+    expect(file, `${name} in ${files.join(' ')}`).toBeTruthy();
+    if (name.endsWith('.png')) expect([...zip[file!].slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  }
+  await sheet.getByRole('button', { name: /^With / }).click();
+  await expect(sheet).toContainText('my-hole-void is your own effect and goes as files');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('an effect is pulled onto the time line and moved there', async ({ page }) => {
+  await open(page);
+  await started(page);
+  await pause(page);
+  const before = await rows(page).count();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  const card = page.locator('.eb-card', { hasText: 'aura-heal' }).first();
+  await card.scrollIntoViewIfNeeded();
+  const from = (await card.locator('.eb-pic').boundingBox())!, lane = (await page.locator('.eb-lane').nth(1).boundingBox())!;
+  await page.mouse.move(from.x + 30, from.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 60, from.y + 50, { steps: 3 });
+  await page.mouse.move(lane.x + lane.width / 2, lane.y + 12, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows(page)).toHaveCount(before + 1);
+  const bar = page.getByRole('slider', { name: 'aura-heal, start' }), at = async () => Number(await bar.getAttribute('aria-valuenow'));
+  const first = await at();
+  expect(first).toBeGreaterThan(0.5);
+  const box = (await bar.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 60, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(at).toBeLessThan(first);
+  await page.keyboard.press('Control+z');
+  await expect.poll(at).toBe(first);
+});
+
+test('everything works with the keyboard alone', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  /** Goes on with Tab until the focus is on something with this name. */
+  const to = async (name: RegExp, back = false) => {
+    for (let i = 0; i < 90; i++) {
+      await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
+      const said = await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement | null;
+        return e ? (e.getAttribute('aria-label') ?? e.textContent ?? '').trim() : '';
+      });
+      if (name.test(said)) return;
+    }
+    throw new Error(`Tab does not lead to ${name}`);
+  };
+  await page.locator('.eb-project').focus();
+  await to(/^New$/);
+  await page.keyboard.press('Enter');
+  await expect(rows(page)).toHaveCount(0);
+  await to(/^All$/);
+  await page.keyboard.press('Enter');
+  await to(/^Search effects$/);
+  await page.keyboard.type('hit-star');
+  await to(/^Look at hit-star/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.eb-looking')).toContainText('hit-star');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.eb-looking')).toHaveCount(0);
+  await page.keyboard.press('+');
+  await expect(rows(page)).toHaveText(['hit-star']);
+
+  await to(/^hit-star, start$/);
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.getByRole('slider', { name: 'hit-star, start' })).toHaveAttribute('aria-valuenow', '0.25');
+  await to(/^Size$/);
+  await page.keyboard.press('ArrowRight');
+  await expect(knob(page, 'Size')).not.toHaveAttribute('aria-valuetext', '1');
+  await to(/^Open it up/, true);
+  await page.keyboard.press('Enter');
+  await expect(rows(page).first()).not.toHaveText('hit-star');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Escape');
+  await expect(rows(page)).toHaveText(['hit-star']);
+  await to(/^Export$/, true);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Take it into your mod' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Take it into your mod' })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('without WebGL 2 the shelf has its words and the rest still works', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: unknown) => RenderingContext | null;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+      return kind.startsWith('webgl') ? null : real.call(this, kind, options);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  const errors = await open(page);
+  await expect(page.locator('.eb-stage')).toContainText('No 3D in this browser');
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
+  await expect(page.locator('.eb-card .eb-about').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
+  await expect(rows(page)).toHaveText(['hit-star']);
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Take it into your mod' }).locator('pre').first()).toContainText('hit-star');
+  // as long as the page says where the library's source is, the export says that there is no release
+  const source = await page.locator('#effect-builder').getAttribute('data-library-source'), yet = page.locator('.eb-not-yet');
+  if (source) await expect(yet.getByRole('link')).toHaveAttribute('href', source);
+  else await expect(yet).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('nothing moves by itself for those who asked for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await expect(page.locator('.eb-bigplay')).toBeVisible({ timeout: 40_000 });
+  const clock = page.locator('.eb-clock');
+  // it rests where there is something to see, not at the empty beginning
+  await expect.poll(async () => parseFloat((await clock.textContent()) ?? '')).toBeGreaterThan(0.3);
+  await page.waitForTimeout(400);
+  const now = await clock.textContent();
+  await page.waitForTimeout(600);
+  expect(await clock.textContent()).toBe(now);
+  await page.locator('.eb-bigplay').click();
+  await expect.poll(() => clock.textContent()).not.toBe(now);
+});
+
+test('fast flashes wait for a yes', async ({ page }) => {
+  await open(page);
+  await started(page);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Open' }).getByRole('textbox').fill('hit-star; hit-star at=200; hit-star at=400; hit-star at=600; hit-star at=800');
+  await page.getByRole('button', { name: 'Open it', exact: true }).click();
+  await expect(page.locator('.eb-stage')).toContainText('This flashes fast');
+  await expect(page.locator('.eb-go')).toHaveAttribute('aria-label', 'Play');
+  await page.getByRole('button', { name: 'Play it' }).click();
+  await expect(page.locator('.eb-go')).toHaveAttribute('aria-label', 'Pause');
+});
+
+test('a link brings its project, and one step back the own one', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
+  await page.getByRole('button', { name: 'Look at hit-star', exact: false }).dblclick();
+  await expect(rows(page)).toHaveText(['hit-star']);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(page.locator('.eb-news')).toContainText('The link is copied');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toContain('#p=');
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('aura-chain');
+  await page.locator('.eb-card').first().hover();
+  await page.getByRole('button', { name: 'Add aura-chain', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('effect-builder:project') ?? '')).toContain('aura-chain');
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(rows(page)).toHaveText(['hit-star']);
+  expect(new URL(page.url()).hash).toBe('');
+  await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
+  await expect(rows(page)).toHaveText(['aura-chain']);
+});
+
+test('a double click opens the layers, and every button has a name', async ({ page }) => {
+  await open(page);
+  await started(page);
+  await pause(page);
+  await rows(page).nth(2).dblclick();
+  await expect(page.locator('.eb-back')).toBeVisible();
+  const silent = await page.evaluate(() => [...document.querySelectorAll('.eb button, .eb input, .eb [role=slider]')].filter((e) => !(e.getAttribute('aria-label') || e.textContent?.trim() || (e as HTMLInputElement).labels?.length)).map((e) => e.outerHTML.slice(0, 120)));
+  expect(silent).toEqual([]);
+});
+
+test('every browser adds, plays, opens and exports @every', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await expect(page.locator('.eb-no-stage')).toHaveCount(0);
+  const clock = page.locator('.eb-clock'), before = await clock.textContent();
+  await expect.poll(() => clock.textContent()).not.toBe(before);
+  await pause(page);
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
+  await page.locator('.eb-card').first().hover();
+  await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
+  await expect(rows(page)).toHaveText(['hit-star']);
+  await page.locator('.eb-open').click();
+  await expect(rows(page).first()).not.toHaveText('hit-star');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
+  await expect(sheet.locator('pre').first()).toContainText('hit-star');
+  await sheet.getByRole('button', { name: /^On its own/ }).click();
+  const saved = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Download the zip' }).click();
+  expect((await saved).suggestedFilename()).toMatch(/\.zip$/);
+  expect(errors).toEqual([]);
+});
+
+test('it runs with the strictest rules a site can give', async ({ page }) => {
+  // only files of the site itself: no script or style within the page, nothing made from text, no request to a blob
+  const rules = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'";
+  await page.route('**/kiln/effect-builder', async (route) => {
+    const answer = await route.fetch();
+    // the site's own frame has scripts and styles in the page; the builder has none
+    const body = (await answer.text()).replace(/<script(?![^>]*\ssrc=)[^>]*>[\s\S]*?<\/script>/g, '').replace(/<style[^>]*>[\s\S]*?<\/style>/g, '');
+    expect(body.slice(body.indexOf('id="effect-builder"'), body.indexOf('eb-words-below'))).not.toMatch(/\sstyle=|\son\w+=/);
+    await route.fulfill({ response: answer, body, headers: { ...answer.headers(), 'content-security-policy': rules } });
+  });
+  type Broken = Window & { broken?: string[] };
+  await page.addInitScript(() => {
+    const broken: string[] = ((window as Window & { broken?: string[] }).broken = []);
+    document.addEventListener('securitypolicyviolation', (e) => broken.push(`${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`));
+  });
+  const outside: string[] = [];
+  page.on('request', (r) => /^https?:/.test(r.url()) && new URL(r.url()).hostname !== '127.0.0.1' && outside.push(r.url()));
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await rows(page).first().dblclick();
+  await page.getByRole('button', { name: 'Motions', exact: true }).click();
+  await expect(page.locator('.eb-motion.eb-there').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
+  // the picture of the moment is really there, and can be saved
+  await expect.poll(() => sheet.locator('.eb-shot-big img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(720);
+  let saved = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Save as picture' }).click();
+  expect((await saved).suggestedFilename()).toBe('portal-open.png');
+  await sheet.getByRole('button', { name: /^On its own/ }).click();
+  saved = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Download the zip' }).click();
+  expect((await saved).suggestedFilename()).toBe('portal-open.zip');
+  await sheet.getByRole('button', { name: /^The project/ }).click();
+  saved = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Download', exact: true }).click();
+  expect((await saved).suggestedFilename()).toBe('portal-open.effect.json');
+  expect(await page.evaluate(() => (window as Broken).broken)).toEqual([]);
+  expect(outside).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('names from a file never become part of the page', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  const bad = '<img src=x onerror="window.bad=1">';
+  const project = { format: 1, name: bad, steps: [{ use: bad }, { use: 'hit-star' }], own: { [bad]: { from: bad, block: { particles: [{ burst: 3 }] }, names: [bad] } } };
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Open' });
+  for (const text of [JSON.stringify(project), JSON.stringify({ vfx: { [bad]: { particles: [{ burst: 3, texture: bad }] } } }), `${bad}; hit-star tint=${bad}`]) {
+    if (!(await sheet.isVisible())) await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await sheet.getByRole('textbox').fill(text);
+    await sheet.getByRole('button', { name: 'Open it', exact: true }).click();
+    await page.waitForTimeout(400);
+    expect(await page.locator('.eb img[src="x"]').count()).toBe(0);
+    expect(await page.evaluate(() => 'bad' in window)).toBe(false);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a browser that keeps nothing says so, and everything else works', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('no', 'SecurityError'); } }));
+  const errors = await open(page);
+  await started(page);
+  await expect(page.locator('.eb-news')).toContainText('does not keep your project');
+  await page.locator('.eb-news').getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByRole('dialog', { name: 'Take it into your mod' }).getByRole('button', { name: /^The project/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
+  await page.getByRole('button', { name: 'Look at hit-star', exact: false }).dblclick();
+  await expect(rows(page)).toHaveText(['hit-star']);
+  await expect(page.locator('.eb-kept')).toHaveText('not kept');
+  expect(errors).toEqual([]);
+});
+
+test('when the browser takes the graphics chip away, the page says so and comes back', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  type Lost = Window & { chip?: WEBGL_lose_context };
+  await page.evaluate(() => {
+    const gl = document.querySelector<HTMLCanvasElement>('.eb-canvas')!.getContext('webgl2')!;
+    (window as Lost).chip = gl.getExtension('WEBGL_lose_context')!;
+    (window as Lost).chip!.loseContext();
+  });
+  await expect(page.locator('.eb-stage')).toContainText('Nothing of your project is lost');
+  await page.evaluate(() => (window as Lost).chip!.restoreContext());
+  await expect(page.locator('.eb-card-say')).toHaveCount(0);
+  const clock = page.locator('.eb-clock'), before = await clock.textContent();
+  await expect.poll(() => clock.textContent()).not.toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test('the marker does not talk while it plays', async ({ page }) => {
+  await open(page);
+  await started(page);
+  const ruler = page.locator('.eb-ruler');
+  await ruler.focus();
+  await page.evaluate(() => {
+    const w = window as Window & { said?: number };
+    w.said = 0;
+    new MutationObserver((all) => (w.said! += all.length)).observe(document.querySelector('.eb-ruler')!, { attributes: true });
+  });
+  const clock = page.locator('.eb-clock'), before = await clock.textContent();
+  await expect.poll(() => clock.textContent()).not.toBe(before);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as Window & { said?: number }).said)).toBeLessThan(3);
+  await pause(page);
+  await expect.poll(async () => Math.abs(Number(await ruler.getAttribute('aria-valuenow')) - parseFloat((await clock.textContent())!))).toBeLessThan(0.02);
+});
+
+test('one part at a time, large enough for a finger @phone', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  /** What can be pressed and is there: how large the place is that answers to it. */
+  const small = () => page.evaluate(() => {
+    const bad: string[] = [];
+    for (const e of document.querySelectorAll('.eb :is(button, select, input:not([type=file]), [role=slider]:not(.eb-span))')) {
+      const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+      if (!b.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+      const hits = (dx: number, dy: number) => {
+        const t = document.elementFromPoint(x + dx, y + dy), label = t?.closest('label');
+        return Boolean(t && (t === e || e.contains(t) || label?.contains(e)));
+      };
+      if (!hits(0, 0)) continue;
+      const reach = (dx: number, dy: number) => { let n = 0; while (n < 30 && hits(dx * (n + 1), dy * (n + 1))) n++; return n; };
+      const high = reach(0, 1) + reach(0, -1) + 1, wide = reach(1, 0) + reach(-1, 0) + 1;
+      // the browser rounds, and swatches stand side by side
+      if (high < 42 || wide < 38) bad.push(`${e.getAttribute('aria-label') ?? e.textContent}: ${wide}x${high}`);
+    }
+    return bad;
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(await small(), 'effects').toEqual([]);
+  await expect(page.locator('.eb-time')).toBeHidden();
+  await page.getByRole('button', { name: 'Time line', exact: true }).tap();
+  await expect(page.locator('.eb-time')).toBeVisible();
+  await expect(page.locator('.eb-shelf')).toBeHidden();
+  expect(await small(), 'time').toEqual([]);
+  await page.getByRole('button', { name: 'Settings', exact: true }).tap();
+  await expect(page.locator('.eb-knobs')).toBeVisible();
+  await page.getByRole('button', { name: 'Export', exact: true }).tap();
+  await expect(page.getByRole('dialog', { name: 'Take it into your mod' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).tap();
+  expect(errors).toEqual([]);
+});

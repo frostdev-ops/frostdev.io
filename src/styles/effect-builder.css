@@ -1,0 +1,41 @@
+/* Effect Builder: the page round it, and the only place where the site's own tokens come in. How its parts look is in
+   src/lib/effect-builder/ui/*.css, which know nothing but the list below. */
+.eb {
+  --eb-bg: var(--bg);
+  --eb-deep: #0a0908;
+  --eb-panel: #141210;
+  --eb-raised: #1e1b19;
+  --eb-lift: #292522;
+  --eb-line: #292420;
+  --eb-line-strong: var(--line);
+  --eb-text: var(--fg);
+  --eb-dim: var(--muted);
+  --eb-faint: #a6978c;
+  --eb-accent: var(--accent);
+  --eb-ember: #ff8745;
+  --eb-on-ember: #1c100a;
+  --eb-serif: var(--serif);
+  --eb-mono: var(--mono);
+  --eb-head: var(--head-h);
+}
+
+/* A tool that needs the height and goes from edge to edge: here the site's header is lower, and begins and ends where the tool does. */
+.kiln-shell:has(.eb) { --head-h: 56px; }
+.kiln-shell:has(.eb) > .head { padding: 0 16px 0 20px; }
+.kiln-shell:has(.eb) > .head .logo { font-size: 23px; }
+.kiln-shell:has(.eb) > .head .logo img { width: 32px; height: 32px; }
+@media (max-width: 899px) { .kiln-shell:has(.eb) > .head { padding: 0 14px; } }
+
+/* the words under the tool */
+.eb-words-below { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 48px; max-width: 1220px; width: 89%; margin: 0 auto; padding: 72px 0 88px; color: var(--muted); }
+.eb-words-below h2 { grid-column: 1 / -1; margin: 0; max-width: 24ch; font: 560 34px/1.12 var(--serif); letter-spacing: -.035em; color: var(--fg); }
+.eb-words-below h3 { margin: 0 0 8px; font: 560 20px/1.25 var(--serif); letter-spacing: -.015em; color: var(--fg); }
+.eb-words-below p { margin: 0 0 10px; }
+.eb-words-below a { color: var(--accent); }
+.eb-words-below dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; margin: 0; }
+.eb-words-below dt { display: flex; gap: 4px; align-items: center; }
+.eb-words-below dd { margin: 0; }
+.eb-words-below kbd { padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; font: 12px/1.4 var(--mono); color: var(--fg); }
+@media (max-width: 900px) {
+  .eb-words-below { grid-template-columns: 1fr; padding: 44px 0 60px; }
+}

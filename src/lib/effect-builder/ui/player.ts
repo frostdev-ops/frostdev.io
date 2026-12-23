@@ -1,0 +1,171 @@
+// Plays what the studio is about: brings changes to the stage, keeps the moment when one goes deeper or looks at something, and holds back
+// what flashes fast until somebody says yes.
+import type { Stage } from '../types.ts';
+import { flashesFast } from './flash.ts';
+import { spanOf } from './light.ts';
+import { bestMoment, sceneOf, type Scene } from './scene.ts';
+import type { StageView } from './stage-view.ts';
+import type { Studio } from './state.ts';
+import type { Timeline } from './timeline.ts';
+import type { Transport } from './transport.ts';
+
+export interface Player {
+  readonly stage: Stage | null;
+  /** real: it draws, not only counts */
+  bind(stage: Stage, real: boolean): void;
+  toggle(): void;
+  /** a second of the rows */
+  seek(seconds: number): void;
+  by(seconds: number): void;
+  /** seconds of the rows until everything is over */
+  readonly length: number;
+  /** shows a new effect: from its beginning, and paused again afterwards when it was paused */
+  introduce(milliseconds: number): void;
+}
+export function player(studio: Studio, o: { view: StageView; bar: () => Transport; time: () => Timeline; still: boolean }): Player {
+  const { library } = studio;
+  let stage: Stage | null = null;
+  let real = false;
+  let scene: Scene = sceneOf(studio);
+  /** somebody wants it to run */
+  let wants = !o.still;
+  let everPlayed = !o.still;
+  /** fast flashes are fine for this visit */
+  let allowed = false;
+  let before: { at: number; wants: boolean } | null = null;
+  let trial: { back: number; from: number; until: number } | null = null;
+  let turn = 0;
+  /** done when the stage knows the project of now */
+  let shown: Promise<void> = Promise.resolve();
+
+  const projectTime = () => scene.origin + (stage?.time ?? 0);
+  const rowTime = () => Math.max(0, (projectTime() - scene.rows) * scene.pace);
+  const rowLength = () => (stage ? Math.max(0.05, (scene.origin + stage.length - scene.rows) * scene.pace) : 0);
+  studio.clock = {
+    get playing() { return wants && trial === null; },
+    get time() { return trial ? trial.back : before ? before.at : projectTime(); },
+  };
+
+  /** Runs or rests, and says why when it does not run. */
+  function settle(): void {
+    if (!stage) return;
+    const fast = flashesFast(library, scene.project);
+    const held = fast && !allowed && real;
+    // with nothing to play it rests, and goes on with the first effect
+    const run = (wants || trial !== null) && !held && scene.project.steps.length > 0;
+    if (run !== stage.playing) run ? stage.play() : stage.pause();
+    everPlayed ||= run;
+    o.view.flashes(fast && real);
+    if (!real) return;
+    if (held && (wants || trial)) o.view.hold({ kind: 'flash', play: () => ((allowed = true), (wants = true), settle()) });
+    else if (!everPlayed && scene.project.steps.length) o.view.hold({ kind: 'play', play: () => ((wants = true), settle()) });
+    else o.view.hold({ kind: 'none' });
+  }
+  /** The stage learns a new project a little later. Until then it cuts a time off at the length it knew, and its first project begins at 0: then once more. */
+  function goTo(seconds: number): void {
+    if (!stage) return;
+    const mine = ++turn, it = stage, short = it.length < seconds;
+    it.seek(seconds);
+    void shown.then(() => mine === turn && it === stage && (short || !it.playing) && it.seek(seconds));
+  }
+  function show(): void {
+    if (!stage) return void (scene = sceneOf(studio));
+    const next = sceneOf(studio), moment = projectTime(), other = next.key !== scene.key;
+    if (other && next.key.startsWith('look') && !before) before = { at: trial ? trial.back : moment, wants };
+    scene = next;
+    shown = stage.show(next.project).catch(() => {});
+    stage.solo(next.step, next.layer);
+    if (other) {
+      trial = null;
+      if (studio.preview) {
+        wants = !o.still;
+        goTo(o.still ? bestMoment(library, next.project) : 0);
+      } else {
+        const at = before ? before.at : moment;
+        if (before) ({ wants } = before);
+        before = null;
+        const inside = at - next.origin;
+        goTo(inside >= 0 && (next.origin === 0 || inside < spanEnd()) ? inside : 0);
+      }
+    } else if (!next.project.steps.length && stage.time > 0) goTo(0);
+    settle();
+  }
+  const spanEnd = () => (studio.step ? spanOf(library, studio.project, studio.step).ends - studio.step.at / 1000 : Infinity);
+
+  studio.on('project', show);
+  studio.on('preview', show);
+  studio.on('choice', () => {
+    const next = sceneOf(studio);
+    // the same project: only what is shown of it
+    if (next.key === scene.key && next.project === scene.project) {
+      scene = next;
+      stage?.solo(next.step, next.layer);
+    } else show();
+  });
+
+  const tick = () => {
+    if (!stage) return;
+    const now = stage.time;
+    if (trial && (now >= trial.until || now < trial.from - 0.3)) {
+      const { back } = trial;
+      trial = null;
+      settle();
+      goTo(back);
+    }
+    o.time().tick(rowTime(), stage.playing);
+    o.bar().tick(rowTime(), rowLength());
+  };
+  let slow = 0;
+  return {
+    get stage() { return real ? stage : null; },
+    get length() { return rowLength(); },
+    bind(next, draws) {
+      stage?.dispose();
+      stage = next;
+      real = draws;
+      o.bar().bind(next);
+      next.on('time', tick);
+      next.on('stats', (x) => o.bar().sprites(x.sprites));
+      next.on('state', ({ playing, loading }) => {
+        // the end of what plays once
+        if (!playing && wants && !trial && next.time >= next.length - 1e-3) wants = false;
+        o.bar().playing(playing);
+        // where it stopped
+        if (!playing) tick();
+        clearTimeout(slow);
+        if (loading) slow = window.setTimeout(() => o.view.loading(true), 400);
+        else o.view.loading(false);
+      });
+      next.on('context', (there) => (there ? settle() : o.view.hold({ kind: 'broken', title: 'The picture is gone for a moment', text: 'The browser took the graphics chip away. It comes back by itself, or when you load the page again. Nothing of your project is lost.' })));
+      if (real) o.view.bind(next);
+      show();
+      if (o.still) goTo(bestMoment(library, scene.project));
+    },
+    toggle() {
+      const on = stage?.playing ?? false;
+      trial = null;
+      wants = !on;
+      settle();
+    },
+    seek(seconds) {
+      trial = null;
+      goTo(seconds / scene.pace + scene.rows - scene.origin);
+      settle();
+    },
+    by(seconds) {
+      this.seek(Math.min(Math.max(rowTime() + seconds, 0), rowLength()));
+    },
+    introduce(milliseconds) {
+      const from = milliseconds / 1000, step = studio.step;
+      if (!stage) return;
+      const ends = step ? spanOf(library, studio.project, step).ends : from + 1;
+      if (o.still) goTo(bestMoment(library, studio.project, step?.id));
+      else if (wants) goTo(Math.max(0, from - 0.12));
+      else {
+        trial = { back: from, from, until: Math.min(ends, from + 4) };
+        goTo(from);
+        settle();
+      }
+    },
+  };
+}

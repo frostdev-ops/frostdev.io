@@ -20,7 +20,9 @@
     "predev": "node scripts/compile-kiln-datapack-schemas.mjs",
     "precheck": "node scripts/compile-kiln-datapack-schemas.mjs",
     "prebuild": "node scripts/compile-kiln-datapack-schemas.mjs",
-    "test:datapack": "node scripts/compile-kiln-datapack-schemas.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/lib/datapack/datapack.test.mjs"
+    "test:datapack": "node scripts/compile-kiln-datapack-schemas.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/lib/datapack/datapack.test.mjs",
+    "test:effects": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/lib/effect-builder/model/*.test.mjs src/lib/effect-builder/data/*.test.mjs src/lib/effect-builder/ui/*.test.mjs tools/effect-builder/parity/*.test.mjs",
+    "test:effects:e2e": "playwright test -c e2e/effect-builder.config.ts"
   },
   "dependencies": {
     "ajv": "^8.20.0",

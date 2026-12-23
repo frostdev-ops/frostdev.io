@@ -1,0 +1,72 @@
+// Taking hold of an effect on the stage itself: a ring at its place pulls it over the ground, the arrow above it up and down, and a press
+// on an effect chooses it. The keyboard has the maps in the panel for the same.
+import type { Stage, Step } from '../types.ts';
+import { round } from '../model/values.ts';
+import { drag, h, icon, vars } from './dom.ts';
+import { spanOf } from './light.ts';
+import type { StageView } from './stage-view.ts';
+import type { Studio } from './state.ts';
+
+const snap = (v: number): number => (Math.abs(v) < 0.04 ? 0 : round(Math.round(v * 20) / 20, 2));
+
+export function onStage(studio: Studio, view: StageView): (stage: Stage) => void {
+  let stage: Stage | null = null;
+  const ring = h('div', { class: 'eb-hold', 'data-tip': 'Pull it over the ground' }, h('i'));
+  const upright = h('div', { class: 'eb-hold eb-hold-up', 'data-tip': 'Pull it up and down' }, icon('updown'));
+  const node = h('div', { class: 'eb-holds', 'aria-hidden': 'true', hidden: true }, ring, upright);
+  view.canvas.after(node);
+
+  const place = () => {
+    const step = studio.step, shown = stage && step && !step.off && !studio.opened && !studio.preview;
+    const at = shown ? stage!.spot?.(step.id) : null;
+    const { clientWidth: w, clientHeight: high } = view.canvas;
+    node.hidden = !at || at.x < 0 || at.y < 0 || at.x > w || at.y > high;
+    if (at && !node.hidden) vars(node, { translate: `${round(at.x, 1)}px ${round(at.y, 1)}px` });
+  };
+  for (const [target, up] of [[ring, false], [upright, true]] as const)
+    drag(target, (e) => {
+      const step = studio.step, at = step && stage?.spot?.(step.id);
+      if (!stage?.drag || !step || !at) return null;
+      e.preventDefault();
+      node.classList.add('eb-held');
+      const { id } = step, off = [at.x - e.clientX, at.y - e.clientY];
+      return {
+        move(m) {
+          const to = stage!.drag!(id, m.clientX + off[0], m.clientY + off[1], up);
+          if (!to) return;
+          const change: Partial<Step> = up ? { up: snap(to.up) || (to.up ? 0.01 : 0) } : { side: snap(to.side), ahead: snap(to.ahead) };
+          studio.editStep(change, 'place', id);
+        },
+        end() {
+          node.classList.remove('eb-held');
+          studio.settle();
+        },
+      };
+    });
+
+  // a press that did not turn the camera
+  let from: { x: number; y: number } | null = null;
+  view.canvas.addEventListener('pointerdown', (e) => (from = e.button === 0 && e.isPrimary ? { x: e.clientX, y: e.clientY } : null));
+  view.canvas.addEventListener('pointerup', (e) => {
+    if (!from || !stage?.spot || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4 || studio.opened || studio.preview) return;
+    const box = view.canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, now = stage.time;
+    let best: { id: string; far: number } | null = null;
+    for (const step of studio.project.steps) {
+      const { from: begins, ends } = spanOf(studio.library, studio.project, step), spot = step.off || now < begins || now > ends ? null : stage.spot(step.id);
+      if (!spot) continue;
+      const [left, top, right, bottom] = spot.box;
+      if (x < left - 6 || x > right + 6 || y < top - 6 || y > bottom + 6) continue;
+      // the smaller one of two that lie over each other, or nobody could ever reach it
+      const far = Math.hypot(x - spot.x, y - spot.y) + 0.35 * Math.hypot(right - left, bottom - top);
+      if (!best || far < best.far) best = { id: step.id, far };
+    }
+    if (best) studio.choose(best.id);
+  });
+
+  studio.on('choice', place);
+  studio.on('preview', place);
+  return (next) => {
+    stage = next;
+    next.on('time', place);
+  };
+}

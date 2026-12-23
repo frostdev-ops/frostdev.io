@@ -1,0 +1,290 @@
+// What the page is about at this moment: the project with its history, what is chosen, how deep one has gone, and what the stage shows.
+import type { Layer, Library, Light, Motion, Picture, Project, Step } from '../types.ts';
+import { effectNamed, sequenceNamed } from '../model/library.ts';
+import { addStep, copyStep, effectOf, History, layersOf, newProject, openStep, ownOf, removeStep, renameProject, setLayer, setLight, updateStep, type Row, type StepChange, type Used } from '../model/project.ts';
+import { addText, fromText } from '../model/words.ts';
+import { FIRST, newRow, placeForNew } from './choices.ts';
+import { spanOf } from './light.ts';
+
+/** A layer by its place, or the light of the effect. */
+export type Part = number | 'light';
+export type Alone = 'all' | 'step' | 'part';
+export interface Preview {
+  name: string;
+  sequence: boolean;
+  project: Project;
+}
+export interface Note {
+  text: string;
+  /** what the button beside it says and does */
+  action?: { label: string; run: () => void };
+  kind?: 'warn';
+}
+export interface Switch {
+  id: string;
+  value: number;
+  name: string;
+  about: string;
+  shaders: string[];
+}
+export interface Data {
+  library: Library;
+  motions: readonly Motion[];
+  pictures: readonly Picture[];
+  switches: readonly Switch[];
+}
+/** The clock of the stage, for what depends on the moment. */
+export interface Clock {
+  readonly playing: boolean;
+  readonly time: number;
+}
+interface Events {
+  /** the project changed */
+  project: Project;
+  /** something else is chosen, opened or shown alone */
+  choice: null;
+  preview: Preview | null;
+  note: Note | null;
+}
+
+export class Studio {
+  readonly data: Data;
+  readonly library: Library;
+  clock: Clock = { playing: false, time: 0 };
+  chosen: string | null = null;
+  opened = false;
+  part: Part = 0;
+  alone: Alone = 'all';
+  preview: Preview | null = null;
+  #history: History;
+  #heard: { [K in keyof Events]?: ((value: Events[K]) => void)[] } = {};
+
+  constructor(data: Data, start?: Project) {
+    this.data = data;
+    this.library = data.library;
+    this.#history = new History(start ?? newProject());
+    this.chosen = this.project.steps[0]?.id ?? null;
+  }
+
+  on<K extends keyof Events>(event: K, listener: (value: Events[K]) => void): void {
+    ((this.#heard[event] ??= []) as ((value: Events[K]) => void)[]).push(listener);
+  }
+  #tell<K extends keyof Events>(event: K, value: Events[K]): void {
+    for (const listener of this.#heard[event] ?? []) listener(value);
+  }
+  note(note: Note | null): void {
+    this.#tell('note', note);
+  }
+
+  // ---- the project ----------------------------------------------------------------------------------------------------------
+  get project(): Project {
+    return this.#history.value;
+  }
+  get canUndo(): boolean {
+    return this.#history.canUndo;
+  }
+  get canRedo(): boolean {
+    return this.#history.canRedo;
+  }
+  /** Changes with the same key, one after the other, are one step back. */
+  change(next: Project, key: string | null = null): void {
+    if (next === this.project) return;
+    this.#history.set(next, key);
+    this.#changed();
+  }
+  /** A drag is over: the next change is a step of its own. */
+  settle(): void {
+    this.#history.close();
+  }
+  undo(): void {
+    if (!this.canUndo) return;
+    this.#history.undo();
+    this.#changed();
+  }
+  redo(): void {
+    if (!this.canRedo) return;
+    this.#history.redo();
+    this.#changed();
+  }
+  #changed(): void {
+    this.#endPreview();
+    const { steps } = this.project;
+    if (!steps.some((s) => s.id === this.chosen)) {
+      this.chosen = steps.at(-1)?.id ?? null;
+      this.opened = false;
+      this.alone = 'all';
+    }
+    this.#holdPart();
+    this.#tell('project', this.project);
+    this.#tell('choice', null);
+  }
+  /** Another project in the place of this one. Undo brings the old one back. */
+  replace(project: Project): void {
+    this.chosen = project.steps[0]?.id ?? null;
+    this.opened = false;
+    this.alone = 'all';
+    this.#history.close();
+    this.change(project);
+    this.#history.close();
+  }
+
+  // ---- steps ----------------------------------------------------------------------------------------------------------------
+  get step(): Step | null {
+    return this.project.steps.find((s) => s.id === this.chosen) ?? null;
+  }
+  usedBy(step: Step): Used | undefined {
+    return effectOf(this.project, this.library, step.use);
+  }
+  isOwn(use: string): boolean {
+    return ownOf(this.project, use) !== undefined;
+  }
+  choose(id: string | null): void {
+    this.#endPreview();
+    if (id !== this.chosen) {
+      this.chosen = id;
+      this.part = 0;
+      if (!id) this.opened = false;
+    }
+    this.#tell('choice', null);
+  }
+  editStep(change: StepChange, key?: string, id = this.chosen): void {
+    if (id) this.change(updateStep(this.project, id, change), key ? `${id}:${key}` : null);
+  }
+  /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds. */
+  add(name: string, at?: number): number {
+    const step = this.step;
+    const place = at ?? placeForNew({ ...this.#now(), project: this.project, chosen: step && { step, ends: spanOf(this.library, this.project, step).ends } });
+    const start = Math.max(0, Math.round(place));
+    if (sequenceNamed(this.library, name)) {
+      const { project, ids } = addText(this.library, this.project, name, start);
+      if (!ids.length) return start;
+      this.chosen = ids[0];
+      // a project that begins with a ready sequence is called like it
+      this.#fresh(project.steps.length === ids.length && project.name === newProject().name ? renameProject(project, name) : project);
+    } else {
+      const { project, id } = addStep(this.project, name, { ...newRow(this.library, effectOf(this.project, this.library, name)), at: start });
+      this.chosen = id;
+      this.#fresh(project);
+    }
+    return start;
+  }
+  #fresh(project: Project): void {
+    this.opened = false;
+    this.alone = 'all';
+    this.part = 0;
+    this.settle();
+    this.change(project);
+    this.settle();
+  }
+  #now(): Clock {
+    // while something is only looked at, its clock says nothing about the project
+    return this.preview ? { playing: false, time: 0 } : this.clock;
+  }
+  copy(id = this.chosen): void {
+    if (!id) return;
+    const copied = copyStep(this.project, id);
+    this.chosen = copied.id;
+    this.change(copied.project);
+  }
+  remove(id = this.chosen): void {
+    if (!id) return;
+    const { steps } = this.project;
+    const at = steps.findIndex((s) => s.id === id);
+    if (id === this.chosen) {
+      this.chosen = (steps[at + 1] ?? steps[at - 1])?.id ?? null;
+      this.opened = false;
+    }
+    if (this.alone !== 'all') this.alone = 'all';
+    this.change(removeStep(this.project, id));
+  }
+
+  // ---- one step deeper --------------------------------------------------------------------------------------------------------
+  open(id = this.chosen, part: Part = 0): void {
+    if (!id) return;
+    this.#endPreview();
+    this.chosen = id;
+    this.opened = true;
+    this.part = part;
+    this.alone = 'step';
+    this.#holdPart();
+    this.#tell('choice', null);
+  }
+  close(): void {
+    this.opened = false;
+    this.alone = 'all';
+    this.#tell('choice', null);
+  }
+  choosePart(part: Part): void {
+    this.part = part;
+    this.#tell('choice', null);
+  }
+  show(alone: Alone): void {
+    this.alone = alone;
+    this.#tell('choice', null);
+  }
+  get rows(): Row[] {
+    const used = this.step && this.usedBy(this.step);
+    return used ? layersOf(used) : [];
+  }
+  get layer(): Layer | null {
+    return typeof this.part === 'number' ? (this.rows[this.part]?.layer ?? null) : null;
+  }
+  get light(): Light | null {
+    return (this.step && this.usedBy(this.step)?.block.light) ?? null;
+  }
+  #holdPart(): void {
+    const count = this.rows.length;
+    if (this.part === 'light' ? !this.light : this.part >= count) this.part = count ? (this.part === 'light' ? 0 : count - 1) : this.light ? 'light' : 0;
+  }
+  /** Changes the layers of the chosen effect. The first change makes the library's effect one's own, and the page says so. */
+  editOwn(change: (project: Project, name: string) => Project, key?: string, part?: Part): void {
+    if (!this.chosen) return;
+    const before = this.project;
+    const { project, name } = openStep(before, this.library, this.chosen);
+    const next = change(project, name);
+    if (next === project) return;
+    if (part !== undefined) this.part = part;
+    if (project !== before) this.settle();
+    this.change(next, key ? `${name}:${key}` : null);
+    if (project !== before) this.note({ text: `This is now your own effect, ${name}. Your mod takes its files along.`, action: { label: 'Undo', run: () => this.undo() } });
+  }
+  editLayer(change: Partial<Layer>, key?: string): void {
+    const at = this.part;
+    if (typeof at !== 'number') return;
+    this.editOwn((project, name) => {
+      const layer = ownOf(project, name)?.block.particles?.[at];
+      if (!layer) return project;
+      const next: Layer = { ...layer, ...change };
+      for (const k of Object.keys(change) as (keyof Layer)[]) if (change[k] === undefined) delete next[k];
+      return setLayer(project, name, at, next);
+    }, key && `${at}:${key}`);
+  }
+  editLight(change: Partial<Light>, key?: string): void {
+    this.editOwn((project, name) => {
+      const next: Light = { ...ownOf(project, name)?.block.light, ...change };
+      for (const k of Object.keys(change) as (keyof Light)[]) if (change[k] === undefined) delete next[k];
+      return setLight(project, name, next);
+    }, key && `light:${key}`);
+  }
+
+  // ---- only looking ------------------------------------------------------------------------------------------------------------
+  look(name: string): void {
+    const sequence = sequenceNamed(this.library, name) !== undefined;
+    if (!sequence && !effectNamed(this.library, name)) return;
+    const project = sequence ? fromText(this.library, name).project : addStep(newProject(name), name, newRow(this.library, effectOf(this.project, this.library, name))).project;
+    this.preview = { name, sequence, project };
+    this.#tell('preview', this.preview);
+  }
+  endPreview(): void {
+    this.#endPreview();
+  }
+  #endPreview(): void {
+    if (!this.preview) return;
+    this.preview = null;
+    this.#tell('preview', null);
+  }
+}
+
+/** What somebody sees who comes for the first time. */
+export const firstProject = (library: Library): Project =>
+  sequenceNamed(library, FIRST.sequence) ? fromText(library, FIRST.sequence).project : library.effects.length ? addStep(newProject(), library.effects[0].name).project : newProject();

@@ -1,0 +1,57 @@
+---
+// The Effect Builder: a tool that runs in the browser. This page only holds the words and the element it starts in (src/lib/effect-builder).
+import KilnLayout from '../../layouts/KilnLayout.astro';
+import '../../styles/effect-builder.css';
+import '../../lib/effect-builder/ui/styles.css';
+---
+
+<KilnLayout
+  title="Effect Builder — Kiln"
+  description="Build visual effects for Enshrouded mods in your browser. Pick from over a hundred ready effects, put them together on a time line, see them in 3D and take the code or the files into your Kiln mod."
+  path="/kiln/effect-builder"
+>
+  {/* data-library-source: the export says that the library is not released yet. Take that line out when it is. */}
+  <div class="eb" id="effect-builder" data-assets="/projects/kiln/effect-builder" data-guide="/kiln/wiki/blocks#vfx"
+    data-library-source="https://github.com/frostdev-ops/glimmerfx"
+  >
+    <header class="eb-bar"><h1>Effect <em>Builder</em></h1></header>
+    <div class="eb-first">
+      <p class="eb-first-say" role="status">Loading the effects</p>
+      <noscript><p>The Effect Builder runs in your browser and needs JavaScript.</p></noscript>
+    </div>
+  </div>
+
+  <section class="eb-words-below" aria-labelledby="eb-about">
+    <h2 id="eb-about">Effects for your mod, without guessing numbers</h2>
+    <div>
+      <h3>How it works</h3>
+      <p>Pick effects on the left and put them on the time line. Change their color, size, speed and place, and watch them on a figure as tall as a player.</p>
+      <p>Open an effect to change its layers: other pictures, other motions, other colors from birth to end.</p>
+    </div>
+    <div>
+      <h3>What you get</h3>
+      <p>A few lines of C# or a block file when your players have the effect library. Or a zip with everything in it, so that your mod needs no other mod.</p>
+      <p>Your project stays in this browser. Nothing is sent anywhere, and a shared link holds the whole project itself.</p>
+    </div>
+    <div>
+      <h3>Keys</h3>
+      <dl>
+        <dt><kbd>Space</kbd></dt><dd>Play and pause</dd>
+        <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Move the time marker, or the row that has the focus. With Shift: faster</dd>
+        <dt><kbd>+</kbd></dt><dd>Add the effect that has the focus on the left</dd>
+        <dt><kbd>Enter</kbd></dt><dd>On a row of the time line: open the effect</dd>
+        <dt><kbd>Ctrl</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>On a row: shorter or longer</dd>
+        <dt><kbd>Alt</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>On a row: move it up or down</dd>
+        <dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Undo. With Shift: redo</dd>
+        <dt><kbd>Delete</kbd></dt><dd>Remove what is chosen</dd>
+        <dt><kbd>Esc</kbd></dt><dd>One step back</dd>
+      </dl>
+    </div>
+  </section>
+</KilnLayout>
+
+<script>
+  import { start } from '../../lib/effect-builder/ui/start.ts';
+  const root = document.querySelector<HTMLElement>('#effect-builder');
+  if (root) void start(root);
+</script>

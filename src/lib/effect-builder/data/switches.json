@@ -1,0 +1,12 @@
+[
+  { "id": "pale", "value": 0.5, "name": "Half tint", "about": "Takes only half of the play's color, so it stays pale.", "shaders": ["shaders/build/motion.spv", "shaders/build/motion-bodies.spv", "shaders/build/motion-fields.spv", "shaders/build/motion-flow.spv", "shaders/build/motion-lines.spv", "shaders/build/motion-shapes.spv", "shaders/build/motion-steps.spv", "shaders/build/motion-zones.spv"] },
+  { "id": "dust", "value": 0.25, "name": "Dust tint", "about": "Takes only a small part of the play's color, so it stays earthy.", "shaders": ["shaders/build/motion.spv", "shaders/build/motion-bodies.spv", "shaders/build/motion-fields.spv", "shaders/build/motion-flow.spv", "shaders/build/motion-lines.spv", "shaders/build/motion-shapes.spv", "shaders/build/motion-steps.spv", "shaders/build/motion-zones.spv"] },
+  { "id": "loop", "value": 0.125, "name": "Start picture anywhere", "about": "Each sprite starts its film at its own place. Use single values for size, alpha and color.", "shaders": ["shaders/build/motion.spv", "shaders/build/motion-bodies.spv", "shaders/build/motion-flow.spv"] },
+  { "id": "real", "value": 0.0625, "name": "Real fire colors", "about": "For pictures of real fire. Shows only with a warm color, which shifts it a little.", "shaders": ["shaders/build/motion.spv", "shaders/build/motion-bodies.spv", "shaders/build/motion-flow.spv"] },
+  { "id": "cold", "value": 0.03125, "name": "Cold twin", "about": "The gray twin of a real fire layer. Shows only when the play's color is not warm.", "shaders": ["shaders/build/motion.spv", "shaders/build/motion-bodies.spv", "shaders/build/motion-flow.spv"] },
+  { "id": "late", "value": 0.125, "name": "Start a breath later", "about": "Begins 0.17 seconds late.", "shaders": ["shaders/build/motion-fields.spv"] },
+  { "id": "own", "value": 0.125, "name": "Own color", "about": "The layer has a color of its own. A play with a color gives it that one instead.", "shaders": ["shaders/build/motion-lines.spv"] },
+  { "id": "keep", "value": 0.125, "name": "Keep picture colors", "about": "The play's color does not touch this layer.", "shaders": ["shaders/build/motion-shapes.spv"] },
+  { "id": "film", "value": 0.125, "name": "Film fades itself", "about": "For a film of dust or stones. Use single values for size, alpha and color.", "shaders": ["shaders/build/motion-steps.spv"] },
+  { "id": "slide", "value": 0.0625, "name": "Sliding foot", "about": "Thrown one after another from a sliding foot. The radius or start number is the slide length.", "shaders": ["shaders/build/motion-steps.spv"] }
+]

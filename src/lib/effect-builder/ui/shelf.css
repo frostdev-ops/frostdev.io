@@ -1,0 +1,102 @@
+/* The shelf on the left. */
+.eb-shelf { display: grid; grid-template-columns: 66px minmax(0, 1fr); min-width: 0; min-height: 0; border-right: 1px solid var(--eb-line); background: var(--eb-panel); }
+.eb-rail { display: flex; flex-direction: column; gap: 1px; min-height: 0; padding: 8px 0; border-right: 1px solid var(--eb-line); overflow: hidden auto; scrollbar-width: none; }
+.eb-rail button { display: grid; justify-items: center; align-content: center; gap: 3px; flex: 0 1 50px; min-height: 37px; margin: 0 5px; border-radius: 8px; color: var(--eb-faint); font-size: 11px; line-height: 1.1; }
+.eb-rail .eb-i { width: 22px; height: 22px; stroke-width: 1.45; }
+.eb-rail button:hover { color: var(--eb-text); }
+.eb-rail button[aria-pressed=true] { background: var(--eb-lift); color: var(--eb-text); }
+.eb-rail hr { flex: none; border: 0; border-top: 1px solid var(--eb-line); margin: 5px 12px; }
+
+.eb-goods { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.eb-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 12px 14px 10px; }
+.eb-search { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 11px; border-radius: 8px; background: var(--eb-deep); border: 1px solid var(--eb-line); color: var(--eb-faint); }
+.eb-search:focus-within { border-color: var(--eb-accent); }
+.eb-search .eb-i { width: 17px; height: 17px; }
+.eb-search input { flex: 1; min-width: 0; height: 100%; outline: none; color: var(--eb-text); font-size: 13.5px; }
+.eb-search input::placeholder { color: var(--eb-faint); opacity: 1; }
+.eb-search input::-webkit-search-cancel-button { filter: invert(.8); }
+.eb-signs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: -2px -4px 0; }
+.eb-signs button { display: grid; place-items: center; height: 30px; border-radius: 7px; color: var(--c); }
+.eb-signs .eb-i { width: 19px; height: 19px; stroke-width: 1.7; }
+.eb-signs button:hover { background: var(--eb-lift); }
+.eb-signs button[aria-pressed=true] { background: color-mix(in srgb, var(--c) 24%, var(--eb-panel)); box-shadow: inset 0 0 0 1.5px var(--c); }
+.eb-found { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin-bottom: -4px; color: var(--eb-faint); font-size: 12px; }
+.eb-found b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--eb-text); font-weight: 600; font-size: 13px; }
+.eb-tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 7px; border-radius: 99px; background: var(--eb-lift); color: var(--c, var(--eb-dim)); font-size: 12px; font-weight: 550; white-space: nowrap; }
+.eb-tag .eb-i { width: 14px; height: 14px; }
+.eb-tag .eb-i:last-child { width: 12px; height: 12px; color: var(--eb-faint); }
+.eb-groups { display: flex; flex-wrap: wrap; gap: 5px; }
+.eb-groups button { padding: 4px 9px; border-radius: 99px; background: var(--eb-raised); color: var(--eb-dim); font-size: 12px; }
+.eb-groups button:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-groups button[aria-pressed=true] { background: var(--eb-text); color: #1b1613; }
+
+.eb-grid { display: grid; align-content: start; gap: 11px 9px; flex: 1; min-height: 0; padding: 3px 14px 24px; overflow: hidden auto; overscroll-behavior: contain; }
+.eb-by1 { gap: 14px; }
+.eb-by2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.eb-by3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 8px; }
+.eb-card { position: relative; display: grid; align-content: start; gap: 5px; min-width: 0; color: var(--eb-dim); font-size: 12.5px; }
+.eb-pic { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; overflow: hidden; background: #000; }
+.eb-by1 .eb-pic { aspect-ratio: 1.95; }
+.eb-shot { position: absolute; inset: 0; display: grid; place-items: center; }
+.eb-shot > * { grid-area: 1 / 1; }
+.eb-shot img { width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.eb-there > img { opacity: 1; transition: opacity .18s; }
+.eb-stand { width: 34%; height: 34%; color: var(--c, #fff); opacity: .17; stroke-width: 1.2; }
+.eb-there > .eb-stand { display: none; }
+.eb-mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; }
+.eb-mosaic .eb-shot { position: relative; inset: auto; min-width: 0; min-height: 0; overflow: hidden; background: #000; }
+.eb-mosaic .eb-shot:first-child { grid-row: 1 / -1; }
+.eb-mosaic .eb-shot:only-child { grid-column: 1 / -1; }
+.eb-mosaic .eb-shot:nth-child(2):last-child { grid-row: 1 / -1; }
+.eb-mosaic .eb-shot img { position: absolute; inset: 0; }
+.eb-film { display: block; background-repeat: no-repeat; }
+.eb-alpha { background: radial-gradient(#4a423d, #211d1a); }
+.eb-motion canvas { width: 100%; height: 100%; object-fit: contain; }
+.eb-blank { border: 1px dashed #5d4f46; border-radius: 7px; background: var(--eb-panel); color: var(--eb-dim); }
+.eb-nm { display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
+.eb-nm > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-nm i { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; color: var(--eb-faint); }
+.eb-by3 .eb-card { gap: 4px; font-size: 11.5px; }
+.eb-card:hover, .eb-card.eb-on, .eb-card:focus-within { color: var(--eb-text); }
+.eb-card:hover .eb-pic { box-shadow: 0 0 0 1.5px #8d7c71; }
+.eb-card.eb-on .eb-pic { box-shadow: 0 0 0 2px var(--eb-text); }
+.eb-about { display: none; }
+.eb-by1 .eb-about { display: block; margin-top: -4px; color: var(--eb-faint); font-size: 12px; line-height: 1.35; }
+.eb-by1 .eb-nm > span { color: var(--eb-text); font-weight: 600; font-size: 13.5px; }
+.eb-plus { position: absolute; right: 7px; top: calc(100% - 23px - 37px); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--eb-text); color: #1b1613; opacity: 0; box-shadow: 0 2px 10px #000a; }
+.eb-by1 .eb-plus { top: 7px; }
+.eb-plus .eb-i { width: 17px; height: 17px; stroke-width: 2.1; }
+.eb-plus:hover { background: #fff; transform: scale(1.08); }
+.eb-card:hover .eb-plus, .eb-card:focus-within .eb-plus, .eb-card.eb-on .eb-plus { opacity: 1; }
+@media (hover: none) { .eb-plus { opacity: 1; } }
+.eb-none { grid-column: 1 / -1; display: grid; justify-items: center; gap: 12px; padding: 34px 6px; color: var(--eb-faint); text-align: center; }
+.eb-none > div { display: grid; justify-items: center; gap: 12px; }
+
+/* without a stage the words say what an effect looks like */
+.eb-told .eb-grid:not(.eb-by3) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.eb-told .eb-grid:not(.eb-by3) .eb-card { grid-template-columns: 58px minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 9px 40px 9px 0; border-bottom: 1px solid var(--eb-line); }
+.eb-told .eb-grid:not(.eb-by3) .eb-pic { grid-row: 1 / 3; align-self: start; aspect-ratio: 1; }
+.eb-told .eb-grid:not(.eb-by3) .eb-nm > span { color: var(--eb-text); font-weight: 600; font-size: 13.5px; }
+.eb-told .eb-grid:not(.eb-by3) .eb-about { display: block; margin: 0; color: var(--eb-faint); font-size: 12px; line-height: 1.35; }
+.eb-told .eb-grid:not(.eb-by3) .eb-plus { right: 0; top: 50%; translate: 0 -50%; opacity: 1; }
+
+@media (max-width: 1439px) {
+  .eb-rail button { gap: 1px; flex-basis: 46px; }
+  .eb-rail .eb-i { width: 20px; height: 20px; }
+}
+@media (max-width: 1199px) {
+  .eb-shelf { grid-template-columns: 58px minmax(0, 1fr); }
+  .eb-rail button { margin: 0 3px; font-size: 10.5px; }
+  .eb-top, .eb-grid { padding-left: 11px; padding-right: 11px; }
+}
+@media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
+  .eb-shelf { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .eb-rail { flex-direction: row; padding: 6px 8px 0; border: 0; overflow: auto hidden; }
+  .eb-rail button { flex: 0 0 auto; min-width: 52px; min-height: 42px; margin: 0; padding: 0 6px; }
+  .eb-rail hr { width: 1px; height: 26px; margin: 8px 4px; border: 0; border-left: 1px solid var(--eb-line); }
+  .eb-top { gap: 8px; padding-top: 8px; }
+  .eb-signs { grid-template-columns: repeat(14, minmax(30px, 1fr)); overflow: auto hidden; scrollbar-width: none; }
+  .eb-by2 { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .eb-by3 { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+  .eb-by1 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+}
