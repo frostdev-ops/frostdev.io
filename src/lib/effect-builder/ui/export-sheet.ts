@@ -15,7 +15,7 @@ import { bigness, codeBlock, copyButton, download, sheet, tabs, type Sheet } fro
 import type { Studio } from './state.ts';
 
 type WayId = 'library' | 'own' | 'project';
-export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Stage | null; load: Load; guide: string | null; source: string | null }): Omit<Sheet, 'open'> & { open(way?: WayId): void } {
+export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Stage | null; load: Load; guide: string | null; source: string | null; page: string | null }): Omit<Sheet, 'open'> & { open(way?: WayId): void } {
   const { library } = studio;
   let way: WayId = 'library';
   let mod = keptMod();
@@ -70,7 +70,7 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
         { name: 'Block file', make: () => [out.block.code.length ? h('p', { class: 'eb-hint' }, 'A block file plays one effect at a time.') : null, lines(out.block)] },
         { name: 'Try it in the game', make: () => lines(out.game, tryIt) },
       ], lastTab, (to) => (lastTab = to)),
-      needs(kiln(), line('server', `${library.name} on the server and on every player’s PC`, o.source ? h('span', { class: 'eb-not-yet' }, `${library.name} is not released yet. Until then, build it from `, h('a', { href: o.source }, 'its source'), ', or take the effect on its own.') : null), h('li', {}, icon('file'), h('span', {}, 'In your ', h('code', {}, 'kiln.mod.json'), ', under dependencies: ', h('code', {}, out.needs.dependency)), copyButton(() => out.needs.dependency))),
+      needs(kiln(), line('server', o.page ? h('a', { href: o.page, target: '_blank', rel: 'noopener' }, library.name) : library.name, ' on the server and on every player’s PC', o.source ? h('span', { class: 'eb-not-yet' }, `${library.name} is not released yet. Until then, build it from `, h('a', { href: o.source }, 'its source'), ', or take the effect on its own.') : null), h('li', {}, icon('file'), h('span', {}, 'In your ', h('code', {}, 'kiln.mod.json'), ', under dependencies: ', h('code', {}, out.needs.dependency)), copyButton(() => out.needs.dependency))),
     ];
   }
   let lastTab = 0;

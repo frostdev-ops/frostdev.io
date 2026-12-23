@@ -34,6 +34,8 @@ export interface Place {
   guide: string | null;
   /** where the library's source is, as long as the library is not released */
   source: string | null;
+  /** where people get the library */
+  page: string | null;
 }
 
 /** The library's files for a zip, exactly as the library has them. */
@@ -91,7 +93,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   };
 
   // ---- in and out -----------------------------------------------------------------------------------------------------------
-  const out = exportSheet(root, studio, { stage: () => play.stage, load: originals(library, place.assets), guide: place.guide, source: place.source });
+  const out = exportSheet(root, studio, { stage: () => play.stage, load: originals(library, place.assets), guide: place.guide, source: place.source, page: place.page });
   const open = openSheet(root, studio);
   const share = async () => {
     const code = toLink(studio.project);

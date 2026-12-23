@@ -209,6 +209,9 @@ test('without WebGL 2 the shelf has its words and the rest still works', async (
   const source = await page.locator('#effect-builder').getAttribute('data-library-source'), yet = page.locator('.eb-not-yet');
   if (source) await expect(yet.getByRole('link')).toHaveAttribute('href', source);
   else await expect(yet).toHaveCount(0);
+  // and where people get the library
+  const home = await page.locator('#effect-builder').getAttribute('data-library-page');
+  if (home) await expect(page.locator('.eb-needs').getByRole('link', { name: 'GlimmerFX', exact: true })).toHaveAttribute('href', home);
   expect(errors).toEqual([]);
 });
 
