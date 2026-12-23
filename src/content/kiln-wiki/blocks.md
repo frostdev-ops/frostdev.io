@@ -421,7 +421,7 @@ var r = Blocks.Define("frost_burst", new VfxBlock { Particles = [ /* ... */ ] },
 ```
 
 New in 0.2.0-dev.29, in a player's game. The game holds a fixed number of VFX resources, and one more than that closes
-the game. On this game build it holds 2,048, of which the game's own leave 473 for all mods together.
+the game. On this game build it holds 2,048, of which the game's own 1,611 leave 437 for all mods together.
 `Vfx.ResourceBudget` says how many the game holds, how many the game and Kiln's mods use and how many are left, read
 from the game's own table once a client world runs (`vfx.budget`). `Blocks.Define(name, VfxBlock, options)` answers
 registered, accepted for the next start, or refused with a code and a reason, and `Blocks.GetVfxRegistration(id)` reads

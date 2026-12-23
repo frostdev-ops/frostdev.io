@@ -26,12 +26,14 @@
 - `DisplayName { get; } -> string` — A name to show for the model, never null or empty: the item's name, a readable name made from the template name, the...
 - `Equals(GameModelRef other) -> bool`
 - `IsNone { get; } -> bool` — True for `GameModelRef.None`.
-- `IsPortable { get; } -> bool` — True for an item or prop reference: safe to store, serialize and send to another player.
+- `IsPortable { get; } -> bool` — True for an item, prop or model reference: safe to store, serialize and send to another player.
 - `static Item(ItemId item) -> GameModelRef` — The icon model of `item`.
 - `ItemId { get; } -> ItemId` — The item of an `GameModelRefKind.Item` reference; `ItemId.None` otherwise.
-- `Key { get; } -> string` — The stable text form of a portable reference: `item:0x<8 hex digits>` or `prop:<template name>`.
+- `Key { get; } -> string` — The stable text form of a portable reference: `item:0x<8 hex digits>`, `prop:<template name>` or `model:<GUID>`.
 - `Kind { get; } -> GameModelRefKind` — What this reference names.
 - `const MaxPropKeyBytes = 127 -> int` — The longest prop key in UTF-8 bytes (the native record keeps 127 and a terminator).
+- `static Model(Guid model) -> GameModelRef` `0.2.74` — The model with this GUID (a `keen::RenderModel`: one of the game's, or a mod's cooked model).
+- `ModelId { get; } -> Guid` `0.2.74` — The model's GUID of a `GameModelRefKind.Model` reference; `Guid.Empty` otherwise.
 - `static None { get; } -> GameModelRef` — No model.
 - `static operator !=(GameModelRef a, GameModelRef b) -> bool` — Inequality.
 - `static operator ==(GameModelRef a, GameModelRef b) -> bool` — Equality (`GameModelRef.Equals`).
@@ -40,7 +42,7 @@
 - `static TryParse(string? text, out GameModelRef value) -> bool` — Reads the text form `GameModelRef.Key` gives for a portable reference (`item:0x1234abcd`, `item:305441741`...
 
 ## GameModelRefKind `0.2.61` — What a `GameModelRef` names.
-enum: None, Item, Prop, LiveVisual
+enum: None, Item, Prop, LiveVisual, Model `0.2.74`
 
 ## GameModelRefKinds `0.2.61` — Display names of `GameModelRefKind` values.
 - `static DisplayName(GameModelRefKind kind) -> string` — A readable name of `kind`, never null or empty.
@@ -390,3 +392,9 @@ enum: None, Authority, Client
 
 ## LibraryStatus `0.2.64` — Failure codes are stable.
 enum: Unavailable, Success, Rejected, Pending, UnauthorizedOrigin, EffectViolation, WrongRole, WrongThread, StaleGeneration, Reentrant, DepthExceeded, InvalidRequest, InvalidResponse, ProviderFault, ContractMismatch, QueueFull
+
+## LibrarySubscription `0.2.64` — An owner-bound contribution.
+- `Dispose() -> void` — Stop future delivery.
+- `Readiness { get; } -> LibraryReadiness` — AcceptedPending transfers ownership.
+- `Reason { get; } -> string` — Human-readable explanation of the registration status.
+- `Status { get; } -> LibraryStatus` — Current registration status or the original reason a request was refused.

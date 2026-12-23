@@ -297,8 +297,14 @@ kiln cook <server folder>/kiln/mods/<mod> --game <server folder>
 0.2.0-dev.27 it carries the cook tools itself and unpacks them on first use: no Kiln source and no `KILN_REPO` are
 needed (a checkout still wins when `KILN_REPO` names one). It needs Python 3.10 or newer on the machine, and says what
 is missing; on Windows, set `KILN_PYTHON` to a `python.exe`. So this works on your own server, not on a rented one with
-only FTP. The cook makes what the server uses and skips the models, which only a player's game draws. Cook again after
-every game update.
+only FTP. The cook makes what the server uses and skips the models, which only a player's game draws. For a creature's
+body it still writes a short description, because the server needs that to create the creature. Cook again after every
+game update.
+
+**A mod that brings its own creature**, with a model of its own, needs this cook on the server too. That works since
+0.2.0-dev.33.28; before, the server said the creature's model was not cooked and did not load the creature. If you
+cooked such a mod on the server with an older Kiln, stop the server and run the same `kiln cook` line once more, with
+the `kiln` of 0.2.0-dev.33.28 or newer. You don't need `--force`: it notices the old cook.
 
 **Cook receipts.** Each cook records what it wrote, in the server's `kiln/state/cook-receipts`. A cooked file no
 receipt lists (copied from a PC, from a download, or cooked by 0.2.0-dev.26 or older) still loads, with a warning in

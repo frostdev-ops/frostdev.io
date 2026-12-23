@@ -35,7 +35,9 @@ Personal progression and the game's rules for world and character facts apply as
 Log.Info($"{WorldProgress.Flame}");                         // flame level 4, 2 altar(s) ...
 if (WorldProgress.Difficulty is { } d) Log.Info($"{d.Preset}, enemy damage x{d.Number("enemyDamageFactor")}");
 
-await WorldProgress.WhenReady(bosses: true);                // the lists are read in the background, in a second or two
+// The lists are read in the background: places in about a second, bosses and chests in 6 to 23 s.
+// Chest lookups are empty until the places are there.
+await WorldProgress.WhenReady(bosses: true);
 var dragon = WorldProgress.Boss("enemy_boss_fog_dragon");
 Log.Info($"the dragon is {(dragon?.Killed == true ? "dead" : "alive")}");
 

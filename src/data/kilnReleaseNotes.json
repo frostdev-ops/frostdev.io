@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.27",
-  "latestId": "dev-33-27",
-  "totalCount": 156,
+  "latestVersion": "0.2.0-dev.33.28",
+  "latestId": "dev-33-28",
+  "totalCount": 157,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 28,
-      "latest": "0.2.0-dev.33.27",
-      "latestId": "dev-33-27",
-      "latestDate": "2026-12-22",
+      "count": 29,
+      "latest": "0.2.0-dev.33.28",
+      "latestId": "dev-33-28",
+      "latestDate": "2026-12-23",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.28",
+      "id": "dev-33-28",
+      "short": "dev.33.28",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-23",
+      "title": "Ride and fly on creatures, more room for effects",
+      "summary": "A feature patch for Kiln, the framework for Enshrouded mods. Mods can now let you ride and fly on creatures. Kiln makes more room for mods' effects, your game shows the values of the server you play on, and pets behave better while you travel. Mod API 0.2.74.",
+      "apiVersion": "0.2.74",
+      "apiUnchanged": false,
+      "changeCount": 13,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Flight (KILNX038), seats and camera",
+        "Creatures",
+        "Pets, sounds, effects, hit materials, ground and shroud queries, crash-safe item gifts",
+        "A ridden creature moves exactly as fast as ordered"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.28"
+    },
     {
       "version": "0.2.0-dev.33.27",
       "id": "dev-33-27",

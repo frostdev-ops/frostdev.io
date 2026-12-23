@@ -39,6 +39,18 @@ center, radius, action, out zone)`). Page `docs/kiln/services/terrain.md` "Terra
 ## Creature control (Kiln.CreatureControl, dev.28+)
 `CreatureControl.Acquire(body, role, CreatureControl.NewRequestId())` takes a lease: the game's AI is off while it
 drives and comes back on `Release`. Roles decide who wins; refusals are results. Sample `CreatureControlSample`.
+dev.33.21+: players ride creatures on seats (`RideSeats`, page `docs/kiln/services/ride-seats.md`).
+0.2.0-dev.33.28+ (experimental, `KILNX038`): they fly on them. `RideSeats.TakeOff` (from a stand, a gallop or a jump), `Land`, `ReadFlight`, `Move`, `SetDrive`
+and `EndAs(ride, RideExit)`; on any lease `CreatureControl.TakeOff`, `DriveFlightVelocity(authority, FlightVelocity)` (metres per
+second, no Kiln limits and no ramp: change them little by little yourself), `ReadFlight`, `CheckLanding`/`Land`/`CancelLanding`, `FlightPhaseChangedEvent`. Check
+`creature_control.flight.ridden`. `Settle` lands on ground up to 45 degrees; a landing at a run asks only for ground without
+water. When neither is possible, offer `RideExit.SafeFall`, or the player is stuck in the saddle.
+`FlightVelocity.Attitude` tilts the body (safe to 80 degrees; the collider it has on foot doesn't turn; put the lean there, a rider doesn't follow a leaning clip, and keep the joint `root` still in flight clips), `FlightReading.Attitude` is null
+when not read. The rider isn't checked against ceilings: give the flight a body that holds them, `FlightTakeOff.Body = new FlightBody(from, to, radius)`
+(one capsule in metres from the feet, only in the air, turns with the creature; `creature_control.flight.body`). `FlightReading.Contact` is the last thing the creature hit: step, kind,
+normal, velocity before and after; what happens then is the mod's. A ground creature flies when its animation has `flightRoles`
+(`"looks": "mod"`: the mod picks the looks with `ActorAnimations` overrides; `ai.flight` tunes it).
+`ActorAnimations.Play` holds a body still on the ground for the whole clip. Sample `Paperwing`.
 
 ## Events a mod can refuse (dev.29+)
 ```csharp

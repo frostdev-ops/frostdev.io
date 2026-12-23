@@ -1,8 +1,326 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 28,
+  "count": 29,
   "releases": {
+    "dev-33-28": {
+      "version": "0.2.0-dev.33.28",
+      "id": "dev-33-28",
+      "short": "dev.33.28",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-23",
+      "title": "Ride and fly on creatures, more room for effects",
+      "summary": "A feature patch for Kiln, the framework for Enshrouded mods. Mods can now let you ride and fly on creatures. Kiln makes more room for mods' effects, your game shows the values of the server you play on, and pets behave better while you travel. Mod API 0.2.74.",
+      "apiVersion": "0.2.74",
+      "apiUnchanged": false,
+      "changeCount": 13,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Flight (KILNX038), seats and camera",
+        "Creatures",
+        "Pets, sounds, effects, hit materials, ground and shroud queries, crash-safe item gifts",
+        "A ridden creature moves exactly as fast as ordered"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.28",
+      "lead": [
+        "A feature patch for Kiln, the framework for Enshrouded mods. Mods can now let you ride and fly on creatures. Kiln makes more room for mods' effects, your game shows the values of the server you play on, and pets behave better while you travel. Mod API 0.2.74."
+      ],
+      "sections": [
+        {
+          "id": "riding-and-flying",
+          "kind": "other",
+          "title": "Riding and flying",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Each of these needs a mod that uses it. Flying is experimental."
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "You can fly on a creature,",
+                  "body": "in your own world and on servers. It takes off, also out of deep water, flies into caves and lands. At a cliff the flight stops at the rock."
+                },
+                {
+                  "lead": "The camera flies along",
+                  "body": "It pulls back with speed, leans into turns and stays out of rock and buildings."
+                },
+                {
+                  "lead": "Riders and creatures can move more naturally",
+                  "body": "You go with the animal's back and get on and off without jumps. It can turn on its hind legs, look at you and set its feet on a slope."
+                },
+                {
+                  "lead": "Mods can tame a wild creature where it stands",
+                  "body": "and set it free again, and make creatures notice you later."
+                },
+                {
+                  "lead": "Server owners",
+                  "body": "flying is on by default. `\"riding\": {\"playerFlight\": false}` in `kiln.json` turns it off. A flying creature stops 1 m before the sides of the world."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "effects",
+          "kind": "other",
+          "title": "Effects",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "More room for effects from mods",
+                  "body": "The game has two fixed stores for effects, one for their pictures and one for their data. When mods fill them, new effects may not show, the game's own too. Kiln now makes both bigger by what your mods bring, as far as your graphics card allows. If something still doesn't fit, `kiln.log` and Kiln Doctor say so. We don't know yet if this is why effects went missing for some players, so please tell us if they still do. Please don't remove a mod from your world because of this: its items would be lost."
+                },
+                {
+                  "lead": "An effect played with fewer or more particles",
+                  "body": "keeps its single-particle layers and no longer comes in two waves."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "playing-on-a-server",
+          "kind": "other",
+          "title": "Playing on a server",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "When a server uses the same mods as you, your game shows the server's values",
+                  "body": "Before, a change like \"double stack size\" could count twice, or your own settings could hide the server's."
+                },
+                {
+                  "lead": "Mods that add many animations or building materials no longer make a server look as if it had no Kiln",
+                  "body": "If a mod list is too big to be sent, `kiln.log` says so."
+                },
+                {
+                  "lead": "A mod with its own creature now loads on a dedicated server that cooks it",
+                  "body": "Before, the log said its model was not cooked. If you see that with a mod you already had, cook it again."
+                },
+                {
+                  "lead": "A server mod can read a personal setting of yours, if the mod marks it for that",
+                  "body": "No other setting is sent."
+                },
+                {
+                  "lead": "The Server page lists every window a server offers",
+                  "body": "The list scrolls."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pets",
+          "kind": "other",
+          "title": "Pets",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Pets no longer turn back for a few steps while they follow you,",
+                  "body": "or teleport around you while you glide, fly or fall. They catch up after you land, or when you hover near the ground."
+                },
+                {
+                  "lead": "A pet that gets an order while you are far away no longer counts as fallen",
+                  "body": "It keeps its health and comes when it is told to follow."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "less-stutter",
+          "kind": "other",
+          "title": "Less stutter",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "With Flameborn Skills, a hosted world could stop for up to a second at a time",
+                  "body": "The likely cause: Kiln asked the game for skill points about seven times a second. Now it asks only after a change, plus about every 5 seconds."
+                },
+                {
+                  "lead": "Map and loot mods no longer make the server hitch when you walk into a new area",
+                  "body": ""
+                },
+                {
+                  "lead": "Servers with many mods have less extra work during play",
+                  "body": "In worlds with many creatures, aiming should cost less too."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "character-page",
+          "kind": "other",
+          "title": "Character page",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The extra-equipment panel no longer covers your level bar, the All Attributes button or your buffs",
+                  "body": "It sits at the left edge."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher-and-kiln-doctor",
+          "kind": "other",
+          "title": "Launcher and Kiln Doctor",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The check before Play finds EML's and ShroudForge's own loaders",
+                  "body": "left in the game folder. Before, it passed over them."
+                },
+                {
+                  "lead": "Kiln Doctor names Granny's Embervale Toolkit",
+                  "body": "when it is, or probably is, in the game folder, and when it may be why the game's files differ from Steam's."
+                },
+                {
+                  "lead": "Kiln Doctor warns when little room is left for mod creatures",
+                  "body": "`/kiln.templates` lists what each mod uses."
+                },
+                {
+                  "lead": "`kiln.log` says when your character drops out of the game's movement prediction,",
+                  "body": "which makes it jitter in a world you host. A rider who is teleported should no longer cause that."
+                },
+                {
+                  "lead": "A Lua mod that needs a newer Lua host than EMF's release has now tells you to update Kiln",
+                  "body": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "New:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "[Flight](https://frostdev.io/kiln/api/api/services/Kiln.CreatureControl.html) (`KILNX038`), [seats](https://frostdev.io/kiln/api/api/services/Kiln.Gameplay.html) and [camera](https://frostdev.io/kiln/api/api/services/Kiln.Camera.html)",
+                  "body": ""
+                },
+                {
+                  "lead": "Creatures",
+                  "body": "guides [from Blender to the package](https://frostdev.io/kiln/api/modding/make-a-creature.html) and for [turning](https://frostdev.io/kiln/api/modding/creature-turns.html); your own numbers in [animations](https://frostdev.io/kiln/api/modding/animations.html); another model, tint or glow on a living creature; how much room is left."
+                },
+                {
+                  "lead": "[Pets](https://frostdev.io/kiln/api/modding/pets.html), [sounds](https://frostdev.io/kiln/api/modding/sounds.html), [effects](https://frostdev.io/kiln/api/modding/vfx.html), hit materials, ground and shroud queries, crash-safe item gifts",
+                  "body": "see the [API reference](https://frostdev.io/kiln/api/)."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "Changed:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A ridden creature moves exactly as fast as ordered",
+                  "body": "If its `pushBackScale` isn't 0, the game changed its speed by up to 2 m/s: take out what you did against that."
+                },
+                {
+                  "lead": "Chest lookups are empty until `PlacesReady`",
+                  "body": "instead of stopping the server. `await WorldProgress.WhenReady(bosses: true)` first."
+                },
+                {
+                  "lead": "`kiln cook` stops at a word an animation block doesn't know",
+                  "body": "Before, the creature was missing in the game."
+                },
+                {
+                  "lead": "`kiln cook` is many times faster for creatures with many clips",
+                  "body": "one took 50 minutes, now about 2, with the same result. The launcher cooks a mod again when the mod needs a newer Kiln than the one that cooked it."
+                },
+                {
+                  "lead": "All mods together can bring 365 effect textures",
+                  "body": "More than 473 stored effects and materials now load."
+                },
+                {
+                  "lead": "On a joined client, the server's edits win over the client's own",
+                  "body": "Mark settings that decide about edits `[Synced]`."
+                },
+                {
+                  "lead": "Changes to your own items when content is ready are registry edits",
+                  "body": "no wait of seconds, and they follow the load order. `Content.Apply` now says when a value is refused."
+                },
+                {
+                  "lead": "Channel names over 128 bytes and versions over 64 work only inside that game",
+                  "body": "`kiln.log` says so."
+                },
+                {
+                  "lead": "`Pets.Command` for a pet nobody is near",
+                  "body": "is carried out once its body is ready."
+                },
+                {
+                  "body": "**A mod that hangs** no longer holds up other mods' windows, wheel, world tables, vibration and extension points."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Take-off, flight, landing and caves were flown in one hosted world. Nobody has seen these in a running game yet:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "flying and riding on a dedicated server or with a second player"
+                },
+                {
+                  "body": "the bigger store for effect data; the one for pictures on a PC where effects had vanished"
+                },
+                {
+                  "body": "taming in place, feet on slopes, tint and glow, hit sounds by material"
+                },
+                {
+                  "body": "a rider teleported in the saddle"
+                },
+                {
+                  "body": "how much time aiming now takes"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-27": {
       "version": "0.2.0-dev.33.27",
       "id": "dev-33-27",
