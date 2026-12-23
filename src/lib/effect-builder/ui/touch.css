@@ -86,19 +86,27 @@
   }
 }
 /* a phone upright */
-@media (pointer: coarse) and (max-width: 480px) {
-  .eb-which:not(:empty) { top: 62px; }
-  .eb-transport { padding: 0 6px; gap: 5px; }
-  .eb-transport .eb-clock { min-width: 84px; }
-  .eb-transport:has(.eb-back:not([hidden])) .eb-clock { min-width: 44px; }
-  .eb-transport:has(.eb-back:not([hidden])) .eb-clock span { display: none; }
+@media (pointer: coarse) and (max-width: 480px) { .eb-which:not(:empty) { top: 62px; } }
+/* the bar under the stage of a phone: first the words beside the clock go, then the buttons give way, and none is cut off */
+@media (pointer: coarse) and (max-width: 480px), (pointer: coarse) and (max-height: 500px) and (max-width: 1100px) { .eb-transport { padding: 0 6px; gap: 5px; } }
+@media (pointer: coarse) {
+  @container eb-transport (max-width: 480px) {
+    .eb-transport .eb-clock { flex: none; min-width: 84px; }
+    .eb-transport .eb-seg { min-width: 0; }
+    .eb .eb-transport .eb-seg button { width: 44px; min-width: 0; padding: 0; }
+    .eb-back:not([hidden]) ~ .eb-clock { min-width: 44px; }
+    .eb-back:not([hidden]) ~ .eb-clock span { display: none; }
+  }
+  @container eb-transport (max-width: 365px) {
+    .eb-transport .eb-clock { min-width: 44px; }
+    .eb-transport .eb-clock span { display: none; }
+  }
+  @container eb-transport (max-width: 300px) { .eb-back:not([hidden]) ~ .eb-clock { display: none; } }
 }
-/* the smallest phones: the buttons keep their size, so the words go */
+/* the smallest phones: the buttons above keep their size, so the title goes */
 @media (pointer: coarse) and (max-width: 359px) {
   .eb-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .eb-bar { padding-left: 6px; }
-  .eb-transport .eb-clock { min-width: 44px; }
-  .eb-transport .eb-clock span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .eb *, .eb *::before, .eb *::after { transition: none !important; }

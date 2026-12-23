@@ -137,6 +137,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
         else o.view.loading(false);
       });
       next.on('context', (there) => (there ? settle() : o.view.hold({ kind: 'broken', title: 'The picture is gone for a moment', text: 'The browser took the graphics chip away. It comes back by itself, or when you load the page again. Nothing of your project is lost.' })));
+      next.on('missing', () => studio.note({ kind: 'warn', text: 'A picture did not load, so a part of this is not shown.', action: { label: 'Load the page again', run: () => location.reload() } }));
       if (real) o.view.bind(next);
       show();
       if (o.still) goTo(bestMoment(library, scene.project));

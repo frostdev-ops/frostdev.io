@@ -234,6 +234,8 @@ export interface StageEvents {
   state: { playing: boolean; loading: boolean };
   /** the graphics chip went away (false) or came back (true) */
   context: boolean;
+  /** a picture of the library did not load, and its layer is left out */
+  missing: string;
 }
 export interface Stage {
   /** Shows a project. Called again with a changed one it keeps the time and rebuilds only what changed. Resolves when its pictures are there. */

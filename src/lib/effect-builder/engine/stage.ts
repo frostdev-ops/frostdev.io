@@ -21,7 +21,7 @@ class Theatre implements Stage {
   private readonly camera: Camera;
   private readonly score = new Score();
   private readonly sprites = new Sprites();
-  private readonly listeners: { [K in keyof StageEvents]: Set<(value: StageEvents[K]) => void> } = { time: new Set(), stats: new Set(), state: new Set(), context: new Set() };
+  private readonly listeners: { [K in keyof StageEvents]: Set<(value: StageEvents[K]) => void> } = { time: new Set(), stats: new Set(), state: new Set(), context: new Set(), missing: new Set() };
   private readonly off = new AbortController();
   private readonly watchers: (ResizeObserver | IntersectionObserver)[] = [];
   /** failed: when it did not come. It is asked for again with a later change, not before some seconds have gone */
@@ -142,6 +142,7 @@ class Theatre implements Stage {
       } catch {
         // not there: the layer stays out
         entry.failed = performance.now();
+        if (!this.gone) this.tell('missing', name);
       }
       entry.ready = true;
       this.said();

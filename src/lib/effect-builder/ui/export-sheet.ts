@@ -87,7 +87,7 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
         const { name, bytes } = await make();
         download(name, bytes, 'application/zip');
       } catch {
-        wrong.textContent = 'A file did not load. Look at your connection and try again.';
+        wrong.textContent = 'A file did not load. Look at your connection and try again. If it stays like this, load the page again.';
       }
       button.disabled = false;
       word.textContent = label;

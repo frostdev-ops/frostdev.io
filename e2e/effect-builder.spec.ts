@@ -189,10 +189,15 @@ test('without WebGL 2 the shelf has its words and the rest still works', async (
   await expect(page.locator('.eb-stage')).toContainText('No 3D in this browser');
   await empty(page);
   // the names are all there is to choose by: none may end in dots
-  await page.setViewportSize({ width: 1366, height: 768 });
-  const cut = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.eb-card .eb-nm > span')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
-  expect(await page.locator('.eb-card .eb-nm > span').count()).toBeGreaterThan(50);
-  expect(await cut()).toEqual([]);
+  const names = page.locator('.eb-card .eb-nm > span:visible');
+  for (const [tab, least] of [['Ready', 5], ['All', 50]] as const) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    for (const width of [1000, 1366]) {
+      await page.setViewportSize({ width, height: 768 });
+      expect(await names.count()).toBeGreaterThan(least);
+      expect(await names.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)), `${tab}, ${width} wide`).toEqual([]);
+    }
+  }
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
   await expect(page.locator('.eb-card .eb-about').first()).toBeVisible();
@@ -207,14 +212,62 @@ test('without WebGL 2 the shelf has its words and the rest still works', async (
   expect(errors).toEqual([]);
 });
 
-test('files that make no sense end in words, not in an empty page', async ({ page }) => {
-  await page.route('**/library.json', (route) => route.fulfill({ json: {} }));
+test('files that do not come or make no sense end in words, not in an empty page', async ({ page }) => {
+  await page.route('**/library.json', (route) => route.fulfill({ status: 404 }));
   await page.goto('/kiln/effect-builder');
+  await expect(page.locator('.eb').getByRole('alert')).toContainText('The effects did not load');
+  await page.unroute('**/library.json');
+  await page.route('**/library.json', (route) => route.fulfill({ json: {} }));
+  // the whole page: the files may have another address by now
+  const again = page.waitForEvent('load');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await again;
   await expect(page.locator('.eb').getByRole('alert')).toContainText('The Effect Builder did not start');
   await expect(page.getByRole('heading', { name: 'Effect Builder', exact: true })).toBeVisible();
   await page.unroute('**/library.json');
   await page.getByRole('button', { name: 'Load the page again' }).click();
   await expect(rows(page).first()).toBeAttached();
+});
+
+test('a picture that does not load is told, and loading the page again brings it', async ({ page }) => {
+  await page.route(/\/show\//, (route) => route.fulfill({ status: 404 }));
+  const errors = await open(page);
+  const news = page.locator('.eb-news');
+  await expect(news).toContainText('A picture did not load');
+  await page.unroute(/\/show\//);
+  const picture = page.waitForResponse((r) => r.url().includes('/show/') && r.ok());
+  await news.getByRole('button', { name: 'Load the page again' }).click();
+  await picture;
+  await started(page);
+  await expect(page.locator('.eb-busy')).toBeHidden();
+  await expect(news).toBeEmpty();
+  expect(errors).toEqual([]);
+});
+
+test('a large stage has room in a low window, Tab stays in it, and the page stands where it stood', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 460 });
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
+  // pressed without a pointer, which would scroll the page to the button first
+  await page.getByRole('button', { name: 'Larger stage', exact: true }).dispatchEvent('click');
+  await expect.poll(async () => (await page.locator('.eb-canvas').boundingBox())?.y).toBe(0);
+  const bar = (await page.locator('.eb-transport').boundingBox())!;
+  expect(bar.y + bar.height).toBeLessThanOrEqual(460);
+  const strange = new Set<string>();
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press('Tab');
+    const at = await page.evaluate(() => (document.activeElement === document.body || document.activeElement!.closest('.eb') ? null : document.activeElement!.outerHTML.slice(0, 80)));
+    if (at) strange.add(at);
+  }
+  expect([...strange]).toEqual([]);
+  await page.getByRole('button', { name: 'Back to the tools', exact: true }).focus();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Larger stage', exact: true })).toBeAttached();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
+  await expect(page.locator('.kiln-shell > .head')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 for (const width of [1000, 1366, 1600])
@@ -477,7 +530,7 @@ test('one part at a time, large enough for a finger @phone', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-for (const [width, height] of [[320, 568], [844, 390]] as const)
+for (const [width, height] of [[320, 568], [360, 640], [568, 320], [667, 375], [844, 390]] as const)
   test(`every button has its place on a ${width}x${height} screen @phone`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const errors = await open(page);
@@ -489,7 +542,7 @@ for (const [width, height] of [[320, 568], [844, 390]] as const)
       for (const bar of document.querySelectorAll('.eb-bar, .eb-look, .eb-transport')) {
         const room = bar.getBoundingClientRect();
         if (!room.width) continue;
-        const all = [...bar.querySelectorAll('button, select, input:not([type=file])')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
+        const all = [...bar.querySelectorAll('button, select, input:not([type=file]), .eb-clock > *')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
         all.forEach(({ name, b }, i) => {
           if (b.left < Math.max(0, room.left) - 1 || b.right > Math.min(innerWidth, room.right) + 1) bad.push(`${bar.className}: ${name} ${b.left}-${b.right} in ${room.left}-${room.right}`);
           for (const o of all.slice(i + 1)) if (Math.min(b.right, o.b.right) - Math.max(b.left, o.b.left) > 1 && Math.min(b.bottom, o.b.bottom) - Math.max(b.top, o.b.top) > 1) bad.push(`${bar.className}: ${name} on ${o.name}`);
@@ -499,6 +552,11 @@ for (const [width, height] of [[320, 568], [844, 390]] as const)
     });
     expect(await page.locator('.eb-look button:visible').count()).toBeGreaterThan(4);
     expect(await wrong()).toEqual([]);
+    // an open effect has one more button under the stage
+    await page.getByRole('button', { name: 'Settings', exact: true }).tap();
+    await page.locator('.eb-open').tap();
+    await expect(page.locator('.eb-back')).toBeVisible();
+    expect(await wrong(), 'an effect is open').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
   });

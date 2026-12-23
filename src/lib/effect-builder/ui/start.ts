@@ -12,6 +12,10 @@ async function load(assets: string): Promise<Data> {
   return { library: (await answer.json()) as Library, motions: motions.default as unknown as Motion[], pictures: pictures.default as unknown as Picture[], switches: switches.default as unknown as Switch[] };
 }
 
+/** Words in place of the tool. The button loads the whole page: only that brings another address of the files, when the site has changed them. */
+const say = (first: HTMLElement, title: string, text: string, button: string) =>
+  fill(first, h('div', { class: 'eb-card-say', role: 'alert' }, icon('warn'), h('h2', {}, title), h('p', {}, text), h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => location.reload() } }, button)));
+
 export async function start(root: HTMLElement): Promise<void> {
   const assets = (root.dataset.assets ?? '').replace(/\/$/, ''), guide = root.dataset.guide || null, source = root.dataset.librarySource || null;
   const first = root.querySelector<HTMLElement>('.eb-first') ?? h('div', { class: 'eb-first' });
@@ -21,8 +25,7 @@ export async function start(root: HTMLElement): Promise<void> {
     data = await load(assets);
   } catch (error) {
     console.error(error);
-    const again = h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => (fill(first, h('p', { role: 'status' }, 'Loading the effects')), void start(root)) } }, 'Try again');
-    fill(first, h('div', { class: 'eb-card-say', role: 'alert' }, icon('warn'), h('h2', {}, 'The effects did not load'), h('p', {}, 'Look at your connection and try again.'), again));
+    say(first, 'The effects did not load', 'Look at your connection and try again.', 'Try again');
     return;
   }
   const bar = root.querySelector('.eb-bar')?.cloneNode(true);
@@ -30,8 +33,7 @@ export async function start(root: HTMLElement): Promise<void> {
     await app(root, data, { assets, guide, source });
   } catch (error) {
     console.error(error);
-    const again = h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => location.reload() } }, 'Load the page again');
-    fill(first, h('div', { class: 'eb-card-say', role: 'alert' }, icon('warn'), h('h2', {}, 'The Effect Builder did not start'), h('p', {}, 'Load the page again. If it stays like this, update the browser.'), again));
+    say(first, 'The Effect Builder did not start', 'Load the page again. If it stays like this, update the browser.', 'Load the page again');
     root.replaceChildren(...(bar ? [bar] : []), first);
   }
 }

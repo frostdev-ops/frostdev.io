@@ -79,8 +79,10 @@
 .eb-told .eb-grid:not(.eb-by3) .eb-nm > span { color: var(--eb-text); font-weight: 600; font-size: 13.5px; }
 .eb-told .eb-grid:not(.eb-by3) .eb-about { display: block; margin: 0; color: var(--eb-faint); font-size: 12px; line-height: 1.35; }
 .eb-told .eb-grid:not(.eb-by3) .eb-plus { right: 0; top: 50%; translate: 0 -50%; opacity: 1; }
-/* a name that has no room beside its note stands above it */
-.eb-told .eb-grid:not(.eb-by3) .eb-nm { flex-wrap: wrap; gap: 0 6px; }
+/* a name that has no room beside its note stands above it, and one too long for the line goes on in the next */
+.eb-told .eb-grid:not(.eb-by3) .eb-nm { flex-wrap: wrap; gap: 0 6px; line-height: 1.25; }
+.eb-told .eb-grid:not(.eb-by3) .eb-nm > span { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.eb-told .eb-grid:not(.eb-by3) .eb-nm i { max-width: 100%; }
 
 @media (max-width: 1439px) {
   .eb-rail button { gap: 1px; flex-basis: 46px; }

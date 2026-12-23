@@ -1,8 +1,9 @@
 // What the page decides without a browser: where things go, what the stage shows, how layers borrow their numbers. npm run test:effects
 import assert from 'node:assert/strict';
-import { globSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { newProject, ownOf, updateStep } from '../model/project.ts';
+import { library } from '../model/testlib.mjs';
 import { fromText } from '../model/words.ts';
 import { exampleOf, motionOf, withMotion, withPicture } from './borrow.ts';
 import { finds, FIRST, NEW_BOLT, newRow, placeForNew, shelfTint } from './choices.ts';
@@ -18,9 +19,6 @@ import { firstProject, Studio } from './state.ts';
 import { alwaysSeen, isOn, switchesFor, turned, unseen } from './switches.ts';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-// the site that has this folder decides where its public files are
-const PUBLIC = new URL('../../../../public/', import.meta.url), [where] = globSync('**/effect-builder/library.json', { cwd: PUBLIC });
-const library = JSON.parse(readFileSync(new URL(where, PUBLIC), 'utf8'));
 const data = { library, motions: read('../data/motions.json'), pictures: read('../data/pictures.json'), switches: read('../data/switches.json') };
 const named = (name) => library.effects.find((e) => e.name === name);
 const studio = (text) => {

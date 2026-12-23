@@ -54,12 +54,15 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const small = pictures(library, data.pictures, place.assets, thumbnails(library, { assets: place.assets }));
 
   // ---- the parts ------------------------------------------------------------------------------------------------------------
-  let isLarge = false;
+  let isLarge = false, scrolled = 0;
   const large = (on: boolean) => {
     isLarge = on;
+    if (on) scrolled = scrollY;
     root.classList.toggle('eb-large', on);
     view.large(on);
     if (on) view.canvas.focus({ preventScroll: true });
+    // without the tool in it the page was shorter, and may have moved
+    else scrollTo({ top: scrolled, behavior: 'instant' });
   };
   // what one sees on the time line, for those who hear the page
   const spoken = h('p', { class: 'eb-off-screen', role: 'status' });

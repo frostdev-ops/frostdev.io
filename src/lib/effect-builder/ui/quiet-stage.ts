@@ -12,7 +12,7 @@ export function lengthOfAll(library: Library, project: Project): number {
 }
 
 export function quietStage(library: Library, still: boolean): Stage {
-  const heard: { [K in keyof StageEvents]: Set<(value: StageEvents[K]) => void> } = { time: new Set(), stats: new Set(), state: new Set(), context: new Set() };
+  const heard: { [K in keyof StageEvents]: Set<(value: StageEvents[K]) => void> } = { time: new Set(), stats: new Set(), state: new Set(), context: new Set(), missing: new Set() };
   const tell = <K extends keyof StageEvents>(event: K, value: StageEvents[K]) => heard[event].forEach((l) => l(value));
   let long = 0.5, time = 0, plays = !still, last = 0, asked = 0;
   const said = () => tell('state', { playing: plays, loading: false });

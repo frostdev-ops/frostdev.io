@@ -95,5 +95,5 @@
 }
 
 /* a stage as large as the window: after the widths above, because it has one column in every window */
-.eb-large { position: fixed; inset: 0; z-index: 60; height: auto; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.eb-large { position: fixed; inset: 0; z-index: 60; height: auto; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .eb-large > .eb-bar, .eb-large > .eb-shelf, .eb-large > .eb-knobs, .eb-large .eb-time { display: none; }
