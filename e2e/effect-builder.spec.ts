@@ -317,15 +317,15 @@ test('it runs with the strictest rules a site can give', async ({ page, baseURL 
   await expect.poll(() => sheet.locator('.eb-shot-big img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(720);
   let saved = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Save as picture' }).click();
-  expect((await saved).suggestedFilename()).toBe('portal-open.png');
+  expect((await saved).suggestedFilename()).toBe('my-portal-open.png');
   await sheet.getByRole('button', { name: /^On its own/ }).click();
   saved = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Download the zip' }).click();
-  expect((await saved).suggestedFilename()).toBe('portal-open.zip');
+  expect((await saved).suggestedFilename()).toBe('my-portal-open.zip');
   await sheet.getByRole('button', { name: /^The project/ }).click();
   saved = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Download', exact: true }).click();
-  expect((await saved).suggestedFilename()).toBe('portal-open.effect.json');
+  expect((await saved).suggestedFilename()).toBe('my-portal-open.effect.json');
   expect(await page.evaluate(() => (window as Broken).broken)).toEqual([]);
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
@@ -416,7 +416,7 @@ test('one part at a time, large enough for a finger @phone', async ({ page }) =>
         return Boolean(t && (t === e || e.contains(t) || label?.contains(e)));
       };
       if (!hits(0, 0)) continue;
-      const reach = (dx: number, dy: number) => { let n = 0; while (n < 30 && hits(dx * (n + 1), dy * (n + 1))) n++; return n; };
+      const reach = (dx: number, dy: number) => { let n = 0; while (n < 60 && hits(dx * (n + 1), dy * (n + 1))) n++; return n; };
       const high = reach(0, 1) + reach(0, -1) + 1, wide = reach(1, 0) + reach(-1, 0) + 1;
       // the browser rounds, and swatches stand side by side
       if (high < 42 || wide < 38) bad.push(`${e.getAttribute('aria-label') ?? e.textContent}: ${wide}x${high}`);
