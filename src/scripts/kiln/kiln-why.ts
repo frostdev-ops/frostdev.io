@@ -165,7 +165,7 @@ function initShockwaveSim(root: HTMLElement): void {
       v.textContent = 'v1 → v2';
     });
     directCards.forEach((card, i) => {
-      if (i === 1) setCardState(card, 'ok', 'Patched 3 days later');
+      if (i === 1) setCardState(card, 'ok', 'Patched later');
       else setCardState(card, 'broken', 'Needs update');
     });
     if (slab) slab.dataset.slab = 'ready';
@@ -176,7 +176,7 @@ function initShockwaveSim(root: HTMLElement): void {
     });
     if (statusEl) {
       statusEl.innerHTML =
-        '<strong>After update v2:</strong> Direct-hook mods broke individually; Kiln updated once—3 mods stayed running and 1 paused safely with a reason.';
+        '<strong>After update v2:</strong> Each direct-hook mod needed its own fix. Kiln was updated once: three mods kept running, and one paused a feature and said why.';
     }
     if (triggerBtn) {
       const span = triggerBtn.querySelector('span');
@@ -261,11 +261,11 @@ function initShockwaveSim(root: HTMLElement): void {
     // 1550ms: One direct-hook mod patches unevenly while others stay broken
     timers.push(
       window.setTimeout(() => {
-        if (directCards[1]) setCardState(directCards[1], 'ok', 'Patched 3 days later');
+        if (directCards[1]) setCardState(directCards[1], 'ok', 'Patched later');
         sim.dataset.phase = 'done';
         if (statusEl) {
           statusEl.innerHTML =
-            '<strong>After update v2:</strong> Direct-hook mods broke individually; Kiln updated once—3 mods stayed running and 1 paused safely with a reason.';
+            '<strong>After update v2:</strong> Each direct-hook mod needed its own fix. Kiln was updated once: three mods kept running, and one paused a feature and said why.';
         }
         if (triggerBtn) {
           const span = triggerBtn.querySelector('span');
@@ -451,9 +451,9 @@ function initMultiplayerTopology(root: HTMLElement): void {
 
   const NOTES: Record<string, string> = {
     'server-only':
-      'clients: "none" — Vanilla players can join for server logic, chat commands, and terrain or build changes made through the game’s own build paths.',
+      'clients: “none”. Players without Kiln can join. For server logic, chat commands, and terrain or build changes made through the game’s own build paths.',
     shared:
-      'clients: "kiln" or "mod" — Definitions flow to Kiln players; vanilla players are turned away cleanly before world data loads.',
+      'clients: “kiln” or “mod”. The server sends the definitions to Kiln players. By default, a player without Kiln is turned away before world data loads.',
   };
 
   const setMode = (mode: 'server-only' | 'shared') => {
@@ -535,12 +535,12 @@ function initShareCard(root: HTMLElement): void {
     const text = noteArea?.value ?? '';
     const res = await copyText(text, noteArea);
     sparks(copyNoteBtn);
-    announce(res === 'copied' ? '✓ Friendly note copied—ready to paste.' : 'Note selected—press Ctrl+C / ⌘C to copy.');
+    announce(res === 'copied' ? '✓ Note copied, ready to paste.' : 'Note selected. Press Ctrl+C or ⌘C to copy it.');
   });
 
   copyLinkBtn?.addEventListener('click', async () => {
     const res = await copyText(pageUrl, noteArea);
     sparks(copyLinkBtn);
-    announce(res === 'copied' ? `✓ Link copied (${pageUrl}).` : 'Link ready—copy from the box above.');
+    announce(res === 'copied' ? `✓ Link copied (${pageUrl}).` : 'Link selected in the note. Press Ctrl+C or ⌘C to copy it.');
   });
 }

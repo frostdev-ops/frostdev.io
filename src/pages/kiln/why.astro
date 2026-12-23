@@ -34,8 +34,8 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
 ---
 
 <KilnLayout
-  title="Why use Kiln — Mods for Enshrouded"
-  description="Why players and mod authors build on Kiln for Enshrouded: mods that keep up with game updates, a ladder from JSON data packs to C#, multiplayer and loader coexistence, and automatic world backups."
+  title="Why use Kiln: mods for Enshrouded"
+  description="Why players and mod authors build on Kiln for Enshrouded: mods that keep up with game updates, a ladder from JSON data packs to C#, multiplayer, mods from other loaders, and world backups before risky starts."
   path="/kiln/why"
 >
   <div class="kw-page" data-kiln-why>
@@ -200,7 +200,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
             </svg>
 
             <figcaption class="kw-forge-controls">
-              <span>Illustration &mdash; one foundation under every mod</span>
+              <span>Illustration: one foundation under every mod</span>
               <span class="kw-forge-btns">
                 <button type="button" class="kw-mini-btn" data-forge-replay>Replay</button>
                 <button type="button" class="kw-mini-btn" data-forge-pause aria-pressed="false">
@@ -224,7 +224,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
 
     <div class="kw-wrap">
       {/* ===================================================================
-          S2. CENTREPIECE — GAME UPDATE DAY
+          S2. CENTREPIECE: GAME UPDATE DAY
          =================================================================== */}
       <section class="kw-section" id="game-update-day" aria-labelledby="why-updates-title">
         <div class="kw-section-head">
@@ -232,7 +232,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
           <h2 id="why-updates-title">The game updates. <em>Your mods shouldn&rsquo;t all have to.</em></h2>
           <blockquote class="kw-quote-bar">{COMPARISON_QUOTE}</blockquote>
           <p>
-            Non-Kiln mods that hook the game directly outside Kiln break when a game update shifts internal layouts&mdash;and worlds loaded with them carry a serious risk of breaking saves across updates, which Kiln cannot help recover. Kiln mods rely on Kiln&rsquo;s automated update systems (signature porting, typed reflection, build packs, and capability gating) so authors&rsquo; mods keep working as they were the day they made them.
+            Mods that hook the game directly, outside Kiln, can break when a game update moves things around inside the game. A mod that is out of step can also damage a save, and Kiln can&rsquo;t repair that. Kiln does the update work in one place (signature porting, typed reflection, build packs and capability checks), so a mod built on Kiln&rsquo;s own names can often keep working without changes.
           </p>
         </div>
 
@@ -243,7 +243,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               <Icon name="arrow" />
             </button>
             <p class="kw-sim-status" data-sim-status aria-live="polite">
-              <strong>After update v2:</strong> Direct-hook mods broke individually; Kiln updated once&mdash;3 mods stayed running and 1 paused safely with a reason.
+              <strong>After update v2:</strong> Each direct-hook mod needed its own fix. Kiln was updated once: three mods kept running, and one paused a feature and said why.
             </p>
           </div>
 
@@ -263,7 +263,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                       <svg class="kw-status-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-card-icon>
                         <path d={idx === 1 ? 'M5 13l4 4L19 7' : 'M6 6l12 12M18 6L6 18'} />
                       </svg>
-                      <span data-card-label>{idx === 1 ? 'Patched 3 days later' : 'Needs update'}</span>
+                      <span data-card-label>{idx === 1 ? 'Patched later' : 'Needs update'}</span>
                     </span>
                   </div>
                 ))}
@@ -273,7 +273,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                 <svg class="kw-status-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
                 </svg>
-                <span>Each mod hooks internals directly &mdash; update breaks &amp; save risk</span>
+                <span>Each mod hooks the game on its own, so each one has to be checked after an update</span>
               </div>
 
               <div class="kw-wave kw-wave-direct" aria-hidden="true"></div>
@@ -284,7 +284,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               </div>
 
               <p class="kw-sim-foot">
-                When a mod hooks the game outside Kiln, every game patch can break it separately and put saves loaded with it at serious risk.
+                When a mod hooks the game outside Kiln, any game patch can break it, and its author has to find the way again. Until then, a save played with it can be at risk.
               </p>
             </div>
 
@@ -317,7 +317,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                           Why?
                         </button>
                         <div class="kw-why-pop" id="kw-why-cap-pop" data-sim-why-pop hidden>
-                          <code>Capabilities.Is("combat.creature_speed")</code> returned <code>false</code> with a clear reason, so only that feature paused while the rest of your mods kept running.
+                          <code>Capabilities.Is("combat.creature_speed")</code> returned <code>false</code>, and Kiln gives the reason. Only that feature paused; the rest of your mods kept running.
                         </div>
                       </>
                     )}
@@ -341,7 +341,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               </div>
 
               <p class="kw-sim-foot">
-                Mods built on Kiln&rsquo;s own names are built to ride out game updates. Anything Kiln cannot verify on a build turns off cleanly and says why.
+                Mods built on Kiln&rsquo;s own names are built to ride out game updates. A feature Kiln cannot verify on a build turns off and says why.
               </p>
             </div>
           </div>
@@ -350,8 +350,8 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
         {/* Dec 2026 5-of-5 Update Timeline */}
         <div class="kw-timeline-wrap">
           <div class="kw-timeline-head">
-            <h3>December 2026: 5 of 5 game updates supported the same day</h3>
-            <span class="kw-timeline-note">All times UTC (Steam news &amp; GitHub releases). Our record so far, not a guarantee.</span>
+            <h3>December 1 to 15, 2026: 5 of 5 game updates supported the same day</h3>
+            <span class="kw-timeline-note">All times UTC, from Steam news, our GitHub releases and build packs. Some features followed in later builds. Our record so far, not a guarantee.</span>
           </div>
           <ol class="kw-timeline" data-why-timeline>
             {DEC_UPDATE_TIMELINE.map((stop) => (
@@ -379,19 +379,19 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
           <article class="kh-card kw-tri-card">
             <h3>Stable names for mods</h3>
             <p>
-              Mods built on Kiln&rsquo;s own names&mdash;registries, typed blocks, and Kiln services&mdash;are built to ride out game updates while Kiln updates the mapping underneath.
+              Mods built on Kiln&rsquo;s own names (registries, typed blocks and Kiln services) are built to ride out game updates: Kiln updates the mapping underneath.
             </p>
           </article>
           <article class="kh-card kw-tri-card">
             <h3>Turns off only what it must, and says why</h3>
             <p>
-              If Kiln cannot prove a feature on the current build, <code>Capabilities.Is(...)</code> pauses just that feature with a plain reason while the rest of your mods keep running.
+              If Kiln cannot prove a feature on the current build, it turns off just that feature and gives the reason. Mods can ask <code>Capabilities.Is(...)</code> before they act, and the rest keeps running.
             </p>
           </article>
           <article class="kh-card kw-tri-card">
             <h3>Warns you and copies saves on a new game version</h3>
             <p>
-              A game version Kiln has not checked yet? It tells you, asks before running mods, and copies your saves first. Dedicated servers warn and continue (or stay idle with <code>verified-only</code>).
+              A game version Kiln has not checked yet? It tells you, copies your saves first if there is enough disk space, and asks before running mods. Dedicated servers warn and continue (or stay idle with <code>verified-only</code>).
             </p>
           </article>
         </div>
@@ -399,7 +399,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
         {/* Expandable "How Kiln does it" */}
         <details class="kw-details" data-animate-details=".kw-details-body">
           <summary>
-            <span>How Kiln does it: five architecture layers &amp; three honesty tiers</span>
+            <span>How Kiln does it: five layers &amp; three stability tiers</span>
             <svg class="kw-details-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m9 6 6 6-6 6" />
             </svg>
@@ -552,7 +552,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               <span class="kw-panel-eyebrow">Level 0 &middot; Just play</span>
               <h3>One-click launcher on Windows, Linux &amp; Steam Deck</h3>
               <p class="kw-panel-lead">
-                Drop a mod&rsquo;s zip onto the launcher, click &ldquo;Mod Manager Download&rdquo; on Nexus Mods, or paste a Crucible share code like <code>H7QK-3MZP</code>. Press <code>Insert</code> in game for a controller-friendly mod menu, and use Kiln Doctor whenever you want to verify an install.
+                Drop a mod&rsquo;s zip onto the launcher, click &ldquo;Mod Manager Download&rdquo; on Nexus Mods, or paste a Crucible share code like <code>H7QK-3MZP</code>. Press <code>Insert</code> in game for a controller-friendly mod menu, and use Kiln Doctor whenever you want to check an install.
               </p>
 
               <figure class="kw-illus-frame">
@@ -567,7 +567,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                   {/* 3 install ways */}
                   <rect x="22" y="54" width="184" height="72" rx="10" fill="#1f1916" stroke="#57463d" />
                   <text x="36" y="79" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="11" font-weight="600">01 &middot; DROP A ZIP</text>
-                  <text x="36" y="100" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13">Drag any mod archive</text>
+                  <text x="36" y="100" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13">Drag in a mod&rsquo;s zip</text>
                   <text x="36" y="116" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Straight into your profile</text>
 
                   <rect x="220" y="54" width="194" height="72" rx="10" fill="#1f1916" stroke="#57463d" />
@@ -578,18 +578,18 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                   <rect x="428" y="54" width="190" height="72" rx="10" fill="#251a13" stroke="#98603b" />
                   <text x="442" y="79" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11" font-weight="600">03 &middot; SHARE CODE</text>
                   <text x="442" y="100" fill="#f4ece6" font-family="ui-monospace, monospace" font-size="14" font-weight="700">H7QK-3MZP</text>
-                  <text x="442" y="116" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Join friends with one paste</text>
+                  <text x="442" y="116" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Same mods as your friend</text>
 
                   {/* Bottom bar */}
                   <rect x="22" y="144" width="444" height="54" rx="10" fill="#1a1513" stroke="#3c312b" />
-                  <text x="38" y="168" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">✓ Profile ready &middot; Automatic backups armed</text>
+                  <text x="38" y="168" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">✓ Profile ready &middot; Backups before risky starts</text>
                   <text x="38" y="186" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="12">In-game menu on Insert &middot; Kiln Doctor checks installs &amp; builds support reports</text>
 
                   <rect x="480" y="144" width="138" height="54" rx="10" fill="#ff7324" stroke="#ffa56b" />
                   <text x="549" y="177" text-anchor="middle" fill="#190c06" font-family="Georgia, serif" font-size="20" font-weight="700">Play</text>
                 </svg>
                 <figcaption class="kw-illus-cap">
-                  Illustration &mdash; Kiln Launcher: three ways to add mods, profiles, and one-click Play.
+                  Illustration of the Kiln Launcher: three ways to add mods, profiles, and one-click Play.
                 </figcaption>
               </figure>
 
@@ -622,7 +622,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               <span class="kw-panel-eyebrow">Level 1 &middot; Data packs, no code</span>
               <h3>Change stacks, recipes, and loot with one JSON file</h3>
               <p class="kw-panel-lead">
-                A data pack is just <code>kiln.mod.json</code> plus <code>content/*.json</code>&mdash;no C#, no compiler. Match whole categories at once with <code>*</code> and <code>@where</code>, or build visually in the browser Data Pack Generator. Remove the pack and its value edits are put back.
+                A data pack is just <code>kiln.mod.json</code> plus <code>content/*.json</code>: no C#, no compiler. Match whole categories at once with <code>*</code> and <code>@where</code>, or build visually in the browser Data Pack Generator. Remove the pack and its value edits are put back.
               </p>
 
               <div class="kw-code-card" data-code-card data-lang="json" data-raw={datapackRaw}>
@@ -770,15 +770,15 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                   <span class="kw-honesty-tag">MIT &middot; Tested offline</span>
                   <h4>GlimmerFX 0.1.0</h4>
                   <p>
-                    <strong>135 effects and 19 ready sequences</strong> (42 looping effects), usable from a block file or C# (requires Kiln 33.28). Tested offline.
+                    <strong>135 effects and 19 ready sequences</strong> (42 looping effects), usable from a block file or C#. Needs Kiln 33.28.
                   </p>
                 </article>
 
                 <article class="kw-sub-card">
-                  <span class="kw-honesty-tag">Never ships game files</span>
+                  <span class="kw-honesty-tag">No game files in your download</span>
                   <h4><code>kiln cook</code></h4>
                   <p>
-                    Model (glTF/GLB, rigid and skinned), animation, sound, and Impact program pipelines. Assets are cooked on each player&rsquo;s machine from their own game&mdash;so your download carries your sources and recipes, never the game&rsquo;s files.
+                    Model (glTF/GLB, rigid and skinned), animation, sound, and Impact program pipelines. Assets are cooked on each player&rsquo;s machine from their own game, so your download carries your sources and recipes, not the game&rsquo;s files.
                   </p>
                 </article>
 
@@ -786,7 +786,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                   <span class="kw-honesty-tag">Worn gear modeling</span>
                   <h4><code>kiln skeleton player</code></h4>
                   <p>
-                    Export the player&rsquo;s skeleton directly from your own install to model worn gear cleanly around the rig.
+                    Export the player&rsquo;s skeleton directly from your own install to model worn gear around it. The file holds game data, so keep it out of your mod.
                   </p>
                 </article>
               </div>
@@ -814,7 +814,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               hidden
             >
               <span class="kw-panel-eyebrow">Level 4 &amp; 5 &middot; C# SDK, libraries &amp; hooks</span>
-              <h3>Full C# SDK with 40+ services&mdash;and an escape hatch underneath</h3>
+              <h3>Full C# SDK with 40+ services, and an escape hatch underneath</h3>
 
               <div class="kw-subtabs" role="tablist" aria-label="C# and native extensions">
                 <button
@@ -900,7 +900,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
                 hidden
               >
                 <p class="kw-panel-lead">
-                  <strong>If Kiln does not have it yet, you can still reach it.</strong> Two escape hatches let advanced authors publish and share lower-level hooks without fighting over game patches.
+                  <strong>If Kiln does not have it yet, you can still reach it.</strong> Two escape hatches let advanced authors reach deeper into the game and share what they build with other mods.
                 </p>
                 <div class="kw-card-grid-2">
                   <article class="kw-sub-card">
@@ -956,7 +956,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
           <p class="kh-eyebrow">Multiplayer &amp; coexistence</p>
           <h2 id="why-mp-title">Built to <em>play together</em>.</h2>
           <p>
-            One mod format covers solo, hosted co-op, and dedicated servers. Server-only mods can stay vanilla-friendly, while shared-content mods send definitions cleanly and keep everyone in sync.
+            One mod format covers solo, hosted co-op, and dedicated servers. Server-only mods can let players without Kiln join. Mods with shared content need Kiln on each player&rsquo;s PC, and the server sends their definitions.
           </p>
         </div>
 
@@ -967,12 +967,12 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               <button type="button" data-net-mode="shared" aria-pressed="false">Shared content mod</button>
             </div>
             <p class="kw-net-note" data-net-note aria-live="polite">
-              clients: &ldquo;none&rdquo; &mdash; Vanilla players can join for server logic, chat commands, and terrain or build changes made through the game&rsquo;s own build paths.
+              clients: &ldquo;none&rdquo;. Players without Kiln can join. For server logic, chat commands, and terrain or build changes made through the game&rsquo;s own build paths.
             </p>
           </div>
 
           <svg class="kw-net-svg" viewBox="0 0 760 250" role="img" aria-labelledby="kw-net-title">
-            <title id="kw-net-title">Illustration: Kiln server connecting host, Kiln players, and vanilla players</title>
+            <title id="kw-net-title">Illustration: a Kiln server or host with three Kiln players and one player without Kiln</title>
 
             {/* Connection traces */}
             <line x1="250" y1="125" x2="108" y2="54" stroke="#8eda92" stroke-width="2" stroke-opacity=".65" />
@@ -995,14 +995,14 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
 
             {/* Center Server Hub */}
             <rect x="250" y="66" width="260" height="118" rx="16" fill="#241914" stroke="#d47b3f" stroke-width="2" />
-            <text x="380" y="96" text-anchor="middle" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4">AUTHORITATIVE HUB</text>
+            <text x="380" y="96" text-anchor="middle" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4">SERVER OR HOST</text>
             <text x="380" y="124" text-anchor="middle" fill="#f4ece6" font-family="Georgia, serif" font-size="22" font-weight="600">Kiln Server</text>
             <text x="380" y="147" text-anchor="middle" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="12">Decides inventories &amp; damage</text>
             <text x="380" y="166" text-anchor="middle" fill="#ffa56b" font-family="ui-monospace, monospace" font-size="11">[Synced] &amp; server-locked settings</text>
 
             {/* Node: Host */}
             <rect x="14" y="20" width="146" height="68" rx="12" fill="#1b1614" stroke="#5b7c5e" stroke-width="1.5" />
-            <text x="30" y="47" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Host</text>
+            <text x="30" y="47" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Kiln Player 3</text>
             <text x="30" y="68" fill="#8eda92" font-family="ui-monospace, monospace" font-size="11">✓ Kiln active</text>
 
             {/* Node: Kiln Player 1 */}
@@ -1036,7 +1036,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
             </div>
             <div class="kw-net-tile">
               <h3>Crucible share codes</h3>
-              <p>Share a profile as a link or code like <code>H7QK-3MZP</code> so everyone joins with the exact same mod list.</p>
+              <p>Share a profile as a link or code like <code>H7QK-3MZP</code> so your friends get the same mod list.</p>
             </div>
           </div>
         </div>
@@ -1045,7 +1045,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
         <div class="kw-coexist">
           <h3>Many mods, one game</h3>
           <p>
-            One shared hook chain and one data path (the Gate) track which mod changed what, keep a fixed load order (dependencies, <code>loadAfter</code>/<code>loadBefore</code>, then id), and let Kiln run mods made for nine existing loaders alongside Kiln mods.
+            One shared hook chain and one data path (the Gate) track which Kiln mod changed what, keep a fixed load order (dependencies, <code>loadAfter</code>/<code>loadBefore</code>, then id), and let Kiln run mods made for nine existing loaders alongside Kiln mods.
           </p>
 
           <div class="kw-loader-flow">
@@ -1064,7 +1064,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
           </div>
 
           <p class="kw-coexist-foot">
-            Support varies by mod and game version (for example, EMF support is partial and still expanding). Running a mod made for another loader runs that mod&rsquo;s own code&mdash;install mods only from sources you trust. <a href={WHY_LINKS.otherMods}>Read the other loaders guide</a> or <a href={WHY_LINKS.servers}>dedicated servers guide</a>.
+            Support varies by mod and game version (for example, EMF support is partial and still expanding). Running a mod made for another loader runs that mod&rsquo;s own code, so install mods only from sources you trust. <a href={WHY_LINKS.otherMods}>Read the other loaders guide</a> or <a href={WHY_LINKS.servers}>dedicated servers guide</a>.
           </p>
         </div>
 
@@ -1085,18 +1085,18 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
           <p class="kh-eyebrow">Save &amp; world safety</p>
           <h2 id="why-safety-title">Careful with <em>your world</em>.</h2>
           <p>
-            Kiln backs up saves before risky starts and preserves removed items as readable placeholders&mdash;while being upfront about the real limits of modding.
+            Kiln backs up saves before risky starts and keeps items from a removed mod as readable placeholders. Each card also says where that ends.
           </p>
         </div>
 
         <div class="kw-safety-stage" data-why-safety>
           <figure class="kw-safety-visual">
             <div class="kw-safety-vis-head">
-              <strong>Backup before the update hits</strong>
+              <strong>Copied before mods run on a new version</strong>
               <button type="button" class="kw-mini-btn" data-safety-replay>Replay</button>
             </div>
             <svg viewBox="0 0 460 154" role="img" aria-labelledby="kw-backup-svg-title">
-              <title id="kw-backup-svg-title">Illustration: a world save peels a backup copy into Backups before a game update arrives</title>
+              <title id="kw-backup-svg-title">Illustration: at the first start of a new game version, a world save is copied into Backups before mods start</title>
               {/* Original world save */}
               <rect x="16" y="42" width="124" height="86" rx="12" fill="#211a16" stroke="#7d5945" stroke-width="1.6" />
               <text x="78" y="75" text-anchor="middle" fill="#f4ece6" font-family="Georgia, serif" font-size="16" font-weight="600">World Save</text>
@@ -1106,7 +1106,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               {/* Update wave arriving at original */}
               <g class="kw-update-arrow">
                 <rect x="30" y="6" width="96" height="24" rx="12" fill="#3a1e13" stroke="#ff8a3d" />
-                <text x="78" y="22" text-anchor="middle" fill="#ffc98d" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Game update ↓</text>
+                <text x="78" y="22" text-anchor="middle" fill="#ffc98d" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Mods start ↓</text>
               </g>
 
               {/* Flow dashed arrow */}
@@ -1119,7 +1119,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               {/* Peeled glowing copy */}
               <g class="kw-backup-copy">
                 <rect x="236" y="58" width="190" height="64" rx="10" fill="#1e2b1f" stroke="#8eda92" stroke-width="1.6" />
-                <text x="252" y="83" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13.5" font-weight="650">✓ Read-only backup</text>
+                <text x="252" y="83" fill="#f4ece6" font-family="system-ui, sans-serif" font-size="13.5" font-weight="650">✓ Copy of your saves</text>
                 <text x="252" y="103" fill="#cdbfb5" font-family="ui-monospace, monospace" font-size="10.5">Last 3 kept &middot; needs 2 GiB free</text>
               </g>
             </svg>
@@ -1127,7 +1127,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
 
           <figure class="kw-safety-visual">
             <div class="kw-safety-vis-head">
-              <strong>Removed mod? Safe bag slot</strong>
+              <strong>Removed mod? The item keeps its slot</strong>
             </div>
             <svg viewBox="0 0 340 154" role="img" aria-labelledby="kw-slot-svg-title">
               <title id="kw-slot-svg-title">Illustration: a modded bag slot turning into a Missing item placeholder when its mod is removed</title>
@@ -1145,13 +1145,13 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
               <g class="kw-slot-after">
                 <rect x="34" y="62" width="272" height="60" rx="10" fill="#221c12" stroke="#f9c74f" stroke-width="1.6" stroke-dasharray="6 4" />
                 <text x="52" y="89" fill="#f9c74f" font-family="ui-monospace, monospace" font-size="13.5" font-weight="700">[Missing: mymod:item]</text>
-                <text x="52" y="108" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Kept safely in bag (placed objects do not stay)</text>
+                <text x="52" y="108" fill="#cdbfb5" font-family="system-ui, sans-serif" font-size="11.5">Stays in your bag (placed objects do not)</text>
               </g>
             </svg>
           </figure>
         </div>
 
-        {/* Owner 2:34 PM ruling — direct-hook save risk warning */}
+        {/* Owner 2:34 PM ruling: direct-hook save risk warning */}
         <aside class="kw-risk-callout" aria-labelledby="kw-risk-title">
           <span class="kw-risk-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1159,9 +1159,9 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
             </svg>
           </span>
           <div>
-            <h3 id="kw-risk-title">Watch out for direct-hook save risk across updates</h3>
+            <h3 id="kw-risk-title">Take extra care with direct-hook mods after an update</h3>
             <p>
-              Non-Kiln mods that hook the game directly outside Kiln can break whenever a game update shifts internal structures. Worlds loaded with direct-hook mods carry a serious risk of breaking saves across updates, and <strong>Kiln cannot help recover them</strong>. Building and playing on Kiln keeps update handling inside one managed layer with automatic pre-update backups.
+              Mods that hook the game directly, outside Kiln, can break when a game update changes the inside of the game. That is no fault of their authors: each of these mods has to find its way again on its own. A broken one can damage a world, and <strong>Kiln can&rsquo;t repair that</strong>, so keep a backup of your own. Mods built on Kiln&rsquo;s own names leave this work to one layer, and Kiln copies your saves before mods run on a game version it doesn&rsquo;t know.
             </p>
           </div>
         </aside>
@@ -1218,7 +1218,7 @@ const kilnMods = ['Storage Tweaks', 'Frost Spells', 'Quick Map', 'Combat Balance
       </section>
 
       {/* ===================================================================
-          S7. GET STARTED — DUAL CTA CARDS
+          S7. GET STARTED: DUAL CTA CARDS
          =================================================================== */}
       <section class="kw-section" id="get-started" aria-labelledby="why-start-title">
         <div class="kw-section-head">
