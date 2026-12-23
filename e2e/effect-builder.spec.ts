@@ -10,7 +10,8 @@ async function open(page: Page, address = '/kiln/effect-builder'): Promise<strin
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(address);
   await expect(page.locator('.eb-stage')).toBeVisible();
-  await expect(rows(page).first()).toBeVisible();
+  // on a phone the time line waits behind its own button
+  await expect(rows(page).first()).toBeAttached();
   return errors;
 }
 /** The stage has its picture, or says that it has none. */
@@ -287,7 +288,7 @@ test('every browser adds, plays, opens and exports @every', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test('it runs with the strictest rules a site can give', async ({ page }) => {
+test('it runs with the strictest rules a site can give', async ({ page, baseURL }) => {
   // only files of the site itself: no script or style within the page, nothing made from text, no request to a blob
   const rules = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'";
   await page.route('**/kiln/effect-builder', async (route) => {
@@ -303,7 +304,7 @@ test('it runs with the strictest rules a site can give', async ({ page }) => {
     document.addEventListener('securitypolicyviolation', (e) => broken.push(`${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`));
   });
   const outside: string[] = [];
-  page.on('request', (r) => /^https?:/.test(r.url()) && new URL(r.url()).hostname !== '127.0.0.1' && outside.push(r.url()));
+  page.on('request', (r) => /^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(baseURL!).origin && outside.push(r.url()));
   const errors = await open(page);
   await started(page);
   await pause(page);
