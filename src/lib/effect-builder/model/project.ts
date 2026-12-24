@@ -1,8 +1,9 @@
 // The document and how it changes. A change gives a new project and leaves the old one as it was, so that undo is a list.
-import type { Effect, Layer, Library, Light, OwnEffect, Project, Step, Where } from '../types.ts';
+import type { Effect, Layer, Library, Light, OwnEffect, OwnPicture, Project, Step, Where } from '../types.ts';
+import { PICTURE_LIMITS } from './import-picture.ts';
 import { effectNamed } from './library.ts';
 import { cleanName, freeName, titleOf } from './names.ts';
-import { clamp, clone, parseHex, toHex } from './values.ts';
+import { clamp, clone, parseHex, round, toHex } from './values.ts';
 
 export type StepChange = Partial<Omit<Step, 'id' | 'use'>>;
 
@@ -202,6 +203,116 @@ export function takeLayers(project: Project, library: Library, from: string, ind
   let next = changeLayers(project, into, (have) => rows.reduce((all, r) => [...all, { layer: clone(r.layer), name: free(all, r.name), on: r.on }], have));
   if (indices === null && source.block.light && !ownOf(next, into)!.block.light) next = setLight(next, into, source.block.light);
   return next;
+}
+
+// ---- pictures one brought along -----------------------------------------------------------------------------------------
+/** The bytes of a picture's PNG. */
+export const pngBytes = (picture: OwnPicture): number => Math.floor((picture.png.length * 3) / 4) - (picture.png.endsWith('==') ? 2 : picture.png.endsWith('=') ? 1 : 0);
+export const pictureOf = (project: Project, path: string | undefined): OwnPicture | undefined =>
+  path !== undefined && project.pictures && Object.hasOwn(project.pictures, path) ? project.pictures[path] : undefined;
+
+/** The project with the format its content needs: 2 with pictures or keyframes, else 1, so that an older page still opens it. */
+export function formed(project: Project): Project {
+  const { pictures, ...rest } = project;
+  const has = !!pictures && Object.keys(pictures).length > 0;
+  const keyed = project.steps.some((s) => s.keys) || Object.values(project.own).some((o) => o.keys?.some(Boolean));
+  const format = has || keyed ? 2 : 1;
+  if (format === project.format && has === (pictures !== undefined)) return project;
+  return has ? { ...rest, format, pictures } : { ...rest, format };
+}
+
+/** A path for a picture that no picture of the project or of the library has: "vfx/my-slash.png". */
+export function freePicturePath(project: Project, library: Library, wanted: string): string {
+  const stem = (path: string): string => path.slice(path.lastIndexOf('/') + 1, -4);
+  const taken = [...Object.keys(library.files), ...Object.keys(project.pictures ?? {})].filter((p) => p.endsWith('.png')).map(stem);
+  return `vfx/${freeName(cleanName(wanted.replace(/\.[A-Za-z0-9]{1,5}$/, ''), 'picture').toLowerCase(), taken)}.png`;
+}
+
+export interface Added {
+  project: Project;
+  /** null: it was not taken, and problem says why */
+  path: string | null;
+  problem: string | null;
+}
+function room(project: Project, picture: OwnPicture, instead?: string): string | null {
+  const others = Object.entries(project.pictures ?? {}).filter(([path]) => path !== instead);
+  if (others.length >= PICTURE_LIMITS.pictures) return `A project holds ${PICTURE_LIMITS.pictures} pictures at most. Remove one you do not use.`;
+  const bytes = others.reduce((sum, [, one]) => sum + pngBytes(one), pngBytes(picture));
+  if (bytes > PICTURE_LIMITS.bytes) return `The pictures of a project can be ${PICTURE_LIMITS.bytes >> 20} MB together. Make this one smaller, or remove one.`;
+  return null;
+}
+
+export function addPicture(project: Project, library: Library, wanted: string, picture: OwnPicture): Added {
+  const problem = room(project, picture);
+  if (problem) return { project, path: null, problem };
+  const path = freePicturePath(project, library, wanted);
+  return { project: formed({ ...project, pictures: { ...project.pictures, [path]: picture } }), path, problem: null };
+}
+
+/** Another picture under the same name. The layers that use it take over its grid and keep everything else. */
+export function replacePicture(project: Project, path: string, picture: OwnPicture): Added {
+  if (!pictureOf(project, path)) return { project, path: null, problem: 'There is no such picture.' };
+  const problem = room(project, picture, path);
+  if (problem) return { project, path: null, problem };
+  const next = changePictureUsers({ ...project, pictures: { ...project.pictures, [path]: picture } }, path, (layer) => withFrames(layer, picture));
+  return { project: formed(next), path, problem: null };
+}
+
+export function renamePicture(project: Project, library: Library, path: string, to: string): { project: Project; path: string } {
+  const picture = pictureOf(project, path);
+  if (!picture || `vfx/${cleanName(to, '').toLowerCase()}.png` === path) return { project, path };
+  const { [path]: _, ...rest } = project.pictures!;
+  const next = freePicturePath({ ...project, pictures: rest }, library, to);
+  // the order of the pictures stays
+  const pictures = Object.fromEntries(Object.entries(project.pictures!).map(([p, one]) => [p === path ? next : p, one]));
+  return { project: changePictureUsers({ ...project, pictures }, path, (layer) => ({ ...layer, texture: next })), path: next };
+}
+
+/** Which layers of which effects use a picture. */
+export function usesOfPicture(project: Project, path: string): { effect: string; layer: number }[] {
+  return Object.entries(project.own).flatMap(([effect, own]) => (own.block.particles ?? []).flatMap((l, layer) => (l.texture === path ? [{ effect, layer }] : [])));
+}
+
+/** Removes a picture. The layers that used it show the usual soft dots instead. */
+export function removePicture(project: Project, library: Library, path: string): Project {
+  if (!pictureOf(project, path)) return project;
+  const { [path]: _, ...pictures } = project.pictures!;
+  const instead = Object.hasOwn(library.files, 'vfx/glow.png') ? 'vfx/glow.png' : undefined;
+  return formed(
+    changePictureUsers({ ...project, pictures }, path, (layer) => {
+      const { texture: __, flipbook: ___, ...rest } = layer;
+      return instead ? { ...rest, texture: instead } : rest;
+    }),
+  );
+}
+
+function changePictureUsers(project: Project, path: string, change: (layer: Layer) => Layer): Project {
+  let own = project.own;
+  for (const { effect, layer } of usesOfPicture(project, path)) {
+    const one = own[effect];
+    own = { ...own, [effect]: { ...one, block: { ...one.block, particles: one.block.particles!.map((l, i) => (i === layer ? change(l) : l)) } } };
+  }
+  return own === project.own ? project : { ...project, own };
+}
+
+const withFrames = (layer: Layer, picture: OwnPicture): Layer => {
+  const { flipbook: _, ...rest } = layer;
+  return picture.frames ? { ...rest, flipbook: { ...picture.frames } } : rest;
+};
+/** A layer that shows this picture: its path, its grid and the way it is blended. */
+export const withPicture = (layer: Layer, path: string, picture: OwnPicture): Layer => ({ ...withFrames(layer, picture), texture: path, blend: picture.blend });
+
+/** "New effect from this picture": one sprite that shows it once, large enough to see, with its own colors. */
+export function effectFromPicture(project: Project, library: Library, path: string, wanted?: string): { project: Project; name: string } {
+  const picture = pictureOf(project, path);
+  if (!picture) return { project, name: '' };
+  const stem = path.slice(path.lastIndexOf('/') + 1, -4);
+  const name = freeEffectName(project, library, wanted ?? `my-${stem}`);
+  const frames = picture.frames ? picture.frames.columns * picture.frames.rows : 1;
+  // long enough for all of its frames at their own pace
+  const lifetime = picture.frames?.fps ? round(clamp(frames / picture.frames.fps, 0.1, 30), 3) : frames > 1 ? round(clamp(frames / 16, 0.4, 8), 3) : 1.2;
+  const layer: Layer = withPicture({ burst: 1, lifetime, speed: 0, size: 1.5, alpha: frames > 1 ? 1 : { keys: [[0, 0], [0.1, 1], [0.7, 1], [1, 0]] }, color: '#ffffff' }, path, picture);
+  return { project: withOwn(project, name, { from: null, where: 'hit', fire: false, block: { particles: [layer] }, names: [stem] }), name };
 }
 
 // ---- undo and redo ------------------------------------------------------------------------------------------------------
