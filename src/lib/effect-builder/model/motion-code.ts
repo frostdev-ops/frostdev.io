@@ -83,7 +83,8 @@ export function motionHelpers(body: boolean): string[] {
                 var turn = Turned(m.Yaw + (m.Turn is null ? 0 : Value(m.Turn, ms, 1)), m.Pitch + (m.Turn is null ? 0 : Value(m.Turn, ms, 2)));
                 if (Vfx.Move(play, Moved(now.At, Vector3.Transform(way, now.Facing)), now.Facing * turn) == VfxMoveResult.NotFound) return;
             }
-            if (m.Size is not null && m.BaseSize * Value(m.Size, ms, 1) is var s && s != size) Vfx.Set(play, "size", size = s);
+            // never 0: a sprite of no size is nowhere, and the game takes it away for good
+            if (m.Size is not null && Math.Max(m.BaseSize * Value(m.Size, ms, 1), 0.01f) is var s && s != size) Vfx.Set(play, "size", size = s);
             if (m.Brightness is not null && m.BaseBrightness * Value(m.Brightness, ms, 1) is var b && b != brightness) Vfx.Set(play, "brightness", brightness = b);
             if (m.Count is not null && m.BaseCount * Value(m.Count, ms, 1) is var c && c != count) Vfx.Set(play, "count", count = c);
             if (m.Tint is not null)

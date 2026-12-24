@@ -2,7 +2,7 @@
 // The rules are the ones of the library's own gallery (gallery/src/text.js).
 import { strToU8, zipSync } from 'fflate';
 import type { Effect, Library, LibraryEffect, Project, Step, StepKeys } from '../types.ts';
-import { lengthOf, LIMITS, tidyNumbers, type Problem } from './block.ts';
+import { isSteady, lengthOf, LIMITS, tidyNumbers, type Problem } from './block.ts';
 import { countOf } from './advice.ts';
 import { filesOf, keyedModules, libraryFiles, NO_MODULE, type Load, type Made, type Taken } from './export-own.ts';
 import { blockFile, pretty } from './format.ts';
@@ -185,6 +185,7 @@ function entryOf(library: Library, step: Prepared): Record<string, unknown> {
     ...(from?.pitch ? { pitch: from.pitch } : {}),
     ...(kept && kept.metres !== 1 ? { metres: kept.metres } : {}),
     ...(kept?.fade ? { fade: kept.fade } : {}),
+    ...(!Number.isFinite(seconds) && isSteady(from?.name ?? null, (block.particles ?? []).map((l, i) => (step.keys[i] ? { shader: true } : l))) ? { steady: true } : {}),
   };
 }
 

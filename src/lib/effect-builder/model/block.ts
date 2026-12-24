@@ -377,3 +377,9 @@ export function tidyNumbers<T>(value: T): T {
   if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, tidyNumbers(v)])) as T;
   return value;
 }
+
+/** Loops of the library whose sprites stay, however fast they are (Steady there). */
+const STEADY = new Set(['aura-chain', 'aura-guardians', 'aura-swords', 'bolt-shard', 'ground-silk', 'orb-blade']);
+/** A loop that asks for as many sprites at any speed. from: the library's effect it is or was made of. Only a module makes a sprite live longer when
+    it is slower, so without one there is nothing to make up for. */
+export const isSteady = (from: string | null, layers: readonly { shader?: unknown }[]): boolean => (from === null ? !layers.some((l) => l.shader) : STEADY.has(from));

@@ -88,6 +88,18 @@ test('a project with pictures is a zip that comes back as it was', needsLibrary,
   assert.deepEqual([m.projectFile(plain).name, m.projectFile(plain).bytes], ['plain.effect.json', m.toFile(plain)]);
 });
 
+test('the library is told of a loop that keeps its sprites at any speed', needsLibrary, () => {
+  const file = (change, keys) => {
+    let { project, name } = m.newEffect(m.newProject('Ring'), library, 'ring', 'aura');
+    project = m.addStep(m.setLayer(project, name, 0, { rate: 5, loop: true, lifetime: 1, size: 1, ...change }), name).project;
+    if (keys) project = m.setLayerKeys(project, name, 0, keys).project;
+    return JSON.parse(m.exportLibrary(library, project).files.text).effects.ring;
+  };
+  assert.deepEqual([file({}).seconds, file({}).steady], [0, true]);
+  assert.equal(file({}, { alpha: [{ at: 0, to: 1 }] }).steady, undefined);       // the module makes them live longer
+  assert.equal(file({ loop: false, rate: undefined, burst: 3 }).steady, undefined);
+});
+
 test('a link carries keyframes and says when it cannot carry pictures', needsLibrary, async () => {
   const { project } = await everything();
   assert.equal(m.toLink(project), null);

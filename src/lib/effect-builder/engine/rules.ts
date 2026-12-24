@@ -1,15 +1,13 @@
 // What a step of a project is when the library plays it: where it stands, how it is turned, what Kiln is told, when it is stopped. The rules are
 // the library's own, mod/src/Show.cs and Painter.cs there; the names in brackets below are theirs.
 import type { Effect, LayerKeys, Library, LibraryEffect, Project, Step, Where } from '../types.ts';
-import { aliveAtOnce, lengthOf as natural, LIMITS } from '../model/block.ts';
+import { aliveAtOnce, isSteady, lengthOf as natural, LIMITS } from '../model/block.ts';
 import { KEYS_TEMPLATE, keysLength, keysShader, keysTable, stepAt } from '../model/keys.ts';
 import { colour, effectNumbers, type EffectNumbers, KS, LIMIT, stopAfter } from './numbers.ts';
 import { PLAIN, type Place, type PlayWords } from './sim.ts';
 import { between, clamp, degrees, join, long, minus, plus, rolled, STILL, times, towards, turned, type Q, type V3 } from './turn.ts';
 
-/** Loops whose sprites stay, however fast they are (Steady). */
-const STEADY = new Set(['aura-chain', 'aura-guardians', 'aura-swords', 'bolt-shard', 'ground-silk', 'orb-blade']);
-const SLOWEST = 0.05, LINE = 10, TINY = 1e-6;
+const SLOWEST = 0.05, LINE = 10, TINY = 1e-6, SMALLEST = 0.01;
 /** The colour of what burns, until a tint is asked for. */
 export const FIRE = '#ff7a2e';
 
@@ -99,8 +97,7 @@ export function partOf(step: Step, project: Project, lib: Known): Part | null {
     id, step, effect: step.use, where, numbers, loops, ends: last, flight, pitch: made?.pitch ?? 0, metres: made?.metres ?? 2, box: made?.box ?? null,
     key: JSON.stringify([rest, own ? [textOf(block), own.where, own.fire, own.off, own.keys] : null]),
     line: where === 'beam',
-    // only a motion of the library makes a sprite live longer when it is slower
-    steady: made ? STEADY.has(made.name) : !layers.some((i) => numbers.layers[i].shader),
+    steady: isSteady(made?.name ?? null, layers.map((i) => numbers.layers[i])),
     fire: own?.fire ?? made!.fire,
     up: where === 'cast' && (!made || made.up === 1.3) ? null : up,
     layers,
@@ -182,10 +179,12 @@ export function wordsAt(p: Part, t: number): PlayWords {
   if (s.out > 0) seen = Math.min(seen, (p.ends - t) / (s.out / 1000));
   // the tint's alpha fades sprites and not the light, the brightness both: half of the way each
   const half = Math.sqrt(clamp(seen, 0, 1));
+  // what the keys make as small as nothing keeps a little size and fades instead: a sprite of size 0 is nowhere, and Kiln takes it away for good
+  const size = Math.max(s.size, SMALLEST) * (k?.size ?? 1);
   return {
     tint: tint ? colour(tint) : PLAIN.tint,
-    alpha: Math.fround(Math.round(half * 255) / 255),
-    size: k ? clamp(s.size * k.size, 0, LIMIT.factor) : clamp(s.size, 0.01, LIMIT.factor),
+    alpha: Math.fround(Math.round(half * clamp(size / SMALLEST, 0, 1) * 255) / 255),
+    size: clamp(size, SMALLEST, LIMIT.factor),
     speed,
     brightness: clamp(s.brightness * (k?.brightness ?? 1), 0, LIMIT.factor) * half,
     count: clamp(p.loops && !p.steady ? count * speed : count, 0, LIMIT.factor),

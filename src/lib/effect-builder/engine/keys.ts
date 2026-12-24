@@ -12,7 +12,7 @@ const unit = (x: number): number => (x > 0 ? (x < 1 ? x : 1) : 0);
 // the table: curved, around, vary, then 16 keys of each track
 const N = KEYS.layer, PLACE = 3, ROLL = PLACE + 5 * N, SIZE = ROLL + 3 * N, ALPHA = SIZE + 3 * N, COLOUR = ALPHA + 3 * N;
 // places in a sprite's numbers, a look's and the context's (sim.ts)
-const AGE = 3, LIFE = 7, ROLLED = 8, SPIN = 9, AUX = 10;
+const AGE = 3, VELOCITY = 4, LIFE = 7, ROLLED = 8, SPIN = 9, AUX = 10;
 const C_DT = 0, C_ROTATION = 4, C_SCALE = 8, C_SIZE = 19, C_SPEED = 20, C_COUNT = 22, C_USER = 23;
 
 /** The key the moment is at or after: the last one whose time has come. */
@@ -82,6 +82,7 @@ function offset(T: Float32Array, t: number, aux: number, C: Float32Array, index:
   O[1] = Y;
   O[2] = f(f(Z * cs) - f(X * sn));
 }
+const length = (x: number, y: number, z: number): number => f(Math.sqrt(x * x + y * y + z * z));
 /** kiln_rotate: V turned by the effect's rotation, in place. */
 function turned(C: Float32Array, V: Float32Array): void {
   const qx = C[C_ROTATION], qy = C[C_ROTATION + 1], qz = C[C_ROTATION + 2], qw = C[C_ROTATION + 3], x = V[0], y = V[1], z = V[2];
@@ -114,7 +115,19 @@ export function keysHooks(T: Float32Array): Hooks {
     offset(T, unit(f(before / life)), S[o + AUX], C, i, B);
     for (let c = 0; c < 3; c++) A[c] = f(A[c] - B[c]);
     turned(C, A);
-    for (let c = 0; c < 3; c++) S[o + c] = f(S[o + c] + f(A[c] * size));
+    for (let c = 0; c < 3; c++) A[c] = f(A[c] * size);
+    if (C[C_USER + 1] > 0.5 && dt > 0) {
+      // its velocity is that of its way, and only says which way it lies
+      const v = o + VELOCITY;
+      for (let c = 0; c < 3; c++) {
+        S[o + c] = f(S[o + c] - f(S[v + c] * dt));
+        B[c] = f(A[c] / dt);
+      }
+      const fast = length(B[0], B[1], B[2]), was = length(S[v], S[v + 1], S[v + 2]), moves = fast > SHORTEST;
+      const by = moves ? f(Math.min(fast, 100) / fast) : f(SHORTEST / Math.max(was, SHORTEST));
+      for (let c = 0; c < 3; c++) S[v + c] = f((moves ? B[c] : S[v + c]) * by);
+    }
+    for (let c = 0; c < 3; c++) S[o + c] = f(S[o + c] + A[c]);
     return true;
   };
   const draw: Paint = (L, S, o) => {

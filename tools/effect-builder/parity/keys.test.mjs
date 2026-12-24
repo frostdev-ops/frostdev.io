@@ -14,7 +14,7 @@ import { keysHooks } from '../../../src/lib/effect-builder/engine/keys.ts';
 import { boxOf, fades, known, lengthOf, moves, partOf, placeAt, wordsAt } from '../../../src/lib/effect-builder/engine/rules.ts';
 import { learn, Score } from '../../../src/lib/effect-builder/engine/score.ts';
 import { DRAWN, Sprites } from '../../../src/lib/effect-builder/engine/sim.ts';
-import { keysModule, keysTable, valueAt } from '../../../src/lib/effect-builder/model/keys.ts';
+import { keysModule, keysShader, keysTable, valueAt } from '../../../src/lib/effect-builder/model/keys.ts';
 import { TEMPLATE } from '../../../src/lib/effect-builder/model/keys.test.mjs';
 import { translate } from '../shaders/translate.mjs';
 import { library } from './compare.mjs';
@@ -53,6 +53,8 @@ function randomState(d, keys) {
   C.set([d.between(-100, 100), d.between(-100, 100), d.between(-100, 100), ...q.map((x) => x / long), d.pick([1, d.between(0.1, 4)])], 1);
   C.set([1, 1, 1, 1, d.pick([1, d.between(0, 4)]), d.pick([1, d.between(0, 8)]), 1, d.pick([1, d.between(0, 3)])], 15);
   C[23] = d.pick([0, 1, 7, 24, 100]);
+  C[24] = d.pick([0, 1]);
+  if (d.next() < 0.1) S.fill(0, 4, 7);
   C[31] = d.int(4096);
   L.set([d.next(), d.next(), d.next(), d.next(), d.next() * 4, d.next() * 4, d.next() * 4, d.between(-3, 3)]);
   return { S, C, L, R };
@@ -107,6 +109,34 @@ test('a sprite goes where the keys say, over its life and at the play\'s speed a
       assert.ok(Math.abs(S[3] - (tick * speed) / 60) < 1e-4);
     }
   }
+});
+
+test('a sprite that looks along its velocity looks along its keyframed way, and stands where it would without', () => {
+  const layer = { burst: 4, speed: 0, align: 'velocity' };
+  assert.deepEqual(keysShader('x', layer).constants, [4, 1]);
+  for (const other of [{ align: 'camera' }, { speed: undefined }, { speed: [0, 2] }, { gravity: -9 }, { acceleration: [0, 0, 1] }]) assert.deepEqual(keysShader('x', { ...layer, ...other }).constants, [4]);
+  const [seed, travel] = keysHooks(keysTable({ place: [{ at: 0, to: [0, 0, 0] }, { at: 0.5, to: [2, 0, 0] }, { at: 0.75, to: [2, 0, 0] }, { at: 1, to: [2, 0, 1] }] }));
+  const run = (flag) => {
+    const S = new Float32Array(11), C = new Float32Array(32), R = new Int32Array([5]), seen = [];
+    C.set([1 / 60, 0, 0, 0, 0, 0, 0, 1, 1]);
+    C[19] = C[20] = C[22] = 1;
+    C[23] = 4;
+    C[24] = flag;
+    S[7] = 1;
+    seed(S, 0, R, 0, C, 0);
+    for (let tick = 1; tick < 60; tick++) {
+      S[3] += C[0];
+      for (let c = 0; c < 3; c++) S[c] += f(S[4 + c] * C[0]);
+      travel(S, 0, R, 0, C, 0);
+      seen.push([...S.subarray(0, 3), ...S.subarray(4, 7)]);
+    }
+    return seen;
+  };
+  const plain = run(0), along = run(1);
+  along.forEach((s, i) => near(s.slice(0, 3), plain[i].slice(0, 3), 1e-5));
+  near(along[10].slice(3), [4, 0, 0], 1e-3);
+  assert.ok(along[40][3] > 0 && along[40][3] < 0.002 && along[40][5] === 0);     // it rests, and goes on looking where it went
+  near(along[55].slice(3), [0, 0, 4], 1e-3);
 });
 
 const lib = known(library), LOOKING = [0.1, 0.2, 0.05, 0.97340637];

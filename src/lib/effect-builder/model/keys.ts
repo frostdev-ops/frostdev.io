@@ -168,9 +168,11 @@ export function stepAt(keys: StepKeys, ms: number): StepNow {
 // ---- the module ---------------------------------------------------------------------------------------------------------
 /** The template among the library's files. A mod gets a copy of it for every keyed layer, with the keys written into it. */
 export const KEYS_TEMPLATE = 'shaders/build/motion-keys.spv';
-/** What the layer says in the block to use such a copy. The number is the burst's count, which "around" shares the circle by. */
+/** What the layer says in the block to use such a copy. The first number is the burst's count, which "around" shares the circle by. The second makes
+    its sprites look along their keyframed way, where the layer asks for that and nothing else moves them. */
 export function keysShader(file: string, layer: Layer): NonNullable<Layer['shader']> {
-  return { file, constants: [layer.burst ?? 0] };
+  const burst = layer.burst ?? 0, still = [layer.speed ?? 1].flat().every((v) => v === 0) && !layer.gravity && !layer.acceleration?.some((v) => v !== 0);
+  return { file, constants: layer.align === 'velocity' && still ? [burst, 1] : [burst] };
 }
 
 // The module's numbers, in this order: curved, around, vary; then 16 keys of each track: place (time, x, y, z, ease), roll (time, radians,
