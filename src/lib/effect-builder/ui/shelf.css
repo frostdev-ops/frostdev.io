@@ -94,7 +94,7 @@
   .eb-top, .eb-grid { padding-left: 11px; padding-right: 11px; }
 }
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
-  .eb-shelf { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .eb-shelf { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
   .eb-rail { flex-direction: row; padding: 6px 8px 0; border: 0; overflow: auto hidden; }
   .eb-rail button { flex: 0 0 auto; min-width: 52px; min-height: 42px; margin: 0; padding: 0 6px; }
   .eb-rail hr { width: 1px; height: 26px; margin: 8px 4px; border: 0; border-left: 1px solid var(--eb-line); }

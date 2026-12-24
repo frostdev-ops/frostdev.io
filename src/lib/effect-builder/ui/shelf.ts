@@ -42,7 +42,7 @@ export function shelf(studio: Studio, pictures: Pictures, o: { tab: Tab; mine: M
   const find = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search effects', autocomplete: 'off', spellcheck: 'false', on: { input: () => draw(), keydown: (e) => e.key === 'Escape' && find.value && ((find.value = ''), draw(), e.stopPropagation()) } });
   const signs = h('div', { class: 'eb-signs', role: 'group', 'aria-label': 'Element' }, SIGNS.filter((x) => library.effects.some((e) => hasSign(e, x))).map((x) =>
     h('button', { type: 'button', 'aria-label': signTip(x), 'data-tip': signTip(x), 'data-sign': x.id, vars: { '--c': x.color }, on: { click: () => ((sign = sign === x ? null : x), draw()) } }, drawing(x.path))));
-  const bring = h('button', { type: 'button', class: 'eb-bring-in', 'data-tip': 'A drawing, a sprite sheet, a GIF. You can also drop it anywhere, or paste it', on: { click: () => o.mine.bring() } }, icon('picture'), h('span', {}, 'Use your own picture'));
+  const bring = h('button', { type: 'button', class: 'eb-bring-in', 'aria-label': 'Use your own picture', 'data-tip': 'A drawing, a sprite sheet, a GIF. You can also drop it anywhere, or paste it', on: { click: () => o.mine.bring() } }, icon('picture'), h('span', {}, 'Use your own picture'), h('span', { class: 'eb-short' }, 'Own picture'));
   const count = h('p', { class: 'eb-found', role: 'status' });
   const field = cards({ label: 'Effects', columns: 2, verb: 'Look at', pull: o.pull });
   const wide = cards({ label: 'Ready sequences', columns: 1, verb: 'Look at', pull: o.pull });

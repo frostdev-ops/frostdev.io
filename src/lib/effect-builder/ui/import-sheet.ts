@@ -319,6 +319,8 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
   });
   reel.ground(ground);
   grounds.set(ground);
+  // the buttons have their names from the start
+  foots();
   return {
     node: it.node,
     close: it.close,
