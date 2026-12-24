@@ -28,5 +28,6 @@ export default defineConfig({
     ...(others.includes('firefox') ? [{ name: 'firefox', grep: /@every/, use: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } } } }] : []),
     ...(others.includes('webkit') ? [{ name: 'webkit', grep: /@every/, use: { ...devices['Desktop Safari'] } }] : []),
   ],
-  webServer: { command: `npx astro preview --host 127.0.0.1 --port ${port}`, cwd: '..', url: `http://127.0.0.1:${port}/kiln/effect-builder`, reuseExistingServer: true, timeout: 30_000 },
+  // a server that somebody forgot shows an older build, so one that is there already is an error unless it is asked for: EB_REUSE=1
+  webServer: { command: `npx astro preview --host 127.0.0.1 --port ${port}`, cwd: '..', url: `http://127.0.0.1:${port}/kiln/effect-builder`, reuseExistingServer: !!process.env.EB_REUSE, timeout: 30_000 },
 });
