@@ -7,7 +7,7 @@ import { countOf } from './advice.ts';
 import { filesOf, keyedModules, libraryFiles, NO_MODULE, type Load, type Made, type Taken } from './export-own.ts';
 import { blockFile, pretty } from './format.ts';
 import { KEYS_TEMPLATE } from './keys.ts';
-import { bareColor, contractClass, crosses, effectNamed, isFlying, isLine, kilnNeeded, onBody, reachOf, tintWord } from './library.ts';
+import { bareColor, contractClass, crosses, differsAlone, effectNamed, isFlying, isLine, kilnNeeded, onBody, reachOf, tintWord } from './library.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
 import { prepare, type Prepared } from './prepare.ts';
 import { effectOf, newProject, ownOf } from './project.ts';
@@ -83,8 +83,13 @@ export const MEMBERS = {
 
 /** "^0.1" for version 0.1.0 */
 export const versionRange = (version: string): string => `^${version.split('.').slice(0, 2).join('.')}`;
-/** What asks for somebody's own effects or keyframes: "^0.1.1" with all three numbers, because "^0.1" would take a 0.1.0 that cannot play them. */
+/** What asks for somebody's own effects or keyframes, or for a sequence of one line, in which a step on somebody only spins from 0.1.1 on: "^0.1.1" with
+    all three numbers, because "^0.1" would take a 0.1.0 that cannot play them. */
 export const ownRange = (version: string): string => (atLeast(version, OWN_VERSION) === OWN_VERSION || versionRange(version) === versionRange(OWN_VERSION) ? `^${OWN_VERSION}` : versionRange(version));
+
+/** What flies ends when it arrives. A time of its own would end it on the way when it plays alone, and says nothing beside others. Whether it flies is
+    asked of the step as it was: a bolt that stands at the one place there is has no "along" any more. */
+const timed = (step: Step, where: LibraryEffect['where'], was: Step): Step => (step.for !== null && isFlying(where, was) ? { ...step, for: null } : step);
 
 const withoutTint = (library: Library, step: Step): string => stepWords(library, step.use, { ...step, tint: null });
 
@@ -232,7 +237,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   });
 
   const reach = reachOf(parts.map((p) => ({ where: p.where, step: p.step })));
-  const many = parts.length > 1;
+  const many = parts.length > 1, lone = !many && differsAlone(parts[0].where, parts[0].step, all[0].seconds);
   // as toLines does it: a line has no place on the way, and at the start a step has no need to say it
   const line = many && parts.some((p) => p.step.fly !== null || isLine(p.where));
   const steps = parts.map((p) => {
@@ -243,20 +248,20 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   // in code a name of the mod's own needs its id; in the file it does not, so the file holds for any id
   const mine = (name: string): string => `${mod}:${name}`, bare = (name: string): string => name;
   const words = (p: (typeof steps)[number], i: number, id: (name: string) => string) =>
-    stepWords(library, p.own ? id(p.name) : p.name, p.step) +
+    stepWords(library, p.own ? id(p.name) : p.name, timed(p.step, p.where, parts[i].step)) +
     (many && p.where === 'bolt' && parts[i].step.along === null && p.step.fly === null ? ' fly=20' : '') + (p.motion ? ` motion=${id(p.motion)}` : '');
 
   const slug = slugOf(project.name);
   const sequence = freeName(slug, [...Object.keys(entries), ...theirs]);
   const kind = kindOf(steps.map((p) => p.where), reach, parts[0].step);
   const way = WAYS[kind];
-  const play = many ? mine(sequence) : words(steps[0], 0, mine);
+  const play = many || lone ? mine(sequence) : words(steps[0], 0, mine);
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
 
   const path = `glimmer/${slug}.json`;
   const file = {
     glimmerfx: 1,
-    ...(many ? { sequences: { [sequence]: steps.map((p, i) => words(p, i, bare)) } } : {}),
+    ...(many || lone ? { sequences: { [sequence]: steps.map((p, i) => words(p, i, bare)) } } : {}),
     ...(Object.keys(motions).length ? { motions } : {}),
     ...(own.size ? { effects: entries } : {}),
   };
@@ -272,7 +277,10 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   const block = own.size ? { path: `blocks/${slug}.json`, text: blockFile(blocks, `${project.name}: made with the Effect Builder, played with ${library.name}.`) } : null;
   const folders = ['glimmer', ...(block ? ['blocks'] : []), ...(['vfx', 'shaders'] as const).filter((d) => taken.some((t) => t.path.startsWith(`${d}/`)))];
   const listed = folders.length > 1 ? `${folders.slice(0, -1).join(', ')} and ${folders.at(-1)}` : folders[0];
-  const copy = `Copy the folder${folders.length > 1 ? 's' : ''} ${listed} into your mod, beside kiln.mod.json.`;
+  // a step without keys that is the library's own comes here for the contract alone, and there is nothing to download
+  const copy = own.size || Object.keys(motions).length
+    ? `Copy the folder${folders.length > 1 ? 's' : ''} ${listed} into your mod, beside kiln.mod.json.`
+    : `Save the last text here as ${path} in your mod, beside kiln.mod.json.`;
   const readme = `${project.name}
 
 Made with the Effect Builder, to be played with ${library.name} ${range.slice(1)} or newer.
@@ -341,8 +349,11 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
   const reach = reachOf(named.map((step) => ({ where: effectNamed(library, step.use)!.where, step })));
   // where all stand at one end, that is the one place there is
   const steps = reach === 'start' || reach === 'far' ? named.map((s) => ({ ...s, along: null })) : named;
-  const lines = steps.map((s) => stepWords(library, s.use, s));
-  const range = versionRange(library.version);
+  const where = steps.map((s) => effectNamed(library, s.use)!.where);
+  const many = steps.length > 1;
+  const lone = steps.length === 1 && differsAlone(where[0], named[0], effectNamed(library, named[0].use)!.seconds);
+  const lines = steps.map((s, i) => stepWords(library, s.use, timed(s, where[i], named[i])));
+  const range = (lone ? ownRange : versionRange)(library.version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
   if (!steps.length) {
@@ -355,19 +366,17 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
     return { text: null, csharp: why, contract: why, block: why, game: why, needs, problems };
   }
 
-  const where = steps.map((s) => effectNamed(library, s.use)!.where);
-  const many = steps.length > 1;
   const kind = kindOf(where, reach, named[0]);
   const way = WAYS[kind];
   // in a play with others a bolt has to be told to fly
   const all = lines.map((line, i) => (many && where[i] === 'bolt' && named[i].along === null && named[i].fly === null ? `${line} fly=20` : line));
   const short = many ? shortFor(library, steps) : null;
-  const play = short ?? all.join('; ');
+  const mine = `${modIdOf(modId)}:${slugOf(project.name)}`;
+  const play = lone ? mine : short ?? all.join('; ');
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
 
-  const mine = `${modIdOf(modId)}:${slugOf(project.name)}`;
   const csharpNote = `${reach === 'far' ? `Everything here stands at the target: give it the target as "${way.takes}". ` : ''}${way.hint} Write "using ${library.name};" at the top of the file. Your project needs ${library.name}.dll: take it out of the library's package and put it in a folder "lib". In kiln.mod.json, under dependencies: ${needs.dependency}`;
-  const add = many && !short;
+  const add = lone || (many && !short);
   const projectFile = projectFileOf(library, range);
   const csharp: Way = {
     code: [
@@ -379,11 +388,12 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
         : [{ title: 'Wherever it should appear', code: `Fx.${way.call}("${play}", ${way.takes});` }]),
       projectFile,
     ],
-    note: short ? `${library.name} has it under this name. ${csharpNote}` : csharpNote,
+    note: short ? `${library.name} has it under this name. ${csharpNote}` : lone ? `Keep the Fx.Add: without it, this would not stand or fade in the game as it does here. ${csharpNote}` : csharpNote,
   };
 
   const Member = memberName(way.member);
-  const contract: Way = {
+  // the contract cannot add a sequence, but it can read a file with one
+  const contract: Way = lone ? withFile(library, project, modIdOf(modId)).contract : {
     code: [
       manifestLines(needs, [useOf(library, way.member, { fields: MEMBERS[way.member] }, 'i32', 'playNumber')]),
       { title: 'Your project file', code: `<ItemGroup>\n  <KilnLibraryReference Include="${library.id}.contract.json" />\n</ItemGroup>` },
@@ -406,6 +416,6 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
   const typed = `/fx ${play}${way.fx}${flies}`;
   // the command knows no bodies for its two ends, only places in the air
   const apart = way.fx === ' line' && !steps.some((s, i) => crosses(where[i], s));
-  const game = chatLine(typed, `For admins. Only you see it.${apart ? ' Both ends are in front of you here, at the height of your chest.' : ''}`);
+  const game = chatLine(typed, `For admins. Only you see it.${lone ? ' It works once your mod has added it.' : ''}${apart ? ' Both ends are in front of you here, at the height of your chest.' : ''}`);
   return { text: play, csharp, contract, block, game, needs, problems };
 }

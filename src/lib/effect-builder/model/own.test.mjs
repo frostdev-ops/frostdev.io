@@ -215,6 +215,29 @@ test('with the library: keyframes on a library effect need only its file, one st
   assert.equal('files' in m.exportLibrary(library, opened.project), false);
 });
 
+test('with the library: one step that would play otherwise alone is a sequence of one line in its file', needsLibrary, async () => {
+  const keys = { size: [{ at: 0, to: 1 }, { at: 300, to: 2 }] };
+  const one = (use, change, project = m.newProject('Lone')) => {
+    const added = m.addStep(project, use, change).project;
+    return m.exportLibrary(library, m.setStepKeys(added, added.steps[0].id, keys));
+  };
+  const out = one('hit-star', { side: 1, spin: 90 }), file = JSON.parse(out.files.text);
+  assert.deepEqual(file.sequences, { lone: ['hit-star side=1 spin=90 motion=hit-star-motion'] });
+  assert.equal(out.csharp.code[1].code, 'Fx.Play("my-mod:lone", at);');
+  assert.ok(out.contract.code[2].code.includes('("my-mod:lone", at.X, at.Y, at.Z)'));
+  assert.equal(out.game.code[0].code, '/fx my-mod:lone');
+  assert.match(out.csharp.note, /Copy the folder glimmer into your mod/);
+  assert.equal(JSON.parse(one('hit-star', { side: 1 }).files.text).sequences, undefined);
+  assert.equal(JSON.parse(one('hit-star', { for: 9000, out: 200 }).files.text).sequences.lone.length, 1);
+  // an effect of one's own that plays once, by how long it really is
+  const mine = (change) => {
+    const { project, name } = m.newEffect(m.newProject('Lone'), library, 'pop', 'hit');
+    return JSON.parse(one(name, change, m.setLayer(project, name, 0, { burst: 3, rate: undefined, loop: false, lifetime: 1 })).files.text).sequences;
+  };
+  assert.deepEqual(mine({ for: 1500, out: 200 }), { lone: ['pop for=1500 out=200 motion=pop-motion'] });
+  assert.equal(mine({ for: 800, out: 200 }), undefined);
+});
+
 test('own effects and keyframes ask for the first version that plays them, everything else for what it asked for before', () => {
   for (const [version, own, plain] of [['0.1.0', '^0.1.1', '^0.1'], ['0.1.1', '^0.1.1', '^0.1'], ['0.1.10', '^0.1.1', '^0.1'], ['0.2.0', '^0.2', '^0.2'], ['0.10.3', '^0.10', '^0.10']]) {
     assert.equal(m.ownRange(version), own, version);

@@ -170,6 +170,59 @@ test('the words, the C# and the block line for a mod that uses the library', nee
   assert.equal(nothing.text, null);
 });
 
+test('one effect that the library plays otherwise when it is alone goes along as a sequence of one line', needsLibrary, () => {
+  // words that are read again lose a time longer than the effect, so here it is given to the step as the page does
+  const out = (text, change) => m.exportLibrary(library, change ? m.addStep(m.newProject('Lone one'), text, change).project : of(text, 'Lone one'));
+  const code = (text, change) => out(text, change).csharp.code.map((c) => c.code).filter((c) => /^Fx\./.test(c));
+  const added = (text, call) => assert.deepEqual(code(text), [`Fx.Add("my-mod:lone-one",\n    "${text.replace(' along=1', '')}");`, call], text);
+  const plain = (text, call) => {
+    assert.deepEqual(code(text), [call], text);
+    assert.equal(out(text).needs.dependency, `"${library.id}": "^0.1"`, text);
+  };
+  // alone in a text its turn would turn its place too
+  for (const text of ['hit-star side=1 yaw=90', 'hit-star ahead=1 spin=90', 'hit-star up=1 pitch=30', 'hit-star side=-1 pitch=-30']) added(text, 'Fx.Play("my-mod:lone-one", at);');
+  for (const text of ['aura-motes side=1 yaw=45', 'aura-motes side=1 spin=90']) added(text, 'Fx.Play("my-mod:lone-one", who);');
+  added('hit-star side=1 along=0.5 yaw=90', 'Fx.Line("my-mod:lone-one", from, to);');
+  added('bolt-flame side=1 along=1 yaw=90', 'Fx.Play("my-mod:lone-one", at);');
+  // nothing to turn, or nothing that turns it: up stays up when it turns to the side
+  for (const text of ['hit-star yaw=90', 'hit-star side=1', 'hit-star up=1 yaw=90 spin=90']) plain(text, `Fx.Play("${text}", at);`);
+  // a line and what flies keep their place whatever their turn is
+  plain('beam-ray side=1 spin=90', 'Fx.Line("beam-ray side=1 spin=90", from, to);');
+  plain('bolt-flame side=1 spin=90', 'Fx.Fly("bolt-flame side=1 spin=90", from, to);');
+
+  // out= would fade it before its own end, though it was asked for more time
+  const { seconds } = library.effects.find((e) => e.name === 'hit-star'), over = Math.round(seconds * 1000) + 500;
+  assert.deepEqual(code('hit-star', { for: over, out: 300 }), [`Fx.Add("my-mod:lone-one",\n    "hit-star for=${over} out=300");`, 'Fx.Play("my-mod:lone-one", at);']);
+  assert.equal(code('hit-star', { speed: 2, for: over - 600, out: 300 }).length, 2);
+  for (const change of [{ for: over }, { for: 200, out: 100 }, { speed: 0.5, for: over, out: 300 }, { out: 300 }]) assert.equal(code('hit-star', change).length, 1, JSON.stringify(change));
+  plain('aura-motes for=9000 out=300', 'Fx.Play("aura-motes for=9000 out=300", who);');
+  // beside others every step keeps its words to itself
+  assert.equal(out('hit-star side=1 yaw=90; hit-star').text, 'hit-star side=1 yaw=90; hit-star');
+
+  // what the C# has comes back as it was
+  assert.deepEqual(m.fromText(library, code('hit-star side=1 yaw=90')[0]).project.steps, of('hit-star side=1 yaw=90').steps);
+  // the contract cannot add one, so it reads it from a file; the first version that does is asked for
+  const { needs, contract, game, csharp, ...rest } = out('hit-star side=1 yaw=90');
+  assert.equal('files' in rest, false);
+  assert.equal(needs.dependency, `"${library.id}": "^0.1.1"`);
+  const [manifestPart, , call, file] = contract.code.map((c) => c.code);
+  assert.ok(manifestPart.includes(needs.dependency) && manifestPart.includes(':server.addFile'));
+  assert.ok(call.includes('add.TryCall(Context.Libraries.World, "glimmer/lone-one.json");') && call.includes('("my-mod:lone-one", at.X, at.Y, at.Z)'), call);
+  assert.deepEqual(JSON.parse(file), { glimmerfx: 1, sequences: { 'lone-one': ['hit-star side=1 yaw=90'] } });
+  assert.match(contract.note, /Save the last text here as glimmer\/lone-one\.json in your mod/);
+  assert.match(csharp.note, /^Keep the Fx\.Add/);
+  assert.deepEqual([game.code[0].code, /once your mod has added it/.test(game.note)], ['/fx my-mod:lone-one', true]);
+});
+
+test('what flies says no time of its own: it ends when it arrives', needsLibrary, () => {
+  const { csharp, contract } = m.exportLibrary(library, of('bolt-flame for=300'));
+  assert.equal(csharp.code[0].code, 'Fx.Fly("bolt-flame", from, to);');
+  assert.ok(contract.code[2].code.includes('"bolt-flame fly=20"'));
+  assert.equal(m.exportLibrary(library, of('hit-star for=300 fly=10')).text, 'hit-star fly=10');
+  // a bolt that stands somewhere keeps it
+  assert.equal(m.exportLibrary(library, of('bolt-flame along=1 for=300')).text, 'bolt-flame for=300');
+});
+
 test('the name and the id of the library come from the library', needsLibrary, () => {
   const other = { ...library, id: 'other-fx', name: 'OtherFX', version: '2.5.1' };
   const project = of('aura-motes tint=holy');

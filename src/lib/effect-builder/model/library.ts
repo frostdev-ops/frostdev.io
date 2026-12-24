@@ -17,6 +17,14 @@ export const onBody = (where: Where): boolean => where === 'aura' || where === '
 export const isFlying = (where: Where, step: Pick<Step, 'fly' | 'along'>): boolean => step.fly !== null || (where === 'bolt' && step.along === null);
 /** What goes from one end to the other: a line, or what flies. */
 export const crosses = (where: Where, step: Pick<Step, 'fly' | 'along'>): boolean => isLine(where) || isFlying(where, step);
+/** Whether the library plays it otherwise when it is the only effect of a text. Its words are the whole play's then: what turns the play turns side, up
+    and ahead with it, and out= fades it before its own end even when for= asks for more time. Beside others a step keeps its words to itself, as the
+    page shows it, and so it does in a sequence of one line. seconds: how long it lasts by itself; 0 or Infinity for a loop. */
+export function differsAlone(where: Where, step: Step, seconds: number): boolean {
+  if (isFlying(where, step)) return false;
+  const aside = step.side || step.ahead, turns = !isLine(where) && (step.pitch ? aside || step.up : (step.yaw || step.spin) && aside);
+  return Boolean(turns || (step.out && step.for !== null && seconds > 0 && seconds < Infinity && step.for / 1000 > seconds / step.speed));
+}
 /** The ends a play needs. "far": all of it stands at the target, so the one place it is given is the target. "pair": somebody and their target,
     because something of it belongs on a body and nothing flies or stands on the way. "both": two places. */
 export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): 'start' | 'far' | 'pair' | 'both' {

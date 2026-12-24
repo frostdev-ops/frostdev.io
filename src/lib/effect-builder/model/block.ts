@@ -2,6 +2,7 @@
 // Kiln's own reader has them (native/services/vfx/cook/define.cpp, Kiln 0.2.0-dev.33.27). What comes out, Kiln accepts, except
 // for what is said as an error.
 import type { Effect, Layer, Light } from '../types.ts';
+import { STEADY } from './library.ts';
 import { clamp, isObject, parseHex, round } from './values.ts';
 
 /** error: Kiln would refuse it. warn: something was changed or will not look as written. note: good to know. */
@@ -378,8 +379,6 @@ export function tidyNumbers<T>(value: T): T {
   return value;
 }
 
-/** Loops of the library whose sprites stay, however fast they are (Steady there). */
-const STEADY = new Set(['aura-chain', 'aura-guardians', 'aura-swords', 'bolt-shard', 'ground-silk', 'orb-blade']);
 /** A loop that asks for as many sprites at any speed. from: the library's effect it is or was made of. Only a module makes a sprite live longer when
     it is slower, so without one there is nothing to make up for. */
-export const isSteady = (from: string | null, layers: readonly { shader?: unknown }[]): boolean => (from === null ? !layers.some((l) => l.shader) : STEADY.has(from));
+export const isSteady = (from: string | null, layers: readonly { shader?: unknown }[]): boolean => (from === null ? !layers.some((l) => l.shader) : STEADY.includes(from));
