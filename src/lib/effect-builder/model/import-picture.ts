@@ -1,7 +1,9 @@
 // Somebody's own pictures, made into what Kiln takes: a PNG with sides that are powers of two, a sheet with a grid that divides it
 // evenly, never stretched. Everything here works on raw points, so it runs in node as well; reading files is in read-picture.ts.
 import type { OwnPicture } from '../types.ts';
+import { writePng } from '../engine/original.ts';
 import type { Problem } from './block.ts';
+import { readPng } from './png.ts';
 
 /** Straight alpha, 4 bytes a point (red, green, blue, alpha), row by row from the upper left: new ImageData(data, width, height) shows it. */
 export interface Raw {
@@ -21,6 +23,8 @@ export interface Source {
   frames: Raw[];
   /** pictures a second, as a GIF says */
   fps?: number;
+  /** what could not be taken along, in plain sentences; the made picture's notes have them */
+  notes?: string[];
 }
 /** black: light on black, the black goes see-through (for glows). white: dark on white, the white goes see-through. */
 export type Background = 'keep' | 'black' | 'white';
@@ -63,30 +67,405 @@ export const PICTURE_LIMITS = {
   bytes: 24 << 20,
 } as const;
 
-const later = (): never => {
-  throw new Error('not written yet');
+// ---- points -------------------------------------------------------------------------------------------------------------
+export const blank = (width: number, height: number): Raw => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
+
+/** The part of a picture from (x, y) on; what lies outside of it stays see-through. */
+function part(from: Raw, x: number, y: number, width: number, height: number): Raw {
+  const out = blank(width, height);
+  for (let row = Math.max(0, -y); row < Math.min(height, from.height - y); row++) {
+    const left = Math.max(0, -x), right = Math.min(width, from.width - x);
+    if (right > left) out.data.set(from.data.subarray(((y + row) * from.width + x + left) * 4, ((y + row) * from.width + x + right) * 4), (row * width + left) * 4);
+  }
+  return out;
+}
+/** The cells of a sheet, row by row. What is left over at the right and the bottom is not part of any. */
+export function cutSheet(sheet: Raw, grid: Grid): Raw[] {
+  const columns = Math.min(Math.max(1, Math.floor(grid.columns)), sheet.width), rows = Math.min(Math.max(1, Math.floor(grid.rows)), sheet.height);
+  const width = Math.floor(sheet.width / columns), height = Math.floor(sheet.height / rows), out: Raw[] = [];
+  for (let y = 0; y < rows && out.length < MOST_CUT; y++) for (let x = 0; x < columns && out.length < MOST_CUT; x++) out.push(part(sheet, x * width, y * height, width, height));
+  return out;
+}
+const MOST_CUT = 1024;
+
+/** The smallest rectangle that holds everything that can be seen in any of the frames: [left, top, width, height]. null: nothing can. */
+export function seenIn(frames: readonly Raw[]): [number, number, number, number] | null {
+  let left = Infinity, top = Infinity, right = -1, bottom = -1;
+  for (const f of frames) {
+    for (let y = 0, i = 3; y < f.height; y++) {
+      for (let x = 0; x < f.width; x++, i += 4) {
+        if (f.data[i] <= FAINT) continue;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+    }
+  }
+  return right < 0 ? null : [left, top, right - left + 1, bottom - top + 1];
+}
+/** an alpha this small is not seen, and is often the noise of a JPG or a scan */
+const FAINT = 3;
+
+/** Takes a plain background away. Light on black becomes exactly the same light when it is added; dark on white the same picture
+    when it is laid over white. */
+export function removeBackground(frame: Raw, background: Background): Raw {
+  if (background === 'keep') return frame;
+  const out = blank(frame.width, frame.height), from = frame.data, to = out.data, white = background === 'white';
+  for (let i = 0; i < from.length; i += 4) {
+    const r = from[i], g = from[i + 1], b = from[i + 2];
+    const edge = white ? Math.min(r, g, b) : Math.max(r, g, b);
+    const share = white ? 255 - edge : edge;
+    // the last few steps next to the background are the noise of a JPG
+    const alpha = share <= 6 ? 0 : ((share - 6) * 255) / 249;
+    if (alpha > 0) {
+      for (let k = 0; k < 3; k++) to[i + k] = white ? ((from[i + k] - edge) * 255) / share : (from[i + k] * 255) / share;
+    }
+    to[i + 3] = (alpha * from[i + 3]) / 255;
+  }
+  return out;
+}
+
+/** White, with its light and dark kept: the brightest point that can be seen becomes white. */
+export function whitened(frames: readonly Raw[]): Raw[] {
+  const light = (d: Uint8ClampedArray, i: number): number => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  let most = 0;
+  for (const f of frames) for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3] > 32) most = Math.max(most, light(f.data, i));
+  return frames.map((f) => {
+    const out = blank(f.width, f.height);
+    for (let i = 0; i < f.data.length; i += 4) {
+      const v = most > 0 ? (light(f.data, i) * 255) / most : 255;
+      out.data[i] = out.data[i + 1] = out.data[i + 2] = v;
+      out.data[i + 3] = f.data[i + 3];
+    }
+    return out;
+  });
+}
+
+/** For each point of the new size, the points of the old one that make it and how much of each. */
+function weights(from: number, to: number, scale: number): [first: number, shares: number[]][] {
+  return Array.from({ length: to }, (_, x) => {
+    if (scale < 1) {
+      const a = x / scale, b = Math.min(from, (x + 1) / scale), first = Math.min(from - 1, Math.floor(a)), shares: number[] = [];
+      for (let i = first; i < b; i++) shares.push(Math.max(0, Math.min(b, i + 1) - Math.max(a, i)));
+      return [first, shares];
+    }
+    const at = Math.min(from - 1, Math.max(0, (x + 0.5) / scale - 0.5)), first = Math.floor(at), share = at - first;
+    return [first, share > 0 && first + 1 < from ? [1 - share, share] : [1]];
+  });
+}
+/** An even scale. Colors are weighed by their alpha, so that what is see-through does not color its neighbours. */
+export function scaled(frame: Raw, width: number, height: number, scale: number): Raw {
+  if (scale === 1 && width === frame.width && height === frame.height) return frame;
+  const across = weights(frame.width, width, scale), down = weights(frame.height, height, scale), d = frame.data;
+  const rows = new Float32Array(width * frame.height * 4);
+  for (let y = 0; y < frame.height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [first, shares] = across[x], to = (y * width + x) * 4;
+      let r = 0, g = 0, b = 0, a = 0, sum = 0;
+      for (let k = 0; k < shares.length; k++) {
+        const i = (y * frame.width + first + k) * 4, seen = d[i + 3] * shares[k];
+        r += d[i] * seen;
+        g += d[i + 1] * seen;
+        b += d[i + 2] * seen;
+        a += seen;
+        sum += shares[k];
+      }
+      rows[to] = r / sum;
+      rows[to + 1] = g / sum;
+      rows[to + 2] = b / sum;
+      rows[to + 3] = a / sum;
+    }
+  }
+  const out = blank(width, height);
+  for (let y = 0; y < height; y++) {
+    const [first, shares] = down[y];
+    for (let x = 0; x < width; x++) {
+      let r = 0, g = 0, b = 0, a = 0, sum = 0;
+      for (let k = 0; k < shares.length; k++) {
+        const i = ((first + k) * width + x) * 4, share = shares[k];
+        r += rows[i] * share;
+        g += rows[i + 1] * share;
+        b += rows[i + 2] * share;
+        a += rows[i + 3] * share;
+        sum += share;
+      }
+      if (a <= 0) continue;
+      const to = (y * width + x) * 4;
+      out.data[to] = r / a;
+      out.data[to + 1] = g / a;
+      out.data[to + 2] = b / a;
+      out.data[to + 3] = a / sum;
+    }
+  }
+  return out;
+}
+
+/** Whether all that is fully see-through has one color: then nobody chose it, and the edge's color may take its place. */
+export function blankUnder(frames: readonly Raw[]): boolean {
+  let first = -1;
+  for (const f of frames) {
+    for (let i = 0; i < f.data.length; i += 4) {
+      if (f.data[i + 3] !== 0) continue;
+      const color = (f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2];
+      if (first < 0) first = color;
+      else if (color !== first) return false;
+    }
+  }
+  return true;
+}
+
+/** Grows the color of the edge into what is fully see-through, so that nothing gets a dark rim where the game mixes neighbours: a
+    few points step by step, the rest the mean color. fill: which points may be changed. */
+export function growEdges(picture: Raw, fill: (index: number) => boolean = () => true, steps = 16): Raw {
+  const { width, height } = picture, data = picture.data.slice(), open = new Uint8Array(width * height);
+  let ring: number[] = [], r = 0, g = 0, b = 0, sum = 0;
+  for (let i = 0; i < open.length; i++) {
+    const a = data[i * 4 + 3];
+    if (a === 0 && fill(i)) open[i] = 1;
+    else if (a > 0) {
+      r += data[i * 4] * a;
+      g += data[i * 4 + 1] * a;
+      b += data[i * 4 + 2] * a;
+      sum += a;
+    }
+  }
+  if (!sum) return picture;
+  const near = (i: number): number[] => [i % width ? i - 1 : -1, i % width < width - 1 ? i + 1 : -1, i - width, i + width < open.length ? i + width : -1];
+  for (let i = 0; i < open.length; i++) if (open[i] && near(i).some((j) => j >= 0 && !open[j])) ring.push(i);
+  for (let step = 0; step < steps && ring.length; step++) {
+    const colors = ring.map((i) => {
+      let cr = 0, cg = 0, cb = 0, n = 0;
+      for (const j of near(i)) {
+        if (j < 0 || open[j]) continue;
+        cr += data[j * 4];
+        cg += data[j * 4 + 1];
+        cb += data[j * 4 + 2];
+        n++;
+      }
+      return [cr / n, cg / n, cb / n];
+    });
+    ring.forEach((i, at) => {
+      data.set(colors[at], i * 4);
+      open[i] = 0;
+    });
+    const next: number[] = [];
+    for (const i of ring) {
+      for (const j of near(i)) {
+        if (j >= 0 && open[j] === 1) {
+          open[j] = 2;
+          next.push(j);
+        }
+      }
+    }
+    ring = next;
+  }
+  const mean = [r / sum, g / sum, b / sum];
+  for (let i = 0; i < open.length; i++) if (open[i]) data.set(mean, i * 4);
+  return { width, height, data };
+}
+
+// ---- what to start with -------------------------------------------------------------------------------------------------
+const hasAlpha = (frame: Raw): boolean => {
+  for (let i = 3; i < frame.data.length; i += 4) if (frame.data[i] < 250) return true;
+  return false;
+};
+const corners = (f: Raw): number[][] => [0, f.width - 1, (f.height - 1) * f.width, f.height * f.width - 1].map((i) => [f.data[i * 4], f.data[i * 4 + 1], f.data[i * 4 + 2]]);
+const plainBackground = (frame: Raw): Background => {
+  if (hasAlpha(frame)) return 'keep';
+  const all = corners(frame);
+  return all.every((c) => Math.max(...c) <= 24) ? 'black' : all.every((c) => Math.min(...c) >= 232) ? 'white' : 'keep';
 };
 
-/** Whether a still picture looks like a sheet of frames, and its grid. null: it does not. */
+/** Whether a still picture looks like a sheet of frames, and its grid. null: it does not. It is a guess, so the page shows it and
+    lets it be changed. */
 export function guessSheet(picture: Raw): Grid | null {
-  return null && picture;
+  const { width, height, data } = picture;
+  // how much there is at each point: its alpha, or how far it is from the color of the corners
+  const see = hasAlpha(picture);
+  const ground = corners(picture)[0];
+  const columns = new Float64Array(width), rows = new Float64Array(height), widest = new Float64Array(width), tallest = new Float64Array(height);
+  let total = 0;
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) {
+      const here = see ? data[i + 3] : Math.max(Math.abs(data[i] - ground[0]), Math.abs(data[i + 1] - ground[1]), Math.abs(data[i + 2] - ground[2]));
+      const much = here <= 8 ? 0 : here;
+      columns[x] += much;
+      rows[y] += much;
+      if (much > widest[x]) widest[x] = much;
+      if (much > tallest[y]) tallest[y] = much;
+      total += much;
+    }
+  }
+  if (!total) return null;
+  /** The most cells along one side whose borders are (nearly) empty and that all have something in them. */
+  const cells = (sum: Float64Array, max: Float64Array): number => {
+    const length = sum.length, mean = total / length;
+    for (let n = Math.min(16, Math.floor(length / 8)); n > 1; n--) {
+      if (length % n) continue;
+      const size = length / n;
+      let fits = true;
+      for (let k = 1; k < n && fits; k++) {
+        const at = k * size;
+        fits = Math.min(max[at - 1], max[at]) <= 16 || (sum[at - 1] + sum[at]) / 2 < mean * 0.12;
+      }
+      for (let k = 0; k < n && fits; k++) {
+        let have = 0;
+        for (let i = k * size; i < (k + 1) * size; i++) have += sum[i];
+        fits = have > (total / n) * 0.15;
+      }
+      if (fits) return n;
+    }
+    return 1;
+  };
+  const grid = { columns: cells(columns, widest), rows: cells(rows, tallest) };
+  // a strip of square frames that touch each other
+  if (grid.columns === 1 && grid.rows === 1) {
+    const [long, short] = width > height ? [width, height] : [height, width];
+    if (long % short === 0 && long / short >= 3) return width > height ? { columns: long / short, rows: 1 } : { columns: 1, rows: long / short };
+    return null;
+  }
+  const shape = width / grid.columns / (height / grid.rows);
+  return shape >= 0.25 && shape <= 4 ? grid : null;
 }
+
+const isPower = (n: number): boolean => n > 0 && (n & (n - 1)) === 0;
+const nextPower = (n: number): number => 2 ** Math.ceil(Math.log2(Math.max(1, n) - 1e-9));
+const lowerPower = (n: number): number => 2 ** Math.floor(Math.log2(n));
+const nearestPower = (n: number): number => 2 ** Math.round(Math.log2(n));
+
 /** What the dialog starts with. */
 export function defaultChoices(source: Source): Choices {
-  return later() && source;
+  const first = source.frames[0];
+  const grid = source.frames.length === 1 ? guessSheet(first) : null;
+  const background = plainBackground(first);
+  const many = source.frames.length > 1 || grid !== null;
+  const trim = background !== 'keep' || hasAlpha(first);
+  const cell = grid ? Math.max(first.width / grid.columns, first.height / grid.rows) : Math.max(first.width, first.height);
+  // a little over a power of two: rather made smaller than given twice the room
+  const fit = !isPower(cell) && cell > 8 && cell / lowerPower(cell) <= 1.15 ? 'scale' : 'pad';
+  return { grid, background, trim, white: false, blend: background === 'black' ? 'additive' : 'alpha', size: many ? 1024 : 512, fit, fps: source.fps ?? null };
 }
+
+// ---- the finished picture -----------------------------------------------------------------------------------------------
+interface Layout {
+  columns: number;
+  rows: number;
+  width: number;
+  height: number;
+  scale: number;
+}
+/** The grid and the cell for so many frames of one size: both sides of the sheet and its grid are powers of two, none over `most`.
+    The largest scale wins, then the smallest sheet, then the squarest one. */
+function layout(count: number, width: number, height: number, most: number, fit: Choices['fit']): Layout {
+  const wanted = fit === 'scale' ? nearestPower(Math.max(width, height)) / Math.max(width, height) : 1;
+  let best: (Layout & { area: number; long: number }) | null = null;
+  for (let columns = 1; columns <= most / 4; columns *= 2) {
+    const rows = nextPower(Math.ceil(count / columns));
+    if (rows > most / 4) continue;
+    // a picture alone is 4 points a side at least, as Kiln has it
+    const widest = lowerPower(most / columns), tallest = lowerPower(most / rows);
+    const scale = Math.min(wanted, widest / width, tallest / height);
+    const w = Math.max(4, nextPower(width * scale)), h = Math.max(4, nextPower(height * scale));
+    if (w > widest || h > tallest) continue;
+    const next = { columns, rows, width: w, height: h, scale, area: columns * w * rows * h, long: Math.max(columns * w, rows * h) };
+    if (!best || next.scale > best.scale * 1.001 || (next.scale > best.scale * 0.999 && (next.area < best.area || (next.area === best.area && next.long < best.long)))) best = next;
+  }
+  return best ?? { columns: 1, rows: 1, width: 4, height: 4, scale: Math.min(4 / width, 4 / height) };
+}
+
 /** Cuts, cleans, trims and fits the frames into one picture. Cheap enough to call again when a choice changes. */
 export function makePicture(source: Source, choices: Choices): Made {
-  return later() && source && choices;
+  const notes: Problem[] = [];
+  const note = (message: string, level: Problem['level'] = 'note') => void notes.push({ level, message });
+  for (const message of source.notes ?? []) note(message, 'warn');
+  let frames = source.frames;
+  if (choices.grid && frames.length === 1 && (choices.grid.columns > 1 || choices.grid.rows > 1)) {
+    const { width, height } = frames[0];
+    frames = cutSheet(frames[0], choices.grid);
+    if (width % choices.grid.columns || height % choices.grid.rows) note(`The picture does not divide evenly into ${choices.grid.columns} by ${choices.grid.rows}, so a few points at its edge are left out.`, 'warn');
+  }
+  // several files need not have one size: each in the middle of the largest
+  const wide = Math.max(...frames.map((f) => f.width)), high = Math.max(...frames.map((f) => f.height));
+  frames = frames.map((f) => (f.width === wide && f.height === high ? f : part(f, -((wide - f.width) >> 1), -((high - f.height) >> 1), wide, high)));
+  frames = frames.map((f) => removeBackground(f, choices.background));
+  // a sheet often has empty cells at its end; they are not part of the animation
+  let count = frames.length;
+  while (count > 1 && !seenIn([frames[count - 1]])) count--;
+  frames = frames.slice(0, count);
+  if (!seenIn(frames)) note('Nothing in this picture can be seen. Look at the choice for the background.', 'warn');
+  if (choices.trim) {
+    const seen = seenIn(frames);
+    if (seen) frames = frames.map((f) => part(f, seen[0], seen[1], seen[2], seen[3]));
+  }
+  if (choices.white) frames = whitened(frames);
+  let fps = choices.fps !== null && choices.fps > 0 ? choices.fps : null;
+  if (count > PICTURE_LIMITS.frames) {
+    note(`A picture holds ${PICTURE_LIMITS.frames} frames at most, so ${PICTURE_LIMITS.frames} of the ${count} are taken, evenly spread.`, 'warn');
+    frames = Array.from({ length: PICTURE_LIMITS.frames }, (_, i) => frames[Math.floor((i * count) / PICTURE_LIMITS.frames)]);
+    if (fps !== null) fps *= PICTURE_LIMITS.frames / count;
+    count = PICTURE_LIMITS.frames;
+  }
+
+  const most = lowerPower(Math.min(PICTURE_LIMITS.side, Math.max(64, choices.size)));
+  const { width, height } = frames[0];
+  const plan = layout(count, width, height, most, choices.fit);
+  const cells = plan.columns * plan.rows;
+  const w = Math.min(plan.width, Math.max(1, Math.round(width * plan.scale))), h = Math.min(plan.height, Math.max(1, Math.round(height * plan.scale)));
+  const left = (plan.width - w) >> 1, top = (plan.height - h) >> 1;
+  const free = blankUnder(frames);
+  const ready = frames.map((f) => {
+    const small = scaled(f, w, h, plan.scale);
+    const cell = w === plan.width && h === plan.height ? small : part(small, -left, -top, plan.width, plan.height);
+    if (!hasAlpha(cell)) return cell;
+    // what was added round the frame is always filled; what the author left see-through only when it has no color of its own
+    return growEdges(cell, (i) => {
+      const x = (i % plan.width) - left, y = Math.floor(i / plan.width) - top;
+      return free || small !== f || x < 0 || y < 0 || x >= w || y >= h;
+    });
+  });
+  const picture = blank(plan.columns * plan.width, plan.rows * plan.height);
+  // Kiln plays every cell, so the frames are spread over all of them and none stays empty
+  for (let i = 0; i < cells; i++) {
+    const cell = ready[Math.floor((i * count) / cells)];
+    const x = (i % plan.columns) * plan.width, y = Math.floor(i / plan.columns) * plan.height;
+    for (let row = 0; row < plan.height; row++) picture.data.set(cell.data.subarray(row * plan.width * 4, (row + 1) * plan.width * 4), ((y + row) * picture.width + x) * 4);
+  }
+  if (plan.scale < 0.999) note(`Made smaller, to ${Math.round(plan.scale * 100)}%, to fit ${most} points a side.`);
+  else if (plan.scale > 1.001) note(`Made larger, to ${Math.round(plan.scale * 100)}%, to fill its room evenly.`);
+  if (count > 1 && cells !== count) note(`${count} frames in a grid of ${cells}: some are shown twice, because Kiln plays every cell.`);
+  const made: Made = { picture, blend: choices.blend, used: count, scale: plan.scale, notes };
+  if (cells > 1 && count > 1) made.frames = { columns: plan.columns, rows: plan.rows, ...(fps === null ? {} : { fps: Math.round(((fps * cells) / count) * 100) / 100 }) };
+  return made;
 }
+
+// ---- to the project and back --------------------------------------------------------------------------------------------
+export function toBase64(bytes: Uint8Array): string {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+}
+export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
 /** The made picture as the project keeps it. */
-export function encodePicture(made: Made): Promise<OwnPicture> {
-  return later() && made;
+export async function encodePicture(made: Made): Promise<OwnPicture> {
+  const { width, height, data } = made.picture;
+  const png = toBase64(await writePng(width, height, new Uint8Array(data.buffer, data.byteOffset, data.length)));
+  return { width, height, ...(made.frames ? { frames: { ...made.frames } } : {}), blend: made.blend, png };
 }
+
+const decoded = new Map<string, Raw>();
 /** The points of a picture of the project, to draw it. Do not change them: they are kept for the next time. */
 export function decodePicture(picture: OwnPicture): Raw {
-  return later() && picture;
+  let raw = decoded.get(picture.png);
+  if (!raw) {
+    raw = readPng(fromBase64(picture.png), PICTURE_LIMITS.side);
+    if (decoded.size >= PICTURE_LIMITS.pictures) decoded.delete(decoded.keys().next().value!);
+    decoded.set(picture.png, raw);
+  }
+  return raw;
 }
+
 /** The bytes a picture of this size takes in the game's memory for effect textures: BC7 with all its mip levels, in whole 64 KiB pages
     (Kiln's docs/kiln/modding/vfx.md, "Effect textures"). */
 export function memoryOf(picture: { width: number; height: number }): number {
