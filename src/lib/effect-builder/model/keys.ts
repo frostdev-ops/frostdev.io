@@ -131,7 +131,7 @@ export function colorAt(keys: readonly Key<string>[] | undefined, at: number): R
 export function valueAt<T extends number | number[] | string>(keys: readonly Key<T>[] | undefined, at: number, curved = false): T | undefined {
   if (!keys?.length) return undefined;
   const { i, u } = find(keys, at), last = keys.length - 1, a = keys[i].to, b = keys[Math.min(i + 1, last)].to;
-  if (typeof a === 'string') return (u === 0 ? a : hexFromLinear(colorAt(keys as Key<string>[], at)!)) as T;
+  if (typeof a === 'string') return (u === 0 ? a : hexFromLinear(colorAt(keys as unknown as readonly Key<string>[], at)!)) as T;
   if (typeof a === 'number') return (a + ((b as number) - a) * u) as T;
   const p1 = a as number[], p2 = b as number[];
   if (!curved) return p1.map((x, c) => x + (p2[c] - x) * u) as T;
