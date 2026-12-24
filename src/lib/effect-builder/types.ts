@@ -159,6 +159,63 @@ export interface Knob {
   choices?: { value: number; name: string }[];
 }
 
+// ---- keyframes ----------------------------------------------------------------------------------------------------------
+/** How a value goes on from its key to the next one. soft: starts and ends gently; in: starts gently; out: ends gently; hold: stays, then jumps. */
+export type Ease = 'line' | 'soft' | 'in' | 'out' | 'hold';
+/** at: in a step's track milliseconds after the step began (at speed 1), in a layer's track how far through its life a sprite is, 0 to 1.
+    ease: 'line' when left out. Before its first key a track has that key's value, after its last one the last. Keys are sorted, no two at one time. */
+export interface Key<T> {
+  at: number;
+  to: T;
+  ease?: Ease;
+}
+/** Metres to the right, up and ahead. */
+export type Spot = [side: number, up: number, ahead: number];
+/** The motion of a whole effect on the time line. place is added to the step's own side, up and ahead, turn to its yaw and pitch; size, brightness and
+    count are factors on the step's own; tint takes the place of its tint. At most KEYS.step keys in a track. */
+export interface StepKeys {
+  place?: Key<Spot>[];
+  /** the way goes through its keys in a curve, not in straight lines */
+  curved?: boolean;
+  turn?: Key<[yaw: number, pitch: number]>[];
+  size?: Key<number>[];
+  brightness?: Key<number>[];
+  count?: Key<number>[];
+  tint?: Key<string>[];
+  /** begins again after its last key */
+  loop?: boolean;
+}
+/** The motion of every sprite of a layer over its life, on top of what the layer's own numbers do. It lives in a hook module of its own
+    (shaders/build/keys.spv with the keys written into it), so a layer has either this or a motion of the library. At most KEYS.layer keys in a track. */
+export interface LayerKeys {
+  /** from where the sprite was born, in the effect's space */
+  place?: Key<Spot>[];
+  curved?: boolean;
+  /** degrees, in the picture */
+  roll?: Key<number>[];
+  /** factors on the layer's size and alpha */
+  size?: Key<number>[];
+  alpha?: Key<number>[];
+  /** multiplied with the layer's color */
+  color?: Key<string>[];
+  /** the sprites of a burst go their way turned evenly round the effect's up axis */
+  around?: boolean;
+  /** 0 to 1: how much one sprite differs from the next in way, size and roll */
+  vary?: number;
+}
+export const KEYS = { step: 32, layer: 16 } as const;
+
+/** A picture somebody brought along. Its key in Project.pictures is the path it has in their mod: "vfx/my-slash.png". Sides are powers of two. */
+export interface OwnPicture {
+  width: number;
+  height: number;
+  /** a grid that divides the picture evenly. Kiln plays all of its cells, so the importer fills the last row */
+  frames?: { columns: number; rows: number; fps?: number };
+  blend: 'alpha' | 'additive';
+  /** the PNG itself, base64. Straight alpha: the color under transparent pixels is kept */
+  png: string;
+}
+
 // ---- the document -------------------------------------------------------------------------------------------------------
 /** One effect on the time line. The words are the library's own (docs/adjust.md and docs/sequences.md there). at, for, in and out in
     milliseconds, places in metres, turns in degrees. */
@@ -186,6 +243,7 @@ export interface Step {
   along: number | null;
   fly: number | null;
   arc: number;
+  keys?: StepKeys;
   /** muted on the page and left out of what is exported */
   off?: boolean;
 }
@@ -199,12 +257,16 @@ export interface OwnEffect {
   /** names of the layers, and which of them are switched off */
   names?: string[];
   off?: number[];
+  /** the keyframes of each layer, in the order of the layers; null: none */
+  keys?: (LayerKeys | null)[];
 }
 export interface Project {
-  format: 1;
+  /** 2 as soon as something in it needs keyframes or own pictures; a page that knows only 1 refuses it */
+  format: 1 | 2;
   name: string;
   steps: Step[];
   own: Record<string, OwnEffect>;
+  pictures?: Record<string, OwnPicture>;
 }
 
 // ---- what plays it ------------------------------------------------------------------------------------------------------
@@ -260,6 +322,11 @@ export interface Stage {
   spot?(step: string): { x: number; y: number; box: [number, number, number, number] } | null;
   /** The words that bring a step's place under a point of the canvas: along the ground, or only up and down. null: there is no such place (the sky). */
   drag?(step: string, x: number, y: number, upright?: boolean): Pick<Step, 'side' | 'up' | 'ahead'> | null;
+  /** The way of a step's keyframes (or of a layer's, for a sprite born at the effect's place) in points of the canvas: the line, and where its place keys are.
+      null: it has none, or it is behind the camera. */
+  way?(step: string, layer?: number | null): { line: [x: number, y: number][]; keys: { x: number; y: number }[] } | null;
+  /** The value that brings a place key under a point of the canvas: along the ground at its height, or only up and down. */
+  dragKey?(step: string, layer: number | null, key: number, x: number, y: number, upright?: boolean): Spot | null;
   on<K extends keyof StageEvents>(event: K, listener: (value: StageEvents[K]) => void): () => void;
   /** A still picture (PNG). */
   still(width: number, height: number): Promise<Blob>;
