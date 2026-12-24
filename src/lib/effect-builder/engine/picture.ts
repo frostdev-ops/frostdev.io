@@ -191,6 +191,13 @@ export class Picture {
     return t;
   }
 
+  /** A picture somebody brought, from its points (straight alpha), with the same smaller copies made of it as of the library's. */
+  static data({ data, width, height }: { data: Uint8ClampedArray; width: number; height: number }): Texture {
+    const t = new DataTexture(new Uint8Array(data.buffer, data.byteOffset, data.length), width, height, RGBAFormat, UnsignedByteType);
+    Object.assign(t, { flipY: false, premultiplyAlpha: false, colorSpace: SRGBColorSpace, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, needsUpdate: true });
+    return t;
+  }
+
   /** Puts the sprites in order, far ones first, and writes down what the shader reads. picture: a layer's, null when it is not there yet. */
   sprites(list: Sprites, layers: LayerNumbers[], { eye, fov }: View, picture: (name: string) => Texture | null): number {
     const n = list.count, D = list.data, lens = 0.5 / Math.tan((fov * Math.PI) / 360), aspect = this.canvases ? this.canvases.width / this.canvases.height : 1;

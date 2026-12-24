@@ -37,6 +37,8 @@ export interface LayerNumbers {
   sampler: 'wrap' | 'mirror' | 'clamp' | 'clampToZero';
   flat: boolean;
   shader: string | null;
+  /** its keyframes as the module carries them (model/keys.ts); then the shader is that module */
+  keys?: Float32Array;
 }
 export interface EffectNumbers {
   layers: LayerNumbers[];

@@ -207,7 +207,8 @@ export function keysTable(keys: LayerKeys): Float32Array {
 export function keysModule(template: Uint8Array, keys: LayerKeys): Uint8Array {
   const bad = (why: string): never => { throw new Error(`not the keyframe module: ${why}`); };
   if (template.length < 20 || template.length > 262144 || template.length % 4) bad('its size');
-  const out = template.slice(), view = new DataView(out.buffer), word = (i: number): number => view.getUint32(i * 4, true);
+  // a copy of its own: slice() of a node Buffer is the same memory
+  const out = new Uint8Array(template), view = new DataView(out.buffer), word = (i: number): number => view.getUint32(i * 4, true);
   if (word(0) !== 0x07230203) bad('no SPIR-V');
   const table = keysTable(keys), places = new Array<number>(KEYS_WORDS).fill(0), floats = new Set<number>();
   for (let i = 5, n = out.length / 4; i < n; ) {

@@ -36,7 +36,7 @@ export interface Place {
 // a sprite's numbers in S: position 0-2, age 3, velocity 4-6, life 7, roll 8, spin 9, aux 10 (translate.mjs, SPRITE)
 const STRIDE = 11;
 // the context in C (translate.mjs, CONTEXT)
-const C_ORIGIN = 1, C_ROTATION = 4, C_SCALE = 8, C_TINT = 15, C_ALPHA = 18, C_SIZE = 19, C_SPEED = 20, C_BRIGHT = 21, C_COUNT = 22, C_USER = 23, C_WORDS = 31;
+const C_ORIGIN = 1, C_ROTATION = 4, C_SCALE = 8, C_TINT = 15, C_ALPHA = 18, C_SIZE = 19, C_SPEED = 20, C_BRIGHT = 21, C_COUNT = 22, C_USER = 23, C_INDEX = 31, C_WORDS = 32;
 
 /** Sprites to draw, one after the other: position 0-2, rotation 3-6, width and height 7-8 (what lies flat has its depth for a height), colour 9-11, alpha 12, time in the flipbook 13. */
 export const DRAWN = 14;
@@ -322,6 +322,7 @@ class LayerPlay {
       const id = now[k], o = id * STRIDE;
       let alive = true;
       g = (R[id] + k) | 0;
+      C[C_INDEX] = id;
       if (fresh[id]) {
         fresh[id] = 0;
         this.born(o);

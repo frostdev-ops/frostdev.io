@@ -19,10 +19,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// The order of the context's numbers in the array every function gets as C. engine/hooks.ts has the same list.
+// The order of the context's numbers in the array every function gets as C. engine/sim.ts has the same places.
 export const CONTEXT = [
   ['dt', 1], ['origin', 3], ['rotation', 4], ['scale', 1], ['wind', 3], ['sun', 3], ['tint', 3], ['alpha', 1], ['size', 1], ['speed', 1],
-  ['brightness', 1], ['count', 1], ['user0', 4], ['user1', 4],
+  ['brightness', 1], ['count', 1], ['user0', 4], ['user1', 4], ['index', 1],
 ];
 // ... of a sprite's numbers in S, and of a look's in L
 export const SPRITE = [['position', 3], ['age', 1], ['velocity', 3], ['life', 1], ['roll', 1], ['spin', 1], ['aux', 1]];
@@ -152,10 +152,12 @@ function entry(text, hook, counter) {
     body.push(`OpStore ${p} ${input(vec(3), 'p')}`, `${r} = OpFunctionCall ${float} ${target} ${p}`, `OpStore ${variable('Output', float, 'value')} ${r}`);
     return finish(start, [`${p} = OpVariable ${pointer('Function', vec(3))} Function`]);
   }
-  const play = lines.find((l) => l.startsWith(`${context} = OpTypeStruct`)).split(' ')[11];
+  const members = lines.find((l) => l.startsWith(`${context} = OpTypeStruct`)).split(' ').slice(3), play = members[8];
   const s0 = make(sprite, [input(vec(3), 'S.position'), input(vec(3), 'S.velocity'), input(float, 'S.age'), input(float, 'S.life'), input(float, 'S.roll'), input(float, 'S.spin'), input(float, 'S.aux'), input(uint, 'rng'), yes]);
   const p0 = make(play, [input(vec(3), 'C.tint'), input(float, 'C.alpha'), input(float, 'C.size'), input(float, 'C.speed'), input(float, 'C.brightness'), input(float, 'C.count')]);
-  const c0 = make(context, [input(float, 'C.dt'), input(float, 't'), zero, input(vec(3), 'C.origin'), input(vec(4), 'C.rotation'), input(float, 'C.scale'), input(vec(3), 'C.wind'), input(vec(3), 'C.sun'), p0, input(vec(4), 'C.user0'), input(vec(4), 'C.user1'), zero]);
+  const c0 = make(context, [input(float, 'C.dt'), input(float, 't'), zero, input(vec(3), 'C.origin'), input(vec(4), 'C.rotation'), input(float, 'C.scale'), input(vec(3), 'C.wind'), input(vec(3), 'C.sun'), p0, input(vec(4), 'C.user0'), input(vec(4), 'C.user1'), zero,
+    // hook ABI 2 has more at the end. Only the index has a place in C: a module that reads one of the others is refused where it is read
+    ...(members.length > 12 ? [input(uint, 'C.index'), ...['cameraPosition', 'cameraForward', 'cameraUp'].map((n) => input(vec(3), `C.${n}`)), input(vec(4), 'C.numbers0'), input(vec(4), 'C.numbers1')] : [])]);
   const l0 = hook === 'draw' ? make(look, [input(vec(3), 'L.scale'), input(vec(3), 'L.color'), input(float, 'L.alpha'), input(float, 'L.roll'), yes]) : null;
   const locals = [], local = (t, value) => { const v = id(); locals.push(`${v} = OpVariable ${pointer('Function', t)} Function`); body.push(`OpStore ${v} ${value}`); return v; };
   const vs = local(sprite, s0), vc = local(context, c0), vl = l0 && local(look, l0);

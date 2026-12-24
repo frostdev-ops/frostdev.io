@@ -1,15 +1,18 @@
 // The stage of the page: shows a project, plays it, and lets somebody walk round it.
 import type { Texture } from 'three';
-import type { CreateStage, Library, Project, Stage, StageEvents, StageLook, StageOptions, StageStats, Where } from '../types.ts';
+import type { CreateStage, Library, OwnPicture, Project, Spot, Stage, StageEvents, StageLook, StageOptions, StageStats, Where } from '../types.ts';
+import { PICTURE_LIMITS } from '../model/import-picture.ts';
+import { valueAt } from '../model/keys.ts';
+import { readPng } from '../model/png.ts';
 import { Camera } from './camera.ts';
 import { GLOW } from './numbers.ts';
 import { Picture, type View } from './picture.ts';
-import { boxOf, castOf, known, lengthOf, moved, partOf, placeAt, within, type Cast, type Known, type Part } from './rules.ts';
+import { boxOf, castOf, frameOf, known, lengthOf, moved, partOf, placeAt, wordsAt, within, type Cast, type Known, type Part } from './rules.ts';
 import { learn, Score } from './score.ts';
 import { Sprites } from './sim.ts';
-import { axes, dot, long, minus, plus, times, turned, type V3 } from './turn.ts';
+import { axes, clamp, dot, long, minus, plus, times, turned, type V3 } from './turn.ts';
 
-const RATE = 60, MOST_AT_ONCE = 4, PICTURES_KEPT = 48, AGAIN = 5000;
+const RATE = 60, MOST_AT_ONCE = 4, PICTURES_KEPT = 48, AGAIN = 5000, SEGMENT = 16;
 /** Degrees from which each kind is seen: what lies on the ground from above, what is in the sky from below. */
 const HIGH: Partial<Record<Where, number>> = { ground: 27, wave: 22, blast: 15, cloud: 14, cone: 13, column: 7, sky: -4 };
 
@@ -25,7 +28,8 @@ class Theatre implements Stage {
   private readonly off = new AbortController();
   private readonly watchers: (ResizeObserver | IntersectionObserver)[] = [];
   /** failed: when it did not come. It is asked for again with a later change, not before some seconds have gone */
-  private readonly textures = new Map<string, { texture: Texture | null; ready: boolean; done: Promise<void>; failed: number }>();
+  /** source: the PNG of a picture somebody brought, null for the library's */
+  private readonly textures = new Map<string, { texture: Texture | null; source: string | null; ready: boolean; done: Promise<void>; failed: number }>();
   /** pictures that are decoded and wait for their turn to go to the graphics chip, one in a frame */
   private readonly waiting: { texture: Texture; ready: () => void }[] = [];
 
@@ -95,7 +99,7 @@ class Theatre implements Stage {
     const mine = ++this.shown, all = project.steps.filter((s) => !s.off).map((s) => partOf(s, project, this.library)).filter((p): p is Part => p !== null);
     const parts = within(all, project, this.library);
     const layers = parts.flatMap((p) => p.layers.map((i) => p.numbers.layers[i])), wanted = new Set(layers.map((l) => l.texture).filter((t): t is string => t !== null && t !== GLOW));
-    const pictures = [...wanted].map((name) => this.load(name));
+    const pictures = [...wanted].map((name) => this.load(name, project.pictures && Object.hasOwn(project.pictures, name) ? project.pictures[name] : null));
     await learn(layers);
     if (mine !== this.shown || this.gone) return;
     const same = parts.length === this.parts.length && parts.every((p, i) => p.id === this.parts[i].id && p.effect === this.parts[i].effect), began = !this.parts.length;
@@ -114,30 +118,38 @@ class Theatre implements Stage {
     this.wake();
     await Promise.all(pictures);
   }
-  /** A picture of the library, once. What cannot be loaded leaves its layer out. */
-  private load(name: string): Promise<void> {
-    const had = this.textures.get(name);
-    if (had && !(had.failed && performance.now() - had.failed > AGAIN)) return had.done;
-    const files = this.library.library.files, file = Object.hasOwn(files, name) ? files[name] : null, entry = { texture: null as Texture | null, ready: false, done: Promise.resolve(), failed: 0 };
+  /** A picture once: one somebody brought, or the library's. What cannot be loaded leaves its layer out. */
+  private load(name: string, own: OwnPicture | null): Promise<void> {
+    const source = own?.png ?? null, had = this.textures.get(name);
+    if (had && had.source === source && !(had.failed && performance.now() - had.failed > AGAIN)) return had.done;
+    had?.texture?.dispose();
+    const files = this.library.library.files, file = Object.hasOwn(files, name) ? files[name] : null;
+    const entry = { texture: null as Texture | null, source, ready: false, done: Promise.resolve(), failed: 0 };
     this.textures.set(name, entry);
-    if (!file) {
+    if (!file && !own) {
       entry.ready = true;
       return entry.done;
     }
     entry.done = (async () => {
-      const image = new Image();
-      image.decoding = 'async';
-      image.src = `${this.options.assets.replace(/\/$/, '')}/${file.show ?? file.original}`;
       try {
-        await image.decode();
-        if (this.gone) return;
-        const texture = Picture.texture(image);
+        let texture: Texture;
+        if (own) texture = Picture.data(readPng(Uint8Array.from(atob(own.png), (c) => c.charCodeAt(0)), PICTURE_LIMITS.side));
+        else {
+          const image = new Image();
+          image.decoding = 'async';
+          image.src = `${this.options.assets.replace(/\/$/, '')}/${file!.show ?? file!.original}`;
+          await image.decode();
+          texture = Picture.texture(image);
+        }
+        if (this.gone || this.textures.get(name) !== entry) return texture.dispose();
         await new Promise<void>((ready) => {
           this.waiting.push({ texture, ready });
           this.wake();
           // nobody looks: it goes to the chip when it is drawn first
           if (!this.awake) ready();
         });
+        // another picture has taken its name meanwhile
+        if (this.textures.get(name) !== entry) return texture.dispose();
         entry.texture = texture;
       } catch {
         // not there: the layer stays out
@@ -204,16 +216,65 @@ class Theatre implements Stage {
     return { x: at[0], y: at[1], box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
   }
   drag(step: string, x: number, y: number, upright = false): { side: number; up: number; ahead: number } | null {
-    const f = this.find(step);
-    if (!f) return null;
-    const { eye, turn, fov } = f.view, k = Math.tan((fov * Math.PI) / 360) / (this.canvas.clientHeight / 2);
-    const way = turned(turn, [(x - this.canvas.clientWidth / 2) * k, (this.canvas.clientHeight / 2 - y) * k, 1]), to = minus(f.at, eye);
+    const f = this.find(step), by = f && this.pointed(f.view, f.at, x, y, upright);
+    return f && by ? moved(f.part, by, upright) : null;
+  }
+  /** How far a point of the picture has to go to be under the pointer: along the ground at its height, or only up and down. */
+  private pointed(view: View, from: V3, x: number, y: number, upright: boolean): V3 | null {
+    const { eye, turn, fov } = view, k = Math.tan((fov * Math.PI) / 360) / (this.canvas.clientHeight / 2);
+    const way = turned(turn, [(x - this.canvas.clientWidth / 2) * k, (this.canvas.clientHeight / 2 - y) * k, 1]), to = minus(from, eye);
     // along the ground it follows the pointer on the level it is on. Seen flat from the side that level is no more than a line, so it only goes across
     const level = !upright && Math.abs(to[1]) > 0.17 * long(to);
     const [, , ahead] = axes(turn), wall: V3 = level ? [0, 1, 0] : [ahead[0], 0, ahead[2]], far = dot(to, wall) / dot(way, wall);
     if (!(far > 0 && far * long(way) < 80)) return null;
     const [dx, dy, dz] = minus(times(way, far), to);
-    return moved(f.part, upright ? [0, dy, 0] : [dx, 0, dz], upright);
+    return upright ? [0, dy, 0] : [dx, 0, dz];
+  }
+
+  // ---- the way of the keys ----
+  /** A step's way, or that of a sprite of one of its layers born at the effect's place: the points in the world at a time of the keys, and where
+      the keys are. */
+  private course(part: Part, layer: number | null): { keys: { at: number; to: Spot }[]; at: (t: number) => V3; world: (to: Spot, at: number) => V3; local: (by: V3, at: number) => V3 } | null {
+    const now = Math.max(this.tick / RATE - part.step.at / 1000, 0);
+    if (layer === null) {
+      const own = part.step.keys;
+      if (!own?.place) return null;
+      // once through, without beginning again
+      const once: Part = { ...part, step: { ...part.step, keys: { ...own, loop: false } } }, speed = clamp(part.step.speed, 0.05, 16);
+      const at = (ms: number): V3 => placeAt(once, ms / 1000 / speed).position;
+      const [x, y, z, w] = frameOf(part);
+      // (the place of a key is where it is at its own time: what else moves it, a flight say, is in there)
+      return { keys: own.place, at, world: (_, ms) => at(ms), local: (by) => turned([-x, -y, -z, w], by) };
+    }
+    const keys = part.layerKeys[layer];
+    if (!keys?.place) return null;
+    const place = placeAt(part, now), size = Math.max(place.scale * wordsAt(part, now).size, 1e-3), [x, y, z, w] = place.rotation;
+    const world = (to: Spot): V3 => plus(place.position, turned(place.rotation, times(to, size)));
+    return { keys: keys.place, at: (t) => world(valueAt(keys.place, t, keys.curved)!), world, local: (by) => times(turned([-x, -y, -z, w], by), 1 / size) };
+  }
+  way(step: string, layer: number | null = null): { line: [number, number][]; keys: { x: number; y: number }[] } | null {
+    const f = this.find(step), c = f && this.course(f.part, layer);
+    if (!f || !c) return null;
+    const line: [number, number][] = [], points: { x: number; y: number }[] = [];
+    for (let i = 0; i < c.keys.length; i++) {
+      const key = c.keys[i], next = c.keys[i + 1], seen = f.project(c.world(key.to, key.at));
+      // the pointer finds a key by its number, so all of them have to be in the picture
+      if (!seen) return null;
+      points.push({ x: seen[0], y: seen[1] });
+      for (let k = 0; k <= (next ? SEGMENT - 1 : 0); k++) {
+        const p = f.project(c.at(key.at + (next ? (next.at - key.at) * (k / SEGMENT) : 0)));
+        if (p) line.push(p);
+      }
+    }
+    return { line, keys: points };
+  }
+  dragKey(step: string, layer: number | null, key: number, x: number, y: number, upright = false): Spot | null {
+    const f = this.find(step), c = f && this.course(f.part, layer), k = c?.keys[key];
+    if (!f || !c || !k) return null;
+    const by = this.pointed(f.view, c.world(k.to, k.at), x, y, upright);
+    if (!by) return null;
+    const d = c.local(by, k.at);
+    return k.to.map((v, i) => Math.round(clamp(v + d[i], -64, 64) * 100) / 100 + 0) as Spot;
   }
 
   // ---- time ----
