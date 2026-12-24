@@ -156,6 +156,9 @@ b.eb-key-title { min-width: 58px; color: var(--eb-text); font-weight: 620; }
 @media (max-width: 559px) and (min-height: 501px) {
   .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) .eb-look { display: none; }
   .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) .eb-which { top: 8px; }
+  /* and while "Record" is on one needs to see what one moves */
+  .eb .eb-stage.eb-rec .eb-look { display: none; }
+  .eb .eb-stage.eb-rec .eb-which:not(:empty) { top: 8px; }
 }
 @media (max-width: 559px) {
   .eb-key-value { display: none; }
