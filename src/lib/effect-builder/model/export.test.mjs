@@ -89,8 +89,12 @@ test('what stands at the target goes there in every export, also when nothing fl
   assert.match(head, /Play\(EntityId who, EntityId target\)$/);
   assert.match(cast, /cast-spark"\), who, Slot\.HandR/);
   assert.match(hit, /hit-star"\), target, Slot\.Root, new Offset\(new Vector3\(0f, 1\.05f, 0f\)\)/);
-  assert.deepEqual(uses('cast-spark; hit-star along=1 at=300'), ['Fx.Add("my-mod:two",\n    "cast-spark",\n    "hit-star along=1 at=300");', 'Fx.Line("my-mod:two", from, to);']);
-  assert.match(m.exportLibrary(library, of('cast-spark; hit-star along=1')).contract.code[0].code, /server\.line/);
+  assert.deepEqual(uses('cast-spark; hit-star along=1 at=300'), ['Fx.Add("my-mod:two",\n    "cast-spark",\n    "hit-star along=1 at=300");', 'Fx.Line("my-mod:two", who, target);']);
+  // the contract too: with two places the cast would not be in a hand
+  const pair = m.exportLibrary(library, of('cast-spark; hit-star along=1'));
+  assert.match(pair.contract.code[0].code, /server\.between/);
+  assert.match(pair.contract.code[2].code, /\.Server\.Between\)[\s\S]*\("cast-spark; hit-star along=1", who\.Value, target\.Value\)/);
+  assert.match(pair.game.note, /Both ends are in front of you/);
 
   // two places, and one on the way: nothing of it is on a body, or not on one of the two
   const ground = plays('ground-smoke; ground-frost along=1');
@@ -107,11 +111,33 @@ test('what stands at the target goes there in every export, also when nothing fl
   assert.match(m.exportLibrary(library, of('hit-star along=1')).csharp.note, /^Everything here stands at the target/);
   const both = m.exportOwn(library, of('ground-smoke along=1; ground-frost along=1 at=200'));
   assert.deepEqual([both.combined, both.notes], [true, ['Everything here stands at the target: give Play the target as "at".']]);
+  // the same place on the way is one place, the two ends are not
+  assert.deepEqual(['ground-smoke along=0.5; ground-frost along=0.5', 'ground-smoke; ground-frost along=1', 'cast-spark; cast-spark along=1'].map((t) => m.exportOwn(library, of(t)).combined), [true, false, false]);
 
   // what flies takes the rest along, as before
   assert.match(plays('cast-spark; bolt-flame fly=20; hit-star along=1 at=500').at(-1), /, to, facing/);
   // the start is where everything stands that says nothing
   assert.equal(m.exportOwn(library, m.addStep(m.addStep(m.newProject(), 'ground-smoke', { along: 0 }).project, 'ground-frost').project).combined, true);
+
+  // what shows nothing has no say in it
+  const alone = m.exportOwn(library, of('ground-smoke count=0; hit-star along=1'));
+  assert.match(alone.csharp.code, / Play\(WorldPosition at\)/);
+  assert.match(alone.notes.join(), /^Everything here stands at the target/);
+});
+
+test('a bolt with a place of its own stands there, and what is told to fly flies', needsLibrary, () => {
+  const all = (text) => {
+    const { csharp, contract, game } = m.exportLibrary(library, of(text));
+    return [csharp.code[0].code, /\("[^)]*\)/.exec(contract.code[2].code)[0], game.code[0].code];
+  };
+  assert.deepEqual(all('bolt-flame along=1'), ['Fx.Play("bolt-flame", at);', '("bolt-flame", at.X, at.Y, at.Z)', '/fx bolt-flame']);
+  assert.deepEqual(all('bolt-flame along=0'), all('bolt-flame along=1'));
+  assert.deepEqual(all('bolt-flame along=0.5'), ['Fx.Line("bolt-flame along=0.5", from, to);', '("bolt-flame along=0.5", from.X, from.Y, from.Z, to.X, to.Y, to.Z)', '/fx bolt-flame along=0.5 line']);
+  assert.equal(m.toText(library, of('bolt-flame along=0; hit-star')), 'bolt-flame along=0; hit-star');
+  assert.deepEqual(all('bolt-flame'), ['Fx.Fly("bolt-flame", from, to);', '("bolt-flame fly=20", from.X, from.Y, from.Z, to.X, to.Y, to.Z)', '/fx bolt-flame line fly=20']);
+  // a place says nothing about what flies, and a line can fly too
+  assert.doesNotMatch(m.exportLibrary(library, of('hit-star along=1 fly=20')).block.note, /place on the way/);
+  for (const text of ['hit-star fly=20', 'beam-ray fly=20']) assert.match(m.exportOwn(library, of(text)).csharp.code, /_ = Fly\(bolt1, from, to/, text);
 });
 
 test('the place at the target stays in the words', needsLibrary, () => {

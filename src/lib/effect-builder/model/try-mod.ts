@@ -6,7 +6,7 @@ import { bake } from './bake.ts';
 import { tidyNumbers, type Problem } from './block.ts';
 import { DEMO, exportOwn, libraryFiles, placeOf, vfxOf, type Load, type Made, type OwnExport } from './export-own.ts';
 import { blockFile } from './format.ts';
-import { kilnNeeded, METRES, onBody } from './library.ts';
+import { isFlying, kilnNeeded, METRES, onBody } from './library.ts';
 import { cleanName, freeName, slugOf } from './names.ts';
 import { prepare } from './prepare.ts';
 import { round } from './values.ts';
@@ -64,7 +64,7 @@ export function planTry(library: Library, project: Project, options: { key?: str
   }
   if (!shows.length) return null;
   if (steps.some((s) => s.line)) notes.push('A line keeps its 10 meters here and points where you look.');
-  if (steps.some((s) => s.step.fly !== null || s.where === 'bolt')) notes.push('Nothing flies here: that takes code.');
+  if (steps.some((s) => isFlying(s.where, s.step))) notes.push('Nothing flies here: that takes code.');
 
   const title = project.name;
   const manifest =

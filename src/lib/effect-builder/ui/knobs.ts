@@ -57,7 +57,10 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
     maps.set({ side: now.side, ahead: now.ahead, up: now.up, yaw: now.yaw, radius: Math.max(0.15, ((info?.metres ?? 2) / 2) * now.size), base: flat ? 0 : (info?.up ?? 1), flat, points: where === 'cone' || line || where === 'bolt', color: colorOf(studio, now) });
   });
   // who it is for, where one looks first. What goes from one to the other has no such place
-  const end = bind(segments<number>({ label: 'Stands at', choices: [{ value: 0, label: 'Caster', tip: 'Where the play starts' }, { value: 1, label: 'Target', tip: 'At the other end, 10 meters ahead' }], change: (v) => (edit({ along: v || null }, 'end'), done()) }), () => step().along ?? 0);
+  const stood = () => step().along ?? 0;
+  // a press on the one that is on changes nothing, so it is no step to take back
+  const stand = (at: number) => at !== stood() && (edit({ along: at || null }, 'end'), done());
+  const end = bind(segments<number>({ label: 'Stands at', choices: [{ value: 0, label: 'Caster', tip: 'Where the play starts' }, { value: 1, label: 'Target', tip: 'At the other end, 10 meters ahead' }], change: stand }), stood);
   const whose = h('div', { class: 'eb-knob eb-knob-end' }, h('span', { class: 'eb-knob-name' }, 'Stands at'), end);
   also(() => void (whose.hidden = line || where === 'bolt' || Boolean(step().fly)));
   const place = part('Place', whose, maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, 'Meters over the feet. 0 leaves it where it belongs'), number('Turned', 'yaw', '°', 5, 'Degrees to the right')));
@@ -80,7 +83,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
   const maybe = (label: string, word: 'along' | 'fly', unit: string, by: number, tip: string) =>
     bind(namedNumber({ label, tip, unit, step: by, ...range(word), min: 0, empty: 'no', change: (v) => edit({ [word]: v || (word === 'along' ? 0 : null) }, word), done }), () => step()[word]);
   const more = fold('Spin and flight', '', h('div', { class: 'eb-four' }, number('Tilted', 'pitch', '°', 5, 'Degrees up'), number('Spins', 'spin', '°', 10, 'Degrees a second. With a place to the side or ahead it circles'), maybe('Flies', 'fly', 'm/s', 1, 'Flies to a target 10 meters ahead, this fast. 0: it does not'), number('Arc', 'arc', 'm', 0.1, 'How high the flight goes up in the middle')),
-    h('div', { class: 'eb-four' }, maybe('Along', 'along', '', 0.05, 'Where between the two ends it stands: 0 the start, 1 the target')));
+    h('div', { class: 'eb-four' }, maybe('Along', 'along', '', 0.05, 'Where between the two ends it stands: 0 the caster, 1 the target')));
 
   // what is good to know about it
   const advice = h('div', { class: 'eb-advice' });

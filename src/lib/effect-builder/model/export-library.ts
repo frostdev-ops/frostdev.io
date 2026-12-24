@@ -3,7 +3,7 @@
 import type { Library, LibraryEffect, Project, Step } from '../types.ts';
 import { LIMITS, type Problem } from './block.ts';
 import { countOf } from './advice.ts';
-import { bareColor, contractClass, effectNamed, kilnNeeded, onBody, reachOf, tintWord } from './library.ts';
+import { bareColor, contractClass, crosses, effectNamed, isFlying, kilnNeeded, onBody, reachOf, tintWord } from './library.ts';
 import { modIdOf, slugOf } from './names.ts';
 import { effectOf, newProject } from './project.ts';
 import { num, round } from './values.ts';
@@ -30,10 +30,12 @@ export interface LibraryExport {
   problems: Problem[];
 }
 
-type Kind = 'at' | 'who' | 'line' | 'fly';
+type Kind = 'at' | 'who' | 'pair' | 'line' | 'fly';
 const WAYS = {
   at: { call: 'Play', takes: 'at', member: 'play', values: 'at.X, at.Y, at.Z', fx: '', hint: '"at" is a place, a player or a creature.' },
   who: { call: 'Play', takes: 'who', member: 'playOn', values: 'who.Value', fx: ' on me', hint: '"who" is a player or a creature.' },
+  // the ends as bodies: with two places nothing would go into a hand or up to a chest
+  pair: { call: 'Line', takes: 'who, target', member: 'between', values: 'who.Value, target.Value', fx: ' line', hint: '"who" and "target" are players or creatures.' },
   line: { call: 'Line', takes: 'from, to', member: 'line', values: 'from.X, from.Y, from.Z, to.X, to.Y, to.Z', fx: ' line', hint: '"from" and "to" are places, players or creatures.' },
   fly: { call: 'Fly', takes: 'from, to', member: 'line', values: 'from.X, from.Y, from.Z, to.X, to.Y, to.Z', fx: ' line', hint: 'It flies from one to the other. Add .Then("hit-star") for what comes when it arrives.' },
 } as const;
@@ -50,6 +52,7 @@ const places = (...names: string[]) => names.map((name) => ({ name, type: 'f64' 
 export const MEMBERS = {
   play: [text, ...places('x', 'y', 'z')],
   playOn: [text, { name: 'who', type: 'u32' }],
+  between: [text, { name: 'who', type: 'u32' }, { name: 'whom', type: 'u32' }],
   line: [text, ...places('x', 'y', 'z', 'toX', 'toY', 'toZ')],
 };
 
@@ -105,7 +108,7 @@ function blockLine(library: Library, step: Step, info: LibraryEffect, count: num
   const more = ([['speed', step.speed], ['brightness', step.brightness], ['count', count]] as const).filter(([, v]) => num(v) !== '1');
   if (more.length) parts.push(`"parameters": { ${more.map(([k, v]) => `"${k}": ${num(v)}`).join(', ')} }`);
   const notes = ['For mods without code. It goes wherever a block takes a "vfx".'];
-  const lost = [step.at && 'the start', step.along !== null && 'the place on the way', (step.yaw || step.pitch || step.spin) && 'the turn', (step.in || step.out) && 'the fades', step.fly !== null && 'the flight'].filter((x) => typeof x === 'string');
+  const lost = [step.at && 'the start', step.along !== null && step.fly === null && 'the place on the way', (step.yaw || step.pitch || step.spin) && 'the turn', (step.in || step.out) && 'the fades', step.fly !== null && 'the flight'].filter((x) => typeof x === 'string');
   if (lost.length) notes.push(`This line leaves out ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} and ` : ''}${lost.at(-1)}: a block file has no word for that.`);
   if (info.where === 'beam') notes.push('In a block file a line keeps its 10 meters and points where the block points.');
   if (info.pitch) notes.push('A block file cannot turn an effect, so this one would stand upright there.');
@@ -115,11 +118,11 @@ function blockLine(library: Library, step: Step, info: LibraryEffect, count: num
 }
 
 export function exportLibrary(library: Library, project: Project, modId = 'my-mod'): LibraryExport {
-  const { steps: named, lines: said, problems } = toLines(library, project);
+  const { steps: named, problems } = toLines(library, project);
   const reach = reachOf(named.map((step) => ({ where: effectNamed(library, step.use)!.where, step })));
-  // where all stand at the target, that is the one place there is
-  const steps = reach === 'far' ? named.map((s) => ({ ...s, along: null })) : named;
-  const lines = reach === 'far' ? steps.map((s) => stepWords(library, s.use, s)) : said;
+  // where all stand at one end, that is the one place there is
+  const steps = reach === 'start' || reach === 'far' ? named.map((s) => ({ ...s, along: null })) : named;
+  const lines = steps.map((s) => stepWords(library, s.use, s));
   const range = versionRange(library.version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
@@ -135,11 +138,11 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
 
   const where = steps.map((s) => effectNamed(library, s.use)!.where);
   const many = steps.length > 1;
-  const kind: Kind = !many && where[0] === 'bolt' ? 'fly' : reach === 'both' ? 'line'
+  const kind: Kind = !many && where[0] === 'bolt' && isFlying(where[0], named[0]) ? 'fly' : reach === 'both' ? 'line' : reach === 'pair' ? 'pair'
     : (many ? where.some(onBody) : where[0] === 'aura' || where[0] === 'cast') ? 'who' : 'at';
   const way = WAYS[kind];
   // in a play with others a bolt has to be told to fly
-  const all = lines.map((line, i) => (many && where[i] === 'bolt' && steps[i].along === null && steps[i].fly === null ? `${line} fly=20` : line));
+  const all = lines.map((line, i) => (many && where[i] === 'bolt' && named[i].along === null && named[i].fly === null ? `${line} fly=20` : line));
   const short = many ? shortFor(library, steps) : null;
   const play = short ?? all.join('; ');
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
@@ -194,9 +197,11 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
     : blockLine(library, steps[0], effectNamed(library, steps[0].use)!, countOf(library, effectOf(newProject(), library, steps[0].use)!, steps[0]));
 
   const typed = `/fx ${play}${way.fx}${flies}`;
+  // the command knows no bodies for its two ends, only places in the air
+  const apart = way.fx === ' line' && !steps.some((s, i) => crosses(where[i], s));
   const game: Way =
     new TextEncoder().encode(typed).length > CHAT
       ? none(`As a chat command this is longer than the ${CHAT} letters the game's chat takes.`)
-      : { code: [{ title: "In the game's chat", code: typed }], note: 'For admins. Only you see it.' };
+      : { code: [{ title: "In the game's chat", code: typed }], note: `For admins. Only you see it.${apart ? ' Both ends are in front of you here, at the height of your chest.' : ''}` };
   return { text: play, csharp, contract, block, game, needs, problems };
 }

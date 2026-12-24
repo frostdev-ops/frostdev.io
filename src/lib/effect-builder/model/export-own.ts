@@ -5,7 +5,7 @@ import type { Effect, Layer, Library, Project } from '../types.ts';
 import { bake, type Baked } from './bake.ts';
 import { lengthOf, LIMITS, safePath, tidyNumbers, type Problem } from './block.ts';
 import { blockFile, inline } from './format.ts';
-import { bodyHeight, crosses, kilnNeeded, METRES, onBody, reachOf } from './library.ts';
+import { bodyHeight, crosses, isFlying, kilnNeeded, METRES, onBody, reachOf } from './library.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
 import { flight, prepare, type Prepared } from './prepare.ts';
 import { parseHex, round, same } from './values.ts';
@@ -45,8 +45,6 @@ export interface OwnExport {
 /** Whom the C# takes: one place, somebody, two places, or somebody and their target. */
 type Takes = 'at' | 'who' | 'ends' | 'pair';
 const TAKES: Record<Takes, string> = { at: 'WorldPosition at', who: 'EntityId who', ends: 'WorldPosition from, WorldPosition to', pair: 'EntityId who, EntityId target' };
-const far = (step: Prepared): boolean => (step.step.along ?? 0) >= 1;
-const between = (step: Prepared): boolean => (step.step.along ?? 0) > 0 && !far(step);
 
 /** Where a step sits: on somebody it has the height of its kind unless it says one. */
 export function placeOf(step: Prepared, somebody: boolean): { hand: boolean; offset: Offset } {
@@ -63,8 +61,8 @@ const playOf = (s: Prepared) => ({ tint: s.worn, size: s.step.size, speed: s.ste
 function apart(made: Made[], somebody: boolean): string | null {
   const steps = made.map((m) => m.steps[0]);
   const all = (of: (s: Prepared) => unknown) => steps.every((s) => same(of(s), of(steps[0])));
-  if (reachOf(steps) === 'both') return 'some of them fly, run along a line or stand at the target or on the way to it, and one block cannot do that';
-  if (!all((s) => [placeOf(s, somebody), turnOf(s)])) return 'they do not all sit at the same place and point the same way';
+  if (steps.some((s) => crosses(s.where, s.step))) return 'some of them fly, run along a line or stand along the way, and one block cannot do that';
+  if (!all((s) => [s.step.along ?? 0, placeOf(s, somebody), turnOf(s)])) return 'they do not all sit at the same place and point the same way';
   if (!made.every((m) => same(m.parameters, made[0].parameters))) return 'they are played with different numbers, and one effect has each number once';
   if (steps.some((s) => s.step.for !== null || s.step.in || s.step.out)) return 'some have their own end or fade';
   const layers = made.reduce((n, m) => n + (m.block.particles?.length ?? 0), 0);
@@ -84,9 +82,9 @@ const farthest = (effects: Effect[]) => {
   return all.length ? (all.reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])]) as [number, number]) : undefined;
 };
 
-/** The steps as effects: baked, and then one or one each. */
-function make(library: Library, steps: Prepared[], slug: string, somebody: boolean, problems: Problem[]) {
-  let made: Made[] = [];
+/** The steps as effects, one each, without those that show nothing. */
+function baked(steps: Prepared[], problems: Problem[]): Made[] {
+  const made: Made[] = [];
   for (const step of steps) {
     const { block, parameters } = bake(step.block, playOf(step));
     if (!block.particles?.length && !block.light) {
@@ -95,6 +93,12 @@ function make(library: Library, steps: Prepared[], slug: string, somebody: boole
     }
     made.push({ name: '', block: tidyNumbers(block), parameters, steps: [step] });
   }
+  return made;
+}
+
+/** One effect of them all where that can be, or one each, with their names. */
+function make(shown: Made[], slug: string, somebody: boolean) {
+  let made = shown;
   let combined = false;
   let why = 'It is one effect, because there is one step.';
   if (made.length > 1) {
@@ -184,7 +188,8 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
     const id = `VfxId.Named(Mod, "${m.name}")`;
     const params = paramsText(m.parameters);
     const life = lifetime(m.steps);
-    const flies = ends && !step.line && (step.step.fly !== null || (step.where === 'bolt' && step.step.along === null));
+    const flies = ends && isFlying(step.where, step.step);
+    const line = step.line && !flies;
     const args: string[] = [];
     const turn = turnOf(step);
     const turned = turn[0] !== 0 || turn[1] !== 0;
@@ -194,7 +199,7 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
     let call: string;
     if (flies) args.push(id, 'from', 'facing');
     else if (ends) {
-      const along = step.line ? 0 : (step.step.along ?? 0);
+      const along = line ? 0 : (step.step.along ?? 0);
       let place = along <= 0 ? 'from' : along >= 1 ? 'to' : `Between(from, to, ${round(along)})`;
       need.between ||= along > 0 && along < 1;
       if (shifted) {
@@ -202,10 +207,10 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
         need.moved = true;
       }
       args.push(id, place, turned ? `facing * ${rotation(turn)}` : 'facing');
-      if (step.line) args.push(`scale: distance / ${METRES}f`);
+      if (line) args.push(`scale: distance / ${METRES}f`);
     } else if (somebody) {
       need.numerics ||= shifted || turned;
-      args.push(id, takes === 'pair' && far(step) ? 'target' : 'who', hand ? 'Slot.HandR' : 'Slot.Root');
+      args.push(id, takes === 'pair' && (step.step.along ?? 0) >= 1 ? 'target' : 'who', hand ? 'Slot.HandR' : 'Slot.Root');
       if (turned) args.push(`new Offset(${vector(offset)}, default, ${rotation(turn)})`);
       else if (shifted) args.push(`new Offset(${vector(offset)})`);
     } else {
@@ -310,17 +315,14 @@ function filesOf(library: Library, effects: Effect[]) {
 export function exportOwn(library: Library, project: Project, options: { modId?: string } = {}): OwnExport | null {
   const modId = modIdOf(options.modId);
   const { steps: all, problems } = prepare(library, project);
-  if (!all.length) return null;
+  // what shows nothing has no say in where the rest stands
+  const shown = baked(all, problems), steps = shown.map((m) => m.steps[0]);
+  if (!shown.length) return null;
   const slug = slugOf(project.name);
-  const reach = reachOf(all);
-  // where all stand at the target, that is the one place there is
-  const steps = reach === 'far' ? all.map((s) => ({ ...s, step: { ...s.step, along: null } })) : all;
-  // what neither flies nor stands on the way can go with two that move
-  const body = steps.some((s) => onBody(s.where)), way = steps.some((s) => crosses(s.where, s.step) || between(s));
-  const takes: Takes = reach !== 'both' ? (body ? 'who' : 'at') : body && !way ? 'pair' : 'ends';
+  const reach = reachOf(steps);
+  const takes: Takes = reach === 'both' ? 'ends' : reach === 'pair' ? 'pair' : steps.some((s) => onBody(s.where)) ? 'who' : 'at';
   const ends = takes === 'ends', somebody = takes === 'who' || takes === 'pair';
-  const { made, combined, why } = make(library, steps, slug, somebody, problems);
-  if (!made.length) return null;
+  const { made, combined, why } = make(shown, slug, somebody);
 
   const effects = Object.fromEntries(made.map((m) => [m.name, m.block]));
   const notes: string[] = [];

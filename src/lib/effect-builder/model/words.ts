@@ -329,9 +329,12 @@ export function toLines(library: Library, project: Project): Play {
     if (name) steps.push({ ...step, use: name });
     else problems.push({ level: 'warn', step: step.id, message: `The library does not have "${step.use}", so these words leave it out. Export "on its own" to keep it.` });
   }
-  // a line has no place on the way, and where nothing goes from one end to the other, all stand at the start anyway
+  // a line has no place on the way, and where nothing goes from one end to the other, all stand at the start anyway. A bolt has to say it, or it flies
   const line = steps.length > 1 && steps.some((s) => s.fly !== null || isLine(effectNamed(library, s.use)!.where));
-  const tidy = steps.map((s) => (s.along !== null && (isLine(effectNamed(library, s.use)!.where) || (s.along <= 0 && !line)) ? { ...s, along: null } : s));
+  const tidy = steps.map((s) => {
+    const { where } = effectNamed(library, s.use)!;
+    return s.along !== null && (isLine(where) || (s.along <= 0 && !line && (where !== 'bolt' || s.fly !== null))) ? { ...s, along: null } : s;
+  });
   return { steps: tidy, lines: tidy.map((s) => stepWords(library, s.use, s)), problems };
 }
 

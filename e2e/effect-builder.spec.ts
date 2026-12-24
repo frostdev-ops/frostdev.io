@@ -118,19 +118,69 @@ test('a hit is put on the target, and both exports know two ends', async ({ page
   await add('cast-spark');
   await add('hit-star');
   await expect(page.locator('.eb-knobs h2')).toHaveText('hit-star');
-  await expect(stands.getByRole('button', { name: 'Caster' })).toHaveAttribute('aria-pressed', 'true');
+  const at = async (end: 'Caster' | 'Target') => {
+    await expect(stands.getByRole('button', { name: end })).toHaveAttribute('aria-pressed', 'true');
+    await expect(stands.getByRole('button', { name: end === 'Target' ? 'Caster' : 'Target' })).toHaveAttribute('aria-pressed', 'false');
+  };
+  await at('Caster');
   await stands.getByRole('button', { name: 'Target' }).click();
-  await expect(stands.getByRole('button', { name: 'Target' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(stands.getByRole('button', { name: 'Caster' })).toHaveAttribute('aria-pressed', 'false');
+  await at('Target');
+  // one step back, also after a second press on the one that is on
+  await stands.getByRole('button', { name: 'Target' }).click();
+  await page.locator('.eb-bar').getByRole('button', { name: 'Undo', exact: true }).click();
+  await at('Caster');
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await at('Target');
+  // with the keyboard, and the focus stays
+  await stands.getByRole('button', { name: 'Target' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await at('Caster');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await at('Target');
+  await expect(stands.getByRole('button', { name: 'Target' })).toBeFocused();
+  // what flies stands nowhere, and the number in the fold is the same place
+  const fold = page.getByRole('button', { name: 'Spin and flight' }), along = page.getByRole('textbox', { name: 'Along' }), flies = page.getByRole('textbox', { name: /^Flies/ });
+  await fold.click();
+  await expect(along).toHaveValue('1');
+  await flies.fill('12');
+  await flies.press('Enter');
+  await expect(stands).toBeHidden();
+  await flies.fill('0');
+  await flies.press('Enter');
+  await at('Target');
+  await along.fill('0.5');
+  await along.press('Enter');
+  for (const end of ['Caster', 'Target']) await expect(stands.getByRole('button', { name: end })).toHaveAttribute('aria-pressed', 'false');
+  await stands.getByRole('button', { name: 'Target' }).click();
+  await expect(along).toHaveValue('1');
+  await fold.click();
   await page.screenshot({ path: info.outputPath('target.png') });
+  // in a narrow window too the two share all the room beside their name
+  await page.setViewportSize({ width: 1100, height: 720 });
+  const [row, group] = await Promise.all([page.locator('.eb-knob-end'), stands].map((x) => x.boundingBox()));
+  expect(Math.abs(row!.x + row!.width - group!.x - group!.width)).toBeLessThan(1);
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
   await sheet.getByRole('button', { name: /^With / }).click();
   await expect(sheet).toContainText(/"hit-star[^"]* along=1"/);
-  await expect(sheet).toContainText('Fx.Line("my-mod:my-effect", from, to);');
+  await expect(sheet).toContainText('Fx.Line("my-mod:my-effect", who, target);');
   await sheet.getByRole('button', { name: /^On its own/ }).click();
   await expect(sheet).toContainText('Play(EntityId who, EntityId target)');
+  await page.keyboard.press('Escape');
+
+  // an effect of one's own keeps its place
+  await page.locator('.eb-open').click();
+  await expect(rows(page).first()).not.toHaveText('cast-spark');
+  await page.getByRole('textbox', { name: 'Brightness, exact' }).fill('9');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Name of your effect' })).toHaveValue('my-hit-star');
+  await page.getByRole('button', { name: 'All effects' }).first().click();
+  await expect(rows(page)).toHaveText(['cast-spark', 'my-hit-star']);
+  await at('Target');
   expect(errors).toEqual([]);
 });
 
@@ -570,7 +620,7 @@ test('one part at a time, large enough for a finger @phone', async ({ page }) =>
 });
 
 for (const [width, height] of [[320, 568], [360, 640], [568, 320], [667, 375], [844, 390]] as const)
-  test(`every button has its place on a ${width}x${height} screen @phone`, async ({ page }) => {
+  test(`every button has its place on a ${width}x${height} screen @phone`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     const errors = await open(page);
     await started(page);
@@ -593,6 +643,16 @@ for (const [width, height] of [[320, 568], [360, 640], [568, 320], [667, 375], [
     expect(await wrong()).toEqual([]);
     // an open effect has one more button under the stage
     await page.getByRole('button', { name: 'Settings', exact: true }).tap();
+    // the two ends share all the room beside their name, each large enough for a finger
+    const ends = page.getByRole('group', { name: 'Stands at' });
+    await ends.scrollIntoViewIfNeeded();
+    const [row, group, target] = await Promise.all([page.locator('.eb-knob-end'), ends, ends.getByRole('button', { name: 'Target' })].map((x) => x.boundingBox()));
+    expect(Math.abs(row!.x + row!.width - group!.x - group!.width)).toBeLessThan(1);
+    expect(Math.min(target!.width, target!.height)).toBeGreaterThanOrEqual(44);
+    await ends.getByRole('button', { name: 'Target' }).tap();
+    await expect(ends.getByRole('button', { name: 'Target' })).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({ path: info.outputPath('ends.png') });
+    await page.locator('.eb-open').scrollIntoViewIfNeeded();
     await page.locator('.eb-open').tap();
     await expect(page.locator('.eb-back')).toBeVisible();
     expect(await wrong(), 'an effect is open').toEqual([]);

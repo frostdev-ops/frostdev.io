@@ -13,13 +13,18 @@ export const isLine = (where: Where): boolean => where === 'beam';
 /** Kinds that the library puts on somebody and not at a place. */
 export const onBody = (where: Where): boolean => where === 'aura' || where === 'cast' || where === 'orb' || where === 'cone';
 
+/** What was told to fly, and a bolt that was given no place to stand. */
+export const isFlying = (where: Where, step: Pick<Step, 'fly' | 'along'>): boolean => step.fly !== null || (where === 'bolt' && step.along === null);
 /** What goes from one end to the other: a line, or what flies. */
-export const crosses = (where: Where, step: Pick<Step, 'fly'>): boolean => isLine(where) || where === 'bolt' || step.fly !== null;
-/** The ends a play needs. "far": all of it stands at the target, so the one place it is given is the target. */
-export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): 'start' | 'far' | 'both' {
+export const crosses = (where: Where, step: Pick<Step, 'fly' | 'along'>): boolean => isLine(where) || isFlying(where, step);
+/** The ends a play needs. "far": all of it stands at the target, so the one place it is given is the target. "pair": somebody and their target,
+    because something of it belongs on a body and nothing flies or stands on the way. "both": two places. */
+export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): 'start' | 'far' | 'pair' | 'both' {
   if (steps.some((s) => crosses(s.where, s.step))) return 'both';
   const stands = steps.map((s) => s.step.along ?? 0);
-  return stands.every((a) => a <= 0) ? 'start' : stands.every((a) => a >= 1) ? 'far' : 'both';
+  if (stands.every((a) => a <= 0)) return 'start';
+  if (stands.every((a) => a >= 1)) return 'far';
+  return steps.some((s) => onBody(s.where)) && stands.every((a) => a <= 0 || a >= 1) ? 'pair' : 'both';
 }
 
 const HEIGHTS: Partial<Record<Where, number>> = { aura: 1, orb: 1, hit: 1.05, bolt: 1.05, beam: 1.15, cone: 1.15 };
