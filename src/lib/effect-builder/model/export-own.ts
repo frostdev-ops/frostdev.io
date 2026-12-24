@@ -5,9 +5,9 @@ import type { Effect, Layer, Library, Project } from '../types.ts';
 import { bake, type Baked } from './bake.ts';
 import { lengthOf, LIMITS, safePath, tidyNumbers, type Problem } from './block.ts';
 import { blockFile, inline } from './format.ts';
-import { bodyHeight, kilnNeeded, METRES, onBody } from './library.ts';
+import { bodyHeight, crosses, kilnNeeded, METRES, onBody, reachOf } from './library.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
-import { flight, hasTwoEnds, prepare, type Prepared } from './prepare.ts';
+import { flight, prepare, type Prepared } from './prepare.ts';
 import { parseHex, round, same } from './values.ts';
 import type { Code } from './export-library.ts';
 
@@ -42,6 +42,12 @@ export interface OwnExport {
   problems: Problem[];
 }
 
+/** Whom the C# takes: one place, somebody, two places, or somebody and their target. */
+type Takes = 'at' | 'who' | 'ends' | 'pair';
+const TAKES: Record<Takes, string> = { at: 'WorldPosition at', who: 'EntityId who', ends: 'WorldPosition from, WorldPosition to', pair: 'EntityId who, EntityId target' };
+const far = (step: Prepared): boolean => (step.step.along ?? 0) >= 1;
+const between = (step: Prepared): boolean => (step.step.along ?? 0) > 0 && !far(step);
+
 /** Where a step sits: on somebody it has the height of its kind unless it says one. */
 export function placeOf(step: Prepared, somebody: boolean): { hand: boolean; offset: Offset } {
   const { up, side, ahead } = step.step;
@@ -57,7 +63,7 @@ const playOf = (s: Prepared) => ({ tint: s.worn, size: s.step.size, speed: s.ste
 function apart(made: Made[], somebody: boolean): string | null {
   const steps = made.map((m) => m.steps[0]);
   const all = (of: (s: Prepared) => unknown) => steps.every((s) => same(of(s), of(steps[0])));
-  if (hasTwoEnds(steps) || steps.some((s) => s.step.along !== null)) return 'some of them fly, run along a line or stand along the way, and one block cannot do that';
+  if (reachOf(steps) === 'both') return 'some of them fly, run along a line or stand at the target or on the way to it, and one block cannot do that';
   if (!all((s) => [placeOf(s, somebody), turnOf(s)])) return 'they do not all sit at the same place and point the same way';
   if (!made.every((m) => same(m.parameters, made[0].parameters))) return 'they are played with different numbers, and one effect has each number once';
   if (steps.some((s) => s.step.for !== null || s.step.in || s.step.out)) return 'some have their own end or fade';
@@ -152,7 +158,8 @@ function toldEnd(m: Made, body: boolean): number | null {
   return body || speed < 1 ? Math.ceil(((lengthOf(m.block) + 0.5) / speed) * 10) * 100 : null;
 }
 
-function code(title: string, slug: string, made: Made[], somebody: boolean, ends: boolean, modId: string): string {
+function code(title: string, slug: string, made: Made[], takes: Takes, modId: string): string {
+  const ends = takes === 'ends', somebody = takes === 'who' || takes === 'pair';
   const calls = made
     .map((m) => ({ m, at: made.length === 1 && m.steps.length > 1 ? 0 : m.steps[0].step.at }))
     .sort((a, b) => a.at - b.at);
@@ -198,7 +205,7 @@ function code(title: string, slug: string, made: Made[], somebody: boolean, ends
       if (step.line) args.push(`scale: distance / ${METRES}f`);
     } else if (somebody) {
       need.numerics ||= shifted || turned;
-      args.push(id, 'who', hand ? 'Slot.HandR' : 'Slot.Root');
+      args.push(id, takes === 'pair' && far(step) ? 'target' : 'who', hand ? 'Slot.HandR' : 'Slot.Root');
       if (turned) args.push(`new Offset(${vector(offset)}, default, ${rotation(turn)})`);
       else if (shifted) args.push(`new Offset(${vector(offset)})`);
     } else {
@@ -212,10 +219,10 @@ function code(title: string, slug: string, made: Made[], somebody: boolean, ends
     const seconds = flies ? flight(step.step) : 0;
     if (flies) args.push(`lifetime: TimeSpan.FromSeconds(${round(seconds + 0.5, 2)})`);
     else {
-      const ms = life.ms ?? toldEnd(m, somebody && !ends);
+      const ms = life.ms ?? toldEnd(m, somebody);
       if (ms !== null) args.push(`lifetime: TimeSpan.FromMilliseconds(${Math.round(ms)})`);
     }
-    call = `Vfx.${somebody && !ends ? 'PlayOn' : 'PlayAt'}(${args.join(', ')});`;
+    call = `Vfx.${somebody ? 'PlayOn' : 'PlayAt'}(${args.join(', ')});`;
     if (flies) {
       const bolt = `bolt${++handles}`;
       body.push(`var ${bolt} = ${call}`, `_ = Fly(${bolt}, from, to, facing, ${round(seconds, 3)}, ${f(step.step.arc)});`);
@@ -224,7 +231,6 @@ function code(title: string, slug: string, made: Made[], somebody: boolean, ends
   }
 
   const waits = body.some((l) => l.startsWith('await '));
-  const takes = ends ? 'WorldPosition from, WorldPosition to' : somebody ? 'EntityId who' : 'WorldPosition at';
   const helpers: string[] = [];
   if (need.between)
     helpers.push('private static WorldPosition Between(WorldPosition a, WorldPosition b, double t) =>\n        new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);');
@@ -252,7 +258,7 @@ internal static class ${className(slug)}
 {
     private const string Mod = "${modId}";   // your mod's id
 
-    internal static ${waits ? 'async Task' : 'void'} Play(${takes})
+    internal static ${waits ? 'async Task' : 'void'} Play(${TAKES[takes]})
     {
         ${body.join('\n        ')}
     }${helpers.map((h) => `\n\n    ${h}`).join('')}
@@ -303,11 +309,16 @@ function filesOf(library: Library, effects: Effect[]) {
 
 export function exportOwn(library: Library, project: Project, options: { modId?: string } = {}): OwnExport | null {
   const modId = modIdOf(options.modId);
-  const { steps, problems } = prepare(library, project);
-  if (!steps.length) return null;
+  const { steps: all, problems } = prepare(library, project);
+  if (!all.length) return null;
   const slug = slugOf(project.name);
-  const ends = hasTwoEnds(steps);
-  const somebody = !ends && steps.some((s) => onBody(s.where));
+  const reach = reachOf(all);
+  // where all stand at the target, that is the one place there is
+  const steps = reach === 'far' ? all.map((s) => ({ ...s, step: { ...s.step, along: null } })) : all;
+  // what neither flies nor stands on the way can go with two that move
+  const body = steps.some((s) => onBody(s.where)), way = steps.some((s) => crosses(s.where, s.step) || between(s));
+  const takes: Takes = reach !== 'both' ? (body ? 'who' : 'at') : body && !way ? 'pair' : 'ends';
+  const ends = takes === 'ends', somebody = takes === 'who' || takes === 'pair';
   const { made, combined, why } = make(library, steps, slug, somebody, problems);
   if (!made.length) return null;
 
@@ -315,6 +326,7 @@ export function exportOwn(library: Library, project: Project, options: { modId?:
   const notes: string[] = [];
   if (steps.some((s) => s.step.in || s.step.out)) notes.push('Fade in and fade out are not in this export.');
   if (steps.some((s) => s.step.spin)) notes.push('"spin" is not in this export.');
+  if (reach === 'far') notes.push(`Everything here stands at the target: give Play the target as "${takes}".`);
   if (ends && steps.some((s) => s.where === 'bolt' && s.step.fly === null && s.step.along === null)) notes.push('What flies without a speed of its own goes 20 meters a second (fly=20).');
   const { files, missing } = filesOf(library, Object.values(effects));
   for (const file of missing) notes.push(`"${file}" is not from the library: add it to your mod yourself.`);
@@ -323,7 +335,7 @@ export function exportOwn(library: Library, project: Project, options: { modId?:
 
   const unique = made.filter((m, i) => made.findIndex((o) => o.name === m.name) === i);
   const refs = unique.map((m) => ({ title: m.name, code: `"vfx": ${inline(vfxOf(m))}` }));
-  const csharp = { title: `${className(slug)}.cs`, code: code(project.name, slug, made, somebody, ends, modId) };
+  const csharp = { title: `${className(slug)}.cs`, code: code(project.name, slug, made, takes, modId) };
   const blocks = { path: `blocks/${slug}.json`, text: blockFile(effects, `${project.name}: made with the Effect Builder from effects of ${library.name} ${library.version}.`) };
   const readme = `${project.name}
 

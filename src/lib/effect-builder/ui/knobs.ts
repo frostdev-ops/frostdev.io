@@ -7,7 +7,7 @@ import { colorField, tintSwatches } from './controls/color.ts';
 import { namedNumber } from './controls/number.ts';
 import { placeMaps } from './controls/place.ts';
 import { slider } from './controls/slider.ts';
-import { fold, part } from './controls/small.ts';
+import { fold, part, segments } from './controls/small.ts';
 import { NEW_BOLT } from './choices.ts';
 import { fill, h, icon, perFrame, signButton } from './dom.ts';
 import { lengthOfUsed, spanOf } from './light.ts';
@@ -56,7 +56,11 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
     const now = step();
     maps.set({ side: now.side, ahead: now.ahead, up: now.up, yaw: now.yaw, radius: Math.max(0.15, ((info?.metres ?? 2) / 2) * now.size), base: flat ? 0 : (info?.up ?? 1), flat, points: where === 'cone' || line || where === 'bolt', color: colorOf(studio, now) });
   });
-  const place = part('Place', maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, 'Meters over the feet. 0 leaves it where it belongs'), number('Turned', 'yaw', '°', 5, 'Degrees to the right')));
+  // who it is for, where one looks first. What goes from one to the other has no such place
+  const end = bind(segments<number>({ label: 'Stands at', choices: [{ value: 0, label: 'Caster', tip: 'Where the play starts' }, { value: 1, label: 'Target', tip: 'At the other end, 10 meters ahead' }], change: (v) => (edit({ along: v || null }, 'end'), done()) }), () => step().along ?? 0);
+  const whose = h('div', { class: 'eb-knob eb-knob-end' }, h('span', { class: 'eb-knob-name' }, 'Stands at'), end);
+  also(() => void (whose.hidden = line || where === 'bolt' || Boolean(step().fly)));
+  const place = part('Place', whose, maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, 'Meters over the feet. 0 leaves it where it belongs'), number('Turned', 'yaw', '°', 5, 'Degrees to the right')));
 
   // time, in seconds; the project holds milliseconds
   const time = (label: string, tip: string, value: () => number | null, change: (seconds: number) => void, empty?: string) => bind(namedNumber({ label, tip, unit: 's', step: 0.05, min: 0, max: 600, empty, change, done }), value);

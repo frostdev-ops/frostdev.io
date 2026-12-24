@@ -3,7 +3,7 @@
 import type { Library, LibraryEffect, Project, Step } from '../types.ts';
 import { LIMITS, type Problem } from './block.ts';
 import { countOf } from './advice.ts';
-import { bareColor, contractClass, effectNamed, kilnNeeded, onBody, tintWord } from './library.ts';
+import { bareColor, contractClass, effectNamed, kilnNeeded, onBody, reachOf, tintWord } from './library.ts';
 import { modIdOf, slugOf } from './names.ts';
 import { effectOf, newProject } from './project.ts';
 import { num, round } from './values.ts';
@@ -105,7 +105,7 @@ function blockLine(library: Library, step: Step, info: LibraryEffect, count: num
   const more = ([['speed', step.speed], ['brightness', step.brightness], ['count', count]] as const).filter(([, v]) => num(v) !== '1');
   if (more.length) parts.push(`"parameters": { ${more.map(([k, v]) => `"${k}": ${num(v)}`).join(', ')} }`);
   const notes = ['For mods without code. It goes wherever a block takes a "vfx".'];
-  const lost = [step.at && 'the start', (step.yaw || step.pitch || step.spin) && 'the turn', (step.in || step.out) && 'the fades', step.fly !== null && 'the flight'].filter((x) => typeof x === 'string');
+  const lost = [step.at && 'the start', step.along !== null && 'the place on the way', (step.yaw || step.pitch || step.spin) && 'the turn', (step.in || step.out) && 'the fades', step.fly !== null && 'the flight'].filter((x) => typeof x === 'string');
   if (lost.length) notes.push(`This line leaves out ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} and ` : ''}${lost.at(-1)}: a block file has no word for that.`);
   if (info.where === 'beam') notes.push('In a block file a line keeps its 10 meters and points where the block points.');
   if (info.pitch) notes.push('A block file cannot turn an effect, so this one would stand upright there.');
@@ -115,7 +115,11 @@ function blockLine(library: Library, step: Step, info: LibraryEffect, count: num
 }
 
 export function exportLibrary(library: Library, project: Project, modId = 'my-mod'): LibraryExport {
-  const { steps, lines, problems } = toLines(library, project);
+  const { steps: named, lines: said, problems } = toLines(library, project);
+  const reach = reachOf(named.map((step) => ({ where: effectNamed(library, step.use)!.where, step })));
+  // where all stand at the target, that is the one place there is
+  const steps = reach === 'far' ? named.map((s) => ({ ...s, along: null })) : named;
+  const lines = reach === 'far' ? steps.map((s) => stepWords(library, s.use, s)) : said;
   const range = versionRange(library.version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
@@ -131,9 +135,8 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
 
   const where = steps.map((s) => effectNamed(library, s.use)!.where);
   const many = steps.length > 1;
-  const kind: Kind = many
-    ? where.some((w) => w === 'beam' || w === 'bolt') ? 'line' : where.some(onBody) ? 'who' : 'at'
-    : where[0] === 'beam' ? 'line' : where[0] === 'bolt' ? 'fly' : where[0] === 'aura' || where[0] === 'cast' ? 'who' : 'at';
+  const kind: Kind = !many && where[0] === 'bolt' ? 'fly' : reach === 'both' ? 'line'
+    : (many ? where.some(onBody) : where[0] === 'aura' || where[0] === 'cast') ? 'who' : 'at';
   const way = WAYS[kind];
   // in a play with others a bolt has to be told to fly
   const all = lines.map((line, i) => (many && where[i] === 'bolt' && steps[i].along === null && steps[i].fly === null ? `${line} fly=20` : line));
@@ -142,7 +145,7 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
 
   const mine = `${modIdOf(modId)}:${slugOf(project.name)}`;
-  const csharpNote = `${way.hint} Write "using ${library.name};" at the top of the file. Your project needs ${library.name}.dll: take it out of the library's package and put it in a folder "lib". In kiln.mod.json, under dependencies: ${needs.dependency}`;
+  const csharpNote = `${reach === 'far' ? `Everything here stands at the target: give it the target as "${way.takes}". ` : ''}${way.hint} Write "using ${library.name};" at the top of the file. Your project needs ${library.name}.dll: take it out of the library's package and put it in a folder "lib". In kiln.mod.json, under dependencies: ${needs.dependency}`;
   const add = many && !short;
   const projectFile = {
     title: 'Your project file',

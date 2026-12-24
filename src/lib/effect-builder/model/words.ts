@@ -329,9 +329,9 @@ export function toLines(library: Library, project: Project): Play {
     if (name) steps.push({ ...step, use: name });
     else problems.push({ level: 'warn', step: step.id, message: `The library does not have "${step.use}", so these words leave it out. Export "on its own" to keep it.` });
   }
-  // "along" only means something in a play with two ends: one with a line, or with something that flies
+  // a line has no place on the way, and where nothing goes from one end to the other, all stand at the start anyway
   const line = steps.length > 1 && steps.some((s) => s.fly !== null || isLine(effectNamed(library, s.use)!.where));
-  const tidy = steps.map((s) => (s.along !== null && (!line || isLine(effectNamed(library, s.use)!.where)) ? { ...s, along: null } : s));
+  const tidy = steps.map((s) => (s.along !== null && (isLine(effectNamed(library, s.use)!.where) || (s.along <= 0 && !line)) ? { ...s, along: null } : s));
   return { steps: tidy, lines: tidy.map((s) => stepWords(library, s.use, s)), problems };
 }
 

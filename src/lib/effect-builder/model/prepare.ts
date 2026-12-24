@@ -65,7 +65,5 @@ export function prepare(library: Library, project: Project): { steps: Prepared[]
   return { steps, problems };
 }
 
-/** A play with two ends: something in it runs along a line or flies. */
-export const hasTwoEnds = (steps: readonly Prepared[]): boolean => steps.some((s) => s.line || s.step.fly !== null || s.where === 'bolt');
 /** Seconds something takes to fly the usual way. */
 export const flight = (step: Step): number => METRES / (step.fly ?? FLY);

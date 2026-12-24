@@ -1,5 +1,5 @@
 // What the model asks the library. The library's name and id are only ever taken from what the importer wrote.
-import type { Library, LibraryEffect, LibrarySequence, Where } from '../types.ts';
+import type { Library, LibraryEffect, LibrarySequence, Step, Where } from '../types.ts';
 import { parseHex, toHex } from './values.ts';
 
 /** Loops that show a fixed number of things at any speed (Show.Steady in the library). Every other slowed loop also thins out. */
@@ -12,6 +12,15 @@ export const sequenceNamed = (library: Library, name: string): LibrarySequence |
 export const isLine = (where: Where): boolean => where === 'beam';
 /** Kinds that the library puts on somebody and not at a place. */
 export const onBody = (where: Where): boolean => where === 'aura' || where === 'cast' || where === 'orb' || where === 'cone';
+
+/** What goes from one end to the other: a line, or what flies. */
+export const crosses = (where: Where, step: Pick<Step, 'fly'>): boolean => isLine(where) || where === 'bolt' || step.fly !== null;
+/** The ends a play needs. "far": all of it stands at the target, so the one place it is given is the target. */
+export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): 'start' | 'far' | 'both' {
+  if (steps.some((s) => crosses(s.where, s.step))) return 'both';
+  const stands = steps.map((s) => s.step.along ?? 0);
+  return stands.every((a) => a <= 0) ? 'start' : stands.every((a) => a >= 1) ? 'far' : 'both';
+}
 
 const HEIGHTS: Partial<Record<Where, number>> = { aura: 1, orb: 1, hit: 1.05, bolt: 1.05, beam: 1.15, cone: 1.15 };
 /** Metres over the feet where an effect of this kind sits on a body (mod/src/Show.cs, Belongs). What is cast goes into the right hand. */

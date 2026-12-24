@@ -80,6 +80,44 @@ test('steps at one place become one effect, others stay apart', needsLibrary, ()
   }
 });
 
+test('what stands at the target goes there in every export, also when nothing flies', needsLibrary, () => {
+  const plays = (text) => m.exportOwn(library, of(text)).csharp.code.split('\n').filter((l) => / Play\(| Vfx\.Play/.test(l)).map((l) => l.trim());
+  const uses = (text) => m.exportLibrary(library, of(text, 'Two')).csharp.code.map((c) => c.code).filter((c) => /^Fx\./.test(c));
+
+  // somebody casts, somebody else is hit
+  const [head, cast, hit] = plays('cast-spark; hit-star along=1 at=300');
+  assert.match(head, /Play\(EntityId who, EntityId target\)$/);
+  assert.match(cast, /cast-spark"\), who, Slot\.HandR/);
+  assert.match(hit, /hit-star"\), target, Slot\.Root, new Offset\(new Vector3\(0f, 1\.05f, 0f\)\)/);
+  assert.deepEqual(uses('cast-spark; hit-star along=1 at=300'), ['Fx.Add("my-mod:two",\n    "cast-spark",\n    "hit-star along=1 at=300");', 'Fx.Line("my-mod:two", from, to);']);
+  assert.match(m.exportLibrary(library, of('cast-spark; hit-star along=1')).contract.code[0].code, /server\.line/);
+
+  // two places, and one on the way: nothing of it is on a body, or not on one of the two
+  const ground = plays('ground-smoke; ground-frost along=1');
+  assert.match(ground[0], /Play\(WorldPosition from, WorldPosition to\)$/);
+  assert.match(ground[1], /, from, facing/);
+  assert.match(ground[2], /, to, facing/);
+  assert.match(plays('cast-spark; hit-star along=0.5').at(-1), /Between\(from, to, 0\.5\)/);
+  assert.deepEqual(uses('hit-star along=0.5'), ['Fx.Line("hit-star along=0.5", from, to);']);
+  assert.match(m.exportLibrary(library, of('hit-star along=0.5')).block.note, /leaves out the place on the way/);
+
+  // all of it at the target: that is the one place, and it can be one effect again
+  assert.match(plays('hit-star along=1')[0], /Play\(WorldPosition at\)$/);
+  assert.deepEqual(uses('hit-star along=1'), ['Fx.Play("hit-star", at);']);
+  assert.match(m.exportLibrary(library, of('hit-star along=1')).csharp.note, /^Everything here stands at the target/);
+  const both = m.exportOwn(library, of('ground-smoke along=1; ground-frost along=1 at=200'));
+  assert.deepEqual([both.combined, both.notes], [true, ['Everything here stands at the target: give Play the target as "at".']]);
+
+  // what flies takes the rest along, as before
+  assert.match(plays('cast-spark; bolt-flame fly=20; hit-star along=1 at=500').at(-1), /, to, facing/);
+  // the start is where everything stands that says nothing
+  assert.equal(m.exportOwn(library, m.addStep(m.addStep(m.newProject(), 'ground-smoke', { along: 0 }).project, 'ground-frost').project).combined, true);
+});
+
+test('the place at the target stays in the words', needsLibrary, () => {
+  for (const text of ['hit-star along=1', 'cast-spark; hit-star along=1 at=300', 'hit-star along=0.25; hit-star along=0.75 at=100']) assert.equal(m.toText(library, of(text)), text);
+});
+
 test('the words, the C# and the block line for a mod that uses the library', needsLibrary, () => {
   const one = m.exportLibrary(library, of('aura-motes tint=holy'));
   assert.equal(one.csharp.code[0].code, 'Fx.Play("aura-motes tint=holy", who);');

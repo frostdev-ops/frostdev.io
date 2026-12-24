@@ -98,6 +98,42 @@ test('an effect is added, changed, opened, taken back, kept and exported', async
   expect(errors).toEqual([]);
 });
 
+test('a hit is put on the target, and both exports know two ends', async ({ page }, info) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  const find = page.getByRole('searchbox', { name: 'Search effects' }), stands = page.getByRole('group', { name: 'Stands at' });
+  const add = async (name: string) => {
+    await find.fill(name);
+    await page.locator('.eb-card', { hasText: name }).first().hover();
+    await page.getByRole('button', { name: `Add ${name}`, exact: true }).click();
+  };
+  // what runs from one end to the other stands at neither
+  await add('beam-ray');
+  await expect(page.locator('.eb-knobs h2')).toHaveText('beam-ray');
+  await expect(stands).toBeHidden();
+  await empty(page);
+
+  await add('cast-spark');
+  await add('hit-star');
+  await expect(page.locator('.eb-knobs h2')).toHaveText('hit-star');
+  await expect(stands.getByRole('button', { name: 'Caster' })).toHaveAttribute('aria-pressed', 'true');
+  await stands.getByRole('button', { name: 'Target' }).click();
+  await expect(stands.getByRole('button', { name: 'Target' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(stands.getByRole('button', { name: 'Caster' })).toHaveAttribute('aria-pressed', 'false');
+  await page.screenshot({ path: info.outputPath('target.png') });
+
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
+  await sheet.getByRole('button', { name: /^With / }).click();
+  await expect(sheet).toContainText(/"hit-star[^"]* along=1"/);
+  await expect(sheet).toContainText('Fx.Line("my-mod:my-effect", from, to);');
+  await sheet.getByRole('button', { name: /^On its own/ }).click();
+  await expect(sheet).toContainText('Play(EntityId who, EntityId target)');
+  expect(errors).toEqual([]);
+});
+
 test('an effect is pulled onto the time line and moved there', async ({ page }) => {
   await open(page);
   await started(page);
