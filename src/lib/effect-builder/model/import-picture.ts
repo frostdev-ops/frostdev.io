@@ -330,6 +330,18 @@ export function guessSheet(picture: Raw): Grid | null {
   return shape >= 0.25 && shape <= 4 ? grid : null;
 }
 
+/** What a file says about itself: "flames_4x4" has 4 columns and 4 rows. Not when the picture does not divide that way, or its cells would
+    be tiny: then it says how large something is. */
+function namedGrid({ name, frames }: Source): Grid | null {
+  const said = /(?:^|\D)(\d{1,2})x(\d{1,2})(?!\d)/i.exec(name), columns = Number(said?.[1]), rows = Number(said?.[2]), [first] = frames;
+  if (!said || frames.length > 1 || columns * rows < 2 || Math.max(columns, rows) > 12 || first.width % columns || first.height % rows) return null;
+  return Math.min(first.width / columns, first.height / rows) >= 8 ? { columns, rows } : null;
+}
+/** The grid a sheet most likely has, by its name or by how it looks. */
+export const gridOf = (source: Source): Grid | null => (source.frames.length > 1 ? null : (namedGrid(source) ?? guessSheet(source.frames[0])));
+/** What to call it: the grid is no part of the name. */
+export const calledOf = (source: Source): string => (namedGrid(source) ? source.name.replace(/[\s_-]*\d{1,2}x\d{1,2}(?=\D*$)/i, '').trim() : '') || source.name;
+
 const isPower = (n: number): boolean => n > 0 && (n & (n - 1)) === 0;
 const nextPower = (n: number): number => 2 ** Math.ceil(Math.log2(Math.max(1, n) - 1e-9));
 const lowerPower = (n: number): number => 2 ** Math.floor(Math.log2(n));
@@ -338,7 +350,7 @@ const nearestPower = (n: number): number => 2 ** Math.round(Math.log2(n));
 /** What the dialog starts with. */
 export function defaultChoices(source: Source): Choices {
   const first = source.frames[0];
-  const grid = source.frames.length === 1 ? guessSheet(first) : null;
+  const grid = gridOf(source);
   const background = plainBackground(first);
   const many = source.frames.length > 1 || grid !== null;
   const trim = background !== 'keep' || hasAlpha(first);

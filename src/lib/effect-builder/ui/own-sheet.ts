@@ -24,7 +24,7 @@ export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: 
     it.close();
     if (picture) takeInto(studio, picture, stem(path), path);
     o.used();
-  }, 'eb-light');
+  });
   const fresh = act('plus', 'New effect', () => {
     const { project, name: called } = effectFromPicture(studio.project, studio.library, path);
     it.close();
@@ -40,7 +40,7 @@ export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: 
   });
   const it = sheet(root, 'Your picture', 'eb-owning', h('div', { class: 'eb-own-in' },
     h('div', { class: 'eb-bring-see' }, h('div', { class: 'eb-bring-both' }, h('figure', { class: 'eb-comes-out' }, reel.node)), h('div', { class: 'eb-bring-under' }, grounds.node)),
-    h('div', { class: 'eb-own-about' }, h('label', { class: 'eb-mod' }, h('span', {}, 'Name'), name), about, uses, h('div', { class: 'eb-own-acts' }, fresh, into, act('folder', 'Replace', () => (it.close(), o.replace(path))), away))));
+    h('div', { class: 'eb-own-about' }, h('label', { class: 'eb-mod' }, h('span', {}, 'Name'), name), about, uses, h('div', { class: 'eb-own-acts' }, into, fresh, act('folder', 'Replace', () => (it.close(), o.replace(path))), away))));
 
   function rename(): void {
     const next = renamePicture(studio.project, studio.library, path, name.value);
@@ -55,10 +55,15 @@ export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: 
     if (!picture) return it.close();
     name.value = stem(path);
     const f = picture.frames;
-    about.textContent = `${picture.width} × ${picture.height} points${f ? `, ${f.columns * f.rows} frames` : ''}, ${memoryText(memoryOf(picture))} of the memory that all mods share for effect pictures. In your mod it is ${path}.`;
+    fill(about, `${picture.width} × ${picture.height} points${f ? `, ${f.columns * f.rows} frames` : ''}, ${memoryText(memoryOf(picture))} of the memory that all mods share for effect pictures. In your mod it is `, h('code', {}, path), '.');
     const places = placesOf(studio.project, path);
     fill(uses, h('h3', {}, places.length ? 'Used by' : 'Not used yet'), places.length ? h('ul', {}, places.slice(0, 8).map((x) => h('li', {}, x)), places.length > 8 ? h('li', {}, `and ${places.length - 8} more`) : null) : h('p', { class: 'eb-hint' }, 'A picture nothing uses does not go into your mod.'));
-    into.hidden = !studio.opened || studio.layer === null;
+    // not where it is already; and whoever is in a layer most likely wants it there
+    const layer = studio.opened && studio.layer !== null && studio.layer.texture !== path;
+    into.hidden = !layer;
+    into.classList.toggle('eb-main', layer);
+    fresh.classList.toggle('eb-main', !layer);
+    fresh.classList.toggle('eb-box', layer);
   }
   it.node.addEventListener('close', () => (reel.run(false), reel.show(null)));
   reel.ground('dark');
@@ -78,7 +83,7 @@ export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: 
       }
       it.open();
       reel.run(true);
-      fresh.focus({ preventScroll: true });
+      (into.hidden ? fresh : into).focus({ preventScroll: true });
     },
   };
 }

@@ -233,6 +233,23 @@ test('a sheet is guessed from the gaps in it, a single shape is not one', () => 
   assert.equal(m.defaultChoices({ name: 'x', frames: [onBlack] }).blend, 'additive');
 });
 
+test('a file that says its grid is believed when the picture divides that way', () => {
+  const full = raw(256, 128, () => [90, 90, 90, 255]), of = (name, frames = [full]) => ({ name, frames });
+  for (const [name, grid, called] of [
+    ['flames_4x2', { columns: 4, rows: 2 }, 'flames'],
+    ['Big Smoke 8X4 loop', { columns: 8, rows: 4 }, 'Big Smoke loop'],
+    ['4x2', { columns: 4, rows: 2 }, '4x2'],
+    ['flames_3x2', null, 'flames_3x2'],
+    ['icon_32x32', null, 'icon_32x32'],
+    ['icon_256x128', null, 'icon_256x128'],
+    ['one_1x1', null, 'one_1x1'],
+  ]) {
+    assert.deepEqual(m.defaultChoices(of(name)).grid, grid, name);
+    assert.equal(m.calledOf(of(name)), called);
+  }
+  assert.equal(m.defaultChoices(of('walk_4x2', [full, full])).grid, null);
+});
+
 test('what a picture costs in the game is counted as Kiln counts it', () => {
   assert.equal(m.memoryOf({ width: 256, height: 256 }), 2 * 65536);
   assert.equal(m.memoryOf({ width: 2048, height: 2048 }), 86 * 65536);

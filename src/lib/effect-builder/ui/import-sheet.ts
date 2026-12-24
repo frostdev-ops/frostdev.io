@@ -1,7 +1,7 @@
 // Bringing a picture: it is guessed what it is, everything about it can be changed while one sees what comes out, and it ends as an effect
 // on the stage, in the layer one is in, or in the place of another picture.
 import type { OwnPicture, Project } from '../types.ts';
-import { blank, defaultChoices, encodePicture, guessSheet, makePicture, memoryOf, removeBackground, whitened, type Background, type Choices, type MadePicture, type Raw, type Source } from '../model/import-picture.ts';
+import { blank, calledOf, defaultChoices, encodePicture, gridOf, makePicture, memoryOf, removeBackground, whitened, type Background, type Choices, type MadePicture, type Raw, type Source } from '../model/import-picture.ts';
 import { addPicture, effectFromPicture, ownOf, replacePicture, setLayer, withPicture } from '../model/project.ts';
 import { PICTURE_FILES, readPictureFiles } from '../model/read-picture.ts';
 import { numberField } from './controls/number.ts';
@@ -174,7 +174,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
     // frames that are not there yet have to be brought
     if (next === 'frames' && source.frames.length < 2) return file.click();
     kind = next;
-    change({ grid: next === 'sheet' ? (choices.grid ?? guessSheet(source.frames[0]) ?? { columns: 4, rows: 4 }) : null, ...(sized ? {} : { size: next === 'one' ? 512 : 1024 }) });
+    change({ grid: next === 'sheet' ? (choices.grid ?? gridOf(source) ?? { columns: 4, rows: 4 }) : null, ...(sized ? {} : { size: next === 'one' ? 512 : 1024 }) });
   }
 
   /** A small copy of one frame, for the choices one makes by looking. */
@@ -233,7 +233,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
     paint(from, next.frames[0]);
     vars(whole, { '--wide': String(next.frames[0].width / next.frames[0].height) });
     fill(strip, next.frames.slice(0, 24).map((f) => paint(h('canvas'), f)), next.frames.length > 24 ? h('span', {}, `and ${next.frames.length - 24} more`) : null);
-    if (!instead) name.value = next.name;
+    if (!instead) name.value = calledOf(next);
     draw();
     make();
   }
@@ -288,7 +288,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
     }
     if (mine !== turn || !it.node.open) return;
     const no = (text: string) => fill(problem, icon('warn'), h('span', {}, text));
-    const wanted = name.value.trim() || source.name;
+    const wanted = name.value.trim() || calledOf(source);
     if (way === 'instead') {
       const next = replacePicture(studio.project, instead!, picture);
       if (!next.path) return void no(next.problem!);

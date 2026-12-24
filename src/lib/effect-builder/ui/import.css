@@ -99,6 +99,7 @@
 .eb-own-about { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 20px 24px 20px 6px; }
 .eb-own-about .eb-mod input { flex: 1; min-width: 0; width: auto; }
 .eb-own-about .eb-hint { overflow-wrap: anywhere; }
+.eb-own-about code { display: inline-block; max-width: 100%; }
 .eb-uses ul { display: grid; gap: 5px; list-style: none; color: var(--eb-dim); font-size: 13.5px; }
 .eb-own-acts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: auto; }
 
