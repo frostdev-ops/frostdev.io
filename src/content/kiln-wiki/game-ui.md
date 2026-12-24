@@ -126,6 +126,9 @@ Version 32.8 ported the confirm dialog and chest, factory and altar screens to c
 `Ui.CreateCharacterPreview(width, height)` creates a view of the player's character. Draw it with
 `UiDraw.CharacterPreview` or `RenderDraw.CharacterPreview`. Check `Capabilities.Is(Ui.CharacterPreviewCapability)`;
 `State` is `Waiting` until a picture is ready and `Detail` explains a wait or failure. Dispose the preview when done.
+Before **0.2.0-dev.33.31** neither this preview nor `Ui.CreateEntityPreview` ever drew in a game: they stayed `Waiting`.
+They should draw from 33.31 on, which has not been seen in a running game yet. If one stays `Waiting`, send us the
+`kiln.preview` line of `kiln.log`.
 Since **0.2.0-dev.32.30** (mod API **0.2.51**), `UiCharacterPreview.Rotation` sets the character's yaw in radians (`0` is
 the default front-facing view; any finite float is accepted; `NaN` or infinity throws `ArgumentOutOfRangeException`).
 Changing `Rotation` is safe from any thread, updates the next rendered frame without dropping `Ready`, and stays a harmless

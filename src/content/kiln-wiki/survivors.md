@@ -101,7 +101,8 @@ The same plan goes in `blocks/*.json` under `routines` (`startMinute`, `endMinut
   covering the minute wins; a minute no window covers runs the fallback (vanilla, idle or roam).
 - **Sleep is the game's own sleep.** It's refused when the game's sleep time for that villager hasn't come, and the fallback
   runs. A plan can't make anyone sleep by day. While a plan's task is idle, roam, sit or inspect, the villager also stays up
-  at night.
+  at night. Since **0.2.0-dev.33.31** a villager who is asleep, or on the way to bed, when such a task's routine starts,
+  changes or resumes gets up right away instead of waiting for the game's wake-up hour (not yet seen in a running game).
 - **One owner per villager.** Another mod's `Assign`, `Remove` or `Resume` answers `Ok = false` with `OwnedBy:<mod>`.
 - **Manual commands suspend a routine.** `Villager.GoTo`, `Teleport`, `Stay`, `Follow` and a player's summon tool suspend it
   until the owner calls `Routines.Resume`.

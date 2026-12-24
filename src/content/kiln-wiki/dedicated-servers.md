@@ -452,6 +452,11 @@ the backup marked "before mods off". The launcher checks every file first and ba
 puts the files back all together or not at all. Then start the server once Kiln's mods load again, or the world loses
 them again.
 
+Since **0.2.0-dev.33.31** a restore that a power cut stops is taken back at the next start through the launcher or
+`kilnctl run`, which says so. If the world was played on for more than ten minutes after the restore began, it stays as
+it is, and what the restore had put aside is on the Backups list. Folders named `before-restore-...` are listed there too
+and can be restored like any backup.
+
 ### The network receive budget (0.2.0-dev.32.9)
 
 The game handles every waiting incoming packet before it sends anything, so an overloaded server could stop sending for

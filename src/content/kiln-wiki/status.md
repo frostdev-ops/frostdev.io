@@ -14,12 +14,15 @@ game update, see [checking the game files](/kiln/wiki/eml-shroudforge#shroudforg
 
 | Game builds | What works, subject to the limits below |
 |---|---|
-| Client **27410447** | Hotfix 9 support includes large skill trees, modded ammunition, perk tooltips, character previews, mod-opened game screens and the ShroudForge profile. |
+| Client **27410447** | Hotfix 9 support includes large skill trees, modded ammunition, perk tooltips, mod-opened game screens and the ShroudForge profile. |
 | Dedicated server **27410843** | Hotfix 9 support includes offline chat, map markers, entity identity, collider queries and the ShroudForge profile. |
-| Client **27093864 / 27063612 / 27054636** | Kiln hooks, C# mods and menu; item screens and values; confirm dialog; chest, factory and Flame Altar screens opened by mods; crafting and station source screens; the station stock screen and the Gem Forge sources screen; character preview; map anchors and personal pins; mod asset icons; NPC speech and dialogue; ShroudForge's profiled in-game features |
+| Client **27093864 / 27063612 / 27054636** | Kiln hooks, C# mods and menu; item screens and values; confirm dialog; chest, factory and Flame Altar screens opened by mods; crafting and station source screens; the station stock screen and the Gem Forge sources screen; map anchors and personal pins; mod asset icons; NPC speech and dialogue; ShroudForge's profiled in-game features |
 | Dedicated server **27094742 / 27054986 / 26430253** | Kiln mods and registry edits; items, gear and gem payments; tool wear and terraforming tools; enemy targets and shelter aggro clearing; server checks for screens opened by mods; damage calculation and weapon-category speed; bounded network receive work |
 
 A feature's capability and reason say whether it is available in the running session.
+
+**Character previews** that mods show (`Ui.CreateCharacterPreview`, `Ui.CreateEntityPreview`) drew nothing before
+0.2.0-dev.33.31. The fix has not been seen in a running game yet.
 
 ## Still off
 

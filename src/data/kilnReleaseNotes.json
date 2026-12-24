@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.30",
-  "latestId": "dev-33-30",
-  "totalCount": 159,
+  "latestVersion": "0.2.0-dev.33.31",
+  "latestId": "dev-33-31",
+  "totalCount": 160,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 31,
-      "latest": "0.2.0-dev.33.30",
-      "latestId": "dev-33-30",
+      "count": 32,
+      "latest": "0.2.0-dev.33.31",
+      "latestId": "dev-33-31",
       "latestDate": "2026-12-24",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.31",
+      "id": "dev-33-31",
+      "short": "dev.33.31",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-24",
+      "title": "Safer worlds, character previews and more player animations",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods, with new room for creature mods. Your worlds are safer when the power goes out, the first start with effect mods should be much quicker, and creature mods can do more: fell trees, hit shields and hold a place in the air. Mod API 0.2.77.",
+      "apiVersion": "0.2.77",
+      "apiUnchanged": false,
+      "changeCount": 24,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A creature mod can fell trees now",
+        "Player animations: room for about 5,700 added states over all mods, instead of 204",
+        "Ui.CreateCharacterPreview and Ui.CreateEntityPreview should draw now",
+        "Gate.Read gives a creature's faction, its relations and a pet's order by name"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.31"
+    },
     {
       "version": "0.2.0-dev.33.30",
       "id": "dev-33-30",
