@@ -58,11 +58,12 @@ export function motionField(name: string, of: string, m: Moving): string {
 /** The class and the functions every motion shares. */
 export function motionHelpers(body: boolean): string[] {
   const helpers = [
+    // every field has a value here, or the compiler warns about those no step of yours uses
     `private sealed class Motion
     {
-        public float[][]? Way, Turn, Size, Brightness, Count, Tint;
-        public bool Curved, Loop;
-        public float Length, Yaw, Pitch;
+        public float[][]? Way = null, Turn = null, Size = null, Brightness = null, Count = null, Tint = null;
+        public bool Curved = false, Loop = false;
+        public float Length = 0, Yaw = 0, Pitch = 0;
         public float Speed = 1, BaseSize = 1, BaseBrightness = 1, BaseCount = 1;
     }`,
     `// Moves and changes one play along its keyframes, for so many seconds. place says where it is that long after its start.
