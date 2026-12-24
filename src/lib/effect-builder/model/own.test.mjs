@@ -146,6 +146,17 @@ test('on its own: the pictures, a module for each keyed layer and C# that moves 
   assert.ok(Object.keys(out.effects).length && name);
 });
 
+test('the small mod to try it takes pictures and keyed layers along, and says that a whole effect stays still', needsLibrary, async () => {
+  const { project, path } = await everything();
+  const plan = m.planTry(library, project);
+  assert.ok(plan.notes.some((n) => /keyframes of a whole effect/.test(n)));
+  const zip = unzipSync((await m.zipTry(plan, load)).bytes);
+  const module = plan.files.find((f) => f.keys);
+  assert.ok(zip[path].length > 0 && zip[module.path].length > 0);
+  assert.ok(strFromU8(zip[plan.blocks.path]).includes(module.path));
+  assert.ok(Object.keys(zip).every((p) => !p.endsWith('.hlsl')));
+});
+
 test('with the library: own effects and keyframes go into its file, their blocks beside it', needsLibrary, async () => {
   const { project, path, name } = await everything();
   const out = m.exportLibrary(library, project, 'My Mod');
