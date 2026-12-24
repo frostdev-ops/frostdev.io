@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.28",
-  "latestId": "dev-33-28",
-  "totalCount": 157,
+  "latestVersion": "0.2.0-dev.33.29",
+  "latestId": "dev-33-29",
+  "totalCount": 158,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 29,
-      "latest": "0.2.0-dev.33.28",
-      "latestId": "dev-33-28",
+      "count": 30,
+      "latest": "0.2.0-dev.33.29",
+      "latestId": "dev-33-29",
       "latestDate": "2026-12-23",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.29",
+      "id": "dev-33-29",
+      "short": "dev.33.29",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-23",
+      "title": "Room for large mods, and mods get ready in the background",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Large mods no longer use up the memory that saves need, mods get ready while you do other things, and there is more room for mods' effects and creatures. Mod API 0.2.75.",
+      "apiVersion": "0.2.75",
+      "apiUnchanged": false,
+      "changeCount": 10,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln sets no memory limit of its own any more",
+        "kiln cook warns where it used to refuse",
+        "kiln cook no longer cooks a creature's body twice",
+        "A render texture made in a world ends when that world stops,"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.29"
+    },
     {
       "version": "0.2.0-dev.33.28",
       "id": "dev-33-28",

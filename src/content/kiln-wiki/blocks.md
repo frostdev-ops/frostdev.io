@@ -420,12 +420,15 @@ var r = Blocks.Define("frost_burst", new VfxBlock { Particles = [ /* ... */ ] },
 // r.State: Registered, AcceptedNextStart or Refused (r.Code and r.Reason say why)
 ```
 
-New in 0.2.0-dev.29, in a player's game. The game holds a fixed number of VFX resources, and one more than that closes
-the game. On this game build it holds 2,048, of which the game's own 1,611 leave 437 for all mods together.
-`Vfx.ResourceBudget` says how many the game holds, how many the game and Kiln's mods use and how many are left, read
-from the game's own table once a client world runs (`vfx.budget`). `Blocks.Define(name, VfxBlock, options)` answers
-registered, accepted for the next start, or refused with a code and a reason, and `Blocks.GetVfxRegistration(id)` reads
-the answer later (`blocks.vfx_registration`). The game's limit itself is unchanged.
+New in 0.2.0-dev.29, in a player's game. The game's own VFX table holds 2,048 resources on this game build, of which
+the game's own 1,611 leave 437 for all mods together. Since **0.2.0-dev.33.29**, when the mods of a start need more
+than that, Kiln enlarges the table to 4,096 while the game loads (up to 2,485 for all mods together; not yet seen in a
+running game). With fewer mods nothing changes, and after a game update until Kiln has checked the new version (or with
+`{"expandedRoom": false}` in `kiln/config/vfx.json`) the 437 limit stays. A mod with more than 437 new effects should
+ask for `"kiln": ">=0.2.0-dev.33.29"` in its dependencies. `Vfx.ResourceBudget` counts what fits from the next start on
+(`vfx.budget`; `Expanded` says whether the running start has the larger table). `Blocks.Define(name, VfxBlock, options)`
+answers registered, accepted for the next start, or refused with a code and a reason, and `Blocks.GetVfxRegistration(id)`
+reads the answer later (`blocks.vfx_registration`).
 
 Kiln now counts VFX that come through asset files or native plugins against the same budget as its cooked VFX, refuses
 what doesn't fit and names the mod in kiln.log. Before, a set of mods whose VFX together went past the game's table

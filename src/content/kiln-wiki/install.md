@@ -75,9 +75,10 @@ the file. Updating a `.kiln` keeps your settings and the mod's saved data.
   .rpm install also removes the old file-type list that an earlier AppImage left in your home folder. A program you
   chose yourself for these files stays your choice.
 - **Models, materials and game data.** A `.kiln` mod that makes models or materials from your game gets them prepared
-  before the game starts, like a folder mod (since 0.2.0-dev.32.25: this fixes missing models and content errors with
-  Flamebound Ledger 0.9.0 as a `.kiln`), and one that reads the game's data while the game starts gets that data too
-  ([below](#game-data-for-onboot-mods)). The cooked files are kept in Kiln's data folder, never inside the `.kiln` file.
+  in the background when you install it (and before the game starts if you press **Play** first), like a folder mod
+  (since 0.2.0-dev.32.25; background cooking since 0.2.0-dev.33.29), and one that reads the game's data while the game
+  starts gets that data too ([below](#game-data-for-onboot-mods)). The cooked files are kept in Kiln's data folder,
+  never inside the `.kiln` file.
 - **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): loading `.kiln` mods works on exFAT and FAT32 drives on
   Windows (hard-linked game-folder placement still needs an NTFS volume and explains clearly if not).
 
@@ -147,9 +148,10 @@ estimates. A game that still has an older Kiln shows what it showed before.
 
 ## Mods the launcher cooks
 
-Some mods make their models, animations or sounds from your own game's files (a cook recipe, `assets/cook.json`). The
-launcher cooks them when you press its **Play**: it says **Cooking** with the mod's name, shows the cook tool's lines,
-and starts the game after. You don't need Kiln's source.
+Some mods make their models, animations or sounds from your own game's files (a cook recipe, `assets/cook.json`). Since
+**0.2.0-dev.33.29**, the launcher cooks them in the background when you install or enable them, at low priority while
+you go on using the PC (a running game pauses it). If you press **Play** before it is done, **Play** finishes the rest
+first and starts the game after. You don't need Kiln's source.
 
 - **Cook again** in a mod's menu repeats it (Y on the mod in the Steam Deck's
   **Mods** screen).
@@ -157,14 +159,12 @@ and starts the game after. You don't need Kiln's source.
 - **Python.** On Windows the launcher brings its own (python.org's embeddable Python, in the launcher's folder):
   nothing is installed and a Python you have is not touched. On Linux it uses the system's `python3`, 3.10 or newer;
   when something is missing, the message says what to install.
-- A mod that is being cooked is not replaced or removed while you change its version or switch it off: the launcher
-  asks you to wait.
+- A background cook gives way if you remove, update or switch off the mod, or start the game; during **Play** or
+  **Cook again**, the launcher finishes or cancels the cook before changing that mod.
 - A mod installed as a single [`.kiln` file](#mods-as-one-kiln-file) is cooked too (since 0.2.0-dev.32.25), and its
   cooked files stay outside the file.
 - The launcher doesn't cook mods you put into the game folder by hand, nor the mods of a server it runs. Use
   `kiln cook` for those ([cooking on a server](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
-
-Cooking on Windows was compile-checked for this release, not yet run on a Windows PC.
 
 ### Game data for OnBoot mods
 

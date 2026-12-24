@@ -326,8 +326,9 @@ No Python on the server? Cook the mod on a PC with the game, then copy the mod's
 and `assets/assets.json` to the server. That works when the PC's game and the server run the same Enshrouded update.
 Those copied files have no receipt on the server, so they load with the warning above.
 
-Your players' launchers cook such a mod when they press **Play** ([Mods the launcher
-cooks](/kiln/wiki/install#mods-the-launcher-cooks)). A player who starts the game without it cooked sees the plain
+Your players' launchers cook such a mod in the background when they install it, and finish any remaining work if they
+press **Play** first ([Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)). A player who starts the
+game without it cooked sees the plain
 weapon, and for a mod with attack animations the join is refused.
 
 What players need depends on the mod. Its `kiln.mod.json` says it in `clients`:

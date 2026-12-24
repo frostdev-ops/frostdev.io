@@ -31,8 +31,9 @@ MyWeapons/
 ```
 
 `kiln cook` reads the game read-only, writes `assets/cooked/`, and checks the result: valid ranges, materials that exist, the base
-model's vertex format. Players don't run it: since 0.2.0-dev.27 their launcher cooks the mod when they press **Play**
-([Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)), and a server owner runs `kiln cook` from a
+model's vertex format. Players don't run it: since 0.2.0-dev.33.29 their launcher cooks the mod in the background when
+they install it (and finishes any remaining work if they press **Play** first;
+[Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)), and a server owner runs `kiln cook` from a
 release's `sdk/` folder ([Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
 
 Each cook records what it wrote in the game's `kiln/state/cook-receipts`. A cooked file no receipt of that game lists
@@ -63,6 +64,7 @@ The ModelSample mod has a Bronze Sword made of cubes and a Tower Sword with its 
 | Export | glTF with Blender's defaults, +Y up, transforms applied |
 | Geometry | triangles, one primitive per material, up to 65,535 vertices each; no bones (a weapon is rigid) |
 | UVs | with the base model's material, your UVs sample its textures |
+| More than usual | since 0.2.0-dev.33.29 the cook warns and does what you ask: what is known to work, and what the game does beyond it, is in [Limits](https://frostdev.io/kiln/api/modding/models.html#limits) |
 
 ## Skinned models and animations
 

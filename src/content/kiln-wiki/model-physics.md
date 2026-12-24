@@ -44,7 +44,7 @@ One file names every model's physics, by the model file's path in the mod:
 | `pin` | required, 0 to 1 each | one per particle: 1 holds it on the model, 0 lets it hang; between is heavier and limits its motion |
 | `massKg` | 1, 0.001 to 100 | the whole cloth's mass |
 | `gravity`, `damping`, `stiffness` | 9.81, 0.4, 0.8 | cloth tuning |
-| `colliders` | none | spheres and capsules in bind pose; on a skinned model each names the joint it follows; at most 32 spheres, a capsule counting two |
+| `colliders` | none | spheres and capsules in bind pose; on a skinned model each names the joint it follows; up to 32 spheres work, a capsule counting two (above that the game uses none of them; since 0.2.0-dev.33.29 the cook warns instead of refusing) |
 | `rootJoint`, `tipJoint` | required | a chain from the first joint that swings to the last, along one branch |
 | `particleMassKg`, `damping`, `stiffness`, `bendStiffness` | 1, 0.01, 10000, 5 | chain tuning |
 

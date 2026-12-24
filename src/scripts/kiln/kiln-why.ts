@@ -49,9 +49,26 @@ function observeOnce(el: Element, threshold: number, onEnter: () => void): void 
   io.observe(el);
 }
 
+// What is put away stays findable: the browser's find-in-page opens it again and says so with "beforematch".
+// aria-hidden: a screen reader would meet it as an empty panel with a name.
+function show(el: HTMLElement, shown: boolean): void {
+  if (shown) {
+    el.removeAttribute('hidden');
+    el.removeAttribute('aria-hidden');
+  } else {
+    el.setAttribute('hidden', 'until-found');
+    el.setAttribute('aria-hidden', 'true');
+  }
+}
+
+const withModifier = (event: KeyboardEvent) => event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
 export function initKilnWhy(): void {
   const root = document.querySelector<HTMLElement>('[data-kiln-why]');
   if (!root) return;
+  // kiln-why.css: only where the browser knows hidden="until-found"; everywhere else hidden is hidden
+  if ('onbeforematch' in root) root.dataset.findable = 'true';
+  root.querySelectorAll<HTMLElement>('[hidden="until-found"]').forEach((el) => show(el, false));
 
   initHeroForge(root);
   initShockwaveSim(root);
@@ -106,7 +123,6 @@ function initHeroForge(root: HTMLElement): void {
 
   pauseBtn?.addEventListener('click', () => {
     userPaused = !userPaused;
-    pauseBtn.setAttribute('aria-pressed', String(userPaused));
     const label = pauseBtn.querySelector('span');
     if (label) label.textContent = userPaused ? 'Resume embers' : 'Pause embers';
     syncEmbers();
@@ -194,6 +210,8 @@ function initShockwaveSim(root: HTMLElement): void {
     // Reset to v1 steady state first
     sim.dataset.phase = 'v1';
     delete sim.dataset.wave;
+    if (whyPop) show(whyPop, false);
+    whyBtn?.setAttribute('aria-expanded', 'false');
     versionBadges.forEach((v) => {
       v.textContent = 'Enshrouded v1';
     });
@@ -275,22 +293,34 @@ function initShockwaveSim(root: HTMLElement): void {
     );
   };
 
+  let used = false; // it plays by itself once, and not any more when the visitor was first
   triggerBtn?.addEventListener('click', () => {
+    used = true;
+    statusEl?.setAttribute('aria-live', 'polite'); // read out what the visitor started, not what plays by itself
     runSimulation();
     sparks(triggerBtn);
   });
 
   whyBtn?.addEventListener('click', () => {
     if (!whyPop) return;
-    const open = whyPop.hidden;
-    whyPop.hidden = !open;
+    used = true;
+    const open = whyPop.hasAttribute('hidden');
+    show(whyPop, open);
     whyBtn.setAttribute('aria-expanded', String(open));
+  });
+  whyPop?.addEventListener('beforematch', () => {
+    used = true;
+    show(whyPop, true);
+    whyBtn?.setAttribute('aria-expanded', 'true');
   });
 
   if (prefersReducedMotion()) {
     applyFinalState();
   } else {
-    observeOnce(sim, 0.35, () => runSimulation());
+    observeOnce(sim, 0.35, () => {
+      // it would take "Why?" away from under the focus
+      if (!used && !sim.contains(document.activeElement)) runSimulation();
+    });
   }
 }
 
@@ -308,6 +338,7 @@ function initCapabilityLadder(root: HTMLElement): void {
 
   const tabs = Array.from(ladder.querySelectorAll<HTMLButtonElement>('[data-ladder-tab]'));
   const panels = Array.from(ladder.querySelectorAll<HTMLElement>('[data-ladder-panel]'));
+  const said = ladder.querySelector<HTMLElement>('[data-ladder-said]');
   const revealedPanels = new Set<string>();
 
   const revealCodeOnce = (panel: HTMLElement) => {
@@ -317,6 +348,15 @@ function initCapabilityLadder(root: HTMLElement): void {
     panel.querySelectorAll<HTMLElement>('[data-code-card]').forEach((card) => {
       card.dataset.reveal = 'run';
     });
+  };
+
+  // The address names the open level. The mark says this history entry has been there: Back and a reload keep their place.
+  const setAddress = (panel: HTMLElement) => {
+    try {
+      history.replaceState({ whyLevel: true }, '', `#${panel.dataset.hash}`);
+    } catch {
+      /* ignore restricted history contexts */
+    }
   };
 
   const activate = (index: number, focus = false, updateHash = false) => {
@@ -331,24 +371,17 @@ function initCapabilityLadder(root: HTMLElement): void {
       if (selected && focus) t.focus();
     });
 
-    panels.forEach((p, i) => {
-      p.hidden = i !== index;
-    });
+    panels.forEach((p, i) => show(p, i === index));
 
     revealCodeOnce(panel);
 
-    if (updateHash && panel.dataset.hash) {
-      try {
-        history.replaceState(null, '', `#${panel.dataset.hash}`);
-      } catch {
-        /* ignore restricted history contexts */
-      }
-    }
+    if (updateHash) setAddress(panel);
   };
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => activate(index, false, true));
     tab.addEventListener('keydown', (event) => {
+      if (withModifier(event)) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
         event.preventDefault();
         activate((index + 1) % tabs.length, true, true);
@@ -364,6 +397,7 @@ function initCapabilityLadder(root: HTMLElement): void {
       }
     });
   });
+  panels.forEach((panel, index) => panel.addEventListener('beforematch', () => activate(index)));
 
   // Sub-tabs inside C# panel (C# SDK vs Libraries & hooks)
   const subTabs = Array.from(ladder.querySelectorAll<HTMLButtonElement>('[data-subtab]'));
@@ -375,14 +409,14 @@ function initCapabilityLadder(root: HTMLElement): void {
       t.tabIndex = selected ? 0 : -1;
       if (selected && focus) t.focus();
     });
-    subPanels.forEach((p, i) => {
-      p.hidden = i !== index;
-    });
+    subPanels.forEach((p, i) => show(p, i === index));
   };
+  subPanels.forEach((panel, index) => panel.addEventListener('beforematch', () => activateSub(index)));
 
   subTabs.forEach((tab, index) => {
     tab.addEventListener('click', () => activateSub(index));
     tab.addEventListener('keydown', (event) => {
+      if (withModifier(event)) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
         activateSub((index + 1) % subTabs.length, true);
@@ -406,12 +440,24 @@ function initCapabilityLadder(root: HTMLElement): void {
       lines.forEach((l) => {
         if (l === lineEl) l.dataset.active = 'true';
         else delete l.dataset.active;
+        l.tabIndex = l === lineEl ? 0 : -1;
       });
       if (explain && lineEl.dataset.note) explain.textContent = lineEl.dataset.note;
     };
 
-    lines.forEach((lineEl) => {
-      lineEl.addEventListener('mouseenter', () => highlightNote(lineEl));
+    // One tab stop per sample; the arrow keys, Home and End go from line to line.
+    lines.forEach((lineEl, index) => {
+      lineEl.addEventListener('keydown', (event) => {
+        if (withModifier(event)) return;
+        const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: lines.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        lines[to]?.focus();
+      });
+      lineEl.addEventListener('mouseenter', () => {
+        // a line scrolled under a resting pointer doesn't take the note from the line the keyboard is on
+        if (!card.querySelector('[data-code-line]:focus-visible')) highlightNote(lineEl);
+      });
       lineEl.addEventListener('focus', () => highlightNote(lineEl));
       lineEl.addEventListener('click', () => highlightNote(lineEl));
     });
@@ -421,10 +467,12 @@ function initCapabilityLadder(root: HTMLElement): void {
       const label = copyBtn.querySelector('span');
       copyBtn.dataset.copied = 'true';
       if (label) label.textContent = result === 'copied' ? 'Copied' : 'Selected';
+      if (said) said.textContent = result === 'copied' ? 'Copied' : 'Selected. Press Ctrl+C or ⌘C to copy it.';
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
         delete copyBtn.dataset.copied;
         if (label) label.textContent = 'Copy';
+        if (said) said.textContent = '';
       }, 2000);
     });
   });
@@ -434,7 +482,11 @@ function initCapabilityLadder(root: HTMLElement): void {
     const hash = window.location.hash.replace(/^#/, '');
     if (!hash) return;
     const matchIndex = panels.findIndex((p) => p.dataset.hash === hash);
-    if (matchIndex >= 0) activate(matchIndex, false, false);
+    if (matchIndex < 0) return;
+    activate(matchIndex, false, false);
+    if (history.state?.whyLevel) return;
+    panels[matchIndex].scrollIntoView({ block: 'start' });
+    setAddress(panels[matchIndex]);
   };
 
   syncFromHash();

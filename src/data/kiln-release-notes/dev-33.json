@@ -1,8 +1,279 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 29,
+  "count": 30,
   "releases": {
+    "dev-33-29": {
+      "version": "0.2.0-dev.33.29",
+      "id": "dev-33-29",
+      "short": "dev.33.29",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-23",
+      "title": "Room for large mods, and mods get ready in the background",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Large mods no longer use up the memory that saves need, mods get ready while you do other things, and there is more room for mods' effects and creatures. Mod API 0.2.75.",
+      "apiVersion": "0.2.75",
+      "apiUnchanged": false,
+      "changeCount": 10,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln sets no memory limit of its own any more",
+        "kiln cook warns where it used to refuse",
+        "kiln cook no longer cooks a creature's body twice",
+        "A render texture made in a world ends when that world stops,"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.29",
+      "lead": [
+        "A bug-fix patch for Kiln, the framework for Enshrouded mods. Large mods no longer use up the memory that saves need, mods get ready while you do other things, and there is more room for mods' effects and creatures. Mod API 0.2.75."
+      ],
+      "sections": [
+        {
+          "id": "playing-with-mods",
+          "kind": "other",
+          "title": "Playing with mods",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Large mods no longer use up the memory that saves need",
+                  "body": "Kiln kept every mod package in one memory area of 512 MB, together with what mods save. With several hundred MB of mods it ran full: the game stuttered, mods were stopped, and mod data could not be saved. The limit is gone. If mod data can't be saved, Kiln now says so on screen."
+                },
+                {
+                  "lead": "What a mod saved on your items no longer goes missing after a badly timed world save",
+                  "body": "If the world saved in the first seconds after you joined and you left soon after, those values could be set aside at your next join. Values set aside before this update don't come back by themselves: a server admin lists them with `/instances <player>`. While the player is online and has the item, `/instances claim <record> <player> <flat slot>` puts one back. Don't use `/instances discard`, it deletes the value."
+                },
+                {
+                  "lead": "A value a mod keeps on an item can no longer end up on a similar item of the same player",
+                  "body": ""
+                },
+                {
+                  "lead": "Status effects on servers with very many mods",
+                  "body": "Under an older Wine (we saw it with 9.0), Kiln could fail to find memory for them, and then no mod could add any. It now looks in more places, but with more than 100 mods it can still happen. `kiln.log` then says `buff clones are not available`."
+                },
+                {
+                  "lead": "Doors, containers and props from mods that need an item or a time of day",
+                  "body": "can be placed again."
+                },
+                {
+                  "lead": "A server's very first start no longer skips data pack rules",
+                  "body": "that name one of the game's settings."
+                },
+                {
+                  "lead": "A pet comes back after you log in,",
+                  "body": "even if the land around you is still loading."
+                },
+                {
+                  "lead": "Prompts from mods come up in time",
+                  "body": "Before, you had to stand about 2 m closer than the mod asked for."
+                },
+                {
+                  "lead": "Moving part of a large stack moves the whole amount",
+                  "body": "Before, a mod's move stopped after 128 items. Reported by TerconTercon."
+                },
+                {
+                  "lead": "A small stutter every 8 seconds is gone",
+                  "body": ""
+                },
+                {
+                  "lead": "Flamebound Ledger can be installed again",
+                  "body": "Kiln 0.2.0-dev.33.28 refused models made of more than 64 parts, so a new install of the Ledger had no model. If you had it before that update, nothing was lost."
+                },
+                {
+                  "lead": "On Windows, two kinds of mods could not be prepared",
+                  "body": "creature mods with their own animations beside the game's (`no animation '...'`), and mods with their own sounds when the game's folder or your Windows user name has a letter like ü or a Cyrillic one."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Mods get ready when you install them, not when the game starts",
+                  "body": "The launcher does it in the background while you go on using the PC. It is faster too: a big creature mod took three minutes on our Windows test PC, now about one and a half. If you press Play before it is done, it finishes the rest first. A running game pauses it."
+                },
+                {
+                  "lead": "Opening the launcher for the first time no longer resets your settings",
+                  "body": "If you had used Kiln without it, the \"My mods\" profile started with default key bindings, HUD layout and mod settings. Reported by matenm."
+                },
+                {
+                  "lead": "Did that happen to you",
+                  "body": "Close the game and the launcher. Copy everything except `native.json` from the game's `kiln/config` folder into the profile's `config` folder. This also replaces what you changed since.",
+                  "children": [
+                    {
+                      "body": "Windows: `%LOCALAPPDATA%\\Kiln\\profiles\\my-mods\\config`"
+                    },
+                    {
+                      "body": "Linux: `~/.local/share/kiln/profiles/my-mods/config`"
+                    }
+                  ]
+                },
+                {
+                  "lead": "The Editor's 3D preview shows the looks of mods installed as a `.kiln` file",
+                  "body": "Before, it read only mods that lie in a folder of their own. Reported by requiredfield."
+                },
+                {
+                  "lead": "Restoring a server backup now works completely or changes nothing",
+                  "body": "Before, a backup that couldn't be unpacked could be reported as restored. What a restore replaces is kept in a `before-restore` folder, and what mods saved in the world comes back with it. Backups, also those from `kilnctl`, now hold a save folder that is a link."
+                },
+                {
+                  "lead": "A native mod you turned off by hand in `native.json` stays off",
+                  "body": ""
+                },
+                {
+                  "lead": "\"Play anyway\" isn't asked again on a slow disk",
+                  "body": "when the Embervale Toolkit changed the game's files. You are asked once more after this update."
+                },
+                {
+                  "lead": "A mod's details no longer show a More button with an empty menu",
+                  "body": "Reported by matenm."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "room-for-effects-and-creatures",
+          "kind": "other",
+          "title": "Room for effects and creatures",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Kiln makes this room only when your mods need it; with fewer, nothing changes. After a game update the old limits are back until Kiln has checked the new version."
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Up to 2,485 mod effects instead of 437",
+                  "body": "With very many, some may be late or missing the first time they play. `{\"expandedRoom\": false}` in `kiln/config/vfx.json` turns it off."
+                },
+                {
+                  "lead": "About 3,930 creature and prop templates from mods instead of 546,",
+                  "body": "and as many action sequences (attacks, hurt and death animations) as mods bring."
+                },
+                {
+                  "lead": "After adding many such mods to a server, start it a second time",
+                  "body": "A server makes its world before the mods load. `kiln.log` names what didn't fit."
+                },
+                {
+                  "lead": "In a base, creatures and props from mods stay after a restart as the game's own do",
+                  "body": "Outside a base the game keeps neither."
+                },
+                {
+                  "lead": "Copy your save first if you want to go back",
+                  "body": "With an older Kiln, or `{\"expandedRoom\": false}` in `kiln/config/content.json`, creatures of mods that no longer fit can be lost."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mac-with-crossover",
+          "kind": "other",
+          "title": "Mac with CrossOver",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln's in-game overlay works under CrossOver on a Mac",
+                  "body": "Found, fixed and tried by [tomcool420](https://github.com/tomcool420) in four set-ups. The game itself needs patched graphics libraries there."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln sets no memory limit of its own any more",
+                  "body": "All mods' .NET memory together can grow to 16 GB, or as far as the PC has room. With `ulimit -v` or `LimitAS=` it can be less; `kiln.log` says how much."
+                },
+                {
+                  "lead": "`kiln cook` warns where it used to refuse",
+                  "body": "A model with more meshes, materials, LODs, weights or physics colliders than we know to work is cooked as you ask. Only what the file format can't hold is still an error. What works, and what the game does beyond it: [Limits](https://frostdev.io/kiln/api/modding/models.html#limits)."
+                },
+                {
+                  "lead": "`kiln cook` no longer cooks a creature's body twice",
+                  "body": "when a recipe has `\"tool\": \"animcook\"` or `\"soundcook\"` at the top and model steps of its own."
+                },
+                {
+                  "lead": "A render texture made in a world ends when that world stops,",
+                  "body": "with the reason `WorldChanged`. Since 0.2.0-dev.32.14 it lived on into the next world."
+                },
+                {
+                  "lead": "`Items.Move`, `MoveChecked` and `MoveWithin` move any part of a stack in one call",
+                  "body": "Code that moves 128 at a time still works."
+                },
+                {
+                  "lead": "A perk or sequence whose id another mod already has is refused",
+                  "body": "with an error that names both mods. Before, the second replaced the first."
+                },
+                {
+                  "lead": "`Capabilities.Why` says when it may just be too early,",
+                  "body": "for example in `OnLoad`. `ui.render_texture` is reported again."
+                },
+                {
+                  "lead": "More than 437 new effects in a mod",
+                  "body": "Ask for `\"kiln\": \">=0.2.0-dev.33.29\"` in its dependencies. `Vfx.ResourceBudget` counts what fits from the next start on."
+                },
+                {
+                  "body": "**`kiln mcp`** knows about 80 more capability rows."
+                },
+                {
+                  "lead": "A field changed in code on a creature template (`ReflectedResource.Set`, `Overrides`) does not reach creatures on a dedicated server,",
+                  "body": "and keeps other changes to that template from reaching them. Use a data pack, `Content.Templates` or an `OnBoot` patch instead."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "matenm has seen the large stacks, the launcher's first start and the More button in the real game. Nobody has seen these in a running game yet:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "the room for more effects and creatures (creatures were tried on a real server)"
+                },
+                {
+                  "body": "the pet after logging in, and the prompts' distance"
+                },
+                {
+                  "body": "Kiln's own effect and screen shaders, which now drop broken numbers in a safer way"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-28": {
       "version": "0.2.0-dev.33.28",
       "id": "dev-33-28",
