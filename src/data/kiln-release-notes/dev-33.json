@@ -1,8 +1,280 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 30,
+  "count": 31,
   "releases": {
+    "dev-33-30": {
+      "version": "0.2.0-dev.33.30",
+      "id": "dev-33-30",
+      "short": "dev.33.30",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-24",
+      "title": "Items of a switched-off mod stay, and the game starts faster",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. The game starts faster with mods, items of a mod you switched off stay in your chests, and Kiln warns mod authors where it used to refuse. Mod API 0.2.76.",
+      "apiVersion": "0.2.76",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln warns instead of refusing",
+        "Changing the model of a living creature works in players' games now",
+        "Cameras a server sets with BySpeed, Lead or Tilt reach the player",
+        "New lore registry (experimental)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.30",
+      "lead": [
+        "A bug-fix patch for Kiln, the framework for Enshrouded mods. The game starts faster with mods, items of a mod you switched off stay in your chests, and Kiln warns mod authors where it used to refuse. Mod API 0.2.76."
+      ],
+      "sections": [
+        {
+          "id": "playing-with-mods",
+          "kind": "other",
+          "title": "Playing with mods",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Items from a mod you switched off should now stay in the chests of worlds you host yourself",
+                  "body": "They show as \"[Missing: ...]\" and come back when you switch the mod on again. Before, only your bags and gear and dedicated servers were covered. If you lost items this way: the launcher's **Saves** page, \"Backups\" list, may have a \"safety copy for mod content\" from that day."
+                },
+                {
+                  "lead": "A server that shuts down right after a player logged out no longer switches off player storage",
+                  "body": "for everyone still online."
+                },
+                {
+                  "lead": "Lua mods are no longer switched off because the game had to wait for something,",
+                  "body": "such as a slow disk. A mod stuck in an endless loop is still stopped."
+                },
+                {
+                  "lead": "An old copy of \"Lua Scripts\" in your profile or in `emf/mods` no longer stops Lua mods",
+                  "body": "Kiln uses its own unless yours is newer, and Kiln Doctor names what is left over."
+                },
+                {
+                  "lead": "Linux with ReShade",
+                  "body": "Kiln's windows did not show when ReShade was set up with LeShade. Kiln now recognises that setup. We could not try it with ReShade under Proton ourselves, so please tell us if they still stay away."
+                },
+                {
+                  "body": "**Full-screen effects stay on** next to a frame generation mod that brings its own `vulkan-1.dll`."
+                },
+                {
+                  "lead": "Servers with very many mods under an older Wine",
+                  "body": "Kiln reserves its memory at the start now, so status effects of mods should work there too."
+                },
+                {
+                  "lead": "The cost of a taming that ended while you were away comes back to you,",
+                  "body": "also when the server did not know your Steam ID yet or the mod was off for a while."
+                },
+                {
+                  "lead": "A pet waits for the ground around you to load",
+                  "body": "instead of refusing to come."
+                },
+                {
+                  "lead": "Mods can now change the title and text of the game's lore notes",
+                  "body": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "faster-starts",
+          "kind": "other",
+          "title": "Faster starts",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln keeps the game's data it has read,",
+                  "body": "so the next start does not read all of it again. On a Windows PC this step took 0.35 seconds instead of 1.9."
+                },
+                {
+                  "lead": "ShroudForge mods are prepared when you install them,",
+                  "body": "not at the game's start: 0.2 seconds instead of 1.8 with five small mods."
+                },
+                {
+                  "lead": "Kiln checks its files while the game is loading",
+                  "body": "instead of before it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Several mods get ready at the same time,",
+                  "body": "small ones first. It stays quiet in the background and uses the whole PC when you press Play."
+                },
+                {
+                  "lead": "Mods with animations get ready much faster",
+                  "body": ""
+                },
+                {
+                  "lead": "Map page",
+                  "body": "a slider for chest levels, filters you reset in one click, and smoother moving and zooming."
+                },
+                {
+                  "lead": "Pages no longer clip at 200 % scaling",
+                  "body": "or on small screens."
+                },
+                {
+                  "lead": "Missing files of a mod that Kiln placed are put back",
+                  "body": "Files you edited are kept in `kiln/kept-mod-files` and named, and no longer block updates."
+                },
+                {
+                  "lead": "If you tried ShroudForge's 1.9.0 test build and came back,",
+                  "body": "your ShroudForge and EML mods load again. Settings that ShroudForge doesn't know are now skipped and kept in the file; before, one of them stopped every mod."
+                },
+                {
+                  "lead": "ShroudForge and EML mod folders you replaced by hand",
+                  "body": "follow your profile's switch again, or Kiln says why it left them alone."
+                },
+                {
+                  "lead": "Starts with very large ShroudForge mods no longer stall",
+                  "body": "while Kiln writes down what they changed, and you see that mods are being prepared."
+                },
+                {
+                  "lead": "ShroudForge's own updater leaves Kiln's files alone",
+                  "body": "while Kiln runs ShroudForge, and says why."
+                },
+                {
+                  "lead": "EML mods on a server that runs ShroudForge",
+                  "body": "go into ShroudForge's folder and are switched on there."
+                },
+                {
+                  "lead": "A mod that stops the game's start is named",
+                  "body": "in the launcher and first in the support report, with its own message."
+                },
+                {
+                  "lead": "World slots have the same name",
+                  "body": "on Play and on Saves. The Map page asks you to add the game when there is none."
+                },
+                {
+                  "lead": "Rented servers on Pterodactyl panels",
+                  "body": "a folder that doesn't exist yet no longer stops the server page, and an upload that breaks off no longer leaves a damaged file on the server. If your uploads broke off before and Kiln or a mod doesn't load there: open the server in the launcher, press Repair for Kiln, then switch any mod off and on. The launcher finds the damaged files, names them and sends them again."
+                },
+                {
+                  "lead": "The progress line says what is being done,",
+                  "body": "in your language."
+                },
+                {
+                  "lead": "French",
+                  "body": "465 more texts, by alizaza51p-spec."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servers",
+          "kind": "other",
+          "title": "Servers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "In the Docker image, `kilnctl` is the version Kiln updated itself to,",
+                  "body": "not the older one of the image. Kiln says so once when the image is behind."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln warns instead of refusing",
+                  "body": "when a number is only larger than what we have tried, and the docs say what is known to work. It still refuses what would end the game or hurt other mods: more than 64 entries or 64 MiB of particles in one effect, more than 256 leg joints, player pose blends deeper than 8."
+                },
+                {
+                  "lead": "Changing the model of a living creature works in players' games now",
+                  "body": "(`CreatureRef.Model`, `CreatureSpawnOptions.Model`). Until now Kiln never switched it on there, so creatures kept the look they had. Players who join a server see the new models too."
+                },
+                {
+                  "lead": "Cameras a server sets with `BySpeed`, `Lead` or `Tilt` reach the player",
+                  "body": "Since 33.28 Kiln refused every one of them, with \"PeerUnavailable\". The server or host needs this update."
+                },
+                {
+                  "lead": "New `lore` registry (experimental)",
+                  "body": "`stage.Lore.SetTexts(id, texts)` changes the title and text of the game's lore notes, at the start or live. `LoreNotes` lists all of the game's notes."
+                },
+                {
+                  "lead": "A Lua call may run for 1 second",
+                  "body": "of its own time. Waiting does not count."
+                },
+                {
+                  "lead": "When ShroudForge can't get the right to write the game's data,",
+                  "body": "`kiln.log` names who has it."
+                },
+                {
+                  "lead": "Every Python from 3.10 to 3.14 cooks the same files",
+                  "body": "A mod cooked with 3.10 or 3.11 keeps its old files until its next cook."
+                },
+                {
+                  "lead": "A picture's full path into the mod's own folder works again",
+                  "body": "in block definitions."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "These were tested piece by piece, but nobody has seen them in a running game yet:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "items of a switched-off mod in the chests of a world you host yourself"
+                },
+                {
+                  "body": "Kiln's windows with ReShade under Proton"
+                },
+                {
+                  "body": "status effects of mods on servers with very many mods under an older Wine"
+                },
+                {
+                  "body": "new texts in lore notes"
+                },
+                {
+                  "body": "other models on living creatures"
+                },
+                {
+                  "body": "moving cameras set by a server"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-29": {
       "version": "0.2.0-dev.33.29",
       "id": "dev-33-29",

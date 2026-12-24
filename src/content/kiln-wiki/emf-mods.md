@@ -22,7 +22,9 @@ See [what works for a mod](#mods-built-for-emf-063-to-0622) and [the differences
    Since 0.2.0-dev.31.3 Kiln brings EMF's own Lua host (1.43.0), so Lua mods work without EMF's `lua` mod. Since
    0.2.0-dev.32.24 that host comes from EMF 0.6.23, built for the game update of 2 December (and since **0.2.0-dev.32.30**,
    built and staged directly from Kiln's own source, GitHub #142 / #208): with EMF 0.6.22's host, Lua mods stopped working
-   after that update. A `lua` mod you add yourself, or switch off, still wins.
+   after that update. Since **0.2.0-dev.33.30** an old copy of "Lua Scripts" in your profile or in `emf/mods` no longer
+   stops Lua mods, and a switched-off one doesn't either: Kiln uses its own unless yours is newer, and Kiln Doctor names
+   what is left over.
 2. Switch it on. Most EMF mods start switched off. Kiln creates `kiln/config/emf/<mod>.ini` at the first start, with
    every setting at its default. Set `enabled=1` there, or use the launcher's settings editor. An EMF mod in your
    profile is switched on in the launcher or in the game's Kiln menu (below).

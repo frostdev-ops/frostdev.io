@@ -76,16 +76,19 @@ has a boot build of its own: writing cloth or chains for it is not evidence that
 
 ## What the cook checks
 
-Each refusal names the field.
+Each error and warning names the field. Since **0.2.0-dev.33.30** the cook stops only for what the game's format or this
+version can't write; what is only beyond what we have tried warns and is cooked as you ask. The ranges in the table above
+are the ones known to work.
 
 - **Cloth:** every triangle has an area, a face appears once (no back faces), an edge is in at most two triangles, and every
   connected piece has a pinned particle. At most 65,535 particles per cloth mesh and 255 cloth meshes per model. A model with
-  cloth has one LOD, scale 1 and no morph target on a cloth primitive.
+  cloth has one LOD and no morph target on a cloth primitive. A scale other than 1 warns.
 - **Chains** need a skeleton of the mod's own: the game's skeletons, the player's too, are moved by the game's animations,
-  so none of their joints can swing. The root's parent stays animated, a chain has 2 to 8 joints, no joint swings in two
-  chains, nothing hangs below a swinging joint, and **no clip of the skeleton animates a swinging joint**.
-- A cloth vertex may not be weighted to a swinging joint.
-- Not written: sleeves, simulated morph targets, per-vertex stiffness, a second cloth LOD, scaled physics.
+  so none of their joints can swing. The root's parent stays animated, a chain has 2 to 8 joints and no joint swings in two
+  chains. A joint hanging below a swinging one, or a clip that animates a swinging joint, warns: it is known to work
+  without them.
+- A cloth vertex weighted to a swinging joint warns: the cloth follows the joint's animated pose, not the swing.
+- Not written: sleeves, simulated morph targets, per-vertex stiffness, a second cloth LOD.
 
 **The fabric is Kiln's own, not the game's cooker.** Every triangle edge is a distance constraint, each particle is
 tethered to its nearest pinned one, and the mass is spread by area. It may hang stiffer or looser than the game's own

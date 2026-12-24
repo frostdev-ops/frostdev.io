@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.29",
-  "latestId": "dev-33-29",
-  "totalCount": 158,
+  "latestVersion": "0.2.0-dev.33.30",
+  "latestId": "dev-33-30",
+  "totalCount": 159,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 30,
-      "latest": "0.2.0-dev.33.29",
-      "latestId": "dev-33-29",
-      "latestDate": "2026-12-23",
+      "count": 31,
+      "latest": "0.2.0-dev.33.30",
+      "latestId": "dev-33-30",
+      "latestDate": "2026-12-24",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.30",
+      "id": "dev-33-30",
+      "short": "dev.33.30",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-24",
+      "title": "Items of a switched-off mod stay, and the game starts faster",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. The game starts faster with mods, items of a mod you switched off stay in your chests, and Kiln warns mod authors where it used to refuse. Mod API 0.2.76.",
+      "apiVersion": "0.2.76",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Kiln warns instead of refusing",
+        "Changing the model of a living creature works in players' games now",
+        "Cameras a server sets with BySpeed, Lead or Tilt reach the player",
+        "New lore registry (experimental)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.30"
+    },
     {
       "version": "0.2.0-dev.33.29",
       "id": "dev-33-29",

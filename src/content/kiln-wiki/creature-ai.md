@@ -68,7 +68,7 @@ names are camelCase.
 | Field | What it does |
 |---|---|
 | `Sight`, `SightAngle`, `Aggro`, `Leash` | how far it sees by day, half its view cone, how close a seen target is engaged at once, its home zone's radius |
-| `NightSight` | share of `Sight` at night, 0 to 4 |
+| `NightSight` | share of `Sight` at night; 0 to 4 is known to work (since 0.2.0-dev.33.30 a larger number is used, with a warning) |
 | `Hears`, `Hearing` | reacts to noise at all; share of the game's noise ranges |
 | `Threat` | how much it draws enemies' attention, 1 as the game has it |
 | `Roam { Min, Max, FromHome }` | wanders while idle |

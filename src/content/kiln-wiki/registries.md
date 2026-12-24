@@ -28,6 +28,7 @@ Looking for a game action instead of data? `Registries.GameFunctions.Find(id)` s
 | `recipes` | every crafting recipe | inputs, outputs, duration, unlock |
 | `loot` | random loot, one entry per item | stack sizes, rarities |
 | `drops` | the game's drop tables | each entry's item, count, chance and weight; since 32.25 also a copy of a table under your id ([below](#a-drop-table-of-your-own-for-a-custom-crop)) |
+| `lore` | the game's lore notes (since 33.30, experimental, not yet seen in a running game) | title and text ([Lore notes](https://frostdev.io/kiln/api/modding/registries/lore.html)) |
 | `balance` | one entry, `game:balance` | experience and levels, flame altars, water sources, build-zone sizes, fog resistance, durability, sockets, perk costs |
 | `creatures`, `arsenals`, `perks`, `skills`, `stations`, `storage`, `materials`, `terrainMaterials`, `spawns`, `buffs`, `abilities`, `impacts`, `world`, `difficulty`, `limits`, `lootRules`, `randomLoot` | dev.32 | creature values, enemy attacks, perk values, skill costs, stations, buff lengths, ability timing, the world's build rules, difficulty bounds, game limits and how loot rolls: [The dev.32 registries](/kiln/wiki/new-registries), [Loot odds and levels](/kiln/wiki/loot-rules) |
 

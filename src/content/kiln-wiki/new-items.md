@@ -170,3 +170,7 @@ Its items stay valid until restart, and its recipes leave the menu. After a rest
 `[Missing: <mod>:<item>]`. Stacks and gear survive, and the item returns with the mod. Since 0.2.0-dev.29.11 a mod's
 gems stay as such placeholders too, in the inventory or in a socket, instead of turning into their base gem; a gem whose
 effect was the mod's own code then does nothing ([Gems](/kiln/wiki/gems)).
+
+In the chests of a world you host from the game this holds since **0.2.0-dev.33.30** (not yet seen in a running game);
+before, only bags, gear and dedicated servers were covered. If you lost items that way, the launcher's **Saves** page,
+"Backups" list, may have a "safety copy for mod content" from that day.
