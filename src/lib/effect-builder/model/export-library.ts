@@ -50,7 +50,7 @@ export interface LibraryFiles {
 }
 
 /** The first version of the library that plays somebody's own effects and keyframes. */
-export const OWN_VERSION = '0.2.0';
+export const OWN_VERSION = '0.1.1';
 /** Kiln's build does not copy this folder into a mod by itself (the library's FxFile.CopyLine). */
 export const COPY_LINE = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
 const atLeast = (version: string, least: string): string => (version.localeCompare(least, undefined, { numeric: true }) < 0 ? least : version);
@@ -83,6 +83,8 @@ export const MEMBERS = {
 
 /** "^0.1" for version 0.1.0 */
 export const versionRange = (version: string): string => `^${version.split('.').slice(0, 2).join('.')}`;
+/** What asks for somebody's own effects or keyframes: "^0.1.1" with all three numbers, because "^0.1" would take a 0.1.0 that cannot play them. */
+export const ownRange = (version: string): string => (atLeast(version, OWN_VERSION) === OWN_VERSION || versionRange(version) === versionRange(OWN_VERSION) ? `^${OWN_VERSION}` : versionRange(version));
 
 const withoutTint = (library: Library, step: Step): string => stepWords(library, step.use, { ...step, tint: null });
 
@@ -190,7 +192,7 @@ function entryOf(library: Library, step: Prepared): Record<string, unknown> {
     own effects, into blocks of the mod. */
 function withFile(library: Library, project: Project, mod: string): LibraryExport {
   const { steps: all, problems } = prepare(library, project);
-  const version = atLeast(library.version, OWN_VERSION), range = versionRange(version);
+  const version = atLeast(library.version, OWN_VERSION), range = ownRange(version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
   const names = all.map((s) => libraryName(library, project, s.step.use));

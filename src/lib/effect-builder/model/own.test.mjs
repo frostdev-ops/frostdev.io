@@ -160,7 +160,8 @@ test('the small mod to try it takes pictures and keyed layers along, and says th
 test('with the library: own effects and keyframes go into its file, their blocks beside it', needsLibrary, async () => {
   const { project, path, name } = await everything();
   const out = m.exportLibrary(library, project, 'My Mod');
-  assert.equal(out.needs.dependency, `"${library.id}": "^0.2"`);
+  assert.equal(out.needs.dependency, `"${library.id}": "^0.1.1"`);
+  assert.ok(out.csharp.note.includes('from version 0.1.1 on') && out.files.readme.includes('0.1.1 or newer'), out.csharp.note);
   assert.equal(out.text, 'my-mod:ember-gate');
   const file = JSON.parse(out.files.text);
   assert.equal(out.files.path, 'glimmer/ember-gate.json');
@@ -200,6 +201,13 @@ test('with the library: keyframes on a library effect need only its file, one st
   // an effect that was opened and never changed is still the library's
   const opened = m.openStep(m.addStep(m.newProject(), 'hit-star').project, library, 's1');
   assert.equal('files' in m.exportLibrary(library, opened.project), false);
+});
+
+test('own effects and keyframes ask for the first version that plays them, everything else for what it asked for before', () => {
+  for (const [version, own, plain] of [['0.1.0', '^0.1.1', '^0.1'], ['0.1.1', '^0.1.1', '^0.1'], ['0.1.10', '^0.1.1', '^0.1'], ['0.2.0', '^0.2', '^0.2'], ['0.10.3', '^0.10', '^0.10']]) {
+    assert.equal(m.ownRange(version), own, version);
+    assert.equal(m.versionRange(version), plain, version);
+  }
 });
 
 test('two steps with the same keys share one motion, two of one own effect one block', needsLibrary, () => {
