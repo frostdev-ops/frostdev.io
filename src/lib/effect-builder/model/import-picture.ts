@@ -1,5 +1,6 @@
 // Somebody's own pictures, made into what Kiln takes: a PNG with sides that are powers of two, a sheet with a grid that divides it
-// evenly, never stretched. Everything here works on raw points, so it runs in node as well; reading files is in read-picture.ts.
+// evenly, never stretched: Kiln draws every sprite as a square, so the cells are squares too, with room beside what is wide or high.
+// Everything here works on raw points, so it runs in node as well; reading files is in read-picture.ts.
 import type { OwnPicture } from '../types.ts';
 import { writePng } from '../engine/original.ts';
 import type { Problem } from './block.ts';
@@ -351,27 +352,24 @@ export function defaultChoices(source: Source): Choices {
 interface Layout {
   columns: number;
   rows: number;
-  width: number;
-  height: number;
+  cell: number;
   scale: number;
 }
-/** The grid and the cell for so many frames of one size: both sides of the sheet and its grid are powers of two, none over `most`.
-    The largest scale wins, then the smallest sheet, then the squarest one. */
-function layout(count: number, width: number, height: number, most: number, fit: Choices['fit']): Layout {
-  const wanted = fit === 'scale' ? nearestPower(Math.max(width, height)) / Math.max(width, height) : 1;
+/** The grid and the square cell for so many frames with this longest side: both sides of the sheet and its grid are powers of two, none
+    over `most`. The largest scale wins, then the smallest sheet, then the squarest one. */
+function layout(count: number, side: number, most: number, fit: Choices['fit']): Layout {
+  const wanted = fit === 'scale' ? nearestPower(side) / side : 1;
   let best: (Layout & { area: number; long: number }) | null = null;
   for (let columns = 1; columns <= most / 4; columns *= 2) {
     const rows = nextPower(Math.ceil(count / columns));
     if (rows > most / 4) continue;
     // a picture alone is 4 points a side at least, as Kiln has it
-    const widest = lowerPower(most / columns), tallest = lowerPower(most / rows);
-    const scale = Math.min(wanted, widest / width, tallest / height);
-    const w = Math.max(4, nextPower(width * scale)), h = Math.max(4, nextPower(height * scale));
-    if (w > widest || h > tallest) continue;
-    const next = { columns, rows, width: w, height: h, scale, area: columns * w * rows * h, long: Math.max(columns * w, rows * h) };
+    const largest = lowerPower(most / Math.max(columns, rows)), scale = Math.min(wanted, largest / side), cell = Math.max(4, nextPower(side * scale));
+    if (cell > largest) continue;
+    const next = { columns, rows, cell, scale, area: columns * rows * cell * cell, long: Math.max(columns, rows) * cell };
     if (!best || next.scale > best.scale * 1.001 || (next.scale > best.scale * 0.999 && (next.area < best.area || (next.area === best.area && next.long < best.long)))) best = next;
   }
-  return best ?? { columns: 1, rows: 1, width: 4, height: 4, scale: Math.min(4 / width, 4 / height) };
+  return best ?? { columns: 1, rows: 1, cell: 4, scale: 4 / side };
 }
 
 /** Cuts, cleans, trims and fits the frames into one picture. Cheap enough to call again when a choice changes. */
@@ -409,27 +407,27 @@ export function makePicture(source: Source, choices: Choices): MadePicture {
 
   const most = lowerPower(Math.min(PICTURE_LIMITS.side, Math.max(64, choices.size)));
   const { width, height } = frames[0];
-  const plan = layout(count, width, height, most, choices.fit);
-  const cells = plan.columns * plan.rows;
-  const w = Math.min(plan.width, Math.max(1, Math.round(width * plan.scale))), h = Math.min(plan.height, Math.max(1, Math.round(height * plan.scale)));
-  const left = (plan.width - w) >> 1, top = (plan.height - h) >> 1;
+  const plan = layout(count, Math.max(width, height), most, choices.fit);
+  const cells = plan.columns * plan.rows, side = plan.cell;
+  const w = Math.min(side, Math.max(1, Math.round(width * plan.scale))), h = Math.min(side, Math.max(1, Math.round(height * plan.scale)));
+  const left = (side - w) >> 1, top = (side - h) >> 1;
   const free = blankUnder(frames);
   const ready = frames.map((f) => {
     const small = scaled(f, w, h, plan.scale);
-    const cell = w === plan.width && h === plan.height ? small : part(small, -left, -top, plan.width, plan.height);
+    const cell = w === side && h === side ? small : part(small, -left, -top, side, side);
     if (!hasAlpha(cell)) return cell;
     // what was added round the frame is always filled; what the author left see-through only when it has no color of its own
     return growEdges(cell, (i) => {
-      const x = (i % plan.width) - left, y = Math.floor(i / plan.width) - top;
+      const x = (i % side) - left, y = Math.floor(i / side) - top;
       return free || small !== f || x < 0 || y < 0 || x >= w || y >= h;
     });
   });
-  const picture = blank(plan.columns * plan.width, plan.rows * plan.height);
+  const picture = blank(plan.columns * side, plan.rows * side);
   // Kiln plays every cell, so the frames are spread over all of them and none stays empty
   for (let i = 0; i < cells; i++) {
     const cell = ready[Math.floor((i * count) / cells)];
-    const x = (i % plan.columns) * plan.width, y = Math.floor(i / plan.columns) * plan.height;
-    for (let row = 0; row < plan.height; row++) picture.data.set(cell.data.subarray(row * plan.width * 4, (row + 1) * plan.width * 4), ((y + row) * picture.width + x) * 4);
+    const x = (i % plan.columns) * side, y = Math.floor(i / plan.columns) * side;
+    for (let row = 0; row < side; row++) picture.data.set(cell.data.subarray(row * side * 4, (row + 1) * side * 4), ((y + row) * picture.width + x) * 4);
   }
   if (plan.scale < 0.999) note(`Made smaller, to ${Math.round(plan.scale * 100)}%, to fit ${most} points a side.`);
   else if (plan.scale > 1.001) note(`Made larger, to ${Math.round(plan.scale * 100)}%, to fill its room evenly.`);

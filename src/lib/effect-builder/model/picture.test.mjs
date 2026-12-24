@@ -179,7 +179,23 @@ test('frames are trimmed together and every cell of the grid is filled', () => {
   assert.equal(each.length, cells);
   for (const cell of each) assert.ok(m.seenIn([cell]), 'no cell is empty');
   // cut to what any frame shows: 20 points wide with the step to the right in it
-  assert.deepEqual([each[0].width, each[0].height], [32, 16]);
+  assert.deepEqual([each[0].width, each[0].height], [32, 32]);
+});
+
+test('what is wide or high keeps its shape in square cells, because a sprite is a square', () => {
+  const full = (w, h) => raw(w, h, () => [200, 100, 50, 255]);
+  for (const [w, h] of [[256, 64], [64, 256], [300, 90], [2000, 30], [3, 40]]) {
+    for (const count of [1, 2, 5]) {
+      const made = m.makePicture({ name: 'blade', frames: new Array(count).fill(full(w, h)) }, choices({ size: 512 }));
+      const cells = made.frames ? m.cutSheet(made.picture, made.frames) : [made.picture];
+      for (const cell of cells) {
+        assert.equal(cell.width, cell.height, `${count} of ${w} by ${h}`);
+        const [left, top, wide, high] = m.seenIn([cell]);
+        assert.ok(Math.abs(wide - Math.max(1, w * made.scale)) <= 1 && Math.abs(high - Math.max(1, h * made.scale)) <= 1, `${wide} by ${high}`);
+        assert.ok(Math.abs(cell.width - wide - 2 * left) <= 1 && Math.abs(cell.height - high - 2 * top) <= 1, 'in the middle');
+      }
+    }
+  }
 });
 
 test('a sheet keeps its frames in order and drops the empty end', () => {
