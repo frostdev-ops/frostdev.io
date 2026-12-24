@@ -11,6 +11,7 @@ import { fold, part, segments } from './controls/small.ts';
 import { NEW_BOLT } from './choices.ts';
 import { fill, h, icon, perFrame, signButton } from './dom.ts';
 import { lengthOfUsed, spanOf } from './light.ts';
+import { keysPart, marksOf, recordingLine } from './keys-part.ts';
 import { layerKnobs } from './layer-knobs.ts';
 import type { Pictures } from './pictures.ts';
 import { binder, limitsOf, ownName, type Panel } from './panel.ts';
@@ -18,11 +19,14 @@ import type { PartsTab } from './parts-shelf.ts';
 import { colorOf, lasting } from './rows.ts';
 import type { Studio } from './state.ts';
 
-function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
+function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: () => void): Panel {
   const { library } = studio;
-  const { bind, also, refresh } = binder();
+  const all = binder(), { bind, also, refresh } = all;
   const id = first.id;
-  const step = () => studio.project.steps.find((s) => s.id === id) ?? first;
+  const bare = () => studio.project.steps.find((s) => s.id === id) ?? first;
+  // while "Record" is on the settings are those of the moment at the marker
+  const step = () => studio.keying.seen(bare());
+  const mark = marksOf(studio, all, bare);
   const used = studio.usedBy(first);
   const info = used?.from ? effectNamed(library, used.from) : undefined;
   const own = used?.own ?? false;
@@ -40,12 +44,12 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
   const any = colorField({ label: 'Color', change: (tint) => edit({ tint }, 'tint'), done });
   const swatches = tintSwatches({ tints: library.tints, bare: '', change: (tint) => (edit({ tint }, 'swatch'), done()) });
   const why = limitsOf(info, 'tint').why;
-  const color = part(['Color', bind(any, () => colorOf(studio, step()))], bind(swatches, () => step().tint), why ? h('p', { class: 'eb-why' }, why) : null);
+  const color = part([mark(h('span', {}, 'Color'), 'tint'), bind(any, () => colorOf(studio, step()))], bind(swatches, () => step().tint), why ? h('p', { class: 'eb-why' }, why) : null);
 
   // the four sliders
   const dial = (label: string, word: 'size' | 'speed' | 'brightness' | 'count', tip: string) =>
     bind(slider({ label, tip, min: 0.25, max: 4, least: STEP_RANGE[word][0], most: 16, step: 0.01, scale: 'double', usual: 1, ...limitsOf(info, word), change: (v) => edit({ [word]: v }, word), done }), () => step()[word]);
-  const dials = part(null, dial('Size', 'size', 'The whole effect larger or smaller'), dial('Speed', 'speed', '2 plays twice as fast'), dial('Brightness', 'brightness', 'The sprites and the light on the ground'), dial('Amount', 'count', 'How many sprites'));
+  const dials = part(null, mark(dial('Size', 'size', 'The whole effect larger or smaller'), 'size'), dial('Speed', 'speed', '2 plays twice as fast'), mark(dial('Brightness', 'brightness', 'The sprites and the light on the ground'), 'brightness'), mark(dial('Amount', 'count', 'How many sprites'), 'count'));
 
   // place
   const range = (word: keyof typeof STEP_RANGE) => ({ min: STEP_RANGE[word][0], max: STEP_RANGE[word][1] });
@@ -63,7 +67,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
   const end = bind(segments<number>({ label: 'Stands at', choices: [{ value: 0, label: 'Caster', tip: 'Where the play starts' }, { value: 1, label: 'Target', tip: 'At the other end, 10 meters ahead' }], change: stand }), stood);
   const whose = h('div', { class: 'eb-knob eb-knob-end' }, h('span', { class: 'eb-knob-name' }, 'Stands at'), end);
   also(() => void (whose.hidden = line || where === 'bolt' || Boolean(step().fly)));
-  const place = part('Place', whose, maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, 'Meters over the feet. 0 leaves it where it belongs'), number('Turned', 'yaw', '°', 5, 'Degrees to the right')));
+  const place = part(mark(h('span', {}, 'Place'), 'place'), whose, maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, 'Meters over the feet. 0 leaves it where it belongs'), mark(number('Turned', 'yaw', '°', 5, 'Degrees to the right'), 'turn')));
 
   // time, in seconds; the project holds milliseconds
   const time = (label: string, tip: string, value: () => number | null, change: (seconds: number) => void, empty?: string) => bind(namedNumber({ label, tip, unit: 's', step: 0.05, min: 0, max: 600, empty, change, done }), value);
@@ -94,7 +98,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step): Panel {
       stands ? h('p', {}, icon('warn'), h('span', {}, 'This one is made to fly. Standing still it shows little. ', h('button', { type: 'button', on: { click: () => (edit({ fly: flight }, 'fly'), done()) } }, 'Let it fly'))) : null,
       said.map((text) => h('p', {}, icon('warn'), h('span', {}, text))));
   });
-  return { nodes: [head, acts, color, dials, place, times, more, advice], refresh };
+  return { nodes: [recordingLine(studio, all), head, acts, color, dials, place, keysPart(studio, all, unfolded), times, more, advice], refresh };
 }
 
 function emptyPanel(studio: Studio): Panel {
@@ -105,7 +109,7 @@ function emptyPanel(studio: Studio): Panel {
   };
 }
 
-export function knobs(studio: Studio, pictures: Pictures, o: { shelf(tab: PartsTab): void }): HTMLElement {
+export function knobs(studio: Studio, pictures: Pictures, o: { shelf(tab: PartsTab): void; unfolded(): void }): HTMLElement {
   const node = h('aside', { class: 'eb-knobs', 'aria-label': 'Settings' });
   let panel: Panel | null = null;
   let last = '';
@@ -120,7 +124,7 @@ export function knobs(studio: Studio, pictures: Pictures, o: { shelf(tab: PartsT
       const sameThing = last && now && JSON.parse(last)[0] === JSON.parse(now)[0];
       const top = node.scrollTop;
       last = now;
-      panel = !step ? emptyPanel(studio) : opened ? layerKnobs(studio, pictures, o.shelf) : stepPanel(studio, pictures, step);
+      panel = !step ? emptyPanel(studio) : opened ? layerKnobs(studio, pictures, o) : stepPanel(studio, pictures, step, o.unfolded);
       fill(node, panel.nodes);
       node.scrollTop = sameThing ? top : 0;
       if (held) (node.querySelector(`[aria-label="${CSS.escape(held)}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
@@ -130,6 +134,8 @@ export function knobs(studio: Studio, pictures: Pictures, o: { shelf(tab: PartsT
   const later = perFrame(draw);
   studio.on('project', later);
   studio.on('choice', later);
+  // what the settings are goes along with the marker
+  studio.on('time', () => studio.keying.recording && later());
   draw();
   return node;
 }

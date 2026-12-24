@@ -94,6 +94,11 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
 
   studio.on('project', show);
   studio.on('preview', show);
+  studio.on('rest', () => {
+    trial = null;
+    wants = false;
+    settle();
+  });
   studio.on('choice', () => {
     const next = sceneOf(studio);
     // the same project: only what is shown of it
@@ -114,6 +119,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
     }
     o.time().tick(rowTime(), stage.playing);
     o.bar().tick(rowTime(), rowLength());
+    studio.tick();
   };
   let slow = 0;
   return {

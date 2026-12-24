@@ -5,7 +5,9 @@ import { copyLayer, moveLayer, moveStep, ownOf, removeLayer, setLayer, setLight,
 import { nameOf } from './choices.ts';
 import { flightOf, layerRowGlow, layerSpan, lightRowGlow, most, spanOf, stepGlow } from './light.ts';
 import { stopsOf, tinted } from './controls/ramp.ts';
+import { rowOf } from './keying.ts';
 import type { Part, Studio } from './state.ts';
+import { allKeys, countKeys, type Kind } from './tracks.ts';
 
 export type RowPicture = { effect: string; tint: string | null } | { file: string } | { light: string } | null;
 export interface TimeRow {
@@ -33,6 +35,25 @@ export interface TimeRow {
   fade?(which: 'in' | 'out', seconds: number): void;
   order(by: number): void;
   remove(): void;
+  /** its keyframes; the light has none */
+  keys?: RowKeys;
+}
+export interface RowKeys {
+  count: number;
+  open: boolean;
+  /** the second of the rows of its last key, when that lies on the time line */
+  last: number;
+  toggle(): void;
+}
+function keysOf(studio: Studio, kind: Kind, row: string, choose: () => void): RowKeys {
+  const { keying } = studio, it = keying.of(row), open = keying.isOpen(row);
+  return {
+    count: countKeys(kind, it?.keys), open, last: it && kind === 'step' ? keying.secondOf(it, Math.max(0, ...allKeys(kind, it.keys).map((k) => k.at))) : 0,
+    toggle() {
+      choose();
+      keying.open(row, !open);
+    },
+  };
 }
 
 const ms = (seconds: number): number => Math.round(seconds * 1000);
@@ -52,12 +73,13 @@ export function stepRows(studio: Studio): TimeRow[] {
   return project.steps.map((step, index): TimeRow => {
     const used = studio.usedBy(step);
     const span = spanOf(library, project, step);
-    const chosen = step.id === studio.chosen;
+    const chosen = step.id === studio.chosen, choose = () => studio.chosen !== step.id && studio.choose(step.id);
     return {
       key: step.id, name: nameOf(step.use), color: colorOf(studio, step), picture: { effect: used?.own ? (used.from ?? step.use) : step.use, tint: step.tint }, from: span.from, ends: span.ends, fadeIn: step.in / 1000, fadeOut: step.out / 1000,
       on: !step.off, chosen, alone: chosen && studio.alone === 'step',
       glow: (seconds) => (used ? stepGlow(used, step, seconds) : new Float32Array(97)),
-      choose: () => studio.chosen !== step.id && studio.choose(step.id),
+      choose,
+      keys: keysOf(studio, 'step', step.id, choose),
       open: () => studio.open(step.id),
       only() {
         const on = !(chosen && studio.alone === 'step');
@@ -93,12 +115,13 @@ export function layerRows(studio: Studio): TimeRow[] {
     studio.show(alone ? 'step' : 'part');
   };
   const rows = studio.rows.map((r, i): TimeRow => {
-    const { layer } = r, span = layerSpan(layer), chosen = studio.part === i, alone = chosen && studio.alone === 'part';
+    const { layer } = r, span = layerSpan(layer), chosen = studio.part === i, alone = chosen && studio.alone === 'part', choose = () => studio.part !== i && studio.choosePart(i);
     const stops = stopsOf(layer.color), color = tinted(stops[Math.floor((stops.length - 1) / 2)][1], tint);
     return {
-      key: `${step.id}/${i}`, name: r.name, color: lifted(color), picture: layer.texture ? { file: layer.texture } : null, from: span.from, ends: span.ends, fadeIn: 0, fadeOut: 0, on: r.on, chosen, alone,
+      key: rowOf(step.id, i), name: r.name, color: lifted(color), picture: layer.texture ? { file: layer.texture } : null, from: span.from, ends: span.ends, fadeIn: 0, fadeOut: 0, on: r.on, chosen, alone,
       glow: (seconds) => layerRowGlow(layer, seconds),
-      choose: () => studio.part !== i && studio.choosePart(i),
+      choose,
+      keys: keysOf(studio, 'layer', rowOf(step.id, i), choose),
       only: only(i, alone),
       switch: (on) => studio.editOwn((p, name) => switchLayer(p, name, i, on), undefined, i),
       move: (from) => studio.editOwn((p, name) => change(p, name, i, { delay: from ? Math.round(from * 100) / 100 : undefined }), `${i}:delay`, i),

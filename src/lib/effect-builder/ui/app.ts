@@ -1,5 +1,5 @@
 // The page put together: shelf, stage with its time line, knobs, the bar above and the two sheets.
-import type { Library } from '../types.ts';
+import type { Library, Stage } from '../types.ts';
 import { thumbnails } from '../engine/small.ts';
 import { newProject } from '../model/project.ts';
 import { fromLink, toFile, toLink } from '../model/share.ts';
@@ -13,6 +13,7 @@ import { canKeep, keepProject, keptProject } from './keep.ts';
 import { keys } from './keys.ts';
 import { knobs } from './knobs.ts';
 import { onStage } from './on-stage.ts';
+import { onWay } from './on-way.ts';
 import { openSheet } from './open-sheet.ts';
 import { pictures } from './pictures.ts';
 import { player } from './player.ts';
@@ -78,9 +79,10 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const play = player(studio, { view, bar: () => under, time: () => line, still });
   under = transport(studio, { toggle: () => play.toggle(), zoom: (times) => line.zoom(times), back: () => studio.close() });
   line = timeline(studio, small, { seek: (seconds) => play.seek(seconds), length: () => play.length, zoomed: (times) => under.zoomed(times) });
-  const takeHold = onStage(studio, view);
+  const holds = onStage(studio, view), ways = onWay(studio, view, { seek: (seconds) => play.seek(seconds) });
+  const takeHold = (stage: Stage) => (holds(stage), ways(stage));
   const goods = shelf(studio, small, { tab: mine ? 'all' : FIRST.shelf, add, pull: puller(root, { time: () => line, stage: view.node, drop: add }) });
-  const right = knobs(studio, small, { shelf: (tab) => (goods.part(tab), turnTo('shelf')) });
+  const right = knobs(studio, small, { shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time') });
   const middle = h('div', { class: 'eb-middle' }, view.node, under.node, line.node);
 
   // on a small screen only one of the three is there at a time

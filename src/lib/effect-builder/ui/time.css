@@ -1,7 +1,8 @@
 /* The time line. */
-.eb-time { --eb-row: 41px; --eb-names: 216px; position: relative; min-width: 0; max-height: min(44vh, 390px); overflow: auto; overscroll-behavior: contain; background: var(--eb-bg); }
+.eb-time { --eb-row: 41px; --eb-names: 228px; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: min(44vh, 390px); background: var(--eb-bg); }
+.eb-time-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .eb-time-in { position: relative; min-width: 100%; min-height: calc(27px + var(--eb-row) * 3); padding-bottom: 6px; }
-.eb-ruler-row { position: sticky; top: 0; z-index: 4; display: flex; background: var(--eb-bg); }
+.eb-ruler-row { position: sticky; top: 0; z-index: 7; display: flex; background: var(--eb-bg); }
 .eb-corner { position: sticky; left: 0; z-index: 2; flex: none; width: var(--eb-names); background: var(--eb-bg); }
 .eb-corner { display: flex; justify-content: flex-end; }
 .eb-corner button { display: none; place-items: center; width: 34px; height: 26px; color: var(--eb-faint); }
@@ -16,7 +17,7 @@
 .eb-ruler span { position: absolute; top: 4px; transform: translateX(6px); color: var(--eb-faint); font-size: 11px; white-space: nowrap; pointer-events: none; }
 
 .eb-row { display: flex; height: var(--eb-row); border-bottom: 1px solid #1b1715; }
-.eb-row.eb-lifted { position: relative; z-index: 3; opacity: .92; box-shadow: 0 6px 22px #000c; }
+.eb-item.eb-lifted { position: relative; z-index: 3; opacity: .92; box-shadow: 0 6px 22px #000c; }
 .eb-who { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 10px; flex: none; width: var(--eb-names); padding: 0 6px 0 12px; border-right: 1px solid var(--eb-line); background: var(--eb-bg); cursor: default; }
 .eb-row-pic { position: relative; flex: none; width: 31px; height: 31px; border-radius: 5px; overflow: hidden; background: #000; }
 .eb-row-pic > .eb-i { width: 100%; height: 100%; padding: 6px; color: #7d7067; }
@@ -24,7 +25,7 @@
 .eb-row-name { flex: 1; min-width: 0; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--eb-dim); font-weight: 550; font-size: 13.5px; }
 .eb-row-name:focus-visible { outline-offset: -3px; }
 .eb-acts { display: flex; margin-left: auto; color: #8a7c72; }
-.eb-acts button { display: grid; place-items: center; width: 25px; height: 30px; border-radius: 5px; }
+.eb-acts button { display: grid; place-items: center; width: 23px; height: 30px; border-radius: 5px; }
 .eb-acts button:hover { color: var(--eb-text); }
 .eb-acts .eb-i { width: 17px; height: 17px; }
 .eb-acts button[aria-pressed=true] { color: var(--eb-accent); }
@@ -55,7 +56,7 @@
 .eb-fade-knob::after { content: ''; position: absolute; inset: -7px; }
 
 .eb-marker { position: absolute; top: 0; bottom: 0; z-index: 5; width: 0; border-left: 1.5px solid #fff; pointer-events: none; }
-.eb-marker::before { content: ''; position: absolute; left: -7px; top: 8px; width: 12.5px; height: 14px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
+.eb-ruler .eb-marker-top { position: absolute; bottom: auto; margin-left: -5.5px; top: 8px; width: 12.5px; height: 14px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); pointer-events: none; }
 .eb-land, .eb-snap { position: absolute; top: 26px; bottom: 0; z-index: 3; width: 0; border-left: 2px solid var(--eb-ember); pointer-events: none; }
 .eb-snap { border-left: 1px dashed #fff9; }
 .eb-row-empty { position: sticky; left: 0; width: max-content; max-width: 100%; padding: 11px 16px; color: var(--eb-faint); font-size: 13px; }
@@ -63,18 +64,19 @@
 .eb-pulling .eb-time { box-shadow: inset 0 0 0 1.5px var(--eb-ember); }
 
 @media (max-width: 1439px) {
-  .eb-time { --eb-names: 206px; --eb-row: 38px; }
+  .eb-time { --eb-names: 218px; --eb-row: 38px; }
   .eb-row-pic { width: 28px; height: 28px; }
   .eb-who { gap: 8px; padding-right: 3px; }
 }
-@media (max-width: 1199px) { .eb-time { --eb-names: 196px; } .eb-who { gap: 7px; padding-left: 9px; } .eb-row-name { font-size: 13px; } .eb-acts button { width: 22px; } }
+@media (max-width: 1199px) { .eb-time { --eb-names: 206px; } .eb-who { gap: 7px; padding-left: 9px; } .eb-row-name { font-size: 13px; } .eb-acts button { width: 21px; } }
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
   .eb-time { --eb-names: 186px; --eb-row: 42px; max-height: none; }
   .eb-who { gap: 7px; }
   .eb-row-pic { width: 24px; height: 24px; }
   .eb-acts button { width: 25px; }
-  .eb-acts button[data-on] { display: grid; }
-  .eb-acts button:not([data-on]) { display: none; }
+  /* one sign for each row: the chosen one unfolds, the others switch off and on */
+  .eb-acts button:not([data-on]), .eb-row.eb-on .eb-acts .eb-unfold:not([hidden]) ~ button { display: none; }
+  .eb-row.eb-on .eb-acts .eb-unfold { display: grid; }
 }
 /* on a phone the name says more than the small picture */
 @media (max-width: 559px) { .eb-time { --eb-names: 138px; } .eb-row-pic { display: none; } }

@@ -1,9 +1,10 @@
 // What the page is about at this moment: the project with its history, what is chosen, how deep one has gone, and what the stage shows.
 import type { Layer, Library, Light, Motion, Picture, Project, Step } from '../types.ts';
 import { effectNamed, sequenceNamed } from '../model/library.ts';
-import { addStep, copyStep, effectOf, History, layersOf, newProject, openStep, ownOf, removeStep, renameProject, setLayer, setLight, updateStep, type Row, type StepChange, type Used } from '../model/project.ts';
+import { addStep, copyStep, effectOf, History, keysLostBy, layersOf, newProject, openStep, ownOf, removeStep, renameProject, setLayer, setLight, updateStep, type Row, type StepChange, type Used } from '../model/project.ts';
 import { addText, fromText } from '../model/words.ts';
 import { FIRST, newRow, placeForNew } from './choices.ts';
+import { Keying } from './keying.ts';
 import { spanOf } from './light.ts';
 
 /** A layer by its place, or the light of the effect. */
@@ -45,11 +46,16 @@ interface Events {
   choice: null;
   preview: Preview | null;
   note: Note | null;
+  /** the clock went on, or stands at another moment */
+  time: null;
+  /** the clock has to stand still: something is about this one moment */
+  rest: null;
 }
 
 export class Studio {
   readonly data: Data;
   readonly library: Library;
+  readonly keying: Keying;
   clock: Clock = { playing: false, time: 0 };
   chosen: string | null = null;
   opened = false;
@@ -64,6 +70,7 @@ export class Studio {
     this.library = data.library;
     this.#history = new History(start ?? newProject());
     this.chosen = this.project.steps[0]?.id ?? null;
+    this.keying = new Keying(this);
   }
 
   on<K extends keyof Events>(event: K, listener: (value: Events[K]) => void): void {
@@ -74,6 +81,17 @@ export class Studio {
   }
   note(note: Note | null): void {
     this.#tell('note', note);
+  }
+  tick(): void {
+    this.#tell('time', null);
+  }
+  rest(): void {
+    if (this.clock.playing) this.#tell('rest', null);
+  }
+  /** Something else is chosen, unfolded or picked. */
+  touched(): void {
+    this.keying.tidy();
+    this.#tell('choice', null);
   }
 
   // ---- the project ----------------------------------------------------------------------------------------------------------
@@ -115,8 +133,9 @@ export class Studio {
       this.alone = 'all';
     }
     this.#holdPart();
+    this.keying.tidy();
     this.#tell('project', this.project);
-    this.#tell('choice', null);
+    this.touched();
   }
   /** Another project in the place of this one. Undo brings the old one back. */
   replace(project: Project): void {
@@ -145,10 +164,11 @@ export class Studio {
       this.part = 0;
       if (!id) this.opened = false;
     }
-    this.#tell('choice', null);
+    this.touched();
   }
   editStep(change: StepChange, key?: string, id = this.chosen): void {
-    if (id) this.change(updateStep(this.project, id, change), key ? `${id}:${key}` : null);
+    const step = this.project.steps.find((s) => s.id === id);
+    if (step) this.change(updateStep(this.project, step.id, this.keying.recording ? this.keying.recorded(step, change) : change), key ? `${id}:${key}` : null);
   }
   /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds. */
   add(name: string, at?: number): number {
@@ -207,20 +227,20 @@ export class Studio {
     this.part = part;
     this.alone = 'step';
     this.#holdPart();
-    this.#tell('choice', null);
+    this.touched();
   }
   close(): void {
     this.opened = false;
     this.alone = 'all';
-    this.#tell('choice', null);
+    this.touched();
   }
   choosePart(part: Part): void {
     this.part = part;
-    this.#tell('choice', null);
+    this.touched();
   }
   show(alone: Alone): void {
     this.alone = alone;
-    this.#tell('choice', null);
+    this.touched();
   }
   get rows(): Row[] {
     const used = this.step && this.usedBy(this.step);
@@ -251,13 +271,16 @@ export class Studio {
   editLayer(change: Partial<Layer>, key?: string): void {
     const at = this.part;
     if (typeof at !== 'number') return;
+    let lost = false;
     this.editOwn((project, name) => {
       const layer = ownOf(project, name)?.block.particles?.[at];
       if (!layer) return project;
       const next: Layer = { ...layer, ...change };
       for (const k of Object.keys(change) as (keyof Layer)[]) if (change[k] === undefined) delete next[k];
+      lost = keysLostBy(project, name, at, next) !== null;
       return setLayer(project, name, at, next);
     }, key && `${at}:${key}`);
+    if (lost) this.note({ text: 'This motion takes the place of your keyframes. A layer has one or the other.', action: { label: 'Undo', run: () => this.undo() } });
   }
   editLight(change: Partial<Light>, key?: string): void {
     this.editOwn((project, name) => {

@@ -22,8 +22,10 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, large: {
     if ((target === document.body || target === null || target.id === 'main') && root.getBoundingClientRect().bottom < innerHeight / 3) return;
     const press = target?.closest('button, a, summary, input, select');
     const done = () => e.preventDefault();
+    const { keying } = studio;
     if (e.ctrlKey || e.metaKey) {
       const key = e.key.toLowerCase();
+      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && keying.copy()) return done();
       if (e.altKey || (key !== 'z' && key !== 'y')) return;
       if (key === 'y' || e.shiftKey) studio.redo();
       else studio.undo();
@@ -38,11 +40,18 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, large: {
     }
     if (e.key === 'Escape') {
       if (studio.preview) studio.endPreview();
+      else if (keying.picks.length) keying.clear();
+      else if (keying.recording) keying.record(false);
       else if (large.on()) large.set(false);
       else if (studio.opened) studio.close();
       else return;
       return done();
     }
+    if ((e.key === 'r' || e.key === 'R') && !studio.preview) {
+      keying.record(!keying.recording);
+      return done();
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !studio.preview && keying.removePicked()) return done();
     if (target?.matches('input, select, [role=slider], canvas')) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') player.by((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 0.5 : 0.05));
     else if (e.key === 'Home') player.seek(0);

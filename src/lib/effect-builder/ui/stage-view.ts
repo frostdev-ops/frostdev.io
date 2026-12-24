@@ -4,6 +4,7 @@ import { fill, h, icon, pressed, relabel, signButton } from './dom.ts';
 import { segments, type Choice } from './controls/small.ts';
 import { keepLook, keptLook } from './keep.ts';
 import type { Alone, Note, Studio } from './state.ts';
+import { momentText } from './tracks.ts';
 
 export type Hold =
   | { kind: 'loading' }
@@ -82,7 +83,21 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
   };
   studio.on('note', tell);
 
-  const node = h('section', { class: 'eb-stage', 'aria-label': 'Stage' }, canvas, middle, which, tools, h('div', { class: 'eb-below' }, news, h('span', { class: 'eb-signs-below' }, busy, warn)));
+  // while "Record" is on nobody should wonder why things get keys
+  const when = h('span'), recording = h('div', { class: 'eb-rec-line', hidden: true }, h('div', { class: 'eb-rec-say' }, when, h('button', { type: 'button', on: { click: () => studio.keying.record(false) } }, 'Stop')));
+  const said = h('p', { class: 'eb-off-screen', role: 'status' });
+  const showRecording = () => {
+    const { keying } = studio, it = keying.subject, on = keying.recording && !studio.preview;
+    node.classList.toggle('eb-rec', on);
+    recording.hidden = !on;
+    const text = keying.recording ? 'Recording is on: what you move or change becomes a key at the marker.' : said.textContent ? 'Recording is off.' : '';
+    if (said.textContent !== text) said.textContent = text;
+    if (on) when.textContent = !it ? 'Recording. Choose something first' : `Recording at ${momentText(it.kind, keying.moment(it))}`;
+  };
+  studio.on('choice', showRecording);
+  studio.on('preview', showRecording);
+  studio.on('time', showRecording);
+  const node = h('section', { class: 'eb-stage', 'aria-label': 'Stage' }, canvas, middle, which, tools, said, h('div', { class: 'eb-below' }, recording, news, h('span', { class: 'eb-signs-below' }, busy, warn)));
   set({});
   return {
     node,

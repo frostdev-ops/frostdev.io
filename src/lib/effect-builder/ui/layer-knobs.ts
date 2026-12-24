@@ -5,17 +5,21 @@ import { renameLayer } from '../model/project.ts';
 import { round } from '../model/values.ts';
 import { motionOf } from './borrow.ts';
 import { curveEditor } from './controls/curve.ts';
+import { colorField } from './controls/color.ts';
+import { namedNumber } from './controls/number.ts';
 import { colorRamp, stopsOf, tinted } from './controls/ramp.ts';
 import { rangeSlider, slider, type SliderOptions } from './controls/slider.ts';
 import { fold, part, pick, toggle } from './controls/small.ts';
 import { h, icon, signButton } from './dom.ts';
+import { keysPart, recordingLine } from './keys-part.ts';
 import { motionPicture } from './motion-picture.ts';
-import { binder, ownName, type Panel } from './panel.ts';
+import { binder, ownName, type Binder, type Panel } from './panel.ts';
 import { pictureName, type PartsTab } from './parts-shelf.ts';
 import type { Pictures } from './pictures.ts';
 import { colorOf, copyPart, removePart } from './rows.ts';
 import type { Studio } from './state.ts';
 import { alwaysSeen, isOn, switchesFor, turned, unseen } from './switches.ts';
+import { numbersOf, trackOf, type TrackId } from './tracks.ts';
 
 const pair = (r: Range | undefined, usual: number): [number, number] => (r === undefined ? [usual, usual] : Array.isArray(r) ? [Math.min(...r), Math.max(...r)] : [r, r]);
 const range = (low: number, high: number): Range => (low === high ? low : [low, high]);
@@ -28,8 +32,12 @@ export function shownAs(knob: Knob): { unit: string; by: number } {
   return { unit: ({ m: 'm', s: 's', 'm/s': 'm/s', deg: '°' } as Record<string, string>)[knob.unit ?? ''] ?? '', by: 1 };
 }
 
-export function layerKnobs(studio: Studio, pictures: Pictures, shelf: (tab: PartsTab) => void): Panel {
-  return studio.part === 'light' ? lightPanel(studio) : studio.layer ? layerPanel(studio, pictures, shelf) : nothing(studio);
+interface Ways {
+  shelf(tab: PartsTab): void;
+  unfolded(): void;
+}
+export function layerKnobs(studio: Studio, pictures: Pictures, o: Ways): Panel {
+  return studio.part === 'light' ? lightPanel(studio) : studio.layer ? layerPanel(studio, pictures, o) : nothing(studio);
 }
 const title = (studio: Studio, name: Node | string, line: string): HTMLElement => h('header', { class: 'eb-head eb-head-layer' }, h('div', {}, h('h2', {}, name), h('p', {}, line)), h('div', { class: 'eb-acts3' }, studio.part === 'light' ? null : signButton('copy', 'Duplicate this layer', () => copyPart(studio), { class: 'eb-square' }), signButton('trash', studio.part === 'light' ? 'Remove the light' : 'Remove this layer', () => removePart(studio), { class: 'eb-square' })));
 
@@ -41,8 +49,23 @@ function whose(studio: Studio): HTMLElement | null {
   return h('div', { class: 'eb-whose' }, h('small', {}, 'Your effect'), ownName(studio, step.use), others ? h('p', { class: 'eb-why' }, `${others + 1} rows play it. A change here changes all of them.`) : null);
 }
 
-function layerPanel(studio: Studio, pictures: Pictures, shelf: (tab: PartsTab) => void): Panel {
-  const { bind, also, refresh } = binder();
+/** While "Record" is on: how the sprite is at the marker, in the place of its curves. A change makes a key. */
+function atMarker(studio: Studio, { bind, also }: Binder): HTMLElement {
+  const { keying } = studio, done = () => studio.settle();
+  const value = (id: TrackId) => (keying.subject ? keying.value(keying.subject, id) : trackOf('layer', id).usual), set = (id: TrackId, to: number | string | number[], key: string) => keying.subject && keying.recordValue(keying.subject, id, to, key);
+  const way = ['Side', 'Up', 'Ahead'].map((label, i) => bind(namedNumber({ label, tip: `Meters from where it was born${i === 0 ? ', to the right' : ''}`, unit: 'm', step: 0.1, min: -64, max: 64, done, change: (v) => set('place', numbersOf(value('place')).map((x, k) => (k === i ? v : x)), `place ${label}`) }), () => numbersOf(value('place'))[i]));
+  const when = h('span');
+  also(() => void (when.textContent = keying.subject ? `At ${Math.round(keying.moment(keying.subject) * 100)} % of its life` : ''));
+  return part(when,
+    bind(slider({ label: 'Size', tip: 'Times the size the layer has', min: 0, max: 4, most: 16, step: 0.01, scale: 'fine', usual: 1, change: (v) => set('size', v, 'size'), done }), () => value('size') as number),
+    bind(slider({ label: 'Opacity', tip: '0 is not there', min: 0, max: 100, most: 1600, step: 1, unit: '%', change: (v) => set('alpha', v / 100, 'alpha'), done }), () => round((value('alpha') as number) * 100, 1)),
+    bind(slider({ label: 'Roll', tip: 'Degrees the picture is turned', min: -360, max: 360, least: -3600, most: 3600, step: 5, unit: '°', change: (v) => set('roll', v, 'roll'), done }), () => value('roll') as number),
+    h('div', { class: 'eb-knob eb-knob-end' }, h('span', { class: 'eb-knob-name' }, 'Color'), bind(colorField({ label: 'Color at the marker', change: (hex) => set('color', hex, 'color'), done }), () => String(value('color')))),
+    h('div', { class: 'eb-four' }, way));
+}
+
+function layerPanel(studio: Studio, pictures: Pictures, { shelf, unfolded }: Ways): Panel {
+  const all = binder(), { bind, also, refresh } = all;
   const { motions, switches } = studio.data;
   const at = studio.part as number;
   const first = studio.layer!;
@@ -53,7 +76,7 @@ function layerPanel(studio: Studio, pictures: Pictures, shelf: (tab: PartsTab) =
   const name = studio.rows[at].name;
   const step = studio.step!;
 
-  const called = h('input', { type: 'text', class: 'eb-own-name', value: name, 'aria-label': 'Name of this layer', maxlength: 48, spellcheck: 'false', autocomplete: 'off', on: { change: () => studio.editOwn((p, own) => renameLayer(p, own, at, called.value)), keydown: (e) => e.key === 'Enter' && called.blur() } });
+  const called = h('input', { type: 'text', class: 'eb-own-name', value: name, 'aria-label': 'Name of this layer', maxlength: 48, spellcheck: 'false', autocomplete: 'off', on: { change: () => { studio.editOwn((p, own) => renameLayer(p, own, at, called.value)); studio.keying.renamed(step.id, name, studio.rows[at]?.name ?? name); }, keydown: (e) => e.key === 'Enter' && called.blur() } });
   const head = title(studio, called, `Layer ${at + 1} of ${step.use}`);
 
   // half of a pair for real fire: one would look for it on the stage in vain
@@ -70,9 +93,11 @@ function layerPanel(studio: Studio, pictures: Pictures, shelf: (tab: PartsTab) =
     pictures.row(see, file ? { file } : null);
     saw.textContent = file ? pictureName(file) : 'soft dot';
   });
+  const moves = h('b', {});
   const tiles = h('div', { class: 'eb-two-tiles' },
     h('button', { type: 'button', class: 'eb-tile', 'data-tip': 'Take another picture', on: { click: () => shelf('pictures') } }, see, h('span', { class: 'eb-tile-name' }, h('span', {}, saw, h('small', {}, 'picture')), icon('next'))),
-    h('button', { type: 'button', class: 'eb-tile', 'data-tip': motion?.about ?? 'Take another motion', on: { click: () => shelf('motions') } }, h('span', { class: 'eb-tile-see' }, motionPicture(studio.data, motion ?? null)), h('span', { class: 'eb-tile-name' }, h('span', {}, h('b', {}, motion?.name ?? (first.shader ? 'unknown' : 'Fly and fall')), h('small', {}, 'motion')), icon('next'))));
+    h('button', { type: 'button', class: 'eb-tile', 'data-tip': motion?.about ?? 'Take another motion', on: { click: () => shelf('motions') } }, h('span', { class: 'eb-tile-see' }, motionPicture(studio.data, motion ?? null)), h('span', { class: 'eb-tile-name' }, h('span', {}, moves, h('small', {}, 'motion')), icon('next'))));
+  also(() => void (moves.textContent = studio.rows[at]?.keys ? 'Your keyframes' : (motion?.name ?? (first.shader ? 'unknown' : 'Fly and fall'))));
 
   const one = (o: Omit<SliderOptions, 'change' | 'done'>, value: () => number, change: (v: number) => Partial<Layer>, key = o.label) => bind(slider({ ...o, change: (v) => edit(change(v), key), done }), value);
   const two = (o: Omit<SliderOptions, 'change' | 'done' | 'good' | 'only' | 'usual'>, value: () => [number, number], change: (r: Range) => Partial<Layer>) => bind(rangeSlider({ ...o, change: (a, b) => edit(change(range(a, b)), o.label), done }), value);
@@ -101,6 +126,13 @@ function layerPanel(studio: Studio, pictures: Pictures, shelf: (tab: PartsTab) =
     ramp.tint(tint);
   });
   const looks = part('From birth to end', h('div', { class: 'eb-curves' }, bind(size, () => layer().size), bind(alpha, () => layer().alpha)), bind(ramp, () => layer().color));
+
+  // the curves are for the whole life; while "Record" is on it is about one moment of it
+  const moment = atMarker(studio, all);
+  also(() => {
+    looks.hidden = studio.keying.recording;
+    moment.hidden = !studio.keying.recording;
+  });
 
   // ---- what the motion itself can do
   const constants = () => layer().shader?.constants ?? [];
@@ -152,7 +184,7 @@ function layerPanel(studio: Studio, pictures: Pictures, shelf: (tab: PartsTab) =
     first.flipbook ? one({ label: 'Film speed', tip: 'Pictures a second. 0: the film runs once over its life', min: 0, max: 60, most: 1000, step: 1 }, () => layer().flipbook?.fps ?? 0, (v) => { const { fps: _, ...book } = layer().flipbook!; return { flipbook: v ? { ...book, fps: v } : book }; }) : null,
     one({ label: 'At most', tip: 'The most sprites of this layer at once', min: 1, max: 1000, most: 4096, step: 1, scale: 'fine' }, () => layer().maxCount ?? 256, (v) => ({ maxCount: Math.round(v) })),
     flags.length ? h('div', { class: 'eb-flags' }, flags) : null);
-  return { nodes: [whose(studio), head, hint, tiles, much, looks, own, more], refresh };
+  return { nodes: [recordingLine(studio, all), whose(studio), head, hint, tiles, moment, much, looks, keysPart(studio, all, unfolded), own, more], refresh };
 }
 
 function lightPanel(studio: Studio): Panel {

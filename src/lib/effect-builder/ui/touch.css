@@ -25,7 +25,7 @@
   .eb-ruler { height: 44px; }
   .eb-corner button { display: grid; width: 44px; height: 44px; }
   .eb-ruler span { top: 12px; }
-  .eb-marker::before { top: 26px; }
+  .eb-ruler .eb-marker-top { top: 26px; }
   .eb-land, .eb-snap { top: 44px; }
   .eb-span { top: 2px; bottom: 2px; touch-action: pan-y; }
   .eb-acts button { width: 44px; height: 44px; }

@@ -47,6 +47,11 @@ export const ICONS = {
   knobs: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   time: 'M3 6h9M7.5 12h11M12.5 18H21',
   reset: 'M4.5 5v5h5M5 10a7.5 7.5 0 1 1-.5 4.5',
+  // keyframes
+  key: 'M12 4.5 19.5 12 12 19.5 4.5 12Z',
+  record: 'M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z',
+  paste: 'M8.5 5H5v15.5h14V5h-3.5M9 3h6v4H9zM12 10.5v6m-2.5-2.5 2.5 2.5 2.5-2.5',
+  several: 'M4 4h2M9 4h2M14 4h2M20 4v2M20 9v2M4 9v2M4 14v2M9 20H4v-1M12 13l8 3-3.5 1.2L15 21z',
   // where an effect belongs
   all: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
   aura: 'M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4ZM12 6.5a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4ZM9.5 12.5q2.5-1.2 5 0l-.8 5h-3.4z',

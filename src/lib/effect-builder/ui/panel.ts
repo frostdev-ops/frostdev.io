@@ -10,6 +10,7 @@ export interface Panel {
   nodes: (Node | null)[];
   refresh(): void;
 }
+export type Binder = ReturnType<typeof binder>;
 /** Collects controls with where their values come from. */
 export function binder() {
   const all: (() => void)[] = [];

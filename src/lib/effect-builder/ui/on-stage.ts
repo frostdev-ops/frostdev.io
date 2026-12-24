@@ -4,6 +4,7 @@ import type { Stage, Step } from '../types.ts';
 import { round } from '../model/values.ts';
 import { drag, h, icon, vars } from './dom.ts';
 import { spanOf } from './light.ts';
+import { snapSpot } from './on-way.ts';
 import type { StageView } from './stage-view.ts';
 import type { Studio } from './state.ts';
 
@@ -29,9 +30,17 @@ export function onStage(studio: Studio, view: StageView): (stage: Stage) => void
       if (!stage?.drag || !step || !at) return null;
       e.preventDefault();
       node.classList.add('eb-held');
-      const { id } = step, off = [at.x - e.clientX, at.y - e.clientY];
+      const { id } = step, off = [at.x - e.clientX, at.y - e.clientY], { keying } = studio;
+      let key = -1;
       return {
         move(m) {
+          // while "Record" is on, this makes a key at the marker and pulls that
+          if (keying.recording && stage!.dragKey) {
+            if (key < 0) ({ index: key } = keying.placeKey(keying.of(id)!));
+            const spot = stage!.dragKey(id, null, key, m.clientX + off[0], m.clientY + off[1], up);
+            if (spot) keying.setPlace(id, key, snapSpot(spot, m.altKey), 'record place');
+            return;
+          }
           const to = stage!.drag!(id, m.clientX + off[0], m.clientY + off[1], up);
           if (!to) return;
           const change: Partial<Step> = up ? { up: snap(to.up) || (to.up ? 0.01 : 0) } : { side: snap(to.side), ahead: snap(to.ahead) };

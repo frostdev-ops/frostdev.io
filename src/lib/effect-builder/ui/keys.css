@@ -1,0 +1,202 @@
+/* Keyframes: the tracks under a row, the bar about the picked keys, the motions to start from, and "Record". */
+.eb-time.eb-keyed { max-height: min(48vh, 430px); }
+.eb-acts .eb-unfold.eb-has-keys .eb-i { fill: currentColor; }
+.eb-acts .eb-unfold.eb-has-keys { color: #e9b48f; }
+.eb-acts .eb-unfold[aria-expanded=true] { color: var(--eb-ember); }
+
+.eb-key-rows { --eb-key-row: 26px; position: relative; background: #0b0a09; border-bottom: 1px solid var(--eb-line); }
+.eb-key-row { display: flex; height: var(--eb-key-row); }
+.eb-key-row + .eb-key-row { border-top: 1px solid #191513; }
+.eb-key-who { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 6px; flex: none; width: calc(var(--eb-names) - 8px); margin-right: 8px; padding: 0 5px 0 22px; background: #0b0a09; box-shadow: 1px 0 var(--eb-line); font-size: 12.5px; }
+.eb-key-name { flex: 1; min-width: 0; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--eb-faint); }
+.eb-key-name:hover { color: var(--eb-text); }
+.eb-has-keys .eb-key-name { color: var(--eb-text); }
+.eb-key-value { flex: none; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7d7067; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.eb-has-keys .eb-key-value { color: var(--eb-dim); }
+.eb-key-value.eb-is-color::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; background: var(--c); }
+.eb-key-set { display: grid; place-items: center; flex: none; width: 24px; height: 100%; border-radius: 5px; color: #7d7067; }
+.eb-key-set .eb-i { width: 15px; height: 15px; }
+.eb-key-set:hover { color: var(--eb-text); }
+.eb-key-set[aria-pressed=true] { color: var(--eb-ember); }
+.eb-key-set[aria-pressed=true] .eb-i { fill: currentColor; }
+
+.eb-key-body { position: relative; }
+.eb-key-lane { position: relative; flex: 1; min-width: 0; margin-left: -8px; overflow: clip; overflow-clip-margin: 0; cursor: default; }
+.eb-key-room { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; background-color: #171312; pointer-events: none; }
+.eb-key-lane[data-track=tint] .eb-key-room, .eb-key-lane[data-track=color] .eb-key-room { top: 7px; bottom: 7px; }
+.eb-key-curve { position: absolute; left: 0; top: 0; width: 100%; height: 26px; overflow: visible; fill: none; stroke: #a08d80; stroke-width: 1.2; opacity: .75; pointer-events: none; }
+.eb-key { position: absolute; top: 0; bottom: 0; z-index: 1; display: grid; place-items: center; width: 20px; margin-left: -10px; touch-action: none; cursor: grab; }
+.eb-key i { width: 10px; height: 10px; rotate: 45deg; border-radius: 1.5px; background: var(--c, #d9cbc1); box-shadow: 0 0 0 1.5px #0b0a09; }
+.eb-key-lane:is([data-track=tint], [data-track=color]) .eb-key i { box-shadow: 0 0 0 1.5px #f4ece6, 0 0 0 3px #0b0a09; }
+/* a key that jumps on is a square, one that glides is rounder */
+.eb-key[data-ease=hold] i { rotate: 0deg; }
+.eb-key:is([data-ease=soft], [data-ease=in], [data-ease=out]) i { border-radius: 4px; }
+.eb-key:hover i { scale: 1.25; }
+.eb-key[aria-pressed=true] { z-index: 2; }
+.eb-key[aria-pressed=true] i { background: var(--c, var(--eb-ember)); box-shadow: 0 0 0 1.5px #0b0a09, 0 0 0 3px var(--eb-ember); }
+.eb-key:focus-visible { outline: none; }
+.eb-key:focus-visible i { box-shadow: 0 0 0 2px #0b0a09, 0 0 0 4px var(--eb-accent); }
+.eb-pulled .eb-key { cursor: grabbing; }
+.eb-key-snap { position: absolute; top: 0; bottom: 0; z-index: 1; border-left: 1px dashed #fff9; pointer-events: none; }
+.eb-key-band { position: absolute; z-index: 3; border: 1px solid var(--eb-ember); background: #ff87451f; pointer-events: none; }
+
+/* A layer's tracks are not on the time line but on the life of one sprite: a sheet of its own over it, which does not move along when the time
+   line is pulled, and hides the marker of the time line behind it. */
+.eb-of-layer { position: sticky; left: 0; z-index: 6; width: var(--wide); overflow: hidden; background: #100d0c; box-shadow: inset 3px 0 var(--eb-ember); }
+.eb-of-layer .eb-key-who { background: #100d0c; }
+.eb-life-head { display: flex; height: 25px; border-bottom: 1px solid var(--eb-line); color: var(--eb-dim); }
+.eb-life-head .eb-key-who { color: var(--eb-text); font-weight: 600; font-size: 12px; white-space: nowrap; }
+.eb-life-head small { color: var(--eb-faint); font-size: 11.5px; font-weight: 400; }
+.eb-life-ruler { position: relative; flex: 1; margin-left: -8px; cursor: ew-resize; touch-action: none; }
+.eb-life-ruler:focus-visible { outline-offset: -2px; }
+.eb-life-ruler span { position: absolute; top: 3px; translate: -50%; color: var(--eb-faint); font-size: 11px; white-space: nowrap; pointer-events: none; }
+.eb-life-ruler .eb-first-word { translate: -8px; color: var(--eb-dim); }
+.eb-life-ruler .eb-last-word { translate: calc(-100% + 8px); color: var(--eb-dim); }
+.eb-life-ruler i { position: absolute; bottom: 0; width: 1px; height: 4px; background: #4d433c; }
+.eb-life-ruler i.eb-big { background: #7b6d63; }
+.eb-life-now { position: absolute; top: 14px; bottom: 0; z-index: 3; width: 0; border-left: 1.5px solid var(--eb-ember); pointer-events: none; }
+.eb-life-now::before { content: ''; position: absolute; left: -5.5px; top: 0; width: 9.5px; height: 10px; background: var(--eb-ember); clip-path: polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%); }
+
+/* the bar about the picked keys */
+.eb-key-bar { flex: none; display: flex; align-items: center; gap: 5px 14px; min-height: 48px; padding: 4px 12px; border-top: 1px solid var(--eb-line); background: var(--eb-panel); container: eb-key-bar / inline-size; }
+.eb-key-title { flex: none; color: var(--eb-dim); font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+b.eb-key-title { min-width: 58px; color: var(--eb-text); font-weight: 620; }
+.eb-key-fields { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+.eb-key-fields .eb-named { grid-template-columns: auto; width: 62px; gap: 1px; font-size: 11px; line-height: 1.2; }
+.eb-key-fields .eb-val { height: 23px; }
+.eb-key-fields .eb-chip { height: 25px; }
+.eb-eases { display: flex; gap: 1px; padding: 2px; border-radius: 8px; background: var(--eb-deep); border: 1px solid var(--eb-line); }
+.eb-eases button { display: grid; place-items: center; width: 31px; height: 28px; border-radius: 6px; color: #a6978c; }
+.eb-eases button:hover:not(:disabled) { color: #fff; }
+.eb-eases button[aria-pressed=true] { background: #ffffff1f; color: #fff; }
+.eb-eases button:disabled { opacity: .35; }
+.eb-ease { width: 26px; height: 22px; }
+.eb-ease path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.eb-ease circle { fill: currentColor; }
+.eb-key-acts { display: flex; margin-left: auto; }
+.eb-key-act { display: grid; place-items: center; width: 32px; height: 34px; border-radius: 7px; color: var(--eb-dim); }
+.eb-key-act:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-key-act .eb-i { width: 18px; height: 18px; }
+.eb-key-act[aria-pressed=true] { background: #ffffff1f; color: #fff; }
+.eb-for-fingers { display: none; }
+.eb-key-bar .eb-record { display: none; }
+
+/* motions to start from */
+.eb-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.eb-presets button { display: grid; justify-items: center; min-width: 0; padding: 3px 2px 5px; border-radius: 8px; background: var(--eb-deep); border: 1px solid var(--eb-line); color: var(--eb-dim); font-size: 12px; overflow: hidden; }
+.eb-presets button:hover { border-color: #8d7c71; color: var(--eb-text); }
+.eb-presets canvas { width: 64px; max-width: 100%; aspect-ratio: 16 / 11; }
+.eb-presets-small { display: flex; flex: 0 1 auto; gap: 4px; min-width: 0; }
+.eb-presets-small button { flex: 0 1 52px; padding: 1px; }
+.eb-presets-small canvas { width: 50px; }
+
+/* the part of the panel */
+.eb-keys-part h3 button { height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--eb-line-strong); color: var(--eb-dim); font-size: 12px; font-weight: 550; }
+.eb-keys-part h3 button:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-keys-part .eb-why { margin: 8px 0 0; }
+.eb-keys-say { display: grid; margin-top: 6px; }
+.eb-keys-off { justify-self: start; height: 30px; margin-top: 2px; color: var(--eb-dim); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #7b6d63; }
+.eb-keys-off:hover { color: var(--eb-text); }
+/* a setting that has keys, and one that makes some while "Record" is on */
+.eb-has-key { position: relative; }
+.eb-has-key::before { content: ''; position: absolute; left: -11px; top: calc(50% - 3px); width: 6px; height: 6px; rotate: 45deg; border-radius: 1px; background: var(--eb-ember); }
+.eb-named.eb-has-key::before { left: auto; right: 2px; top: 5px; }
+.eb-at-marker { margin: -16px -18px 14px; padding: 9px 18px; background: #3a1512; color: #ffd9d2; font-size: 12.5px; line-height: 1.4; }
+
+/* "Record" */
+.eb-record { display: flex; align-items: center; gap: 6px; flex: none; height: 32px; padding: 0 11px 0 8px; border-radius: 99px; border: 1px solid var(--eb-line-strong); color: var(--eb-dim); font-size: 13px; font-weight: 550; }
+.eb-record .eb-i { width: 18px; height: 18px; fill: #e5503c; stroke: none; }
+.eb-record:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-record[aria-pressed=true] { background: #d13a26; border-color: #ff7d6b; color: #fff; }
+.eb-record[aria-pressed=true] .eb-i { fill: #fff; animation: eb-breathe 1.4s ease-in-out infinite; }
+@keyframes eb-breathe { 50% { opacity: .35; } }
+.eb-stage.eb-rec::after { content: ''; position: absolute; inset: 0; border: 3px solid #e5503c; pointer-events: none; }
+.eb-rec .eb-below { flex-wrap: wrap; }
+.eb-rec-line { flex: 1 0 100%; display: flex; justify-content: center; }
+.eb-rec-say { display: flex; align-items: center; gap: 9px; padding: 4px 5px 4px 13px; border-radius: 99px; background: #d13a26; color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 4px 18px #0008; }
+.eb-rec-say button { height: 26px; padding: 0 12px; border-radius: 99px; background: #fff; color: #7a1a0d; font-weight: 660; }
+.eb-recording .eb-marker { border-color: #ff6a55; }
+.eb-recording .eb-ruler .eb-marker-top, .eb-recording .eb-life-now::before { background: #ff6a55; }
+.eb-recording .eb-life-now { border-color: #ff6a55; }
+
+/* the way on the stage */
+.eb-courses { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.eb-courses > .eb-course-up, .eb-course-key { pointer-events: auto; }
+.eb-courses > div:first-of-type { position: absolute; left: 0; top: 0; }
+.eb-no-stage .eb-courses { display: none; }
+.eb-course { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.eb-course path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 1 5; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #000); }
+.eb-course path:first-child { stroke: #0009; stroke-width: 4; stroke-dasharray: none; filter: none; opacity: .5; }
+.eb-course-key { position: absolute; left: -15px; top: -15px; display: grid; place-items: center; width: 30px; height: 30px; cursor: grab; touch-action: none; }
+.eb-course-key i { width: 11px; height: 11px; rotate: 45deg; border-radius: 1.5px; background: #fff; box-shadow: 0 0 0 1.5px #000a, 0 1px 4px #000a; }
+.eb-course-key:hover i { scale: 1.25; }
+.eb-course-key.eb-on i { background: var(--eb-ember); box-shadow: 0 0 0 1.5px #000a, 0 0 0 3px var(--eb-ember); }
+.eb-course-key.eb-held { cursor: grabbing; }
+.eb-course-now { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--eb-ember); background: #0f0d0c; box-shadow: 0 0 0 1.5px #000a; pointer-events: none; }
+.eb-course-now.eb-course-pull { left: -11px; top: -11px; width: 22px; height: 22px; pointer-events: auto; cursor: grab; touch-action: none; }
+.eb-course-up { position: absolute; left: -17px; top: -52px; display: grid; place-items: center; width: 34px; height: 34px; color: #fff; cursor: ns-resize; touch-action: none; filter: drop-shadow(0 0 2px #000); }
+.eb-course-up:hover { scale: 1.15; }
+
+@container eb-key-bar (max-width: 620px) {
+  .eb-key-fields { gap: 6px; }
+  .eb-key-fields .eb-named { width: 54px; }
+  .eb-eases button { width: 28px; }
+}
+@media (max-width: 1199px) { .eb-key-who { padding-left: 18px; } .eb-key-bar { gap: 5px 9px; padding-inline: 9px; } .eb-at-marker { margin-inline: -13px; padding-inline: 13px; } }
+@media (min-width: 1200px) and (max-width: 1439px) { .eb-at-marker { margin-inline: -15px; padding-inline: 15px; } }
+@media (max-height: 760px) and (min-width: 900px) { .eb-time.eb-keyed { max-height: 45vh; } }
+@container eb-transport (max-width: 620px) { .eb-transport .eb-record span { display: none; } .eb-transport .eb-record { width: 34px; padding: 0; justify-content: center; } }
+@media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
+  .eb-time.eb-keyed { max-height: none; }
+}
+/* a phone upright: while one sets keys the stage gives room to them, and its buttons come back when the keys are folded */
+@media (max-width: 899px) and (min-height: 501px) {
+  .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) { grid-template-rows: 54px minmax(160px, 30%) 52px minmax(0, 1fr) 54px; }
+}
+@media (max-width: 559px) and (min-height: 501px) {
+  .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) .eb-look { display: none; }
+  .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) .eb-which { top: 8px; }
+}
+@media (max-width: 559px) {
+  .eb-key-value { display: none; }
+  .eb-key-who { padding-left: 12px; }
+  .eb-key-bar { gap: 8px; padding: 4px 8px; }
+  b.eb-key-title { min-width: 0; }
+  span.eb-key-title { display: none; }
+}
+/* one line that goes sideways, so that the rows keep their room */
+@media (pointer: coarse), (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
+  .eb-key-bar { overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; container: none; }
+  .eb-key-bar > * { flex: none; }
+}
+@media (pointer: coarse) {
+  .eb-key-rows { --eb-key-row: 44px; }
+  .eb-key-set { width: 44px; }
+  .eb-key-curve { translate: 0 9px; }
+  .eb-key { width: 40px; margin-left: -20px; }
+  .eb-key i { width: 14px; height: 14px; }
+  .eb-key-lane { touch-action: pan-x pan-y; }
+  .eb-life-head { height: 44px; }
+  .eb-life-ruler span { top: 12px; }
+  .eb-life-now { top: 30px; }
+  .eb-for-fingers { display: grid; }
+  .eb-key-act { width: 44px; height: 44px; }
+  .eb-eases button { width: 44px; height: 44px; }
+  .eb-key-fields .eb-named { width: 72px; }
+  .eb-key-fields .eb-val, .eb-key-fields .eb-chip { height: 36px; min-height: 0; }
+  .eb-presets-small button { min-height: 44px; flex: 0 0 60px; }
+  .eb-record { height: 44px; }
+  .eb-transport .eb-record { min-width: 44px; }
+  .eb-rec-say button { height: 44px; }
+  .eb-keys-part h3 button, .eb-keys-off { height: 44px; }
+  .eb-course-key { left: -22px; top: -22px; width: 44px; height: 44px; }
+  .eb-course-key i { width: 15px; height: 15px; }
+  .eb-course-up { left: -22px; top: -66px; width: 44px; height: 44px; }
+}
+/* a small stage: the points would cover each other */
+@media (pointer: coarse) and (max-width: 559px) {
+  .eb-course-key { left: -17px; top: -17px; width: 34px; height: 34px; }
+  .eb-course-key i { width: 10px; height: 10px; }
+}
+@media (pointer: coarse) and (min-width: 900px) and (min-height: 501px) { .eb-time { --eb-names: 244px; } }
+@media (prefers-reduced-motion: reduce) { .eb-record[aria-pressed=true] .eb-i { animation: none; } }
