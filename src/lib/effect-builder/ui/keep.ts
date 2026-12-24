@@ -41,9 +41,16 @@ function draft<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBR
     open.onupgradeneeded = () => open.result.createObjectStore(STORE);
     open.onerror = open.onblocked = () => reject(open.error);
     open.onsuccess = () => {
-      const base = open.result, work = base.transaction(STORE, mode), request = use(work.objectStore(STORE));
-      work.oncomplete = () => (base.close(), resolve(request.result));
-      work.onerror = work.onabort = () => (base.close(), reject(work.error));
+      const base = open.result;
+      // what is thrown in here would reach nobody, and whoever waits would wait forever
+      try {
+        const work = base.transaction(STORE, mode), request = use(work.objectStore(STORE));
+        work.oncomplete = () => (base.close(), resolve(request.result));
+        work.onerror = work.onabort = () => (base.close(), reject(work.error));
+      } catch (error) {
+        base.close();
+        reject(error);
+      }
     };
   });
 }

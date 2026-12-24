@@ -95,7 +95,8 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const play = player(studio, { view, bar: () => under, time: () => line, still });
   under = transport(studio, { toggle: () => play.toggle(), zoom: (times) => line.zoom(times), back: () => studio.close() });
   line = timeline(studio, small, { seek: (seconds) => play.seek(seconds), length: () => play.length, zoomed: (times) => under.zoomed(times) });
-  const holds = onStage(studio, view), ways = onWay(studio, view, { seek: (seconds) => play.seek(seconds) });
+  // the later one lies under the other: a point of a way is above the ring of its effect
+  const ways = onWay(studio, view, { seek: (seconds) => play.seek(seconds) }), holds = onStage(studio, view);
   const takeHold = (stage: Stage) => (holds(stage), ways(stage));
   const goods = shelf(studio, small, { tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open }, add, pull: puller(root, { time: () => line, stage: view.node, drop: add }) });
   const right = knobs(studio, small, { shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time') });

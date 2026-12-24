@@ -20,8 +20,10 @@ export function onStage(studio: Studio, view: StageView): (stage: Stage) => void
   const place = () => {
     const step = studio.step, shown = stage && step && !step.off && !studio.opened && !studio.preview;
     const at = shown ? stage!.spot?.(step.id) : null;
+    // a key of the way is under it, to be pulled itself. Not in the middle of a pull: what is hidden loses the pointer
+    const covers = at && (studio.keying.isOpen(step!.id) || studio.keying.recording) && !node.classList.contains('eb-held') && stage!.way?.(step!.id)?.keys.some((k) => Math.hypot(k.x - at.x, k.y - at.y) < 16);
     const { clientWidth: w, clientHeight: high } = view.canvas;
-    node.hidden = !at || at.x < 0 || at.y < 0 || at.x > w || at.y > high;
+    node.hidden = !at || !!covers || at.x < 0 || at.y < 0 || at.x > w || at.y > high;
     if (at && !node.hidden) vars(node, { translate: `${round(at.x, 1)}px ${round(at.y, 1)}px` });
   };
   for (const [target, up] of [[ring, false], [upright, true]] as const)
