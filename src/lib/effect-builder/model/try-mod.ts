@@ -2,10 +2,10 @@
 // effect blocks play the VFX. All of it starts at once, so each step's start is written into its layers as their delay.
 import { strToU8, zipSync } from 'fflate';
 import type { Effect, Library, Project } from '../types.ts';
-import { bake } from './bake.ts';
 import { tidyNumbers, type Problem } from './block.ts';
-import { DEMO, exportOwn, libraryFiles, placeOf, vfxOf, type Load, type Made, type OwnExport } from './export-own.ts';
+import { bakedStep, DEMO, exportOwn, filesOf, keyedModules, libraryFiles, placeOf, vfxOf, type Load, type Made, type OwnExport, type Taken } from './export-own.ts';
 import { blockFile } from './format.ts';
+import { KEYS_TEMPLATE } from './keys.ts';
 import { isFlying, kilnNeeded, METRES, onBody } from './library.ts';
 import { cleanName, freeName, slugOf } from './names.ts';
 import { prepare } from './prepare.ts';
@@ -38,10 +38,13 @@ export function planTry(library: Library, project: Project, options: { key?: str
   const id = `try-${slug}`.slice(0, 60);
   const notes: string[] = [];
   const effects: Record<string, Effect> = {};
+  const layered: { name: string; block: Effect; layers: Made['layers'] }[] = [];
   const shows: Record<string, unknown>[] = [];
 
+  if (steps.some((s) => s.step.keys)) notes.push('The keyframes of a whole effect are left out here: they take code.');
   for (const step of steps) {
-    const { block, parameters } = bake(step.block, { tint: step.worn, size: step.step.size, speed: step.step.speed, brightness: step.step.brightness, count: step.count });
+    // without the code that would change its color, a step wears its own
+    const { block, parameters, layers } = bakedStep({ ...step, step: { ...step.step, keys: undefined } });
     const at = step.step.at;
     if (at && block.light) {
       delete block.light;
@@ -51,6 +54,7 @@ export function planTry(library: Library, project: Project, options: { key?: str
     if (at) block.particles = block.particles!.map((l) => ({ ...l, delay: round((l.delay ?? 0) + at / 1000) }));
     const name = steps.length === 1 ? slug : freeName(cleanName(`${slug}-${step.step.use}`, slug).toLowerCase(), Object.keys(effects));
     effects[name] = tidyNumbers(block);
+    layered.push({ name, block: effects[name], layers });
     const made: Made = { name, block, parameters, steps: [step] };
     const { offset } = placeOf(step, true);
     const body = onBody(step.where);
@@ -65,6 +69,9 @@ export function planTry(library: Library, project: Project, options: { key?: str
   if (!shows.length) return null;
   if (steps.some((s) => s.line)) notes.push('A line keeps its 10 meters here and points where you look.');
   if (steps.some((s) => isFlying(s.where, s.step))) notes.push('Nothing flies here: that takes code.');
+
+  const modules: Taken[] = [];
+  if (Object.hasOwn(library.files, KEYS_TEMPLATE)) keyedModules(library, layered, modules);
 
   const title = project.name;
   const manifest =
@@ -92,7 +99,8 @@ one. In the game press ${key} or type /${id} in the chat.
 ${notes.length ? '\n' + notes.join('\n') + '\n' : ''}
 The effects come from ${library.name} ${library.version}. Its license is in ${license}.
 `;
-  const files = own.files.filter((f) => !f.path.endsWith('.hlsl'));
+  const { files: all } = filesOf(library, project, Object.values(effects), modules);
+  const files = all.filter((f) => !f.path.endsWith('.hlsl'));
   return { name: `${id}.kiln`, id, key, command: id, manifest, blocks, readme, files, notes, problems };
 }
 

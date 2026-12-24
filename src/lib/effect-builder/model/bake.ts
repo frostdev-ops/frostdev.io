@@ -20,6 +20,8 @@ export interface Baked {
   parameters: { color?: string; size?: number; speed?: number; brightness?: number; count?: number };
   /** layers that would never show in this color and are gone */
   unused: number;
+  /** for each layer of the block, which layer of the effect it was */
+  from: number[];
 }
 
 /** The flags of a shader: the number after the comma of constants[0], times "unit", holds these bits. */
@@ -138,17 +140,19 @@ function tintLayer(layer: Layer, tint: Rgb): boolean {
   return true;
 }
 
-export function bake(effect: Effect, play: Play): Baked {
+/** keepColor: the color stays a parameter of the play, because the play changes it while it runs (tint keys). */
+export function bake(effect: Effect, play: Play, options: { keepColor?: boolean } = {}): Baked {
   const block = clone(effect);
   const parameters: Baked['parameters'] = {};
   let layers = block.particles ?? [];
+  const all = [...layers];
   const before = layers.length;
   const tint = linear(play.tint);
   const white = tint.every((c) => c === 1);
   const shaded = layers.some((l) => l.shader);
   const known = layers.every((l) => !l.shader || read(l));
 
-  if (known) {
+  if (known && !options.keepColor) {
     layers = layers.filter((l) => tintLayer(l, tint));
     if (block.light && !white) block.light.color = hexFromLinear(linear(block.light.color ?? '#ffffff').map((v, i) => v * tint[i]) as Rgb);
   } else if (!white) parameters.color = play.tint;
@@ -185,5 +189,5 @@ export function bake(effect: Effect, play: Play): Baked {
   }
 
   if (block.particles) block.particles = layers;
-  return { block, parameters, unused: before - layers.length };
+  return { block, parameters, unused: before - layers.length, from: layers.map((l) => all.indexOf(l)) };
 }

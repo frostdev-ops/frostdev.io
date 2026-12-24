@@ -1,5 +1,5 @@
 // The steps of a project as both exports start from them: what is switched on, resolved.
-import type { Effect, Library, LibraryEffect, Project, Step, Where } from '../types.ts';
+import type { Effect, LayerKeys, Library, LibraryEffect, Project, Step, Where } from '../types.ts';
 import { checkEffect, lengthOf, spawns, type Problem } from './block.ts';
 import { countOf } from './advice.ts';
 import { bareColor, effectNamed, isLine, METRES } from './library.ts';
@@ -17,6 +17,9 @@ export interface Prepared {
   where: Where;
   /** the layers that are switched on and draw something, as Kiln accepts them */
   block: Effect;
+  /** their names, and their keyframes (null: none), in the same order */
+  names: string[];
+  keys: (LayerKeys | null)[];
   /** the color it is seen in */
   worn: string;
   count: number;
@@ -26,11 +29,12 @@ export interface Prepared {
 }
 
 /** The layers that are on and start sprites, and the light, checked. */
-export function exported(used: Used): { block: Effect; problems: Problem[] } {
-  const on = { ...used.block, ...(used.block.particles ? { particles: used.block.particles.filter((l, i) => !used.off.includes(i) && spawns(l)) } : {}) };
-  const { effect, problems } = checkEffect(on);
+export function exported(used: Used): { block: Effect; names: string[]; keys: (LayerKeys | null)[]; problems: Problem[] } {
+  const rows = (used.block.particles ?? []).flatMap((layer, i) => (!used.off.includes(i) && spawns(layer) ? [{ layer, name: used.names[i] ?? `layer-${i + 1}`, keys: used.keys[i] ?? null }] : []));
+  const on = { ...used.block, ...(used.block.particles ? { particles: rows.map((r) => r.layer) } : {}) };
+  const { effect, problems, from } = checkEffect(on);
   if (effect.particles && !effect.particles.length) delete effect.particles;
-  return { block: effect, problems: problems.filter((p) => p.level === 'warn') };
+  return { block: effect, names: from.map((i) => rows[i].name), keys: from.map((i) => rows[i].keys), problems: problems.filter((p) => p.level === 'warn') };
 }
 
 export function prepare(library: Library, project: Project): { steps: Prepared[]; problems: Problem[] } {
@@ -43,7 +47,7 @@ export function prepare(library: Library, project: Project): { steps: Prepared[]
       problems.push({ level: 'error', step: step.id, message: `There is no effect "${step.use}".` });
       continue;
     }
-    const { block, problems: found } = exported(used);
+    const { block, names, keys, problems: found } = exported(used);
     if (!block.particles && !block.light) {
       problems.push({ level: 'warn', step: step.id, message: `"${step.use}" has nothing to draw, so it is left out.` });
       continue;
@@ -56,6 +60,8 @@ export function prepare(library: Library, project: Project): { steps: Prepared[]
       info,
       where: used.where,
       block,
+      names,
+      keys,
       worn: step.tint ?? bareColor(library, used.fire),
       count: countOf(library, used, step),
       seconds: !used.own && info ? (info.seconds === 0 ? Infinity : info.seconds) : lengthOf(block),

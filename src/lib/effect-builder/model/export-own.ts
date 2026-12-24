@@ -1,13 +1,17 @@
 // The project for a mod without the library: its effects as blocks with everything written into them, the pictures and shaders
 // they name, the library's license, a few lines of help, the C# that plays it and a block file's "vfx".
 import { strToU8, zipSync, type Zippable } from 'fflate';
-import type { Effect, Layer, Library, Project } from '../types.ts';
+import type { Effect, Layer, LayerKeys, Library, Project } from '../types.ts';
 import { bake, type Baked } from './bake.ts';
 import { lengthOf, LIMITS, safePath, tidyNumbers, type Problem } from './block.ts';
 import { blockFile, inline } from './format.ts';
+import { fromBase64 } from './import-picture.ts';
+import { keysModule, keysShader, KEYS_TEMPLATE } from './keys.ts';
 import { bodyHeight, crosses, isFlying, kilnNeeded, METRES, onBody, reachOf } from './library.ts';
+import { countAtStart, motionField, motionHelpers, moves } from './motion-code.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
 import { flight, prepare, type Prepared } from './prepare.ts';
+import { pictureOf, pngBytes } from './project.ts';
 import { parseHex, round, same } from './values.ts';
 import type { Code } from './export-library.ts';
 
@@ -21,6 +25,18 @@ export interface Made {
   parameters: Baked['parameters'];
   /** the steps it is made of */
   steps: Prepared[];
+  /** for each layer of the block, its name and its keyframes (null: none) */
+  layers?: { name: string; keys: LayerKeys | null }[];
+}
+/** A file that goes along. from: its path in the library, or among the project's pictures. */
+export interface Taken {
+  path: string;
+  from: string;
+  bytes: number;
+  /** somebody's own picture: the file itself */
+  data?: Uint8Array;
+  /** a copy of the keyframe module with these keys written into it */
+  keys?: LayerKeys;
 }
 
 export interface OwnExport {
@@ -35,8 +51,8 @@ export interface OwnExport {
   /** a "vfx" for a block file of the same mod, one for each effect */
   refs: Code[];
   readme: string;
-  /** what comes along from the library: paths in the library and in the zip, and about how big */
-  files: { path: string; from: string; bytes: number }[];
+  /** what comes along: from the library, somebody's own pictures, and the modules of keyed layers */
+  files: Taken[];
   summary: { pictures: number; shaders: number; bytes: number };
   notes: string[];
   problems: Problem[];
@@ -61,6 +77,7 @@ const playOf = (s: Prepared) => ({ tint: s.worn, size: s.step.size, speed: s.ste
 function apart(made: Made[], somebody: boolean): string | null {
   const steps = made.map((m) => m.steps[0]);
   const all = (of: (s: Prepared) => unknown) => steps.every((s) => same(of(s), of(steps[0])));
+  if (steps.some((s) => s.step.keys)) return 'some have keyframes of their own, which move one play at a time';
   if (steps.some((s) => crosses(s.where, s.step))) return 'some of them fly, run along a line or stand along the way, and one block cannot do that';
   if (!all((s) => [s.step.along ?? 0, placeOf(s, somebody), turnOf(s)])) return 'they do not all sit at the same place and point the same way';
   if (!made.every((m) => same(m.parameters, made[0].parameters))) return 'they are played with different numbers, and one effect has each number once';
@@ -86,14 +103,46 @@ const farthest = (effects: Effect[]) => {
 function baked(steps: Prepared[], problems: Problem[]): Made[] {
   const made: Made[] = [];
   for (const step of steps) {
-    const { block, parameters } = bake(step.block, playOf(step));
+    const { block, parameters, layers } = bakedStep(step);
     if (!block.particles?.length && !block.light) {
       problems.push({ level: 'warn', step: step.step.id, message: `"${step.step.use}" shows nothing in this color, so it is left out.` });
       continue;
     }
-    made.push({ name: '', block: tidyNumbers(block), parameters, steps: [step] });
+    made.push({ name: '', block: tidyNumbers(block), parameters, steps: [step], layers });
   }
   return made;
+}
+
+/** A step's numbers written into its effect, as far as they can be. A step whose keys change the color keeps the color a parameter; a
+    layer's way grows with a size that is written into its numbers, as it does with a size of the play. */
+export function bakedStep(step: Prepared, count = step.count): { block: Effect; parameters: Baked['parameters']; layers: NonNullable<Made['layers']> } {
+  const play = { ...playOf(step), count };
+  const { block, parameters, from } = bake(step.block, play, { keepColor: step.step.keys?.tint !== undefined });
+  const written = parameters.size === undefined && play.size !== 1;
+  const layers = from.map((i) => {
+    const keys = step.keys[i];
+    const grown = keys?.place && written ? { ...keys, place: keys.place.map((k) => ({ ...k, to: k.to.map((v) => round(v * play.size)) as [number, number, number] })) } : keys;
+    return { name: step.names[i], keys: grown };
+  });
+  return { block, parameters, layers };
+}
+
+/** Puts a copy of the keyframe module on each keyed layer and says which files that takes. taken: the names that are used already. */
+export function keyedModules(library: Library, effects: { name: string; block: Effect; layers?: Made['layers'] }[], taken: Taken[]): void {
+  const names: string[] = [], done = new Set<string>();
+  for (const effect of effects) {
+    if (done.has(effect.name)) continue;
+    done.add(effect.name);
+    for (const [i, layer] of (effect.block.particles ?? []).entries()) {
+      const keys = effect.layers?.[i]?.keys;
+      if (!keys) continue;
+      const name = freeName(cleanName(`${effect.name}-${effect.layers![i].name}`, effect.name), names);
+      names.push(name);
+      const path = `shaders/build/${name}.spv`;
+      layer.shader = keysShader(path, layer);
+      taken.push({ path, from: KEYS_TEMPLATE, bytes: Object.hasOwn(library.files, KEYS_TEMPLATE) ? library.files[KEYS_TEMPLATE].bytes : 0, keys });
+    }
+  }
 }
 
 /** One effect of them all where that can be, or one each, with their names. */
@@ -110,7 +159,7 @@ function make(shown: Made[], slug: string, somebody: boolean) {
       const cull = farthest(made.map((m) => m.block));
       const block: Effect = { ...(particles.length ? { particles } : {}), ...(light ? { light } : {}), ...(cull ? { cullDistance: cull } : {}) };
       why = `The ${made.length} steps are one effect here: they play at the same place, fit into ${LIMITS.layers} layers and need one light at most.`;
-      made = [{ name: slug, block: tidyNumbers(block), parameters: made[0].parameters, steps: made.map((m) => m.steps[0]) }];
+      made = [{ name: slug, block: tidyNumbers(block), parameters: made[0].parameters, steps: made.map((m) => m.steps[0]), layers: made.flatMap((m) => m.layers ?? []) }];
       combined = true;
     }
   }
@@ -119,7 +168,7 @@ function make(shown: Made[], slug: string, somebody: boolean) {
     if (made.length === 1) m.name = slug;
     else {
       // two steps that came out the same share a block
-      const twin = made.find((other) => other.name && same([other.block, other.parameters], [m.block, m.parameters]));
+      const twin = made.find((other) => other.name && same([other.block, other.parameters, other.layers?.map((l) => l.keys)], [m.block, m.parameters, m.layers?.map((l) => l.keys)]));
       m.name = twin?.name ?? freeName(cleanName(`${slug}-${m.steps[0].step.use}`, slug).toLowerCase(), names);
     }
     names.push(m.name);
@@ -128,7 +177,7 @@ function make(shown: Made[], slug: string, somebody: boolean) {
 }
 
 /** Names of two words that the code itself uses. */
-const USED = ['VfxId', 'VfxParams', 'VfxHandle', 'WorldPosition', 'EntityId', 'TimeSpan', 'MathF', 'Vector3'];
+const USED = ['VfxId', 'VfxParams', 'VfxHandle', 'WorldPosition', 'EntityId', 'TimeSpan', 'MathF', 'Vector3', 'ClientItems', 'VfxMoveResult'];
 /** "ember-gate" -> "EmberGate". One word alone gets "Effect" behind it: Kiln and .NET have hundreds of those (World, Blink, Task), and a class of the
     same name would hide theirs in the whole mod. */
 export function className(slug: string): string {
@@ -168,7 +217,8 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
     .map((m) => ({ m, at: made.length === 1 && m.steps.length > 1 ? 0 : m.steps[0].step.at }))
     .sort((a, b) => a.at - b.at);
   const body: string[] = [];
-  const need = { numerics: false, fly: false, moved: false, between: false };
+  const fields: string[] = [];
+  const need = { numerics: false, fly: false, moved: false, between: false, motion: false, beside: false };
   let now = 0;
   if (ends) {
     body.push(
@@ -185,17 +235,28 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
       now = at;
     }
     const step = m.steps[0];
+    const keys = m.steps.length === 1 ? step.step.keys : undefined;
     const id = `VfxId.Named(Mod, "${m.name}")`;
-    const params = paramsText(m.parameters);
+    const given = { ...m.parameters };
+    if (keys) {
+      const count = countAtStart(keys, given.count ?? 1);
+      if (keys.count && count !== 1) given.count = round(count);
+    }
+    const params = paramsText(given);
     const life = lifetime(m.steps);
     const flies = ends && isFlying(step.where, step.step);
     const line = step.line && !flies;
+    const moving = keys !== undefined && moves(keys);
     const args: string[] = [];
     const turn = turnOf(step);
     const turned = turn[0] !== 0 || turn[1] !== 0;
     const { hand, offset } = placeOf(step, somebody);
     const shifted = offset.some((v) => v !== 0);
     const forever = life.loop && !flies ? `   // it loops and stops here after ${DEMO} s. For your own end: lifetime: Vfx.UntilStopped, then Vfx.Stop` : '';
+    // where a moved play is, so long after its start
+    let where = '';
+    // what a keyed play on a body moves cannot be attached to it
+    const carried = moving && somebody;
     let call: string;
     if (flies) args.push(id, 'from', 'facing');
     else if (ends) {
@@ -206,8 +267,17 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
         place = `Moved(${place}, Vector3.Transform(${vector(offset)}, facing))`;
         need.moved = true;
       }
+      where = `_ => (${place}, facing)`;
       args.push(id, place, turned ? `facing * ${rotation(turn)}` : 'facing');
       if (line) args.push(`scale: distance / ${METRES}f`);
+    } else if (carried) {
+      const who = takes === 'pair' && (step.step.along ?? 0) >= 1 ? 'target' : 'who';
+      // what sits in a hand stays at the height of the hand, in front: a play that is moved cannot be held by it
+      const above: Offset = hand ? [offset[0], step.info?.up || 1.3, offset[2] + 0.3] : offset;
+      where = `_ => Beside(${who}, ${vector(above)})`;
+      need.beside = need.numerics = true;
+      body.push(`if (Where(${who}) is not { } feet${handles + 1}) return;`);
+      args.push(id, `feet${handles + 1}`);
     } else if (somebody) {
       need.numerics ||= shifted || turned;
       args.push(id, takes === 'pair' && (step.step.along ?? 0) >= 1 ? 'target' : 'who', hand ? 'Slot.HandR' : 'Slot.Root');
@@ -216,19 +286,38 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
     } else {
       const [x, y, z] = offset.map((v) => round(v));
       const plus = (axis: string, v: number) => (v ? `at.${axis} ${v < 0 ? '-' : '+'} ${Math.abs(v)}` : `at.${axis}`);
-      args.push(id, shifted ? `new WorldPosition(${plus('X', x)}, ${plus('Y', y)}, ${plus('Z', z)})` : 'at');
+      const place = shifted ? `new WorldPosition(${plus('X', x)}, ${plus('Y', y)}, ${plus('Z', z)})` : 'at';
+      where = `_ => (${place}, Quaternion.Identity)`;
+      args.push(id, place);
       if (turned) args.push(`rotation: ${rotation(turn)}`);
       need.numerics ||= turned;
     }
     if (params) args.push(`parameters: ${params}`);
     const seconds = flies ? flight(step.step) : 0;
+    let ms: number | null = null;
     if (flies) args.push(`lifetime: TimeSpan.FromSeconds(${round(seconds + 0.5, 2)})`);
     else {
-      const ms = life.ms ?? toldEnd(m, somebody);
+      // what is moved is played at a place, where only a slowed one has to be told its end
+      ms = life.ms ?? toldEnd(m, somebody && !carried);
       if (ms !== null) args.push(`lifetime: TimeSpan.FromMilliseconds(${Math.round(ms)})`);
     }
-    call = `Vfx.${somebody ? 'PlayOn' : 'PlayAt'}(${args.join(', ')});`;
-    if (flies) {
+    call = `Vfx.${somebody && !carried ? 'PlayOn' : 'PlayAt'}(${args.join(', ')});`;
+    if (keys) {
+      const number = ++handles, play = `play${number}`;
+      const [yaw, pitch] = turn;
+      fields.push(motionField(`Motion${number}`, step.step.use, { keys, speed: step.step.speed, yaw, pitch, base: { size: given.size ?? 1, brightness: given.brightness ?? 1, count: m.parameters.count ?? 1 } }));
+      need.motion = need.numerics = true;
+      // as long as the play lasts
+      const lasts = flies ? seconds : ms !== null ? ms / 1000 : lengthOf(m.block) / Math.min(1, m.parameters.speed ?? 1) + 0.5;
+      if (flies) {
+        where = `passed => { var t = Math.Min(1, passed / ${round(seconds, 3)}); var p = Between(from, to, t); return (new WorldPosition(p.X, p.Y + ${f(step.step.arc)} * 4 * t * (1 - t), p.Z), facing); }`;
+        need.between = true;
+      }
+      const run = `Animate(${play}, Motion${number}, ${round(Number.isFinite(lasts) ? lasts : DEMO, 3)}${moving || flies ? `, ${where}` : ''})`;
+      need.moved ||= moving || flies;
+      body.push(`var ${play} = ${call}${forever}`);
+      body.push(flies ? `_ = ${run}.ContinueWith(_ => Vfx.Stop(${play}), TaskScheduler.FromCurrentSynchronizationContext());` : `_ = ${run};`);
+    } else if (flies) {
       const bolt = `bolt${++handles}`;
       body.push(`var ${bolt} = ${call}`, `_ = Fly(${bolt}, from, to, facing, ${round(seconds, 3)}, ${f(step.step.arc)});`);
       need.fly = need.between = true;
@@ -239,7 +328,7 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
   const helpers: string[] = [];
   if (need.between)
     helpers.push('private static WorldPosition Between(WorldPosition a, WorldPosition b, double t) =>\n        new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);');
-  if (need.moved) helpers.push('private static WorldPosition Moved(WorldPosition p, Vector3 by) => new(p.X + by.X, p.Y + by.Y, p.Z + by.Z);');
+  if (need.moved || need.motion) helpers.push('private static WorldPosition Moved(WorldPosition p, Vector3 by) => new(p.X + by.X, p.Y + by.Y, p.Z + by.Z);');
   if (need.fly)
     helpers.push(`private static async Task Fly(VfxHandle bolt, WorldPosition from, WorldPosition to, Quaternion facing, double seconds, float arc)
     {
@@ -254,15 +343,17 @@ function code(title: string, slug: string, made: Made[], takes: Takes, modId: st
         } while (t < 1);
         Vfx.Stop(bolt);
     }`);
-  const usings = ['using System;', ...(need.numerics ? ['using System.Numerics;'] : []), ...(waits || need.fly ? ['using System.Threading.Tasks;'] : []), 'using Kiln;'];
-  return `// Plays "${title}". In your project file: <KilnServices>Vfx;World</KilnServices>
+  if (need.motion) helpers.push(...motionHelpers(need.beside));
+  const usings = ['using System;', ...(need.numerics ? ['using System.Numerics;'] : []), ...(waits || need.fly || need.motion ? ['using System.Threading.Tasks;'] : []), 'using Kiln;'];
+  const services = need.beside ? 'Vfx;World;Client;Items' : 'Vfx;World';
+  return `// Plays "${title}". In your project file: <KilnServices>${services}</KilnServices>
 ${usings.join('\n')}
 
 /// <summary>Call ${className(slug)}.Play from the server's tick (everybody near sees it) or from a client's.</summary>
 internal static class ${className(slug)}
 {
     private const string Mod = "${modId}";   // your mod's id
-
+${fields.map((field) => `\n    ${field}\n`).join('')}
     internal static ${waits ? 'async Task' : 'void'} Play(${TAKES[takes]})
     {
         ${body.join('\n        ')}
@@ -289,28 +380,37 @@ export function vfxOf(m: Made, more: Record<string, unknown> = {}): Record<strin
   };
 }
 
-/** The library's files these effects name, its license first. */
-function filesOf(library: Library, effects: Effect[]) {
-  const files: OwnExport['files'] = [];
+/** The files these effects name, the library's license first: the library's and somebody's own pictures. The keyed modules are in
+    "made" already. */
+export function filesOf(library: Library, project: Project, effects: Effect[], made: Taken[] = []) {
+  const files: Taken[] = [];
   const missing: string[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(made.map((x) => x.path));
   const add = (from: string, path = from, need = true) => {
     if (seen.has(path)) return;
     seen.add(path);
-    if (Object.hasOwn(library.files, from)) files.push({ path, from, bytes: library.files[from].bytes });
+    const picture = pictureOf(project, from);
+    if (picture) files.push({ path, from, bytes: pngBytes(picture), data: fromBase64(picture.png) });
+    else if (Object.hasOwn(library.files, from)) files.push({ path, from, bytes: library.files[from].bytes });
     else if (need) missing.push(from);
   };
   add('LICENSE', `LICENSE-${cleanName(library.name, 'library')}.txt`);
   for (const layer of effects.flatMap((e) => e.particles ?? [])) {
     if (layer.texture && safePath(layer.texture, '.png')) add(layer.texture);
     const shader = layer.shader && safePath(layer.shader.file, '.spv');
-    if (shader) {
+    if (shader && !made.some((x) => x.path === shader)) {
       add(shader);
       add(shader.replace('/build/', '/').replace(/\.spv$/, '.hlsl'), undefined, false);
     }
   }
+  // the source of the keyed modules, as of the others
+  if (made.length) add(KEYS_TEMPLATE.replace('/build/', '/').replace(/\.spv$/, '.hlsl'), undefined, false);
+  files.push(...made);
   return { files, missing };
 }
+
+/** What both exports say when the page has no keyframe module to copy. */
+export const NO_MODULE = 'This page has no keyframe module yet, so layers with keyframes are exported without their motion.';
 
 export function exportOwn(library: Library, project: Project, options: { modId?: string } = {}): OwnExport | null {
   const modId = modIdOf(options.modId);
@@ -324,13 +424,19 @@ export function exportOwn(library: Library, project: Project, options: { modId?:
   const ends = takes === 'ends', somebody = takes === 'who' || takes === 'pair';
   const { made, combined, why } = make(shown, slug, somebody);
 
+  const modules: Taken[] = [];
+  const keyed = made.some((m) => m.layers?.some((l) => l.keys));
+  if (keyed && Object.hasOwn(library.files, KEYS_TEMPLATE)) keyedModules(library, made, modules);
+  else if (keyed) problems.push({ level: 'error', message: NO_MODULE });
+
   const effects = Object.fromEntries(made.map((m) => [m.name, m.block]));
   const notes: string[] = [];
   if (steps.some((s) => s.step.in || s.step.out)) notes.push('Fade in and fade out are not in this export.');
   if (steps.some((s) => s.step.spin)) notes.push('"spin" is not in this export.');
+  if (steps.some((s) => s.step.keys)) notes.push('The keyframes of a whole effect are in the C# only, because a block file has no word for them: play it with the C#, or give its layers keyframes instead.');
   if (reach === 'far') notes.push(`Everything here stands at the target: give Play the target as "${takes}".`);
   if (ends && steps.some((s) => s.where === 'bolt' && s.step.fly === null && s.step.along === null)) notes.push('What flies without a speed of its own goes 20 meters a second (fly=20).');
-  const { files, missing } = filesOf(library, Object.values(effects));
+  const { files, missing } = filesOf(library, project, Object.values(effects), modules);
   for (const file of missing) notes.push(`"${file}" is not from the library: add it to your mod yourself.`);
   const pictures = files.filter((x) => x.path.endsWith('.png')).length;
   const shaders = files.filter((x) => x.path.endsWith('.spv')).length;
@@ -338,10 +444,11 @@ export function exportOwn(library: Library, project: Project, options: { modId?:
   const unique = made.filter((m, i) => made.findIndex((o) => o.name === m.name) === i);
   const refs = unique.map((m) => ({ title: m.name, code: `"vfx": ${inline(vfxOf(m))}` }));
   const csharp = { title: `${className(slug)}.cs`, code: code(project.name, slug, made, takes, modId) };
-  const blocks = { path: `blocks/${slug}.json`, text: blockFile(effects, `${project.name}: made with the Effect Builder from effects of ${library.name} ${library.version}.`) };
+  const from = `from effects of ${library.name} ${library.version}`;
+  const blocks = { path: `blocks/${slug}.json`, text: blockFile(effects, `${project.name}: made with the Effect Builder ${from}.`) };
   const readme = `${project.name}
 
-Made with the Effect Builder, from effects of ${library.name} ${library.version}. Your mod does not need ${library.name}.
+Made with the Effect Builder, ${from}. Your mod does not need ${library.name}.
 The license of ${library.name} is in LICENSE-${cleanName(library.name, 'library')}.txt. Keep it with these files.
 
 Where the files go
@@ -367,7 +474,10 @@ export type Load = (path: string) => Promise<Uint8Array>;
 export async function libraryFiles(files: OwnExport['files'], load: Load): Promise<Zippable> {
   const entries: Zippable = {};
   // pictures and compiled shaders are packed already
-  for (const file of files) entries[file.path] = [await load(file.from), { level: file.path.endsWith('.png') ? 0 : 6 }];
+  for (const file of files) {
+    const bytes = file.data ?? (file.keys ? keysModule(await load(file.from), file.keys) : await load(file.from));
+    entries[file.path] = [bytes, { level: file.path.endsWith('.png') ? 0 : 6 }];
+  }
   return entries;
 }
 
