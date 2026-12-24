@@ -1,5 +1,6 @@
 // A field of cards that needs only one stop of the Tab key: arrow keys go from card to card, Enter takes the first action, + the second.
 import { fill, h, icon, pressed } from './dom.ts';
+import type { IconName } from './icons.ts';
 
 export interface Card {
   id: string;
@@ -11,7 +12,7 @@ export interface Card {
   on?: boolean;
   press(): void;
   /** the round button that comes with the pointer */
-  add?: { label: string; run(): void };
+  add?: { label: string; run(): void; sign?: IconName };
   /** it can be pulled onto the time line */
   pulls?: boolean;
 }
@@ -33,11 +34,11 @@ export function cards(o: { label: string; columns: 1 | 2 | 3; verb: string; pull
   const make = (card: Card, i: number) => {
     const main = h('button', { type: 'button', class: 'eb-pic', 'aria-label': `${o.verb} ${card.name}. ${card.about}`, 'data-tip': card.about, tabindex: i ? -1 : 0 }, card.picture());
     if (card.on !== undefined) pressed(main, card.on);
-    const plus = card.add ? h('button', { type: 'button', class: 'eb-plus', 'aria-label': card.add.label, 'data-tip': card.add.label, tabindex: i ? -1 : 0, on: { click: () => card.add!.run() } }, icon('plus')) : null;
+    const plus = card.add ? h('button', { type: 'button', class: 'eb-plus', 'aria-label': card.add.label, 'data-tip': card.add.label, tabindex: i ? -1 : 0, on: { click: () => card.add!.run() } }, icon(card.add.sign ?? 'plus')) : null;
     const one = h('div', { class: 'eb-card', role: 'listitem', 'data-id': card.id }, main, plus, h('span', { class: 'eb-nm', 'aria-hidden': 'true' }, h('span', {}, card.name), card.note ? h('i', {}, card.note) : null), h('p', { class: 'eb-about', 'aria-hidden': 'true' }, card.about));
     let pulled = false;
     main.addEventListener('click', () => (pulled ? (pulled = false) : card.press()));
-    if (card.add) main.addEventListener('dblclick', () => card.add!.run());
+    if (card.add && !card.add.sign) main.addEventListener('dblclick', () => card.add!.run());
     main.addEventListener('focus', () => reach(now.findIndex((c) => c.main === main), false));
     main.addEventListener('keydown', (e) => {
       const at = now.findIndex((c) => c.main === main), wide = columns();

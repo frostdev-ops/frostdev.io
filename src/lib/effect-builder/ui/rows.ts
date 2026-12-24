@@ -68,6 +68,15 @@ export function lasting(step: Step, natural: number, seconds: number): StepChang
   return { for: seconds <= 0 || seconds >= natural - 0.01 ? null : ms(seconds) };
 }
 
+/** What an effect looks like in small. One that was not made from an effect of the library is known by the picture of its first layer. */
+export function faceOf(studio: Studio, use: string, tint: string | null): RowPicture {
+  const own = ownOf(studio.project, use);
+  if (!own) return { effect: use, tint };
+  if (own.from !== null) return { effect: own.from, tint };
+  const file = own.block.particles?.find((l) => l.texture)?.texture;
+  return file ? { file } : null;
+}
+
 export function stepRows(studio: Studio): TimeRow[] {
   const { project, library } = studio;
   return project.steps.map((step, index): TimeRow => {
@@ -75,7 +84,7 @@ export function stepRows(studio: Studio): TimeRow[] {
     const span = spanOf(library, project, step);
     const chosen = step.id === studio.chosen, choose = () => studio.chosen !== step.id && studio.choose(step.id);
     return {
-      key: step.id, name: nameOf(step.use), color: colorOf(studio, step), picture: { effect: used?.own ? (used.from ?? step.use) : step.use, tint: step.tint }, from: span.from, ends: span.ends, fadeIn: step.in / 1000, fadeOut: step.out / 1000,
+      key: step.id, name: nameOf(step.use), color: colorOf(studio, step), picture: faceOf(studio, step.use, step.tint), from: span.from, ends: span.ends, fadeIn: step.in / 1000, fadeOut: step.out / 1000,
       on: !step.off, chosen, alone: chosen && studio.alone === 'step',
       glow: (seconds) => (used ? stepGlow(used, step, seconds) : new Float32Array(97)),
       choose,

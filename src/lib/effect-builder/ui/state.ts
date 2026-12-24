@@ -50,6 +50,8 @@ interface Events {
   time: null;
   /** the clock has to stand still: something is about this one moment */
   rest: null;
+  /** the chosen effect got a new motion: it plays once when nothing runs */
+  once: null;
 }
 
 export class Studio {
@@ -87,6 +89,9 @@ export class Studio {
   }
   rest(): void {
     if (this.clock.playing) this.#tell('rest', null);
+  }
+  playOnce(): void {
+    this.#tell('once', null);
   }
   /** Something else is chosen, unfolded or picked. */
   touched(): void {
@@ -170,8 +175,9 @@ export class Studio {
     const step = this.project.steps.find((s) => s.id === id);
     if (step) this.change(updateStep(this.project, step.id, this.keying.recording ? this.keying.recorded(step, change) : change), key ? `${id}:${key}` : null);
   }
-  /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds. */
-  add(name: string, at?: number): number {
+  /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds.
+      base: the project it goes into when that is another one than now, so that both are one step back. */
+  add(name: string, at?: number, base = this.project, change: StepChange = {}): number {
     const step = this.step;
     const place = at ?? placeForNew({ ...this.#now(), project: this.project, chosen: step && { step, ends: spanOf(this.library, this.project, step).ends } });
     const start = Math.max(0, Math.round(place));
@@ -182,7 +188,7 @@ export class Studio {
       // a project that begins with a ready sequence is called like it
       this.#fresh(project.steps.length === ids.length && project.name === newProject().name ? renameProject(project, name) : project);
     } else {
-      const { project, id } = addStep(this.project, name, { ...newRow(this.library, effectOf(this.project, this.library, name)), at: start });
+      const { project, id } = addStep(base, name, { ...newRow(this.library, effectOf(base, this.library, name)), at: start, ...change });
       this.chosen = id;
       this.#fresh(project);
     }
@@ -280,7 +286,10 @@ export class Studio {
       lost = keysLostBy(project, name, at, next) !== null;
       return setLayer(project, name, at, next);
     }, key && `${at}:${key}`);
-    if (lost) this.note({ text: 'This motion takes the place of your keyframes. A layer has one or the other.', action: { label: 'Undo', run: () => this.undo() } });
+    if (lost) this.keysGone();
+  }
+  keysGone(): void {
+    this.note({ text: 'This motion takes the place of your keyframes. A layer has one or the other.', action: { label: 'Undo', run: () => this.undo() } });
   }
   editLight(change: Partial<Light>, key?: string): void {
     this.editOwn((project, name) => {

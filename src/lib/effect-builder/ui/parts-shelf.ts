@@ -1,6 +1,6 @@
 // The shelf one step deeper: pictures, motions and whole layers for the effect that is open.
 import type { Layer } from '../types.ts';
-import { addLayer, layerNames, layersOf, newLayer, ownOf, setLayer, setLight } from '../model/project.ts';
+import { addLayer, keysLostBy, layerNames, layersOf, newLayer, ownOf, pictureOf, setLayer, setLight } from '../model/project.ts';
 import { effectNamed } from '../model/library.ts';
 import { exampleOf, GROUPS, motionOf, placeOf, PLACES, withMotion, withPicture } from './borrow.ts';
 import { cards, type Card } from './cards.ts';
@@ -8,6 +8,8 @@ import { closeness, finds } from './choices.ts';
 import { fill, h, icon, pressed } from './dom.ts';
 import type { IconName } from './icons.ts';
 import { motionPicture } from './motion-picture.ts';
+import { stem, takeInto } from './import-sheet.ts';
+import type { Mine } from './shelf.ts';
 import type { Pictures } from './pictures.ts';
 import type { Studio } from './state.ts';
 
@@ -25,7 +27,7 @@ const matches = (text: string, query: string): boolean => {
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => have.includes(w));
 };
 
-export function partsShelf(studio: Studio, pictures: Pictures): PartsShelf {
+export function partsShelf(studio: Studio, pictures: Pictures, mine: Mine): PartsShelf {
   const { library, motions } = studio.data;
   let tab: PartsTab = 'pictures';
   let group = 'All';
@@ -48,11 +50,15 @@ export function partsShelf(studio: Studio, pictures: Pictures): PartsShelf {
   const node = h('div', { class: 'eb-goods' }, h('div', { class: 'eb-top' }, h('label', { class: 'eb-search' }, icon('search'), find), groups, count), small.node, two.node);
 
   const at = () => (typeof studio.part === 'number' ? studio.part : 0);
-  const edit = (change: (layer: Layer) => Layer | null) =>
+  const edit = (change: (layer: Layer) => Layer | null) => {
+    let lost = false;
     studio.editOwn((p, name) => {
       const layer = ownOf(p, name)?.block.particles?.[at()], next = layer && change(layer);
+      lost = !!next && keysLostBy(p, name, at(), next) !== null;
       return next ? setLayer(p, name, at(), next) : p;
     });
+    if (lost) studio.keysGone();
+  };
   const taking = (layer: Layer, called: string) => () => {
     const place = studio.rows.length;
     studio.editOwn((p, name) => addLayer(p, name, layer, Infinity, called), undefined, place);
@@ -69,7 +75,7 @@ export function partsShelf(studio: Studio, pictures: Pictures): PartsShelf {
     for (const b of rail.querySelectorAll('button')) if (['pictures', 'motions', 'layers'].includes(b.dataset.tab!)) pressed(b, b.dataset.tab === tab);
     small.node.hidden = tab !== 'pictures';
     two.node.hidden = tab === 'pictures';
-    const names = tab === 'pictures' ? ['All', ...GROUPS.map((g) => g.name)] : tab === 'motions' ? ['All', ...PLACES] : [];
+    const names = tab === 'pictures' ? ['All', 'Yours', ...GROUPS.map((g) => g.name)] : tab === 'motions' ? ['All', ...PLACES] : [];
     if (!names.includes(group)) group = 'All';
     groups.hidden = !names.length;
     fill(groups, names.map((name) => {
@@ -80,10 +86,13 @@ export function partsShelf(studio: Studio, pictures: Pictures): PartsShelf {
     const layer = studio.layer;
     if (tab === 'pictures') {
       const words = GROUPS.find((g) => g.name === group)?.words;
-      const list = studio.data.pictures.filter((p) => library.files[p.file] && (!words || p.words.some((w) => words.includes(w))) && matches(`${p.file} ${p.about} ${p.words.join(' ')}`, query));
-      small.show(list.map((p): Card => ({ id: p.file, name: pictureName(p.file), about: p.about, picture: () => pictures.file(p.file), on: false, press: () => edit((l) => strip({ ...l, ...withPicture(studio.data, l, p.file) })) })), 'No such picture.');
+      const own = Object.entries(studio.project.pictures ?? {}).filter(([path]) => (group === 'All' || group === 'Yours') && matches(`${path} your own`, query));
+      const list = group === 'Yours' ? [] : studio.data.pictures.filter((p) => library.files[p.file] && (!words || p.words.some((w) => words.includes(w))) && matches(`${p.file} ${p.about} ${p.words.join(' ')}`, query));
+      const bring: Card = { id: ' bring', name: 'your own', about: 'Bring a picture of your own: a drawing, a sprite sheet, a GIF', picture: () => h('span', { class: 'eb-shot eb-blank' }, icon('plus')), press: () => mine.bring() };
+      const ours = own.map(([path, picture]): Card => ({ id: path, name: stem(path), about: `Your own picture${picture.frames ? `, ${picture.frames.columns * picture.frames.rows} frames` : ''}`, picture: () => pictures.file(path), on: false, press: () => (studio.layer?.texture === path ? undefined : takeInto(studio, pictureOf(studio.project, path) ?? picture, stem(path), path)), add: { label: `Rename, replace or remove ${stem(path)}`, run: () => mine.about(path), sign: 'more' } }));
+      small.show([...(query || (group !== 'All' && group !== 'Yours') ? [] : [bring]), ...ours, ...list.map((p): Card => ({ id: p.file, name: pictureName(p.file), about: p.about, picture: () => pictures.file(p.file), on: false, press: () => edit((l) => strip({ ...l, ...withPicture(studio.data, l, p.file) })) }))], 'No such picture.');
       small.mark(layer?.texture ?? null);
-      say(list.length, 'picture');
+      say(own.length + list.length, 'picture');
     } else if (tab === 'motions') {
       const list = motions.filter((m) => exampleOf(library, m) && (group === 'All' || placeOf(m) === group) && matches(`${m.name} ${m.about} ${m.id}`, query));
       const plain: Card = { id: 'plain', name: 'Fly and fall', about: 'Kiln’s own motion: sprites fly out, slow down and fall. No shader.', picture: () => motionPicture(studio.data, null), on: false, press: () => edit((l) => withMotion(studio.data, l, null)) };
@@ -122,12 +131,14 @@ export function partsShelf(studio: Studio, pictures: Pictures): PartsShelf {
     draw();
   }
   let last = '';
+  let had = studio.project.pictures;
   return {
     rail, node, turnTo,
     refresh() {
       const layer = studio.layer;
-      const now = JSON.stringify([studio.chosen, studio.part]);
-      if (now !== last || !node.querySelector('.eb-card')) {
+      const now = JSON.stringify([studio.chosen, studio.part]), same = studio.project.pictures === had;
+      had = studio.project.pictures;
+      if (!same || now !== last || !node.querySelector('.eb-card')) {
         last = now;
         draw();
       }

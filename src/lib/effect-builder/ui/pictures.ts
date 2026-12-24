@@ -1,9 +1,10 @@
 // Small pictures: of effects, made when they come into view, and of the library's own picture files.
-import type { Library, Picture, Thumbnail } from '../types.ts';
+import type { Library, OwnPicture, Picture, Thumbnail } from '../types.ts';
 import { effectNamed, sequenceNamed } from '../model/library.ts';
 import { fromText } from '../model/words.ts';
 import { drawing, fill, h, icon, vars } from './dom.ts';
 import { shelfTint } from './choices.ts';
+import { addressOf } from './film.ts';
 import type { RowPicture } from './rows.ts';
 import { SIGNS } from './signs.ts';
 
@@ -22,7 +23,7 @@ export function sequencePictures(library: Library, name: string): [effect: strin
   return [...seen.values()].slice(0, 3);
 }
 
-export function pictures(library: Library, known: readonly Picture[], assets: string, draw: Thumbnail): Pictures {
+export function pictures(library: Library, known: readonly Picture[], assets: string, draw: Thumbnail, mine: (path: string) => OwnPicture | undefined = () => undefined): Pictures {
   const done = new Map<string, Promise<string>>();
   const key = (name: string, tint: string | null) => `${name}|${tint ?? ''}`;
 
@@ -77,16 +78,16 @@ export function pictures(library: Library, known: readonly Picture[], assets: st
       return h('span', { class: 'eb-mosaic' }, sequencePictures(library, name).map(([one, tint]) => effect(one, tint)));
     },
     file(file) {
-      const picture = known.find((p) => p.file === file), place = library.files[file]?.show ?? library.files[file]?.original;
+      const own = mine(file), picture = own ?? known.find((p) => p.file === file), place = library.files[file]?.show ?? library.files[file]?.original;
       const holder = h('span', { class: `eb-shot eb-file${picture?.blend === 'alpha' ? ' eb-alpha' : ''}` });
-      if (!place) return holder;
+      if (!place && !own) return holder;
       const { columns, rows } = picture?.frames ?? { columns: 1, rows: 1 };
       const frame = Math.floor((columns * rows) / 3), x = frame % columns, y = Math.floor(frame / columns);
       const image = h('span', { class: 'eb-film' });
       const wide = picture ? picture.width / columns : 1, high = picture ? picture.height / rows : 1, most = Math.max(wide, high);
       vars(image, { width: `${(wide / most) * 100}%`, height: `${(high / most) * 100}%`, 'background-size': `${columns * 100}% ${rows * 100}%`, 'background-position': `${columns > 1 ? (x / (columns - 1)) * 100 : 0}% ${rows > 1 ? (y / (rows - 1)) * 100 : 0}%` });
       waiting.set(holder, () => {
-        vars(image, { 'background-image': `url("${assets}/${place}")` });
+        vars(image, { 'background-image': `url("${own ? addressOf(own) : `${assets}/${place}`}")` });
         holder.classList.add('eb-there');
       });
       seen.observe(holder);
@@ -94,7 +95,7 @@ export function pictures(library: Library, known: readonly Picture[], assets: st
       return holder;
     },
     row(holder, picture) {
-      const say = JSON.stringify(picture);
+      const own = picture && 'file' in picture ? mine(picture.file) : undefined, say = JSON.stringify(picture) + (own ? ` ${own.png.length} ${own.png.slice(-24)}` : '');
       if (holder.dataset.of === say) return;
       holder.dataset.of = say;
       if (!picture) fill(holder, icon('only'));

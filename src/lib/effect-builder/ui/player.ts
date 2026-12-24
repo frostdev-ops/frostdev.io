@@ -19,8 +19,8 @@ export interface Player {
   by(seconds: number): void;
   /** seconds of the rows until everything is over */
   readonly length: number;
-  /** shows a new effect: from its beginning, and paused again afterwards when it was paused */
-  introduce(milliseconds: number): void;
+  /** shows a new effect: from its beginning, and paused again afterwards when it was paused. rest: the second at which it stands then */
+  introduce(milliseconds: number, rest?: number): void;
 }
 export function player(studio: Studio, o: { view: StageView; bar: () => Transport; time: () => Timeline; still: boolean }): Player {
   const { library } = studio;
@@ -115,14 +115,14 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
       const { back } = trial;
       trial = null;
       settle();
-      goTo(back);
+      goTo(Math.max(0, back - scene.origin));
     }
     o.time().tick(rowTime(), stage.playing);
     o.bar().tick(rowTime(), rowLength());
     studio.tick();
   };
   let slow = 0;
-  return {
+  const it: Player = {
     get stage() { return real ? stage : null; },
     get length() { return rowLength(); },
     bind(next, draws) {
@@ -162,17 +162,19 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
     by(seconds) {
       this.seek(Math.min(Math.max(rowTime() + seconds, 0), rowLength()));
     },
-    introduce(milliseconds) {
+    introduce(milliseconds, rest) {
       const from = milliseconds / 1000, step = studio.step;
       if (!stage) return;
       const ends = step ? spanOf(library, studio.project, step).ends : from + 1;
-      if (o.still) goTo(bestMoment(library, studio.project, step?.id));
-      else if (wants) goTo(Math.max(0, from - 0.12));
+      if (o.still) goTo(Math.max(0, (rest ?? bestMoment(library, studio.project, step?.id)) - scene.origin));
+      else if (wants) goTo(Math.max(0, from - scene.origin - 0.12));
       else {
-        trial = { back: from, from, until: Math.min(ends, from + 4) };
-        goTo(from);
+        trial = { back: rest ?? from, from: Math.max(0, from - scene.origin), until: Math.min(ends, from + 4) - scene.origin };
+        goTo(Math.max(0, from - scene.origin));
         settle();
       }
     },
   };
+  studio.on('once', () => void (!wants && !studio.keying.recording && studio.step && it.introduce(studio.step.at, studio.clock.time)));
+  return it;
 }

@@ -1,0 +1,154 @@
+/* Somebody's own pictures: the button in the shelf, the sheet that brings one in, the sheet about one. */
+.eb-bring-in { display: flex; align-items: center; justify-content: center; gap: 9px; height: 38px; border: 1px dashed #6b5d53; border-radius: 8px; color: var(--eb-text); font-size: 13.5px; font-weight: 550; }
+.eb-bring-in .eb-i { width: 19px; height: 19px; color: #ff9c5d; }
+.eb-bring-in:hover { background: var(--eb-raised); border-color: var(--eb-accent); }
+.eb-face, .eb-face > * { position: absolute; inset: 0; }
+.eb-face > .eb-i { width: 100%; height: 100%; padding: 30%; color: #7d7067; }
+
+/* a picture over a ground of one's choice */
+.eb-reel { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: 10px; overflow: hidden; isolation: isolate; background: #0b0a0a; }
+.eb-reel[data-ground=day] { background: linear-gradient(#8fb3d1, #cfdcd8 56%, #7f8c5c 57%, #57663f); }
+.eb-reel[data-ground=checker] { background: repeating-conic-gradient(#3a3532 0 25%, #282422 0 50%) 0 0 / 18px 18px; }
+.eb-reel > :is(canvas, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.eb-reel .eb-adds { mix-blend-mode: plus-lighter; }
+.eb-reel.eb-half { background: linear-gradient(90deg, #0b0a0a 50%, #a9c0c4 50%); }
+.eb-film-play { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #0f0d0ccc; color: #fff; }
+.eb-film-play:hover { background: #0f0d0c; }
+.eb-film-play .eb-i { width: 17px; height: 17px; }
+
+/* ---- bringing one in ---- */
+.eb-bringing { height: min(780px, calc(100dvh - 32px)); }
+.eb-bringing.eb-empty { width: min(600px, calc(100vw - 32px)); height: fit-content; }
+.eb-bring { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 372px; min-height: 0; }
+.eb-bring[aria-busy=true] { cursor: progress; }
+.eb-bring[aria-busy=true] :is(.eb-drop, .eb-bring-both) { opacity: .5; }
+.eb-bring-ask { grid-column: 1 / -1; padding: 22px 24px 26px; }
+.eb-bring-ask .eb-drop { padding: 46px 28px 50px; }
+.eb-bring-ask .eb-drop .eb-i { width: 34px; height: 34px; margin-bottom: 8px; color: #ff9c5d; }
+.eb-bring-ask .eb-drop span { max-width: 380px; }
+.eb-bring-wrong { display: flex; gap: 9px; margin-top: 14px; color: #ecc9ae; font-size: 13.5px; line-height: 1.4; }
+.eb-bring-wrong:empty { display: none; }
+.eb-bring-wrong .eb-i { width: 18px; height: 18px; color: #ffb27d; }
+
+.eb-bring-see { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; padding: 18px 18px 14px 24px; }
+.eb-bring-both { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.eb-two .eb-bring-both { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.eb-bring-both figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-width: 0; min-height: 0; }
+.eb-bring-both figcaption { color: var(--eb-faint); font-size: 12.5px; text-align: center; }
+.eb-bring-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.eb-comes-out .eb-reel > canvas { inset: 5%; width: 90%; height: 90%; transition: opacity .12s; }
+.eb-comes-out.eb-working .eb-reel > canvas { opacity: .45; }
+/* the grid lies exactly on the picture, whatever its shape */
+.eb-whole { container-type: size; }
+.eb-whole-in { position: relative; width: min(100cqw, 100cqh * var(--wide)); aspect-ratio: var(--wide); }
+.eb-whole-in > canvas { display: block; width: 100%; height: 100%; }
+.eb-cut { position: absolute; inset: 0; outline: 1px solid #ffffff8c; outline-offset: -1px; background: linear-gradient(90deg, #ffffff8c 1px, #0000 1px), linear-gradient(#ffffff8c 1px, #0000 1px); }
+.eb-cut-now { position: absolute; border: 2px solid var(--eb-ember); border-radius: 2px; box-shadow: 0 0 0 1px #0009, inset 0 0 0 1px #0009; }
+.eb-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); align-content: start; gap: 6px; min-height: 0; overflow: hidden auto; }
+.eb-strip canvas { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 6px; background: repeating-conic-gradient(#3a3532 0 25%, #282422 0 50%) 0 0 / 12px 12px; }
+.eb-strip span { display: grid; place-items: center; color: var(--eb-faint); font-size: 12.5px; text-align: center; }
+
+.eb-bring-choose { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 18px 22px 20px; border-left: 1px solid var(--eb-line); background: var(--eb-panel); overflow: hidden auto; }
+.eb-bring-choose > * { flex: none; }
+.eb-bring-choose h3, .eb-brought h3, .eb-uses h3 { margin-bottom: 8px; font-size: 13px; font-weight: 640; }
+.eb-bring-choose .eb-seg button { flex: 1; }
+.eb-grid-of { display: flex; gap: 14px; margin-top: 12px; }
+.eb-stepper { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; flex: 1; gap: 5px; }
+.eb-stepper > span:first-child { grid-column: 1 / -1; color: var(--eb-dim); font-size: 12.5px; }
+.eb-stepper > button { display: grid; place-items: center; height: 32px; border-radius: 7px; background: var(--eb-raised); color: var(--eb-dim); }
+.eb-stepper > button:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-stepper > button .eb-i { width: 16px; height: 16px; }
+.eb-stepper .eb-val { justify-content: center; height: 32px; }
+.eb-stepper .eb-val input { text-align: center; }
+.eb-bring-speed .eb-knob { margin-top: 10px; }
+.eb-looks > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.eb-looks button { display: grid; gap: 5px; padding: 0; border-radius: 9px; color: var(--eb-dim); font-size: 12.5px; text-align: center; }
+.eb-looks button .eb-reel { height: 74px; border-radius: 8px; box-shadow: 0 0 0 1px var(--eb-line-strong); }
+.eb-looks button:hover { color: var(--eb-text); }
+.eb-looks button:hover .eb-reel { box-shadow: 0 0 0 1.5px #8d7c71; }
+.eb-looks button[aria-pressed=true] { color: var(--eb-text); font-weight: 600; }
+.eb-looks button[aria-pressed=true] .eb-reel { box-shadow: 0 0 0 2px var(--eb-text); }
+.eb-cost { margin-top: 9px; color: var(--eb-faint); font-size: 12.5px; line-height: 1.45; }
+.eb-cost b { color: var(--eb-dim); font-weight: 600; }
+.eb-cost.eb-a-lot, .eb-cost.eb-a-lot b { color: #ecc9ae; }
+.eb-bring-choose .eb-folds { margin: -8px 0; border-block: 1px solid var(--eb-line); }
+.eb-bring-notes { display: grid; gap: 8px; }
+.eb-bring-notes:empty { display: none; }
+.eb-bring-notes p { display: flex; gap: 9px; color: var(--eb-dim); font-size: 13px; line-height: 1.42; }
+.eb-bring-notes .eb-i { width: 17px; height: 17px; margin-top: 1px; color: var(--eb-faint); }
+.eb-bring-notes .eb-warned { color: #ecc9ae; }
+.eb-bring-notes .eb-warned .eb-i { color: #ffb27d; }
+
+.eb-bring-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 24px; border-top: 1px solid var(--eb-line); }
+.eb-bring-foot .eb-bring-wrong { flex: 1; min-width: 0; margin: 0; font-size: 13px; }
+.eb-bring-foot > div { display: flex; gap: 9px; margin-left: auto; min-width: 0; }
+.eb-bring-foot .eb-btn { height: 40px; }
+.eb-bring-foot .eb-btn span { overflow: hidden; text-overflow: ellipsis; }
+:is(.eb-bring-foot, .eb-own-about) .eb-mod input { font-family: inherit; font-size: 14px; }
+
+/* a picture held over the sheet */
+.eb-file-over .eb-bringing::after { content: 'Let go to use this picture'; position: absolute; inset: 8px; z-index: 5; display: grid; place-items: center; border-radius: 10px; border: 2px dashed var(--eb-accent); background: #0f0d0cd9; font: 560 24px/1 var(--eb-serif); pointer-events: none; }
+
+/* ---- about one ---- */
+.eb-owning { width: min(840px, calc(100vw - 32px)); }
+.eb-own-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; overflow: hidden auto; }
+.eb-own-in .eb-bring-see { padding-bottom: 20px; }
+.eb-own-in .eb-reel { aspect-ratio: 1; }
+.eb-own-in :is(.eb-bring-both, figure) { display: block; flex: none; }
+.eb-own-about { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 20px 24px 20px 6px; }
+.eb-own-about .eb-mod input { flex: 1; min-width: 0; width: auto; }
+.eb-own-about .eb-hint { overflow-wrap: anywhere; }
+.eb-uses ul { display: grid; gap: 5px; list-style: none; color: var(--eb-dim); font-size: 13.5px; }
+.eb-own-acts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: auto; }
+
+/* ---- in the export ---- */
+.eb-brought ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; }
+.eb-brought li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.eb-brought .eb-reel { flex: none; width: 46px; height: 46px; border-radius: 7px; background-size: 12px 12px; }
+.eb-brought li > span:last-child { display: grid; min-width: 0; }
+.eb-brought b { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.eb-brought small { color: var(--eb-faint); font-size: 12px; }
+
+@media (max-width: 1000px) { .eb-bring { grid-template-columns: minmax(0, 1fr) 330px; } }
+@media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
+  .eb-bringing { height: 100dvh; }
+  .eb-bringing.eb-empty { width: 100vw; height: fit-content; margin-bottom: 0; border-radius: 14px 14px 0 0; }
+  .eb-bring-ask { padding: 16px; }
+  /* the picture stays in sight while one goes through the choices under it */
+  .eb-bring { grid-template: minmax(150px, 36%) minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .eb-empty .eb-bring { display: block; }
+  .eb-bring-see { padding: 12px 16px 10px; gap: 8px; }
+  .eb-bring-under { flex-wrap: nowrap; }
+  .eb .eb-bring-under .eb-word { display: none; }
+  .eb-bring-choose { padding: 16px; border: 0; border-top: 1px solid var(--eb-line); }
+  .eb-bring-foot { flex-wrap: wrap; gap: 10px; padding: 10px 16px 12px; }
+  .eb-bring-foot .eb-mod { flex: 1 1 100%; }
+  .eb-bring-foot .eb-mod input { flex: 1; min-width: 0; width: auto; }
+  .eb-bring-foot > div { flex: 1 1 100%; margin: 0; }
+  .eb-bring-foot .eb-btn { flex: 1; justify-content: center; }
+  .eb-owning { width: 100vw; height: fit-content; max-height: 100dvh; margin-bottom: 0; border-radius: 14px 14px 0 0; }
+  .eb-own-in { grid-template-columns: minmax(0, 1fr); }
+  .eb-own-in .eb-reel { aspect-ratio: 16 / 9; }
+  .eb-own-about { padding: 4px 16px 20px; }
+}
+/* a phone on its side: the picture left, the choices right */
+@media (max-height: 500px) and (max-width: 1100px) and (min-width: 560px) {
+  .eb-bring { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .eb-bring-choose { border: 0; border-left: 1px solid var(--eb-line); }
+  .eb-bring-foot { flex-wrap: nowrap; }
+  .eb-bring-foot :is(.eb-mod, div) { flex: 1 1 auto; }
+  .eb-own-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .eb-own-in .eb-reel { aspect-ratio: 4 / 3; }
+}
+@media (pointer: coarse) {
+  .eb-bring-in { height: 46px; }
+  .eb-stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .eb-stepper > button, .eb-stepper .eb-val { height: 44px; }
+  .eb-film-play { width: 44px; height: 44px; }
+  .eb-bring-foot .eb-btn { height: 46px; }
+}
+@media (pointer: coarse) and (max-width: 480px) { .eb .eb-bring-size .eb-seg button { min-width: 0; } }
+/* on a small card the button that says more leaves the picture to be seen */
+.eb-by3 .eb-plus:has(+ .eb-nm) { width: 24px; height: 24px; right: 5px; top: calc(100% - 22px - 29px); }
+.eb-by3 .eb-plus .eb-i { width: 15px; height: 15px; }
+@media (pointer: coarse) { .eb-by3 .eb-plus:has(+ .eb-nm) { width: 30px; height: 30px; top: calc(100% - 22px - 35px); } .eb-by3 .eb-plus::after { inset: -8px; } }

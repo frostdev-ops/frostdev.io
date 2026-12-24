@@ -1,24 +1,27 @@
 // The page put together: shelf, stage with its time line, knobs, the bar above and the two sheets.
-import type { Library, Stage } from '../types.ts';
+import type { Library, Project, Stage } from '../types.ts';
 import { thumbnails } from '../engine/small.ts';
-import { newProject } from '../model/project.ts';
-import { fromLink, toFile, toLink } from '../model/share.ts';
-import { slugOf } from '../model/names.ts';
+import { fromLink, projectFile, toLink, whyNoLink } from '../model/share.ts';
+import { newProject, pictureOf } from '../model/project.ts';
 import { bar } from './bar.ts';
 import { FIRST } from './choices.ts';
-import { h, icon, pressed } from './dom.ts';
+import { h, icon, pressed, typing } from './dom.ts';
 import { exportSheet, linkOf } from './export-sheet.ts';
 import type { IconName } from './icons.ts';
-import { canKeep, keepProject, keptProject } from './keep.ts';
+import { importSheet, picturesIn } from './import-sheet.ts';
+import { canKeep, keepProject, keptLater, keptProject } from './keep.ts';
+import { rowOf } from './keying.ts';
 import { keys } from './keys.ts';
 import { knobs } from './knobs.ts';
 import { onStage } from './on-stage.ts';
 import { onWay } from './on-way.ts';
 import { openSheet } from './open-sheet.ts';
+import { ownSheet } from './own-sheet.ts';
 import { pictures } from './pictures.ts';
 import { player } from './player.ts';
 import { puller } from './pull.ts';
 import { quietStage } from './quiet-stage.ts';
+import { bestMoment } from './scene.ts';
 import { copyText, download } from './sheet.ts';
 import { shelf } from './shelf.ts';
 import { stageView } from './stage-view.ts';
@@ -54,7 +57,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mine = keptProject(library);
   const studio = new Studio(data, mine ?? firstProject(library));
-  const small = pictures(library, data.pictures, place.assets, thumbnails(library, { assets: place.assets }));
+  const small = pictures(library, data.pictures, place.assets, thumbnails(library, { assets: place.assets }), (path) => pictureOf(studio.project, path));
 
   // ---- the parts ------------------------------------------------------------------------------------------------------------
   let isLarge = false, scrolled = 0;
@@ -74,6 +77,19 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     play.introduce(from);
     spoken.textContent = `${name} added, starts at ${from / 1000} seconds`;
   };
+  /** An effect made from somebody's own picture: on the stage, open, with its keyframes there to be set. */
+  const begin = (project: Project, name: string) => {
+    // before the chest and not in it, where half of it would be hidden
+    const from = studio.add(name, undefined, project, { ahead: 0.8 }), step = studio.chosen!;
+    studio.open(step);
+    studio.keying.open(rowOf(step, 0));
+    turnTo('time');
+    play.introduce(from, bestMoment(library, studio.project, step));
+    spoken.textContent = `${name} added, starts at ${from / 1000} seconds. Its keyframes are open.`;
+    studio.note({ text: `${name} is on the stage. Pick a motion below to move it.`, action: { label: 'Undo', run: () => studio.undo() } });
+  };
+  const bring = importSheet(root, studio, { begin, used: () => turnTo('knobs') });
+  const about = ownSheet(root, studio, { begin, used: () => turnTo('knobs'), replace: (path) => bring.open([], path) });
   const view = stageView(studio, { add, large });
   let line: Timeline, under: Transport;
   const play = player(studio, { view, bar: () => under, time: () => line, still });
@@ -81,7 +97,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   line = timeline(studio, small, { seek: (seconds) => play.seek(seconds), length: () => play.length, zoomed: (times) => under.zoomed(times) });
   const holds = onStage(studio, view), ways = onWay(studio, view, { seek: (seconds) => play.seek(seconds) });
   const takeHold = (stage: Stage) => (holds(stage), ways(stage));
-  const goods = shelf(studio, small, { tab: mine ? 'all' : FIRST.shelf, add, pull: puller(root, { time: () => line, stage: view.node, drop: add }) });
+  const goods = shelf(studio, small, { tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open }, add, pull: puller(root, { time: () => line, stage: view.node, drop: add }) });
   const right = knobs(studio, small, { shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time') });
   const middle = h('div', { class: 'eb-middle' }, view.node, under.node, line.node);
 
@@ -97,9 +113,13 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   // ---- in and out -----------------------------------------------------------------------------------------------------------
   const out = exportSheet(root, studio, { stage: () => play.stage, load: originals(library, place.assets), guide: place.guide, source: place.source, page: place.page });
   const open = openSheet(root, studio);
+  const saveProject = () => {
+    const { name, bytes, type } = projectFile(studio.project);
+    download(name, bytes, type);
+  };
   const share = async () => {
     const code = toLink(studio.project);
-    if (!code) return studio.note({ kind: 'warn', text: 'This project is too large for a link. Send it as a file.', action: { label: 'Download the file', run: () => download(`${slugOf(studio.project.name)}.effect.json`, toFile(studio.project), 'application/json') } });
+    if (!code) return studio.note({ kind: 'warn', text: whyNoLink(studio.project) ?? 'There is no link for this project. Send the file instead.', action: { label: 'Download the file', run: saveProject } });
     const link = linkOf(code);
     if (await copyText(link)) studio.note({ text: 'The link is copied. The whole project is in it, nothing is stored on a server.' });
     else out.open('project');
@@ -121,13 +141,20 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const kept = (yes: boolean) => {
     top.kept(yes);
     lost = !yes;
-    if (yes || told) return;
+    if (yes) return void (told = false);
+    if (told) return;
     told = true;
-    studio.note({ kind: 'warn', text: 'This browser does not keep your project. Take the file with you before you leave.', action: { label: 'Show me', run: () => out.open('project') } });
+    studio.note({ kind: 'warn', text: 'This browser does not keep your project. Take the file with you before you leave.', action: { label: 'Download the file', run: saveProject } });
   };
+  let kepts = 0;
   const keep = () => {
     clearTimeout(later);
-    if (later) kept(keepProject(studio.project));
+    if (later) {
+      const mine = ++kepts;
+      // one with pictures is on its way for a moment, and only then it is known whether it got there
+      if (!keepProject(studio.project)) kept(false);
+      else void keptLater().then((yes) => mine === kepts && kept(yes));
+    }
     later = 0;
   };
   studio.on('project', () => {
@@ -160,16 +187,34 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   root.addEventListener('dragover', (e) => {
     if (!e.dataTransfer?.types.includes('Files')) return;
     e.preventDefault();
+    root.classList.toggle('eb-picture-over', [...e.dataTransfer.items].some((x) => x.type.startsWith('image/')));
     root.classList.add('eb-file-over');
     clearTimeout(over);
     over = window.setTimeout(() => root.classList.remove('eb-file-over'), 200);
   });
   root.addEventListener('drop', (e) => {
-    const file = e.dataTransfer?.files[0];
-    if (!file) return;
-    e.preventDefault();
+    const files = [...(e.dataTransfer?.files ?? [])], images = picturesIn(files);
     root.classList.remove('eb-file-over');
-    void open.take(file);
+    if (!files.length || e.defaultPrevented) return;
+    e.preventDefault();
+    if (images.length || bring.node.open) bring.open(images.length ? images : files, bring.instead());
+    else void open.take(files[0]);
+  });
+  // a picture can be pasted wherever one is, and copied keys where the marker stands
+  document.addEventListener('copy', (e) => {
+    if (studio.keying.clip && getSelection()?.isCollapsed !== false && !typing(e.target)) {
+      // or a picture that was copied before them would come back in their place
+      e.clipboardData?.setData('text/plain', 'Keyframes of the Effect Builder');
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('paste', (e) => {
+    const other = document.querySelector('dialog[open]');
+    if (e.defaultPrevented || (other && other !== bring.node)) return;
+    const images = picturesIn(e.clipboardData?.files ?? []);
+    if (images.length) bring.open(images, bring.instead());
+    else if (other || typing(e.target) || !studio.keying.paste()) return;
+    e.preventDefault();
   });
 
   // ---- the stage comes last: it is the largest part to load -------------------------------------------------------------------

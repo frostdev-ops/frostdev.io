@@ -3,7 +3,7 @@ import type { Project } from '../types.ts';
 import type { Problem } from '../model/block.ts';
 import { readBlockFile } from '../model/blockfile.ts';
 import { addStep, newProject } from '../model/project.ts';
-import { fromFile, fromLink } from '../model/share.ts';
+import { fromFile, fromLink, MAX_PACKED, MAX_PROJECT } from '../model/share.ts';
 import { fromText } from '../model/words.ts';
 import { fill, h, icon } from './dom.ts';
 import { spanOf } from './light.ts';
@@ -38,9 +38,12 @@ export function readAnything(studio: Studio, text: string, name = ''): Got {
   return { project: project.steps.length ? project : null, problems };
 }
 
+/** A project with pictures of its own is a zip. */
+const isZip = (bytes: Uint8Array): boolean => bytes[0] === 0x50 && bytes[1] === 0x4b;
+
 export function openSheet(root: HTMLElement, studio: Studio): Sheet & { take(file: File): Promise<void> } {
   const said = h('div', { class: 'eb-said', role: 'status' });
-  const file = h('input', { type: 'file', accept: '.json,.jsonc,application/json', class: 'eb-off-screen', on: { change: () => { const f = file.files?.[0]; if (f) void take(f); file.value = ''; } } });
+  const file = h('input', { type: 'file', accept: '.json,.jsonc,.zip,application/json,application/zip', class: 'eb-off-screen', on: { change: () => { const f = file.files?.[0]; if (f) void take(f); file.value = ''; } } });
   const drop = h('label', { class: 'eb-drop' }, icon('folder'), h('b', {}, 'Choose a file, or drop it here'), h('span', {}, 'A project from this page, or a block file of a mod'), file);
   const text = h('textarea', { rows: 3, spellcheck: 'false', placeholder: `hit-star tint=frost; hit-spark at=150`, 'aria-label': 'A line of text, lines of C# or a link' });
   const body = h('div', { class: 'eb-open-in' }, drop, h('div', { class: 'eb-paste' }, h('h3', {}, 'Or paste something'), h('p', { class: 'eb-hint' }, 'A line of effects, the Fx lines of somebody’s code, or a link to a project.'), text, h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => finish(readAnything(studio, text.value)) } }, 'Open it')), said);
@@ -60,7 +63,11 @@ export function openSheet(root: HTMLElement, studio: Studio): Sheet & { take(fil
   async function take(f: File): Promise<void> {
     it.open();
     try {
-      finish(f.size > 4 << 20 ? { project: null, problems: [{ level: 'error', message: 'This file is too big to be a project or a block file.' }] } : readAnything(studio, await f.text(), f.name));
+      const big: Got = { project: null, problems: [{ level: 'error', message: 'This file is too big to be a project or a block file.' }] };
+      if (f.size > MAX_PACKED) return finish(big);
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (isZip(bytes)) finish(fromFile(studio.library, bytes));
+      else finish(f.size > MAX_PROJECT ? big : readAnything(studio, new TextDecoder().decode(bytes), f.name));
     } catch {
       finish({ project: null, problems: [{ level: 'error', message: 'The browser could not read this file.' }] });
     }

@@ -25,7 +25,8 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, large: {
     const { keying } = studio;
     if (e.ctrlKey || e.metaKey) {
       const key = e.key.toLowerCase();
-      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && keying.copy()) return done();
+      // not kept from the browser: its own copy goes on, and app.ts writes on the clipboard that these are keys
+      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && keying.copy()) return;
       if (e.altKey || (key !== 'z' && key !== 'y')) return;
       if (key === 'y' || e.shiftKey) studio.redo();
       else studio.undo();

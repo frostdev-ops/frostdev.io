@@ -221,6 +221,7 @@ export class Keying {
     this.picks = [];
     this.edit(it, withPreset(it.kind, it.keys, keys));
     this.open(it.row);
+    this.#studio.playOnce();
   }
   removeAll(it = this.subject): void {
     if (!it?.keys) return;

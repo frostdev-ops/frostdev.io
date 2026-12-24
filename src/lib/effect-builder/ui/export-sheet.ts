@@ -1,15 +1,19 @@
 // Taking it home: with the library, on its own, or the project itself. Each way says what it needs.
 import type { Stage } from '../types.ts';
 import { advise } from '../model/advice.ts';
-import { exportLibrary, type Way } from '../model/export-library.ts';
-import { exportOwn, zipOwn, type Load } from '../model/export-own.ts';
+import type { Problem } from '../model/block.ts';
+import { exportLibrary, zipLibrary, type Way } from '../model/export-library.ts';
+import { exportOwn, zipOwn, type Load, type Taken } from '../model/export-own.ts';
 import { kilnNeeded } from '../model/library.ts';
 import { modIdOf, slugOf } from '../model/names.ts';
-import { toFile, toLink } from '../model/share.ts';
+import { pictureOf } from '../model/project.ts';
+import { projectFile, toLink, whyNoLink } from '../model/share.ts';
 import { planTry, zipTry } from '../model/try-mod.ts';
 import { libraryName } from '../model/words.ts';
 import { fill, h, icon, pressed, type Child } from './dom.ts';
+import { addressOf } from './film.ts';
 import type { IconName } from './icons.ts';
+import { stem } from './import-sheet.ts';
 import { keepMod, keptMod } from './keep.ts';
 import { bigness, codeBlock, copyButton, download, sheet, tabs, type Sheet } from './sheet.ts';
 import type { Studio } from './state.ts';
@@ -52,18 +56,30 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
   /** The steps that are not in the library as they are: they go as files. */
   const ownSteps = () => [...new Set(studio.project.steps.filter((x) => !x.off && libraryName(library, studio.project, x.use) === null).map((x) => x.use))];
   const steps = () => studio.project.steps.filter((x) => !x.off).length;
+  /** What went wrong with the whole of it. What is wrong with one step stands beside the step. */
+  const wrongs = (problems: readonly Problem[]) => problems.filter((p) => p.level !== 'note' && p.step === undefined).map((p) => p.message);
+  /** Somebody's own pictures among the files, to be seen. */
+  function brought(files: readonly Taken[]): Child {
+    const mine = files.filter((f) => f.data);
+    if (!mine.length) return null;
+    return h('div', { class: 'eb-brought' }, h('h3', {}, mine.length === 1 ? 'Your picture goes along' : 'Your pictures go along'), h('ul', {}, mine.map((f) => {
+      const picture = pictureOf(studio.project, f.from);
+      return h('li', {}, h('span', { class: 'eb-reel', 'data-ground': 'checker' }, picture ? h('img', { src: addressOf(picture), alt: '' }) : null), h('span', {}, h('b', {}, stem(f.from)), h('small', {}, `${picture ? `${picture.width} × ${picture.height}, ` : ''}${bigness(f.bytes)}`)));
+    })));
+  }
 
   function withLibrary(): Child {
     const out = exportLibrary(library, studio.project, mod);
-    const own = ownSteps();
-    const goes = own.length
-      ? h('div', { class: 'eb-goes' }, icon('layers'), h('p', {}, h('b', {}, own.join(', ')), ` ${own.length === 1 ? 'is your own effect and goes' : 'are your own effects and go'} as files. ${out.text ? 'These lines leave it out.' : ''}`), h('button', { type: 'button', class: 'eb-btn eb-box', on: { click: () => turnTo('own') } }, 'Take all of it as files'))
-      : null;
+    const own = ownSteps(), { files } = out;
+    const names = own.length > 1 ? `${own.slice(0, -1).join(', ')} and ${own.at(-1)}` : own[0];
+    const pack = files && h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'First the files'), h('p', {}, `About ${bigness(files.bytes)}. ${own.length ? `${names} ${own.length === 1 ? 'is your own effect' : 'are your own effects'}, and ${library.name} plays ${own.length === 1 ? 'it' : 'them'} from these files.` : `Your keyframes are in them, and ${library.name} plays them from there.`} Copy the folders in the zip into your mod, beside kiln.mod.json.`)), saveButton('Download the zip', () => zipLibrary(files, o.load)));
     const lines = (w: Way, more?: Child): Child => [w.code.map((c) => codeBlock(c.title, c.code)), w.note ? h('p', { class: w.code.length ? 'eb-hint' : 'eb-cannot' }, w.code.length ? null : icon('warn'), w.note) : null, more];
     const plan = planTry(library, studio.project);
     const tryIt = plan && h('div', { class: 'eb-try' }, h('div', {}, h('b', {}, 'As a small mod'), h('p', {}, `Install it in the Kiln launcher. In the game press ${plan.key} or type /${plan.command} in the chat. It needs nothing else.`), plan.notes.length ? h('p', { class: 'eb-hint' }, together(plan.notes)) : null), saveButton('Download', () => zipTry(plan, o.load), false));
     return [
-      goes,
+      warnings(wrongs(out.problems)),
+      pack,
+      files && brought(files.taken),
       tabs(`With ${library.name}`, [
         { name: 'C#', make: () => lines(out.csharp) },
         { name: 'C# without the DLL', make: () => lines(out.contract) },
@@ -100,8 +116,10 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
     if (!out) return h('p', { class: 'eb-cannot' }, icon('warn'), 'There is nothing to export yet. Add an effect.');
     const { pictures, shaders, bytes } = out.summary;
     return [
+      warnings(wrongs(out.problems)),
       h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, `${out.slug}.zip`), h('p', {}, `About ${bigness(bytes)}. ${out.why}`)), saveButton('Download the zip', () => zipOwn(out, o.load))),
       out.notes.length ? h('p', { class: 'eb-hint' }, together(out.notes)) : null,
+      brought(out.files),
       h('ul', { class: 'eb-inside' }, line('file', h('code', {}, out.blocks.path), ` with ${out.effects.length === 1 ? 'the effect' : `${out.effects.length} effects`}`), line('picture', `${pictures} ${pictures === 1 ? 'picture' : 'pictures'}${shaders ? ` and ${shaders} ${shaders === 1 ? 'shader' : 'shaders'}` : ''}, in the folders the file names`), line('book', 'A README with where each folder goes, and the license')),
       codeBlock(out.csharp.title, out.csharp.code),
       out.refs.map((r) => codeBlock(r.title, r.code)),
@@ -109,11 +127,15 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
     ];
   }
 
+  function saveProject(): void {
+    const { name, bytes, type } = projectFile(studio.project);
+    download(name, bytes, type);
+  }
   function theProject(): Child {
-    const link = toLink(studio.project);
+    const link = toLink(studio.project), mine = Object.keys(studio.project.pictures ?? {}).length;
     return [
-      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a file'), h('p', {}, 'Open it here again to go on, on any computer.')), h('button', { type: 'button', class: 'eb-btn eb-main', on: { click: () => download(`${slugOf(studio.project.name)}.effect.json`, toFile(studio.project), 'application/json') } }, icon('out'), 'Download')),
-      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a link'), h('p', {}, link ? 'Everything is in the link itself. Nothing is stored on a server.' : 'This project is too large for a link. Send the file.')), link ? copyButton(() => linkOf(link), 'Copy the link') : null),
+      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a file'), h('p', {}, `${mine ? `Your ${mine === 1 ? 'picture is' : 'pictures are'} in it. ` : ''}Open it here again to go on, on any computer.`)), h('button', { type: 'button', class: 'eb-btn eb-main', on: { click: saveProject } }, icon('out'), 'Download')),
+      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a link'), h('p', {}, link ? 'Everything is in the link itself. Nothing is stored on a server.' : whyNoLink(studio.project))), link ? copyButton(() => linkOf(link), 'Copy the link') : null),
     ];
   }
 
@@ -126,7 +148,7 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
       return b;
     };
     fill(ways, picture,
-      choice('library', 'book', `With ${library.name}`, mine.length && mine.length === steps() ? 'Not for this one: all of it is your own.' : `A few lines of text. Your players need ${library.name} too.`),
+      choice('library', 'book', `With ${library.name}`, `${mine.length || studio.project.steps.some((x) => !x.off && x.keys) ? 'A few files and one line that plays them.' : 'A few lines of text.'} Your players need ${library.name} too.`),
       choice('own', 'box', 'On its own', sum ? `A zip of ${bigness(sum.bytes)} with a block file, ${sum.pictures} ${sum.pictures === 1 ? 'picture' : 'pictures'}${sum.shaders ? ` and ${sum.shaders} ${sum.shaders === 1 ? 'shader' : 'shaders'}` : ''}. Your mod needs nothing else.` : 'A zip with everything in it.'),
       choice('project', 'file', 'The project', 'A file or a link, to go on later or to share.'));
     drawPage();

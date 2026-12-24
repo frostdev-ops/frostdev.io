@@ -77,6 +77,7 @@
 .eb-ghost.eb-lands { border-color: var(--eb-text); color: var(--eb-text); }
 .eb-pulling, .eb-pulling * { cursor: grabbing !important; }
 .eb-file-over::after { content: 'Let go to open it'; position: absolute; inset: 8px; z-index: 70; display: grid; place-items: center; border-radius: 14px; border: 2px dashed var(--eb-accent); background: #0f0d0cd9; font: 560 26px/1 var(--eb-serif); pointer-events: none; }
+.eb-file-over.eb-picture-over::after { content: 'Let go to use this picture'; }
 
 .eb-panes { display: none; }
 

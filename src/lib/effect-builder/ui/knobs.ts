@@ -16,7 +16,7 @@ import { layerKnobs } from './layer-knobs.ts';
 import type { Pictures } from './pictures.ts';
 import { binder, limitsOf, ownName, type Panel } from './panel.ts';
 import type { PartsTab } from './parts-shelf.ts';
-import { colorOf, lasting } from './rows.ts';
+import { colorOf, faceOf, lasting } from './rows.ts';
 import type { Studio } from './state.ts';
 
 function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: () => void): Panel {
@@ -35,7 +35,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: ()
 
   // what it is
   const shot = h('span', { class: 'eb-head-pic' });
-  also(() => pictures.row(shot, { effect: own ? (used?.from ?? first.use) : first.use, tint: step().tint }));
+  also(() => pictures.row(shot, faceOf(studio, first.use, step().tint)));
   const layers = used?.block.particles?.length ?? 0;
   const head = h('header', { class: 'eb-head' }, shot, h('div', {}, own ? ownName(studio, first.use) : h('h2', {}, first.use), h('p', {}, own ? `Your own effect${used?.from ? `, made from ${used.from}` : ''}. Your mod takes its files along.` : (info?.about ?? ''))));
   const acts = h('div', { class: 'eb-acts3' }, h('button', { type: 'button', class: 'eb-open', on: { click: () => studio.open(id) } }, icon('layers'), h('b', {}, 'Open it up'), h('span', {}, `${layers} ${layers === 1 ? 'layer' : 'layers'}`)), signButton('copy', 'Duplicate', () => studio.copy(id), { class: 'eb-square' }), signButton('trash', 'Remove', () => studio.remove(id), { class: 'eb-square' }));
