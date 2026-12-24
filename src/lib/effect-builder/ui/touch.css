@@ -75,6 +75,7 @@
   .eb-mod input { height: 44px; }
 }
 @media (pointer: coarse) and (max-width: 1199px) { .eb .eb-bar-acts .eb-btn:not(.eb-main) { width: 44px; } }
+@media (pointer: coarse) and (max-width: 520px) { .eb .eb-bar-acts .eb-btn:not(.eb-main) { min-width: 42px; } }
 @media (pointer: coarse) {
   @container eb-stage (max-width: 860px) { .eb-which:not(:empty) { top: 68px; } }
   /* a phone, upright or on its side: nine signs do not go side by side at that size, and a finger turns the camera anyway */
@@ -104,10 +105,10 @@
   @container eb-transport (max-width: 300px) { .eb-back:not([hidden]) ~ .eb-clock { display: none; } }
 }
 /* the smallest phones: the buttons above keep their size, so the title goes */
-@media (pointer: coarse) and (max-width: 359px) {
-  .eb-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .eb-bar { padding-left: 6px; }
+@media (pointer: coarse) {
+  @container eb-bar (max-width: 339px) { .eb-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 }
+@media (pointer: coarse) and (max-width: 359px) { .eb-bar { padding-left: 6px; } }
 @media (prefers-reduced-motion: reduce) {
   .eb *, .eb *::before, .eb *::after { transition: none !important; }
   .eb-wait i, .eb-busy i { animation: none; border-color: var(--eb-text); }

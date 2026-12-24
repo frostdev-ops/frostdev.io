@@ -26,12 +26,16 @@
   .eb-large > .eb-panes { display: none; }
 }
 @media (max-width: 520px) {
-  .eb-bar { padding-left: 11px; gap: 4px; }
+  /* by its own width: the window's has the scroll bar in it */
+  .eb-bar { container: eb-bar / inline-size; padding-left: 11px; gap: 4px; }
+  .eb-bar-acts { min-width: 0; }
+  .eb-bar-acts .eb-main { flex: none; }
   /* two short lines leave the room for the buttons */
   .eb-bar h1 { width: min-content; font-size: 15px; line-height: 1.05; white-space: normal; }
   .eb-bar-acts .eb-main { padding: 0 10px; margin-left: 4px; }
   .eb-bar-acts .eb-main .eb-i { display: none; }
 }
+@container eb-bar (max-width: 305px) { .eb-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* wide and low, a phone on its side: the stage left and the part right of it */
 @media (max-height: 500px) and (max-width: 1100px) and (min-width: 560px) {
   .eb { grid-template: 48px minmax(0, 1fr) 50px / minmax(0, 1fr) minmax(0, 1fr); min-height: 270px; }

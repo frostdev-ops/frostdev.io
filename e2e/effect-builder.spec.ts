@@ -1022,7 +1022,8 @@ test('one part at a time, large enough for a finger @phone', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-for (const [width, height] of [[320, 568], [360, 640], [568, 320], [667, 375], [844, 390]] as const)
+// (345: what a window 360 wide leaves beside its scroll bar)
+for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [667, 375], [844, 390]] as const)
   test(`every button has its place on a ${width}x${height} screen @phone`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     const errors = await open(page);
@@ -1034,7 +1035,7 @@ for (const [width, height] of [[320, 568], [360, 640], [568, 320], [667, 375], [
       for (const bar of document.querySelectorAll('.eb-bar, .eb-look, .eb-transport')) {
         const room = bar.getBoundingClientRect();
         if (!room.width) continue;
-        const all = [...bar.querySelectorAll('button, select, input:not([type=file]), .eb-clock > *')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
+        const all = [...bar.querySelectorAll('h1, button, select, input:not([type=file]), .eb-clock > *')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
         all.forEach(({ name, b }, i) => {
           if (b.left < Math.max(0, room.left) - 1 || b.right > Math.min(innerWidth, room.right) + 1) bad.push(`${bar.className}: ${name} ${b.left}-${b.right} in ${room.left}-${room.right}`);
           for (const o of all.slice(i + 1)) if (Math.min(b.right, o.b.right) - Math.max(b.left, o.b.left) > 1 && Math.min(b.bottom, o.b.bottom) - Math.max(b.top, o.b.top) > 1) bad.push(`${bar.className}: ${name} on ${o.name}`);
@@ -1044,6 +1045,9 @@ for (const [width, height] of [[320, 568], [360, 640], [568, 320], [667, 375], [
     });
     expect(await page.locator('.eb-look button:visible').count()).toBeGreaterThan(4);
     expect(await wrong()).toEqual([]);
+    const main = (await page.getByRole('button', { name: 'Export', exact: true }).boundingBox())!;
+    expect(main.x + main.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     // an open effect has one more button under the stage
     await page.getByRole('button', { name: 'Settings', exact: true }).tap();
     // the two ends share all the room beside their name, each large enough for a finger
