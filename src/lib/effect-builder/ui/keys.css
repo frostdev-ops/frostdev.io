@@ -160,6 +160,11 @@ b.eb-key-title { min-width: 58px; color: var(--eb-text); font-weight: 620; }
   .eb .eb-stage.eb-rec .eb-look { display: none; }
   .eb .eb-stage.eb-rec .eb-which:not(:empty) { top: 8px; }
 }
+/* a tablet on its side: one row of buttons over the low stage, so that the points of a way are not under a second one */
+@media (pointer: coarse) and (min-width: 900px) and (min-height: 501px) and (max-height: 899px) {
+  .eb:not(.eb-large):has(.eb-keyed) .eb-look > :not(:last-child) { display: none; }
+  .eb:not(.eb-large):has(.eb-keyed) .eb-stage .eb-which:not(:empty) { top: 12px; max-width: calc(100% - 180px); }
+}
 @media (max-width: 559px) {
   .eb-key-value { display: none; }
   .eb-key-who { padding-left: 12px; }
