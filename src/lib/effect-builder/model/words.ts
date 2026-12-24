@@ -95,6 +95,7 @@ function readStep(library: Library, line: string, problems: Problem[]): Said | n
         said[word as Numbered] = word === 'along' ? Math.min(n, 1) : n;
       }
     } else if (word === 'slot' || word === 'radius') wrong(`this page cannot show "${word}", so it is left out.`);
+    else if (word === 'motion') wrong('a line of text cannot bring its keyframes along, so it is left out. Open the project file instead.');
     else if (MEANT.has(word)) wrong(`there is no "${word}". Write ${MEANT.get(word)}= instead.`);
     else wrong(`there is no "${short(word)}". There are tint, ${Object.keys(NUMBERS).join(', ')}.`);
   }
@@ -292,7 +293,7 @@ export function libraryName(library: Library, project: Project, use: string): st
   if (!ownOf(project, use)) return effectNamed(library, use) ? use : null;
   const used = effectOf(project, library, use)!;
   const from = used.from === null ? undefined : effectNamed(library, used.from);
-  return from && !used.off.length && used.where === from.where && used.fire === from.fire && same(used.block, from.block) ? from.name : null;
+  return from && !used.off.length && !used.keys.some(Boolean) && used.where === from.where && used.fire === from.fire && same(used.block, from.block) ? from.name : null;
 }
 
 /** The words that differ from the effect as it was made, in the gallery's order. */

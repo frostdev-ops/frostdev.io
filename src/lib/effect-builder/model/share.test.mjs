@@ -50,7 +50,7 @@ test('damaged and hostile files and links are refused or cleaned, never an excep
     assert.equal(got.project, null, link.slice(0, 40));
     assert.equal(got.problems[0].level, 'error');
   }
-  for (const text of ['', '{', 'null', '7', '"x"', '[]', '{}', '{"format":2}', '['.repeat(100000), 'x'.repeat(2 << 20)]) assert.equal(m.fromFile(library, text).project, null, text.slice(0, 20));
+  for (const text of ['', '{', 'null', '7', '"x"', '[]', '{}', '{"format":3}', '['.repeat(100000), 'x'.repeat(5 << 20)]) assert.equal(m.fromFile(library, text).project, null, text.slice(0, 20));
   const hostile = m.fromFile(
     library,
     '{"format":1,"name":"a\\u2028b","steps":[null,{"use":"__proto__"},{"use":"constructor","id":"__proto__"},{"use":"../x","id":"s1","size":"9"}],' +

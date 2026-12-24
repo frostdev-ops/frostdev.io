@@ -2,7 +2,7 @@
 import { parse, printParseErrorCode, type ParseError } from 'jsonc-parser';
 import type { Library, OwnEffect, Project, Where } from '../types.ts';
 import { checkEffect, type Problem } from './block.ts';
-import { freeEffectName, layerNames } from './project.ts';
+import { freeEffectName, layerNames, pictureOf } from './project.ts';
 import { MAX_FILE, WHERES } from './share.ts';
 import { isObject, same } from './values.ts';
 
@@ -62,7 +62,7 @@ export function readBlockFile(library: Library, project: Project, text: string):
     }
     for (const [i, layer] of (effect.particles ?? []).entries())
       for (const file of [layer.texture, layer.shader?.file])
-        if (file && !Object.hasOwn(library.files, file)) say('warn', `"${name}", layer ${i + 1}: the library has no "${file}". The layer stays; add that file to your mod yourself.`);
+        if (file && !Object.hasOwn(library.files, file) && !pictureOf(project, file)) say('warn', `"${name}", layer ${i + 1}: the library has no "${file}". The layer stays; add that file to your mod yourself.`);
     project = { ...project, own: { ...project.own, [name]: own } };
     names.push(name);
   }

@@ -1,6 +1,7 @@
 // The document and how it changes. A change gives a new project and leaves the old one as it was, so that undo is a list.
-import type { Effect, Layer, Library, Light, OwnEffect, OwnPicture, Project, Step, Where } from '../types.ts';
+import type { Effect, Layer, LayerKeys, Library, Light, OwnEffect, OwnPicture, Project, Step, StepKeys, Where } from '../types.ts';
 import { PICTURE_LIMITS } from './import-picture.ts';
+import { checkLayerKeys, checkStepKeys } from './keys.ts';
 import { effectNamed } from './library.ts';
 import { cleanName, freeName, titleOf } from './names.ts';
 import { clamp, clone, parseHex, round, toHex } from './values.ts';
@@ -27,6 +28,8 @@ export function makeStep(id: string, use: string, change: Record<string, unknown
   }
   const tint = parseHex(change.tint);
   step.tint = tint ? toHex(tint) : null;
+  const keys = checkStepKeys(change.keys);
+  if (keys) step.keys = keys;
   if (change.off === true) step.off = true;
   return step;
 }
@@ -41,12 +44,15 @@ export function freeStepId(steps: readonly Step[]): string {
 
 export function addStep(project: Project, use: string, change: StepChange = {}, index = project.steps.length): { project: Project; id: string } {
   const step = makeStep(freeStepId(project.steps), use, change);
-  return { project: { ...project, steps: project.steps.toSpliced(clamp(index, 0, project.steps.length), 0, step) }, id: step.id };
+  return { project: formed({ ...project, steps: project.steps.toSpliced(clamp(index, 0, project.steps.length), 0, step) }), id: step.id };
 }
 
 export function updateStep(project: Project, id: string, change: StepChange & { use?: string }): Project {
-  return { ...project, steps: project.steps.map((s) => (s.id === id ? makeStep(id, change.use ?? s.use, { ...s, ...change }) : s)) };
+  return formed({ ...project, steps: project.steps.map((s) => (s.id === id ? makeStep(id, change.use ?? s.use, { ...s, ...change }) : s)) });
 }
+
+/** Sets or takes away (null) the keyframes of a step: the motion of a whole effect on the time line. */
+export const setStepKeys = (project: Project, id: string, keys: StepKeys | null): Project => updateStep(project, id, { keys: keys ?? undefined });
 
 export function copyStep(project: Project, id: string): { project: Project; id: string } {
   const at = project.steps.findIndex((s) => s.id === id);
@@ -63,7 +69,7 @@ export function moveStep(project: Project, id: string, index: number): Project {
   return { ...project, steps: rest.toSpliced(clamp(index, 0, rest.length), 0, step) };
 }
 
-export const removeStep = (project: Project, id: string): Project => ({ ...project, steps: project.steps.filter((s) => s.id !== id) });
+export const removeStep = (project: Project, id: string): Project => formed({ ...project, steps: project.steps.filter((s) => s.id !== id) });
 
 // ---- effects of one's own ------------------------------------------------------------------------------------------------
 export interface Used {
@@ -75,6 +81,8 @@ export interface Used {
   own: boolean;
   names: string[];
   off: number[];
+  /** the keyframes of each layer; null: none */
+  keys: (LayerKeys | null)[];
 }
 
 export const ownOf = (project: Project, use: string): OwnEffect | undefined => (Object.hasOwn(project.own, use) ? project.own[use] : undefined);
@@ -82,9 +90,13 @@ export const ownOf = (project: Project, use: string): OwnEffect | undefined => (
 /** What a step's "use" stands for. */
 export function effectOf(project: Project, library: Library, use: string): Used | undefined {
   const own = ownOf(project, use);
-  if (own) return { block: own.block, where: own.where, fire: own.fire, from: own.from, own: true, names: own.names ?? layerNames(own.block), off: own.off ?? [] };
+  const none = (block: Effect): null[] => (block.particles ?? []).map(() => null);
+  if (own) {
+    const keys = none(own.block).map((_, i) => own.keys?.[i] ?? null);
+    return { block: own.block, where: own.where, fire: own.fire, from: own.from, own: true, names: own.names ?? layerNames(own.block), off: own.off ?? [], keys };
+  }
   const found = effectNamed(library, use);
-  return found && { block: found.block, where: found.where, fire: found.fire, from: found.name, own: false, names: layerNames(found.block), off: [] };
+  return found && { block: found.block, where: found.where, fire: found.fire, from: found.name, own: false, names: layerNames(found.block), off: [], keys: none(found.block) };
 }
 
 /** A name for each layer: its picture's. */
@@ -100,7 +112,7 @@ export function freeEffectName(project: Project, library: Library, wanted: strin
   return freeName(cleanName(wanted, 'my-effect'), taken);
 }
 
-const withOwn = (project: Project, name: string, own: OwnEffect): Project => ({ ...project, own: { ...project.own, [name]: own } });
+const withOwn = (project: Project, name: string, own: OwnEffect): Project => formed({ ...project, own: { ...project.own, [name]: own } });
 
 /** Takes an effect (the library's or an own one) into a new one of one's own. */
 export function openEffect(project: Project, library: Library, use: string, wanted = `my-${use}`): { project: Project; name: string } {
@@ -109,6 +121,7 @@ export function openEffect(project: Project, library: Library, use: string, want
   const name = freeEffectName(project, library, wanted);
   const own: OwnEffect = { from: used.from, where: used.where, fire: used.fire, block: clone(used.block), names: [...used.names] };
   if (used.off.length) own.off = [...used.off];
+  if (used.keys.some(Boolean)) own.keys = clone(used.keys);
   return { project: withOwn(project, name, own), name };
 }
 
@@ -144,7 +157,7 @@ export function renameEffect(project: Project, library: Library, name: string, t
 /** Removes an own effect and the steps that play it. */
 export function removeEffect(project: Project, name: string): Project {
   const { [name]: _, ...own } = project.own;
-  return { ...project, steps: project.steps.filter((s) => s.use !== name), own };
+  return formed({ ...project, steps: project.steps.filter((s) => s.use !== name), own });
 }
 
 // ---- layers of an own effect ----------------------------------------------------------------------------------------------
@@ -152,11 +165,16 @@ export interface Row {
   layer: Layer;
   name: string;
   on: boolean;
+  /** its keyframes; they go wherever the layer goes */
+  keys?: LayerKeys;
 }
 
-export function layersOf(used: Pick<Used, 'block' | 'names' | 'off'> | OwnEffect): Row[] {
+export function layersOf(used: Pick<Used, 'block' | 'names' | 'off'> & { keys?: (LayerKeys | null)[] } | OwnEffect): Row[] {
   const names = used.names ?? layerNames(used.block);
-  return (used.block.particles ?? []).map((layer, i) => ({ layer, name: names[i] ?? `layer-${i + 1}`, on: !used.off?.includes(i) }));
+  return (used.block.particles ?? []).map((layer, i) => {
+    const keys = used.keys?.[i];
+    return { layer, name: names[i] ?? `layer-${i + 1}`, on: !used.off?.includes(i), ...(keys ? { keys } : {}) };
+  });
 }
 
 /** Changes the list of layers of an own effect; names and switched off layers go along. */
@@ -167,6 +185,7 @@ function changeLayers(project: Project, name: string, change: (rows: Row[]) => R
   const next: OwnEffect = { from: own.from, where: own.where, fire: own.fire, block: { ...own.block, particles: rows.map((r) => r.layer) }, names: rows.map((r) => r.name) };
   const off = rows.flatMap((r, i) => (r.on ? [] : [i]));
   if (off.length) next.off = off;
+  if (rows.some((r) => r.keys)) next.keys = rows.map((r) => r.keys ?? null);
   return withOwn(project, name, next);
 }
 const free = (rows: Row[], name: string): string => freeName(name, rows.map((r) => r.name));
@@ -181,8 +200,34 @@ export function moveLayer(project: Project, name: string, index: number, to: num
   return changeLayers(project, name, (rows) => (rows[index] ? rows.toSpliced(index, 1).toSpliced(clamp(to, 0, rows.length - 1), 0, rows[index]) : rows));
 }
 export const removeLayer = (project: Project, name: string, index: number): Project => changeLayers(project, name, (rows) => rows.filter((_, i) => i !== index));
+/** A layer has a motion of the library or keyframes of its own, never both: one that is given a motion loses its keys (keysLostBy says so
+    before). */
 export const setLayer = (project: Project, name: string, index: number, layer: Layer): Project =>
-  changeLayers(project, name, (rows) => rows.map((r, i) => (i === index ? { ...r, layer } : r)));
+  changeLayers(project, name, (rows) => rows.map((r, i) => (i === index ? withoutClash({ ...r, layer }) : r)));
+function withoutClash(row: Row): Row {
+  if (!row.layer.shader || !row.keys) return row;
+  const { keys: _, ...rest } = row;
+  return rest;
+}
+export const layerKeysOf = (project: Project, name: string, index: number): LayerKeys | null => ownOf(project, name)?.keys?.[index] ?? null;
+/** The keyframes that setLayer would take away. */
+export const keysLostBy = (project: Project, name: string, index: number, layer: Layer): LayerKeys | null => (layer.shader ? layerKeysOf(project, name, index) : null);
+
+/** Sets or takes away (null) the keyframes of a layer of an own effect. lost: the motion of the library that had to go for them. */
+export function setLayerKeys(project: Project, name: string, index: number, keys: LayerKeys | null): { project: Project; lost: NonNullable<Layer['shader']> | null } {
+  const clean = checkLayerKeys(keys);
+  const had = ownOf(project, name)?.block.particles?.[index]?.shader;
+  const next = changeLayers(project, name, (rows) =>
+    rows.map((r, i) => {
+      if (i !== index) return r;
+      const { keys: _, ...rest } = r;
+      if (!clean) return rest;
+      const { shader: __, ...layer } = r.layer;
+      return { ...rest, layer, keys: clean };
+    }),
+  );
+  return { project: next, lost: clean && had ? had : null };
+}
 export const renameLayer = (project: Project, name: string, index: number, called: string): Project =>
   changeLayers(project, name, (rows) => rows.map((r, i) => (i === index ? { ...r, name: free(rows.filter((x) => x !== r), cleanName(called, r.name)) } : r)));
 export const switchLayer = (project: Project, name: string, index: number, on: boolean): Project =>
@@ -200,7 +245,7 @@ export function takeLayers(project: Project, library: Library, from: string, ind
   const source = effectOf(project, library, from);
   if (!source || !ownOf(project, into)) return project;
   const rows = layersOf(source).filter((_, i) => indices === null || indices.includes(i));
-  let next = changeLayers(project, into, (have) => rows.reduce((all, r) => [...all, { layer: clone(r.layer), name: free(all, r.name), on: r.on }], have));
+  let next = changeLayers(project, into, (have) => rows.reduce((all, r) => [...all, { ...r, layer: clone(r.layer), name: free(all, r.name) }], have));
   if (indices === null && source.block.light && !ownOf(next, into)!.block.light) next = setLight(next, into, source.block.light);
   return next;
 }
