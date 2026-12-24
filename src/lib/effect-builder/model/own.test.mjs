@@ -154,13 +154,18 @@ test('with the library: own effects and keyframes go into its file, their blocks
   const file = JSON.parse(out.files.text);
   assert.equal(out.files.path, 'glimmer/ember-gate.json');
   assert.deepEqual(Object.keys(file), ['glimmerfx', 'sequences', 'motions', 'effects']);
-  assert.deepEqual(file.sequences['ember-gate'], [`my-mod:${name}`, 'aura-flame at=200 motion=aura-flame-motion']);
+  // in the file the mod's own names need no id, so the file holds whatever the mod is called
+  assert.deepEqual(file.sequences['ember-gate'], [name, 'aura-flame at=200 motion=aura-flame-motion']);
+  assert.ok(!out.files.text.includes('my-mod'));
+  assert.ok(out.csharp.code.some((c) => c.code.includes(m.COPY_LINE)), 'the build has to take the file along');
   assert.deepEqual(file.motions['aura-flame-motion'], project.steps[1].keys);
   assert.equal(file.effects[name].where, 'hit');
   assert.ok(file.effects[name].seconds > 0);
   assert.ok(out.files.blocks.text.includes(`"${name}": {`));
   assert.deepEqual(out.csharp.code.map((c) => c.code).slice(0, 2), ['Fx.AddFile("glimmer/ember-gate.json");', 'Fx.Play("my-mod:ember-gate", who);']);
-  assert.equal(out.contract.code.length, 0);
+  const [manifest, , csharp] = out.contract.code.map((c) => c.code);
+  assert.ok(manifest.includes(`"${library.id}:server.addFile"`) && manifest.includes(`"${library.id}:server.playOn"`));
+  assert.ok(csharp.includes('add.TryCall(Context.Libraries.World, "glimmer/ember-gate.json");'), csharp);
   assert.equal(out.block.code.length, 0);
   assert.equal(out.game.code[0].code, '/fx my-mod:ember-gate on me');
   const zip = unzipSync((await m.zipLibrary(out.files, load)).bytes);
@@ -193,7 +198,7 @@ test('two steps with the same keys share one motion, two of one own effect one b
   const file = JSON.parse(m.exportLibrary(library, project).files.text);
   assert.deepEqual(Object.keys(file.motions), ['puff-motion']);
   assert.deepEqual(Object.keys(file.effects), ['puff']);
-  assert.deepEqual(file.sequences.twice, ['my-mod:puff motion=puff-motion', 'my-mod:puff at=500 motion=puff-motion']);
+  assert.deepEqual(file.sequences.twice, ['puff motion=puff-motion', 'puff at=500 motion=puff-motion']);
 });
 
 test('advice: own pictures and keyframes', needsLibrary, async () => {

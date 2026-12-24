@@ -51,6 +51,8 @@ export interface LibraryFiles {
 
 /** The first version of the library that plays somebody's own effects and keyframes. */
 export const OWN_VERSION = '0.2.0';
+/** Kiln's build does not copy this folder into a mod by itself (the library's FxFile.CopyLine). */
+export const COPY_LINE = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
 const atLeast = (version: string, least: string): string => (version.localeCompare(least, undefined, { numeric: true }) < 0 ? least : version);
 
 type Kind = 'at' | 'who' | 'pair' | 'line' | 'fly';
@@ -140,10 +142,19 @@ function blockLine(library: Library, step: Step, info: LibraryEffect, count: num
   return { code: [{ title: 'In a block file', code: fill('"vfx": { ', parts, ' }', '         ') }], note: notes.join(' ') };
 }
 
-const projectFileOf = (library: Library, range: string): Code => ({
+const projectFileOf = (library: Library, range: string, more = ''): Code => ({
   title: 'Your project file',
-  code: `<PropertyGroup>\n  <KilnServices>Vfx;World</KilnServices>\n</PropertyGroup>\n<ItemGroup>\n  <KilnDependency Include="${library.id}" Version="${range}" />\n  <Reference Include="lib/${library.name}.dll" Private="false" />\n</ItemGroup>`,
+  code: `<PropertyGroup>\n  <KilnServices>Vfx;World</KilnServices>\n</PropertyGroup>\n<ItemGroup>\n  <KilnDependency Include="${library.id}" Version="${range}" />\n  <Reference Include="lib/${library.name}.dll" Private="false" />${more && `\n  ${more}`}\n</ItemGroup>`,
 });
+/** One member of the library's contract, as a mod's kiln.mod.json names it. */
+const useOf = (library: Library, member: string, input: object, output: string, units: string) => ({
+  id: `${library.id}:server.${member}`, major: 1, range: '^1.0', kind: 'call', role: 'authority', thread: 'serverTick', scope: 'world', effect: 'query', input, output, units,
+});
+const manifestLines = (needs: LibraryExport['needs'], uses: object[]): Code => ({
+  title: 'kiln.mod.json',
+  code: `"apiVersion": "${CONTRACT_API}",\n"gate": 1,\n"dependencies": {"kiln": ">=${needs.kiln}", ${needs.dependency}},\n"libraries": {"format": 1, "binding": 1, "uses": [\n  ${uses.map((u) => JSON.stringify(u)).join(',\n  ')}\n]}`,
+});
+const memberName = (member: string): string => member[0].toUpperCase() + member.slice(1);
 /** How the library is asked: one place, somebody, two ends, or a flight from one to the other. */
 function kindOf(where: readonly LibraryEffect['where'][], reach: ReturnType<typeof reachOf>, first: Step): Kind {
   const many = where.length > 1;
@@ -162,7 +173,8 @@ function entryOf(library: Library, step: Prepared): Record<string, unknown> {
   const kept = from && from.where === used.where ? from : undefined;
   const seconds = from && same(used.block, from.block) ? from.seconds : lengthOf(block);
   return {
-    seconds: Number.isFinite(seconds) ? round(seconds, 3) : 0,
+    // 0: until it is stopped; an hour is the most the library takes
+    seconds: Number.isFinite(seconds) ? round(Math.min(3600, seconds), 3) : 0,
     where: used.where,
     // what is cast has no height of its own: it sits in the hand
     ...(kept && kept.up && used.where !== 'cast' ? { up: kept.up } : {}),
@@ -178,7 +190,7 @@ function entryOf(library: Library, step: Prepared): Record<string, unknown> {
     own effects, into blocks of the mod. */
 function withFile(library: Library, project: Project, mod: string): LibraryExport {
   const { steps: all, problems } = prepare(library, project);
-  const range = versionRange(atLeast(library.version, OWN_VERSION));
+  const version = atLeast(library.version, OWN_VERSION), range = versionRange(version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
   const names = all.map((s) => libraryName(library, project, s.step.use));
@@ -192,13 +204,15 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
 
   // the author's own effects, each once, and the motions, each once
   const own = new Map<string, string>();      // the name in the project -> the name in the mod
+  // in a line of the file a name of the file wins over the library's, so it takes none of those
+  const theirs = [...library.effects, ...library.sequences].map((e) => e.name);
   const entries: Record<string, unknown> = {}, blocks: Record<string, Effect> = {};
   const layered: { name: string; block: Effect; layers: NonNullable<Made['layers']> }[] = [];
   const motions: Record<string, StepKeys> = {};
   const parts = all.map((s, i) => {
     let name = names[i];
     if (name === null) {
-      name = own.get(s.step.use) ?? freeName(cleanName(s.step.use, 'effect').toLowerCase(), own.values());
+      name = own.get(s.step.use) ?? freeName(cleanName(s.step.use, 'effect').toLowerCase(), [...own.values(), ...theirs]);
       if (!own.has(s.step.use)) {
         own.set(s.step.use, name);
         entries[name] = entryOf(library, s);
@@ -223,22 +237,23 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
     const idle = reach === 'start' || reach === 'far' || (along !== null && (isLine(p.where) || (along <= 0 && !line && (p.where !== 'bolt' || fly !== null))));
     return idle ? { ...p, step: { ...p.step, along: null } } : p;
   });
-  const words = (p: (typeof steps)[number], i: number, motion: (name: string) => string) =>
-    stepWords(library, p.own ? `${mod}:${p.name}` : p.name, p.step) +
-    (many && p.where === 'bolt' && parts[i].step.along === null && p.step.fly === null ? ' fly=20' : '') + (p.motion ? ` motion=${motion(p.motion)}` : '');
+  // in code a name of the mod's own needs its id; in the file it does not, so the file holds for any id
+  const mine = (name: string): string => `${mod}:${name}`, bare = (name: string): string => name;
+  const words = (p: (typeof steps)[number], i: number, id: (name: string) => string) =>
+    stepWords(library, p.own ? id(p.name) : p.name, p.step) +
+    (many && p.where === 'bolt' && parts[i].step.along === null && p.step.fly === null ? ' fly=20' : '') + (p.motion ? ` motion=${id(p.motion)}` : '');
 
   const slug = slugOf(project.name);
-  const sequence = freeName(slug, Object.keys(entries));
+  const sequence = freeName(slug, [...Object.keys(entries), ...theirs]);
   const kind = kindOf(steps.map((p) => p.where), reach, parts[0].step);
   const way = WAYS[kind];
-  const play = many ? `${mod}:${sequence}` : words(steps[0], 0, (m) => `${mod}:${m}`);
+  const play = many ? mine(sequence) : words(steps[0], 0, mine);
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
 
   const path = `glimmer/${slug}.json`;
   const file = {
     glimmerfx: 1,
-    // in the file a motion needs no id: it is the mod's own there
-    ...(many ? { sequences: { [sequence]: steps.map((p, i) => words(p, i, (m) => m)) } } : {}),
+    ...(many ? { sequences: { [sequence]: steps.map((p, i) => words(p, i, bare)) } } : {}),
     ...(Object.keys(motions).length ? { motions } : {}),
     ...(own.size ? { effects: entries } : {}),
   };
@@ -259,25 +274,46 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
 
 Made with the Effect Builder, to be played with ${library.name} ${range.slice(1)} or newer.
 ${copy}
-"${mod}" stands for your mod's id in ${path}${block ? ' and in the C#' : ''}. Write yours there.
+In your project file, so that the build takes the file along:
+  ${COPY_LINE}
 In your mod, once when it loads: Fx.AddFile("${path}");
+Where the C# says "${mod}", write your mod's id.
 ${block ? `The license of ${library.name} is in LICENSE-${cleanName(library.name, 'library')}.txt. Keep it with what was copied from it.\n` : ''}`;
   const files: LibraryFiles = {
     slug, path, text, blocks: block, taken, readme,
     bytes: taken.reduce((n, t) => n + t.bytes, 0) + (block?.text.length ?? 0) + text.length + readme.length,
   };
 
+  const ends = reach === 'far' ? `Everything here stands at the target: give it the target as "${way.takes}". ` : '';
+  const stands = play.includes(`${mod}:`) ? ` "${mod}" in the C# stands for your mod's id.` : '';
   const csharp: Way = {
     code: [
       { title: 'Once, when your mod loads', code: `Fx.AddFile("${path}");` },
       { title: 'Wherever it should appear', code: `Fx.${way.call}("${play}", ${way.takes});` },
       { title: `${path}, in your mod's folder`, code: text },
-      projectFileOf(library, range),
+      projectFileOf(library, range, COPY_LINE),
     ],
-    note: `${reach === 'far' ? `Everything here stands at the target: give it the target as "${way.takes}". ` : ''}${way.hint} Write "using ${library.name};" at the top of the file. Your project needs ${library.name}.dll from version ${range.slice(1)} on: take it out of the library's package and put it in a folder "lib". In kiln.mod.json, under dependencies: ${needs.dependency}. ${copy} "${mod}" stands for your mod's id, in the C# and in the file.`,
+    note: `${ends}${way.hint} Write "using ${library.name};" at the top of the file. Your project needs ${library.name}.dll from version ${range.slice(1)} on: take it out of the library's package and put it in a folder "lib". In kiln.mod.json, under dependencies: ${needs.dependency}. ${copy}${stands}`,
   };
-  const what = own.size ? (Object.keys(motions).length ? 'Your own effects and keyframes' : 'Your own effects') : 'Keyframes';
-  const contract = none(`${what} come as a file, and this page writes only the C# with the DLL for it. Use that, or export it "on its own".`);
+
+  const Member = memberName(way.member), api = `Kiln.Contracts.${contractClass(library.id)}.Server`;
+  const uses = [useOf(library, 'addFile', { type: 'text', maxBytes: 256 }, 'bool', 'allAdded'), useOf(library, way.member, { fields: MEMBERS[way.member] }, 'i32', 'playNumber')];
+  const contract: Way = {
+    code: [
+      manifestLines(needs, uses),
+      { title: 'Your project file', code: `<ItemGroup>\n  <KilnLibraryReference Include="${library.id}.contract.json" />\n  ${COPY_LINE}\n</ItemGroup>` },
+      {
+        title: 'C#',
+        code: `// once, when your mod loads\nvar add = Context.Libraries.Bind(${api}.AddFile);\nvar play = Context.Libraries.Bind(${api}.${Member});\n\n// from your own server tick: the file before the first play, then play as often as you like\nadd.TryCall(Context.Libraries.World, "${path}");\nplay.TryCall(Context.Libraries.World,\n    ("${play}${flies}", ${way.values}));`,
+      },
+      { title: `${path}, in your mod's folder`, code: text },
+    ],
+    note: `Without the DLL. Take ${library.id}.contract.json out of the library's package: kiln library add ${library.id}-${version}.kiln --out ${library.id}.contract.json. Bind once, and call from your own tick, not from a command or an event. ${copy}${stands}`,
+  };
+  if (new TextEncoder().encode(play + flies).length > 4096) {
+    contract.code = [];
+    contract.note = 'This text is longer than the 4096 bytes a contract call takes. Use C# with the DLL.';
+  }
   const blockWay = own.size
     ? none('A block file plays your own effect without the library: export it "on its own".')
     : many
@@ -343,18 +379,10 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
     note: short ? `${library.name} has it under this name. ${csharpNote}` : csharpNote,
   };
 
-  const member = `${library.id}:server.${way.member}`;
-  const uses = {
-    id: member, major: 1, range: '^1.0', kind: 'call', role: 'authority', thread: 'serverTick', scope: 'world', effect: 'query',
-    input: { fields: MEMBERS[way.member] }, output: 'i32', units: 'playNumber',
-  };
-  const Member = way.member[0].toUpperCase() + way.member.slice(1);
+  const Member = memberName(way.member);
   const contract: Way = {
     code: [
-      {
-        title: 'kiln.mod.json',
-        code: `"apiVersion": "${CONTRACT_API}",\n"gate": 1,\n"dependencies": {"kiln": ">=${needs.kiln}", ${needs.dependency}},\n"libraries": {"format": 1, "binding": 1, "uses": [\n  ${JSON.stringify(uses)}\n]}`,
-      },
+      manifestLines(needs, [useOf(library, way.member, { fields: MEMBERS[way.member] }, 'i32', 'playNumber')]),
       { title: 'Your project file', code: `<ItemGroup>\n  <KilnLibraryReference Include="${library.id}.contract.json" />\n</ItemGroup>` },
       {
         title: 'C#',
