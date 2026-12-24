@@ -44,7 +44,7 @@ export interface Choices {
   /** pictures a second; null: once over each sprite's life */
   fps: number | null;
 }
-export interface Made {
+export interface MadePicture {
   picture: Raw;
   frames?: { columns: number; rows: number; fps?: number };
   blend: 'alpha' | 'additive';
@@ -375,7 +375,7 @@ function layout(count: number, width: number, height: number, most: number, fit:
 }
 
 /** Cuts, cleans, trims and fits the frames into one picture. Cheap enough to call again when a choice changes. */
-export function makePicture(source: Source, choices: Choices): Made {
+export function makePicture(source: Source, choices: Choices): MadePicture {
   const notes: Problem[] = [];
   const note = (message: string, level: Problem['level'] = 'note') => void notes.push({ level, message });
   for (const message of source.notes ?? []) note(message, 'warn');
@@ -434,7 +434,7 @@ export function makePicture(source: Source, choices: Choices): Made {
   if (plan.scale < 0.999) note(`Made smaller, to ${Math.round(plan.scale * 100)}%, to fit ${most} points a side.`);
   else if (plan.scale > 1.001) note(`Made larger, to ${Math.round(plan.scale * 100)}%, to fill its room evenly.`);
   if (count > 1 && cells !== count) note(`${count} frames in a grid of ${cells}: some are shown twice, because Kiln plays every cell.`);
-  const made: Made = { picture, blend: choices.blend, used: count, scale: plan.scale, notes };
+  const made: MadePicture = { picture, blend: choices.blend, used: count, scale: plan.scale, notes };
   if (cells > 1 && count > 1) made.frames = { columns: plan.columns, rows: plan.rows, ...(fps === null ? {} : { fps: Math.round(((fps * cells) / count) * 100) / 100 }) };
   return made;
 }
@@ -448,7 +448,7 @@ export function toBase64(bytes: Uint8Array): string {
 export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 /** The made picture as the project keeps it. */
-export async function encodePicture(made: Made): Promise<OwnPicture> {
+export async function encodePicture(made: MadePicture): Promise<OwnPicture> {
   const { width, height, data } = made.picture;
   const png = toBase64(await writePng(width, height, new Uint8Array(data.buffer, data.byteOffset, data.length)));
   return { width, height, ...(made.frames ? { frames: { ...made.frames } } : {}), blend: made.blend, png };

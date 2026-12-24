@@ -1,12 +1,93 @@
 // What the page says about a project: one plain sentence each. It never stops anybody. "error" is only for what Kiln refuses.
-import type { Effect, Layer, Library, Project, Step } from '../types.ts';
+import type { Effect, Layer, Library, OwnPicture, Project, Step } from '../types.ts';
 import { aliveAtOnce, checkEffect, lengthOf, LIMITS, spawns, wantedAtOnce, type Problem } from './block.ts';
+import { decodePicture, memoryOf } from './import-picture.ts';
 import { effectNamed, STEADY } from './library.ts';
-import { effectOf, layersOf, type Used } from './project.ts';
-import { linear, num, parseHex, same } from './values.ts';
+import { effectOf, layersOf, pictureOf, type Used } from './project.ts';
+import { linear, num, parseHex, round, same } from './values.ts';
 
 /** Played three times a second or more, these flash more than three times a second (the library's docs/adjust.md). */
 const FLASHY = ['aura-rise', 'aura-gather', 'aura-burst', 'aura-gather-beast', 'aura-burst-beast', 'aura-scatter-beast', 'beam-earth', 'beam-vine', 'sky-rain', 'wave-dust', 'fire-arrival'];
+
+/** More of the pictures than this is worth a word: the game keeps all effect textures in one store that every mod shares. */
+const MUCH_MEMORY = 16 << 20;
+/** Keyed steps beyond this: without the library each of them sends its place to the players 30 times a second. */
+const MANY_MOVING = 4;
+
+/** What a sheet of a picture looks like to a layer that plays it: which of its places at the end are empty, and what its corners are. */
+interface Seen {
+  trailing: number;
+  solid: boolean;
+  corners: 'black' | 'white' | null;
+}
+const looked = new Map<string, Map<string, Seen>>();
+
+function look(picture: OwnPicture, columns: number, rows: number, additive: boolean): Seen {
+  let of = looked.get(picture.png);
+  if (!of) {
+    if (looked.size >= 32) looked.delete(looked.keys().next().value!);
+    looked.set(picture.png, (of = new Map()));
+  }
+  const key = `${columns}x${rows}${additive ? '+' : ''}`;
+  const known = of.get(key);
+  if (known) return known;
+  const { data, width, height } = decodePicture(picture);
+  const across = Math.floor(width / columns), down = Math.floor(height / rows);
+  let solid = true;
+  for (let i = 3; i < data.length && solid; i += 4) solid = data[i] >= 250;
+  // adding light, black shows nothing either
+  const shows = (i: number): boolean => data[i + 3] > 8 && (!additive || Math.max(data[i], data[i + 1], data[i + 2]) > 4);
+  const empty = (cell: number): boolean => {
+    const left = (cell % columns) * across, top = Math.floor(cell / columns) * down;
+    for (let y = 0; y < down; y++) for (let x = 0; x < across; x++) if (shows(((top + y) * width + left + x) * 4)) return false;
+    return true;
+  };
+  let trailing = 0;
+  while (trailing < columns * rows && empty(columns * rows - 1 - trailing)) trailing++;
+  const corners = [0, across - 1, (down - 1) * width, (down - 1) * width + across - 1].map((at) => {
+    const i = at * 4, low = Math.min(data[i], data[i + 1], data[i + 2]), high = Math.max(data[i], data[i + 1], data[i + 2]);
+    return data[i + 3] < 250 ? null : high < 16 ? 'black' : low > 240 ? 'white' : null;
+  });
+  const seen: Seen = { trailing, solid, corners: corners.every((c) => c === corners[0]) ? corners[0] : null };
+  of.set(key, seen);
+  return seen;
+}
+
+const largestSize = (size: Layer['size']): number =>
+  size === undefined ? 1 : typeof size === 'number' ? size : Array.isArray(size) ? Math.max(0, ...size) : 'linear' in size ? Math.max(...size.linear) : Math.max(0, ...size.keys.map((k) => k[1]));
+
+function pictureAdvice(picture: OwnPicture, layer: Layer, say: (message: string, level?: Problem['level']) => void): void {
+  const { columns = 1, rows = 1 } = layer.flipbook ?? {};
+  const additive = layer.blend === 'additive';
+  if (picture.frames && !layer.flipbook) say('its picture is a sheet of frames, and this layer shows all of them at once. Choose the picture again to play them.');
+  const side = Math.max(picture.width / columns, picture.height / rows);
+  const size = largestSize(layer.size);
+  if (side > 256 && side > size * 1024) say(`${columns * rows > 1 ? 'each frame of its picture' : 'its picture'} is ${Math.round(side)} points across and its sprites are ${round(size, 2)} m at most. A picture half as large looks the same and takes a quarter of the memory.`);
+  let seen: Seen;
+  try {
+    seen = look(picture, columns, rows, additive);
+  } catch {
+    say('its picture cannot be read. Bring it in again.', 'error');
+    return;
+  }
+  if (seen.trailing === columns * rows) say('its picture is completely see-through, so nothing shows.');
+  else if (seen.trailing) say(`the last ${seen.trailing > 1 ? `${seen.trailing} frames of its sheet are` : 'frame of its sheet is'} empty, and Kiln plays every frame: the sprite is gone for that long.`);
+  if (!additive && seen.corners === 'black') say('its picture has a black background and this layer covers what is behind it, so black squares show. Let the layer add light, or bring the picture in again with black see-through.');
+  else if (additive && seen.corners === 'white') say('its picture has a white background and this layer adds light, so white squares show. Bring the picture in again with white see-through.');
+  else if (!additive && seen.solid) say('its picture has no see-through places, so every sprite is a square.');
+}
+
+/** A step's keyframes that nobody sees, because the effect is over by then. */
+function lateKeys(library: Library, used: Used, step: Step): string | null {
+  const keys = step.keys;
+  if (!keys || keys.loop) return null;
+  const last = Math.max(0, ...[keys.place, keys.turn, keys.size, keys.brightness, keys.count, keys.tint].map((track) => track?.at(-1)?.at ?? 0));
+  const info = !used.own && used.from ? effectNamed(library, used.from) : undefined;
+  const own = info ? (info.seconds === 0 ? Infinity : info.seconds) : lengthOf(used.block);
+  // the keys count at speed 1, "for" in the time the play takes
+  const over = own === Infinity ? (step.for === null ? Infinity : (step.for / 1000) * step.speed) : own;
+  return last / 1000 > over + 0.05 ? `its keyframes go on for ${num(round(last / 1000, 2))} s and the effect is over after ${num(round(over, 2))} s, so the later ones are never seen.` : null;
+}
 
 /** The count a step's layers spawn with: a slowed loop also thins out, so that it does not pile up (the library's Crowd). Only the library's motions
     make a sprite live longer when it is slower, so a loop without them keeps its number. The engine has the same rule (rules.ts, steady). */
@@ -85,6 +166,7 @@ export function advise(library: Library, project: Project): Problem[] {
   const flashy: number[] = [];
   let sprites = 0;
   const seen = new Set<string>();
+  const pictures = new Map<string, OwnPicture>();
   for (const step of steps) {
     const used = effectOf(project, library, step.use);
     if (!used) {
@@ -92,6 +174,8 @@ export function advise(library: Library, project: Project): Problem[] {
       continue;
     }
     rangeAdvice(library, used, step, (m) => push('warn', m, step.id));
+    const late = lateKeys(library, used, step);
+    if (late) push('warn', `"${step.use}": ${late}`, step.id);
     const tint = parseHex(step.tint);
     if (tint && Math.max(...tint) < 0.65) push('warn', `The tint of "${step.use}" is dark. Most layers add light, so by day you will hardly see it.`, step.id);
     for (const t of flashes(used.block, step.brightness)) times.push(step.at / 1000 + t / step.speed);
@@ -108,7 +192,14 @@ export function advise(library: Library, project: Project): Problem[] {
       const say = (m: string, level: Problem['level'] = 'warn') => push(level, `"${step.use}", layer "${row.name}": ${m}`, step.id, i);
       if (used.own) {
         layerAdvice(row.layer, count, say);
-        for (const file of [row.layer.texture, row.layer.shader?.file])
+        // the module moves the sprite, but Kiln turns and stretches it by the speed it knows
+        if (row.keys?.place && row.layer.align === 'velocity') say('its sprites face the way they move, and Kiln goes by their speed there, not by your keyed way, so on that way they may point wrong.');
+        const picture = row.layer.texture === undefined ? undefined : pictureOf(project, row.layer.texture);
+        if (picture) {
+          pictures.set(row.layer.texture!, picture);
+          pictureAdvice(picture, row.layer, say);
+        }
+        for (const file of [picture ? undefined : row.layer.texture, row.layer.shader?.file])
           if (file && !Object.hasOwn(library.files, file)) say(`the library has no "${file}". Add it to your mod yourself.`);
       } else if (row.layer.maxCount !== undefined && Math.floor((row.layer.burst ?? 0) * count + 0.5) > row.layer.maxCount) {
         say(`with count=${num(step.count)} it starts more sprites than the ${row.layer.maxCount} it has room for, so some do not appear.`);
@@ -122,6 +213,11 @@ export function advise(library: Library, project: Project): Problem[] {
       if (!rows.length && !used.block.light) push('error', `"${step.use}" has nothing to draw. Add a layer or a light.`, step.id);
     }
   }
+
+  const memory = [...pictures.values()].reduce((n, p) => n + memoryOf(p), 0);
+  if (memory > MUCH_MEMORY) push('warn', `Your pictures take ${round(memory / (1 << 20), 1)} MB of graphics memory. The game and every mod share one store for these, and an effect that finds no room there stays invisible. Half the width and height takes a quarter.`);
+  const moving = steps.filter((s) => s.keys).length;
+  if (moving > MANY_MOVING) push('warn', `${moving} effects have keyframes of their own. Without the library each of them sends its place to the players 30 times a second; with it, only once.`);
 
   if (sprites > LIMITS.stage) push('warn', `About ${sprites} sprites would be alive at once. This page shows ${LIMITS.stage} at most, and the game gets slow long before that.`);
 

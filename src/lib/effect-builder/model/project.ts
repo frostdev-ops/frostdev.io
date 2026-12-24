@@ -352,7 +352,7 @@ export function effectFromPicture(project: Project, library: Library, path: stri
   const picture = pictureOf(project, path);
   if (!picture) return { project, name: '' };
   const stem = path.slice(path.lastIndexOf('/') + 1, -4);
-  const name = freeEffectName(project, library, wanted ?? `my-${stem}`);
+  const name = freeEffectName(project, library, wanted ?? (stem.startsWith('my-') ? stem : `my-${stem}`));
   const frames = picture.frames ? picture.frames.columns * picture.frames.rows : 1;
   // long enough for all of its frames at their own pace
   const lifetime = picture.frames?.fps ? round(clamp(frames / picture.frames.fps, 0.1, 30), 3) : frames > 1 ? round(clamp(frames / 16, 0.4, 8), 3) : 1.2;
