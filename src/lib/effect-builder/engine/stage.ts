@@ -263,7 +263,8 @@ class Theatre implements Stage {
       points.push({ x: seen[0], y: seen[1] });
       for (let k = 0; k <= (next ? SEGMENT - 1 : 0); k++) {
         const p = f.project(c.at(key.at + (next ? (next.at - key.at) * (k / SEGMENT) : 0)));
-        if (p) line.push(p);
+        // as many points between any two keys: the page finds a moment on the line by counting
+        line.push(p ?? line.at(-1) ?? seen);
       }
     }
     return { line, keys: points };
