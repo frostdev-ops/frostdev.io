@@ -14,6 +14,7 @@ const WHICH: readonly { value: Which; label: string }[] = [{ value: 'all', label
 export interface MoveList {
   node: HTMLElement;
 }
+const touch = (): boolean => matchMedia('(pointer: coarse)').matches;
 export function moveList(studio: Studio, o: { attempt(end: End, actor: Actor | null): void; pull(what: Pulled, event: PointerEvent): void; put(at: number | null): void; opened(on: boolean): void }): MoveList {
   const { acting } = studio;
   let shown = '', trying: { end: End } | null = null, asked: Element | null = null;
@@ -83,7 +84,7 @@ export function moveList(studio: Studio, o: { attempt(end: End, actor: Actor | n
 
   function say(end: End): void {
     const { open } = acting, last = acting.last(end);
-    where.textContent = !open || open.instead ? 'Takes the place of the picked movement.' : open.which === 'stances' ? 'How they stand before, between and after their movements.' : last ? `Goes in at ${round(last.at, 2)} s, after ${last.name}` : `Goes in at the ${studio.clock.playing ? 'beginning' : 'marker'}, or where you drag it`;
+    where.textContent = !open || open.instead ? 'Takes the place of the picked movement.' : open.which === 'stances' ? 'How they stand before, between and after their movements.' : last ? `Goes in at ${round(last.at, 2)} s, after ${last.name}` : `Goes in at the ${studio.clock.playing ? 'beginning' : 'marker'}${touch() ? '' : ', or where you drag it'}`;
   }
   function draw(): void {
     const { open } = acting;
@@ -120,15 +121,16 @@ export function moveList(studio: Studio, o: { attempt(end: End, actor: Actor | n
     }
     const before = was ? JSON.parse(was)[0] : null, again = before?.end === open.end && before?.which === open.which && before?.instead === open.instead;
     if (!was) (asked = document.activeElement), (find.value = '');
-    const top = field.scrollTop, held = lines().indexOf(document.activeElement as HTMLButtonElement);
+    // on a phone all of it scrolls
+    const scrolls = getComputedStyle(field).overflowY === 'visible' ? node : field, top = scrolls.scrollTop, held = lines().indexOf(document.activeElement as HTMLButtonElement);
     node.hidden = false;
     draw();
-    field.scrollTop = again ? top : 0;
+    scrolls.scrollTop = again ? top : 0;
     if (again && held >= 0) lines()[held]?.focus({ preventScroll: true });
     if (was) return;
     o.opened(true);
     // (on a phone the field would bring up the keyboard over the list)
-    (matchMedia('(pointer: coarse)').matches ? title : find).focus({ preventScroll: true });
+    (touch() ? title : find).focus({ preventScroll: true });
   });
   studio.on('choice', follow);
   studio.on('time', () => { if (acting.open && !node.hidden && !acting.last(acting.open.end)) say(acting.open.end); });

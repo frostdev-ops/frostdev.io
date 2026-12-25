@@ -55,6 +55,7 @@
 .eb-alpha { background: radial-gradient(#4a423d, #211d1a); }
 .eb-motion canvas { width: 100%; height: 100%; object-fit: contain; }
 .eb-blank { border: 1px dashed #5d4f46; border-radius: 7px; background: var(--eb-panel); color: var(--eb-dim); }
+.eb-nm, .eb-about { cursor: pointer; }
 .eb-nm { display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
 .eb-nm > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eb-nm i { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; color: var(--eb-faint); }

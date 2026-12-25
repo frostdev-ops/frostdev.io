@@ -37,8 +37,10 @@ export function cards(o: { label: string; columns: 1 | 2 | 3; verb: string; pull
     const plus = card.add ? h('button', { type: 'button', class: 'eb-plus', 'aria-label': card.add.label, 'data-tip': card.add.label, tabindex: i ? -1 : 0, on: { click: () => card.add!.run() } }, icon(card.add.sign ?? 'plus')) : null;
     const one = h('div', { class: 'eb-card', role: 'listitem', 'data-id': card.id }, main, plus, h('span', { class: 'eb-nm', 'aria-hidden': 'true' }, h('span', {}, card.name), card.note ? h('i', {}, card.note) : null), h('p', { class: 'eb-about', 'aria-hidden': 'true' }, card.about));
     let pulled = false;
-    main.addEventListener('click', () => (pulled ? (pulled = false) : card.press()));
-    if (card.add && !card.add.sign) main.addEventListener('dblclick', () => card.add!.run());
+    // the name and the words under the picture are pressed and pulled as the picture is
+    const beside = (e: Event) => plus !== null && plus.contains(e.target as Node);
+    one.addEventListener('click', (e) => { if (!beside(e)) pulled ? (pulled = false) : card.press(); });
+    if (card.add && !card.add.sign) one.addEventListener('dblclick', (e) => beside(e) || card.add!.run());
     main.addEventListener('focus', () => reach(now.findIndex((c) => c.main === main), false));
     main.addEventListener('keydown', (e) => {
       const at = now.findIndex((c) => c.main === main), wide = columns();
@@ -51,8 +53,8 @@ export function cards(o: { label: string; columns: 1 | 2 | 3; verb: string; pull
       e.stopPropagation();
     });
     if (card.pulls && o.pull)
-      main.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.pointerType === 'touch') return;
+      one.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.pointerType === 'touch' || beside(e)) return;
         const start = e;
         const move = (m: PointerEvent) => {
           if (Math.hypot(m.clientX - start.clientX, m.clientY - start.clientY) < 7) return;

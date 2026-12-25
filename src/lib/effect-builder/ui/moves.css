@@ -41,7 +41,7 @@
 .eb-moves > header { padding: 10px 8px 0 16px; }
 .eb-moves h2, .eb-window h2 { font: 560 18px/1.2 var(--eb-serif); letter-spacing: -.015em; outline: none; }
 .eb-moves h2 { border-left: 3px solid var(--c); padding-left: 9px; }
-.eb-which-moves button { flex: 1; min-width: 0; padding: 0 3px; }
+.eb-which-moves button { flex: auto; min-width: 0; padding: 0 3px; font-size: 12px; }
 .eb-move-lines { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0 8px 20px; overflow: hidden auto; overscroll-behavior: contain; }
 .eb-move-lines > * { flex: none; }
 .eb-move-lines h3 { padding: 14px 8px 5px; color: var(--eb-faint); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -84,6 +84,7 @@
 .eb-window .eb-skies button { flex: 1 0 30%; justify-content: flex-start; padding: 0 8px; }
 .eb-window .eb-skies .eb-word { display: inline !important; }
 .eb-window .eb-why { color: #ecc9ae; }
+.eb-window .eb-why a { text-decoration: underline; text-underline-offset: 2px; }
 .eb-leads { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; margin-bottom: 5px; padding: 0 9px 0 11px; border-radius: 8px; border: 1px solid var(--eb-line-strong); background: var(--eb-raised); color: var(--eb-dim); font-size: 13px; }
 .eb-leads:hover { border-color: #6b5d53; background: var(--eb-lift); }
 .eb-leads > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; color: var(--eb-text); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
@@ -95,6 +96,7 @@
 .eb-head-move .eb-head-pic { display: grid; place-items: center; color: var(--c); }
 .eb-head-move .eb-head-pic .eb-i { width: 28px; height: 28px; }
 .eb-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1399px) { .eb-three .eb-named { font-size: 11px; letter-spacing: -.01em; } }
 .eb-three + .eb-why, .eb-part > .eb-leads { margin-top: 9px; }
 .eb-own-fades { margin-top: 8px; color: var(--eb-text); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
@@ -106,6 +108,11 @@
   /* nobody installs it on a phone */
   .eb-desktop { display: none; }
   .eb-cast { --eb-row: 36px; }
+  /* there is little room, so all of the list scrolls and only its name stays */
+  .eb-moves { overflow: hidden auto; overscroll-behavior: contain; }
+  .eb-moves > * { flex: none; }
+  .eb-moves > header { position: sticky; top: 0; z-index: 1; padding: 4px 4px 4px 12px; background: var(--eb-panel); }
+  .eb-move-lines { flex: none; overflow: visible; }
 }
 @media (pointer: coarse) {
   .eb-cast { --eb-row: 44px; }
@@ -113,7 +120,10 @@
   .eb-more-moves { height: 44px; padding: 0 10px; }
   .eb-move-line { min-height: 44px; }
   .eb-leads { height: 44px; }
-  .eb-stance { min-width: 44px; }
+  .eb-stance { top: 0; bottom: 0; min-width: 44px; }
+  /* its knobs answer inside of their own row: what is above has its own name to press */
+  .eb-move .eb-fade-knob { pointer-events: none; }
+  .eb-move .eb-fade-knob::after { inset: -1px -9px -21px; pointer-events: auto; }
   .eb-move .eb-end { width: 22px; display: none; }
   .eb-move .eb-left { left: -11px; }
   .eb-move .eb-rightend { right: -11px; }
@@ -122,4 +132,7 @@
   .eb-own-fades { min-height: 44px; }
   .eb-desktop button { width: 44px; height: 44px; }
   .eb-window .eb-knob { grid-template-columns: 74px minmax(0, 1fr) 62px; }
+  /* below the buttons that open it, which are taller here */
+  .eb-window { top: 64px; max-height: calc(100% - 70px); gap: 5px; padding: 6px 14px 10px; }
 }
+@media (pointer: coarse) { @container eb-stage (max-width: 420px) { .eb-window { top: 59px; max-height: calc(100% - 63px); } } }

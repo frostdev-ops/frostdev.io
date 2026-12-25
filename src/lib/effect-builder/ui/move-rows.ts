@@ -100,6 +100,8 @@ export function moveRows(studio: Studio, end: End, o: Scale): MoveRows {
     pull(grips.out, 'out');
     bar.addEventListener('focus', () => bar.matches(':focus-visible') && acting.choose(end, id));
     bar.addEventListener('keydown', (e) => {
+      // (after one step back nothing is picked, though the focus is still here)
+      if (e.key === 'Delete' || e.key === 'Backspace') acting.choose(end, id);
       const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key], much = e.shiftKey ? 250 : 50;
       if (way) acting.nudge(end, id, way * much, e.ctrlKey || e.metaKey ? 'longer' : 'move', e.altKey);
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -159,7 +161,7 @@ export function moveRows(studio: Studio, end: End, o: Scale): MoveRows {
     const { per, span } = o, word = acting.stanceName(end), button = row.stance!;
     if (button.textContent !== word) button.textContent = word;
     attributes(button, { 'aria-label': `Stance of the ${end}: ${word}` });
-    const need = word.length * 6.2 + 20, free = gapsOf(spans, 'body', span * 1000).map(([a, b]) => [(a / 1000) * per, (b / 1000) * per]);
+    const need = word.length * 6.2 + 20, free = gapsOf(spans.map((x) => ({ ...x, lost: false })), 'body', span * 1000).map(([a, b]) => [(a / 1000) * per, (b / 1000) * per]);
     const best = free.reduce((a: number[] | null, b) => (a && a[1] - a[0] >= Math.min(need, b[1] - b[0]) ? a : b), null);
     button.hidden = !best || best[1] - best[0] < 34;
     if (best) vars(button, { left: `${best[0]}px`, 'max-width': `${Math.max(best[1] - best[0], 0)}px` });
