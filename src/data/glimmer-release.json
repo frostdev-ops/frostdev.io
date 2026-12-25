@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "date": "2026-12-25",
+  "commit": "",
+  "files": [
+    { "system": "windows", "name": "glimmer-0.1.0-windows.zip", "bytes": 0, "sha256": "" },
+    { "system": "linux", "name": "glimmer-0.1.0-linux.tar.gz", "bytes": 0, "sha256": "" }
+  ]
+}
