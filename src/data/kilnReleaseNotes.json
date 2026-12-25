@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.34",
-  "latestId": "dev-33-34",
-  "totalCount": 163,
+  "latestVersion": "0.2.0-dev.33.35",
+  "latestId": "dev-33-35",
+  "totalCount": 164,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 35,
-      "latest": "0.2.0-dev.33.34",
-      "latestId": "dev-33-34",
+      "count": 36,
+      "latest": "0.2.0-dev.33.35",
+      "latestId": "dev-33-35",
       "latestDate": "2026-12-25",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.35",
+      "id": "dev-33-35",
+      "short": "dev.33.35",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-25",
+      "title": "Less memory with large mods",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Kiln should need less memory with large mods, and kiln.log now says where the memory goes. Kiln also warns you in time when a world gets too big to save, and a Linux server that hangs while stopping now ends sooner and cleanly. Mod API 0.2.79, unchanged.",
+      "apiVersion": "0.2.79",
+      "apiUnchanged": true,
+      "changeCount": 21,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Items.Give by name answers ItemsStatus.Unavailable while the game's items are not read yet",
+        "When the server stops first,",
+        "Effects from your data files",
+        "A model particle that names your own prop block, template or item"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.35"
+    },
     {
       "version": "0.2.0-dev.33.34",
       "id": "dev-33-34",
