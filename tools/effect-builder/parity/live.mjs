@@ -33,7 +33,6 @@ await inPage('it plays, and the time goes on', async () => {
 });
 await inPage('heavy ones together', async () => {
   const { stage, step, project, wait, settled } = window.eb;
-  stage.look({ sky: 'night' });
   await stage.show(project(['aura-swords', 'aura-guardians', 'cloud-heavy', 'blast-dusk', 'hit-ash', 'aura-chain', 'ground-silk', 'sky-rain', 'blast-glass'].map((n) => step(n))));
   stage.seek(0);
   stage.play();
@@ -44,7 +43,6 @@ await inPage('heavy ones together', async () => {
   const { peak, simMs, drawMs } = stage.stats;
   console.log(`heavy: up to ${peak} sprites, ${simMs.toFixed(1)} ms to move and ${drawMs.toFixed(1)} ms to draw a picture, ${Math.round((frames * 1000) / (performance.now() - began))} pictures a second, longest wait ${Math.round(longest)} ms`);
   stage.pause();
-  stage.look({ sky: 'day' });
   await settled();
   return peak > 1000 ? '' : `${peak}`;
 });
@@ -199,12 +197,15 @@ await inPage('the graphics chip goes away and comes back', async () => {
   off();
   return said.join() === 'false,true' && apart(before, after) <= 1 ? '' : `${said}, ${apart(before, after)} apart`;
 });
-await inPage('looks: day, night, black, animal, nobody', async () => {
+await inPage('looks: day, night, animal, nobody, no ground, black', async () => {
   const { stage, step, project, points, apart } = window.eb, seen = [];
-  await stage.show(project([step('aura-heal')]));
-  stage.seek(0.6);
-  for (const look of [{ sky: 'day' }, { sky: 'night' }, { figure: 'animal' }, { figure: 'none' }, { ground: false }, { sky: 'black' }]) { stage.look(look); seen.push(await points()); }
-  stage.look({ sky: 'day', figure: 'person', ground: true });
+  const animal = { model: 'plain:animal', holds: [], scale: 1 };
+  let look = {};
+  for (const other of [{ sky: 'day' }, { sky: 'night' }, { caster: animal }, { caster: null }, { ground: 'none' }, { sky: 'black' }]) {
+    await stage.show(project([step('aura-heal')], (look = { ...look, ...other })));
+    stage.seek(0.6);
+    seen.push(await points());
+  }
   const same = seen.slice(1).map((p, i) => apart(p, seen[i])).filter((d) => d < 8);
   return same.length ? `${same.length} looks change nothing` : '';
 });

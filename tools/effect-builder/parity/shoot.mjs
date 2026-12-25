@@ -4,7 +4,7 @@
 //
 // SOFT=1: without a graphics chip, the browser works the picture out itself (slow, and good enough to see that everything is there).
 //
-// list.json: [{ name, steps: [[use, {step fields}]], at: seconds, look, width, height, camera: { target, az, el, distance }, film: see page.ts }]
+// list.json: [{ name, steps: [[use, {step fields}]], at: seconds, look: the project's stage ({ sky, ground, caster }), width, height, camera: { target, az, el, distance }, film: see page.ts }]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { open } from './browser.mjs';
@@ -20,10 +20,9 @@ try {
     const got = await page.evaluate(async (s) => {
       const { stage, step, project, frame, settled, camera, film } = window.eb;
       film(null);
-      if (s.look) stage.look(s.look);
       stage.pause();
       await stage.show(project([]));
-      await stage.show(project(s.steps.map(([use, more], i) => step(use, { id: `${i}${use}`, ...more }))));
+      await stage.show(project(s.steps.map(([use, more], i) => step(use, { id: `${i}${use}`, ...more })), s.look));
       stage.seek(s.at);
       // it stands still once it has caught up with the moment
       await settled();

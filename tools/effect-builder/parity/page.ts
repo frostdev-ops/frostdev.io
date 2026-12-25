@@ -2,12 +2,14 @@
 import { createStage, thumbnails } from '../../../src/lib/effect-builder/engine/index.ts';
 import { placeAt, type Part } from '../../../src/lib/effect-builder/engine/rules.ts';
 import { degrees, minus, plus, times, towards, turned, type V3 } from '../../../src/lib/effect-builder/engine/turn.ts';
-import type { Library, Project, Step } from '../../../src/lib/effect-builder/types.ts';
+import { withStage } from '../../../src/lib/effect-builder/model/staging.ts';
+import type { Library, Project, Setup, Step } from '../../../src/lib/effect-builder/types.ts';
 
 const step = (use: string, more: Partial<Step> = {}): Step => ({
   id: use, use, tint: null, size: 1, speed: 1, brightness: 1, count: 1, at: 0, for: null, in: 0, out: 0, up: 0, ahead: 0, side: 0, yaw: 0, pitch: 0, spin: 0, along: null, fly: null, arc: 0, ...more,
 });
-const project = (steps: Step[]): Project => ({ format: 1, name: 'test', steps, own: {} });
+/** look: what is otherwise than usual on the stage, { sky: 'day' } */
+const project = (steps: Step[], look: Partial<Setup> = {}): Project => withStage({ format: 1, name: 'test', steps, own: {} }, look);
 const canvas = document.querySelector('canvas')!;
 const library = (await (await fetch('assets/library.json')).json()) as Library;
 const stage = await createStage(canvas, library, { assets: 'assets', pixelRatio: 1 });

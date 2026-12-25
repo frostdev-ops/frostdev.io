@@ -15,7 +15,7 @@ const MOMENTS = { 'aura-spark': 2.2, 'blast-dusk': 0.8, 'blast-thunder': 0.16, '
 if (what === 'list') {
   const [part, parts] = (share ?? '1/1').split('/').map(Number);
   const list = library.effects.map((e) => {
-    const shot = { name: e.name, steps: [[e.name, { tint: '#ffffff' }]], at: MOMENTS[e.name] ?? e.best, look: { sky: 'black', figure: 'none', ground: false }, width: SHOT, height: SHOT, viewport: [SHOT, SHOT] };
+    const shot = { name: e.name, steps: [[e.name, { tint: '#ffffff' }]], at: MOMENTS[e.name] ?? e.best, look: { sky: 'black', caster: null, ground: 'none' }, width: SHOT, height: SHOT, viewport: [SHOT, SHOT] };
     if (e.where === 'bolt') {
       const d = 2.2 * e.metres + 1.4;
       Object.assign(shot, { steps: [[e.name, { tint: '#ffffff', fly: 8 }]], at: 1, film: { eye: [-0.95 * d, 0.4 * d, 0.35 * d], target: [0, 0, -0.55 * e.metres - 0.3], fov: 40, at: [0, 0, 0], yaw: 0 } });
