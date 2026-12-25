@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { around, held, reaches } from '../engine/box.ts';
 import { Crew } from '../engine/crew.ts';
 import { Somebody } from '../engine/figure.ts';
 import { known, partOf, placeAt } from '../engine/rules.ts';
+import { skinOf } from '../engine/skin.ts';
+import { axes, dot, minus } from '../engine/turn.ts';
 import { listOf } from './figures.ts';
 import * as moves from './moves.ts';
 import { readProject } from './share.ts';
@@ -92,4 +95,37 @@ test('effects go along with two who move as they do there', needsLibrary, () => 
     }
   }
   if (more) console.log(`# the furthest play is ${most} m away`);
+});
+
+// where only figures moved, no more of the picture is drawn again than the part that holds them: nobody may stand out of it
+test('the part of the picture that is drawn again holds the whole skin, in every pose and from everywhere', () => {
+  const skins = new Map(), made = (body) => { const all = skinOf(body); for (;;) { const { done, value } = all.next(); if (done) return { ...value, far: reaches(body, value) }; } };
+  const [width, height, near] = [1280, 720, 0.1], turned = (yaw, pitch) => { const [a, b, c, d] = [Math.sin(yaw / 2), Math.cos(yaw / 2), Math.sin(pitch / 2), Math.cos(pitch / 2)]; return [b * c, a * d, -a * c, b * d]; };
+  let points = 0, parts = 0, share = 0;
+  for (const [n, { end, actor, stands }] of reference.actors.entries()) {
+    const one = new Somebody(actor, end, end === 'caster' ? 0 : 10.85), { rest } = one.body;
+    if (!skins.has(one.body)) skins.set(one.body, made(one.body));
+    const { position, joints: joint, weights, far } = skins.get(one.body);
+    for (const [m, { ms }] of stands.entries()) {
+      const joints = one.joints(ms), turn = turned(n * 1.7 + m * 0.9, ((n + m) % 7) * 0.2 - 0.3), [right, up, ahead] = axes(turn), away = one.scale * (1.5 + ((n * 5 + m) % 9)), middle = joints[1][3], fov = 20 + ((n * 13 + m) % 60);
+      const eye = middle.map((v, k) => v - ahead[k] * away), lens = 1 / Math.tan((fov * Math.PI) / 360), [left, bottom, to, top] = around(held(joints, far), { eye, turn, fov }, near, width, height);
+      share += ((to - left) * (top - bottom)) / (width * height);
+      parts++;
+      for (let v = n % 11; v < position.length / 3; v += 11) {
+        const at = [0, 0, 0];
+        for (let i = v * 4; i < v * 4 + 4; i++) {
+          if (!weights[i]) continue;
+          const [x, y, z, on] = joints[joint[i]], d = [0, 1, 2].map((k) => position[v * 3 + k] - rest[joint[i]][k]);
+          for (let k = 0; k < 3; k++) at[k] += (weights[i] / 255) * (x[k] * d[0] + y[k] * d[1] + z[k] * d[2] + on[k]);
+        }
+        const d = minus(at, eye), deep = dot(d, ahead);
+        if (deep < near) continue;
+        const x = ((dot(d, right) * lens * (height / width)) / deep + 1) * 0.5 * width, y = ((dot(d, up) * lens) / deep + 1) * 0.5 * height;
+        points++;
+        if (x < 0 || y < 0 || x > width || y > height) continue;
+        assert.ok(x > left && x < to && y > bottom && y < top, `actor ${n} at ${ms} ms: ${x}, ${y} is not in ${[left, bottom, to, top]}`);
+      }
+    }
+  }
+  assert.ok(points > 50_000 && share / parts < 0.8, `${points} points, ${share / parts} of the picture`);
 });

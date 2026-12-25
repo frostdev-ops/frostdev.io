@@ -5,6 +5,7 @@ import {
   RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, SrcAlphaFactor, Texture, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
   type IUniform,
 } from 'three';
+import { around, held, reaches, type Ball, type Box } from './box.ts';
 import * as glsl from './glsl.ts';
 import { FOOT, HIPS, left, person, SHIN, type Body } from './figure.ts';
 import { country, groundNet, noisePicture, NOISE_SIDE, solids } from './land.ts';
@@ -73,6 +74,8 @@ class Canvases {
 }
 
 interface Batch { from: number; count: number; pictures: Texture[] }
+/** Somebody in one pose: what tells it from others, and balls (place, how wide) round all that is drawn of them. */
+interface Placed { pose: string; balls: Ball[] }
 
 export class Picture {
   readonly renderer: WebGLRenderer;
@@ -85,13 +88,16 @@ export class Picture {
   };
   private readonly land = new Scene();
   private readonly screen = new Scene();
-  private readonly people = new Scene();
   /** the sky, the ground, and what stands on it */
   private readonly ground: [sky: Mesh, field: Mesh, ...things: Mesh[]];
   private readonly persons: Person[] = [];
   /** the skins of the figures that were asked for, and those that are still being made */
   private readonly skins = new Map<Body, BufferGeometry | Generator<void, Skin>>();
-  private bones = '';
+  /** how far each joint of a figure carries its skin */
+  private readonly far = new Map<Body, Float32Array>();
+  /** who stands there now, in words and in balls that hold all of them, and who did in the land as it was drawn last */
+  private now: Placed[] = [];
+  private before: Placed[] = [];
   private readonly flat = new BufferGeometry();
   private readonly copy: RawShaderMaterial;
   private readonly down: RawShaderMaterial;
@@ -103,7 +109,7 @@ export class Picture {
   private records: DataTexture;
   private batches: Batch[] = [];
   private look: Pick<Setup, 'sky' | 'ground'> = { sky: 'night', ground: 'grass' };
-  /** the land as it was drawn last: with the same camera and no lights it need not be drawn again */
+  /** the land as it was drawn last: with the same camera and no lights only what is round the figures has to be drawn again */
   private drawn = '';
   private order = new Uint32Array(0);
   private spare = new Uint32Array(0);
@@ -180,8 +186,7 @@ export class Picture {
   }
   /** Who stands there, and how. */
   stand(all: readonly Standing[]): void {
-    this.bones = '';
-    all.forEach(({ body, joints }, i) => {
+    this.now = all.map(({ body, joints }, i) => {
       const p = (this.persons[i] ??= this.person()), geometry = this.skins.get(body) ?? skinOf(body), rows = p.skin.material.uniforms.bones.value as Float32Array;
       if (!this.skins.has(body)) this.skins.set(body, geometry);
       p.skin.visible = geometry instanceof BufferGeometry;
@@ -195,7 +200,10 @@ export class Picture {
       const balls = body === person ? [ball(FOOT, 0.13), ball(left(FOOT), 0.13), ball(13, 0.09), ball(left(13), 0.09), ball(SHIN, 0.14), ball(left(SHIN), 0.14), ball(3, 0.24), ball(HIPS, 0.24)]
         : [ball(9, 0.09), ball(12, 0.09), ball(15, 0.09), ball(18, 0.09), ball(3, 0.26), ball(1, 0.24), ball(4, 0.2), [...inside(joints[2], [0, 0, 0.1]), 0.26 * wide]];
       (p.shade.material.uniforms.balls.value as Float32Array).set(balls.flat());
-      this.bones += `${geometry instanceof BufferGeometry} ${rows.join()} `;
+      const [x, , z] = balls[7], round = held(joints, this.far.get(body));
+      // the shade under them reaches this far
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) round.push([x + a * glsl.SHADE, 0.012, z + b * glsl.SHADE, 0.01]);
+      return { pose: `${geometry instanceof BufferGeometry} ${rows.join()}`, balls: round };
     });
     this.persons.forEach((p, i) => { p.shade.visible = i < all.length && this.look.ground !== 'none'; if (i >= all.length) p.skin.visible = false; });
   }
@@ -204,7 +212,7 @@ export class Picture {
       const m = new Mesh(geometry, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: { ...this.frame, ...own }, side: DoubleSide, ...more }));
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
-      this.people.add(m);
+      this.land.add(m);
       return m;
     };
     const shade = make(glsl.SHADE_VS, glsl.SHADE_FS, { balls: { value: new Float32Array(32) } }, { depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor }, this.flat);
@@ -221,6 +229,7 @@ export class Picture {
           for (const [name, data, size, whole] of [['position', position, 3, false], ['normal', normal, 3, false], ['tone', color, 3, true], ['joint', joints, 4, false], ['weight', weights, 4, true]] as const) g.setAttribute(name, new BufferAttribute(data, size, whole));
           g.setIndex(new BufferAttribute(index, 1));
           this.skins.set(body, g);
+          this.far.set(body, reaches(body, step.value));
           return true;
         }
         if (performance.now() > until) return true;
@@ -354,15 +363,17 @@ export class Picture {
     heaven.visible = this.look.sky !== 'black';
     field.visible = this.look.ground !== 'none';
     for (const g of things) g.visible = this.look.ground === 'grass' || this.look.ground === 'stone';
-    const key = bright.length || into !== this.canvases ? '' : JSON.stringify([view, this.look]) + this.bones;
-    if (!key || key !== this.drawn) {
+    const key = bright.length || into !== this.canvases ? '' : JSON.stringify([view, this.look]), whole: Box = [0, 0, into.width, into.height];
+    renderer.setClearColor(0x000000, 1);
+    // drawing the ground costs the most of all. Where only the figures moved, it is drawn where they were and where they are
+    for (const [left, bottom, right, top] of key && key === this.drawn ? this.changed(view, into) : [whole]) {
+      into.land.scissor.set(left, bottom, right - left, top - bottom);
+      into.land.scissorTest = true;
       renderer.setRenderTarget(into.land);
-      renderer.setClearColor(0x000000, 1);
       renderer.clear(true, true, false);
       renderer.render(this.land, this.camera);
-      renderer.render(this.people, this.camera);
-      this.drawn = into === this.canvases ? key : '';
     }
+    if (into === this.canvases) [this.drawn, this.before] = [key, this.now];
     this.pass(this.copy, into.land.texture, into.light);
     if (this.batches.length) {
       this.batches.forEach((b, i) => {
@@ -385,6 +396,17 @@ export class Picture {
     for (let i = into.mips.length - 1; i > into.before; i--) this.pass(this.up, into.mips[i].texture, into.mips[i - 1], into.mips[i]);
     this.final.uniforms.bloom.value = into.mips[into.before].texture;
     this.pass(this.final, into.light.texture, target);
+  }
+  /** The parts of the picture in which somebody stands otherwise than when it was drawn last. */
+  private changed(view: View, { width, height }: Canvases): Box[] {
+    const all: Box[] = [];
+    for (let i = 0; i < Math.max(this.now.length, this.before.length); i++) {
+      const a = this.now[i], b = this.before[i];
+      if (a?.pose === b?.pose) continue;
+      const box = around([...(a?.balls ?? []), ...(b?.balls ?? [])], view, NEAR, width, height);
+      if (box[0] < box[2] && box[1] < box[3]) all.push(box);
+    }
+    return all;
   }
   private spriteMesh(): Mesh<BufferGeometry, RawShaderMaterial> {
     const material = new RawShaderMaterial({
@@ -424,7 +446,7 @@ export class Picture {
   }
   /** Lets go of all that is on the graphics chip. What is drawn after comes there again by itself: so it is when the chip went away. */
   release(): void {
-    for (const scene of [this.land, this.people, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as RawShaderMaterial).dispose(); } });
+    for (const scene of [this.land, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as RawShaderMaterial).dispose(); } });
     for (const m of [this.copy, this.down, this.up, this.final]) m.dispose();
     this.canvases?.dispose();
     this.records.dispose();

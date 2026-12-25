@@ -154,12 +154,14 @@ void main() {
     light += vec3(air.w) * max(dot(m, to), 0.0);
     color = vec4(haze(paint * light, distance(world, eye)), 1);
 }`;
+/** so many meters to each side */
+export const SHADE = 1.4;
 /** The ground under somebody is darker where a foot or a body is near. */
 export const SHADE_VS = `${HEAD}${FRAME}
 in vec3 position;
 uniform vec4 balls[8];      // place, and how wide; hips last
 out vec3 world;
-void main() { world = vec3(balls[7].x + position.x * 1.4, 0.012, balls[7].z + position.z * 1.4); gl_Position = project(world); }`;
+void main() { world = vec3(balls[7].x + position.x * ${SHADE}, 0.012, balls[7].z + position.z * ${SHADE}); gl_Position = project(world); }`;
 export const SHADE_FS = `${HEAD}${FRAME}
 in vec3 world;
 uniform vec4 balls[8];

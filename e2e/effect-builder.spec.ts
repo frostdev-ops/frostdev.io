@@ -1383,6 +1383,41 @@ test('the stage is not empty for a moment when the time line takes some of its r
   expect(errors).toEqual([]);
 });
 
+// without light only what is round the figures is drawn again: put together of many such parts, the picture has to be the one that is drawn as a whole
+test('figures that moved leave nothing behind in the picture', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await addMove(page, 'Roll ahead');
+  await page.getByRole('button', { name: 'Close the list' }).click();
+  await page.getByRole('button', { name: 'Target: Nobody' }).click();
+  await page.getByRole('dialog', { name: 'Who is hit' }).getByRole('button', { name: 'Person', exact: true }).click();
+  await page.keyboard.press('Escape');
+  const ruler = page.locator('.eb-ruler'), canvas = page.locator('.eb-canvas');
+  // two pictures one after the other that are the same: all has come and nothing moves any more
+  const seen = async (): ReturnType<Locator['screenshot']> => {
+    let last = await canvas.screenshot(), now = last;
+    await expect.poll(async () => { [last, now] = [now, await canvas.screenshot()]; return last.equals(now); }, { timeout: 30_000 }).toBe(true);
+    return now;
+  };
+  await ruler.focus();
+  await page.keyboard.press('Home');
+  const start = await seen();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(120);
+  }
+  const parts = await seen();
+  expect(parts.equals(start)).toBe(false);
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: width - 40, height: height - 30 });
+  await seen();
+  await page.setViewportSize({ width, height });
+  expect((await seen()).equals(parts)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('a zip from Export and a mod open again', async ({ page }) => {
   await keepZips(page);
   const errors = await open(page);

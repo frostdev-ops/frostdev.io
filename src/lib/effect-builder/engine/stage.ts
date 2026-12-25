@@ -438,7 +438,7 @@ class Theatre implements Stage {
   }
   /** Everybody as they stand at this moment. */
   private stand(now: number): void {
-    // breathing needs no more than thirty pictures a second, and each one draws the land anew
+    // breathing needs no more than thirty poses a second, and for each one a part of the land is drawn anew
     const exact = (this.tick * 1000) / RATE, quiet = exact >= this.busy, ms = quiet ? Math.floor(exact / 33.4) * 33.4 : exact, { trying } = this;
     const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => (trying?.end === end ? { body: trying.who.body, joints: trying.who.joints((now - trying.since) % trying.round) } : { body: who.body, joints }));
     this.picture.stand(all);
