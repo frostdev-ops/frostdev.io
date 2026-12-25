@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Publishes the progress of Kiln's current release build for frostdev.io/kiln/build.
 
-Reads the newest release run's log on this PC (the "== stage (Ns)" lines tools/release/release.sh writes), compares it
-with the last finished run for timing, and writes one small JSON file that the page polls:
+Reads the newest release run's log on this PC (the "== stage (Ns)" lines tools/release/release.sh writes; for a build on a
+rented machine the copy tools/release/remote-build.sh keeps in work/remote/build.log), compares it with the last finished
+run for timing, and writes one small JSON file that the page polls:
   https://frostdev.io/kiln/updates/build/status.json   (served from /opt/frostdev-downloads/kiln/updates/build/)
 Only stage names, times and the version go out: never a path, a commit, a host or a log line.
   ops/kiln-build-status.py            loop, upload every few seconds
@@ -14,16 +15,20 @@ ROOT = '/mnt/Dongus/kiln-wave'
 HOST = os.environ.get('KILN_STATUS_HOST', 'loothing-vps')
 REMOTE = '/opt/frostdev-downloads/kiln/updates/build/status.json'
 FEED = 'https://frostdev.io/kiln/updates/dev/latest.json'
-STEP = re.compile(r'^== (.+?) \((\d+)s\)\s*$')
-RESUMED = re.compile(r'^######## resumed (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z):')
+# A remote build's log has the machine and its slot before each line: "[hz2:s1] == dependencies (bun, npm) (28s)".
+STEP = re.compile(r'^(?:\[\w+:s\d+\] )?== (.+?) \((\d+)s\)\s*$')
+REMOTE_START = re.compile(r'^== release\.sh \S+ on \w+ \(log .*\) \((\d{1,2}:\d{2}:\d{2} [AP]M)\)\s*$')
+RESUMED = re.compile(r'^(?:\[\w+:s\d+\] )?######## resumed (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z):')
 
 # What a player reads for each stage; the first pattern that matches the log's stage name wins.
 LABELS = [
     (r'^agent API index', 'Index the mod API'), (r'^export ', 'Export the source'), (r'^API gate', 'Check the public mod API'),
     (r'^Linux build image', 'Prepare the Linux build image'), (r'^dependencies', 'Fetch dependencies'),
+    (r"^the SDK assemblies' XML docs", "Build the SDK's documentation"),
     (r'^the cook tools', 'Build the cook tools'), (r'^kilnctl and kiln', 'Build kilnctl and the kiln tool'),
     (r'^stage/bundle gate', 'Check the server bundle'), (r'^kiln-eml', "Build the EML inspector"),
     (r'^runtime:', 'Build the runtime (native and managed)'), (r'^third-party notices', 'Collect third-party notices'),
+    (r"^Authenticode: Python's", "Sign Python and the installer's parts"),
     (r'^Authenticode', 'Sign the Windows files'), (r'^runtime bundle', 'Pack the runtime'),
     (r'^launcher: Linux, the AppImage', 'Pack the Linux AppImage'),
     (r'^launcher: Linux', 'Build the launcher for Linux'), (r'^notices for the AppImage', 'Notices for the AppImage'),
@@ -81,7 +86,8 @@ def parse_iso_utc(text):
         return None
 
 def parse_segments(path):
-    """Read a release log split at '######## resumed <ISO>:' boundaries."""
+    """Read a release log split at '######## resumed <ISO>:' boundaries.
+    Steps that ran side by side are written one after the other, so each segment's steps are put in the order they began."""
     segments = [{'started_utc': None, 'steps': []}]
     try:
         with open(path, errors='replace') as f:
@@ -95,6 +101,8 @@ def parse_segments(path):
                     segments[-1]['steps'].append((m.group(1), int(m.group(2))))
     except OSError:
         return []
+    for seg in segments:
+        seg['steps'].sort(key=lambda step: step[1])
     return [seg for seg in segments if seg['steps'] or seg['started_utc'] is not None]
 
 def steps(path):
@@ -124,9 +132,23 @@ def steps(path):
             offset += max(0, st[-1][1] - st[0][1])
     return out
 
+def remote_log(d):
+    return os.path.join(d, 'work', 'remote', 'build.log')
+
+def _remote_is_newest(d, work_log):
+    """True while a rented machine builds: release.log comes to this PC only at the end (or is an earlier attempt's)."""
+    try:
+        there = os.path.getmtime(remote_log(d))
+    except OSError:
+        return False
+    try:
+        return os.path.getmtime(work_log) < there - 120
+    except OSError:
+        return True
+
 def _log_mtime(d):
     times = []
-    for p in (os.path.join(d, 'final.log'), os.path.join(d, 'work', 'release.log')):
+    for p in (os.path.join(d, 'final.log'), os.path.join(d, 'work', 'release.log'), remote_log(d)):
         try:
             times.append(os.path.getmtime(p))
         except OSError:
@@ -150,7 +172,10 @@ def runs():
         # Prefer work/release.log while work/ exists: release.sh writes every step and
         # appends across --resume there, whereas run.sh may overwrite final.log.
         log = None
-        if os.path.exists(work_log) and (not os.path.exists(final_log) or steps(work_log)):
+        # build.log alone is a preflight's: only a build has a final.log
+        if os.path.exists(final_log) and _remote_is_newest(d, work_log):
+            log = remote_log(d)
+        elif os.path.exists(work_log) and (not os.path.exists(final_log) or steps(work_log)):
             log = work_log
         elif os.path.exists(final_log):
             log = final_log
@@ -184,16 +209,24 @@ def version_of(d):
     return None
 
 def reference(all_runs, current):
-    """Stage durations of the newest finished run other than the current one."""
+    """Stage durations of the newest finished run other than the current one: (order, seconds by stage, their sum).
+    A stage lasts until the next one begins. Of several attempts the longest counts: a resumed one reuses what it can."""
     for _, d, log in all_runs:
         if d == current:
             continue
-        s = steps(log)
-        if s and s[-1][0] == 'done':
-            dur = {}
-            for (name, at), (_, nxt) in zip(s, s[1:]):
-                dur[key(name)] = max(1, nxt - at)
-            return [key(n) for n, _ in s], dur, s[-1][1]
+        segs = parse_segments(log)
+        if not segs or not segs[-1]['steps'] or segs[-1]['steps'][-1][0] != 'done':
+            continue
+        order, dur = [], {}
+        for seg in segs:
+            for (name, at), (_, nxt) in zip(seg['steps'], seg['steps'][1:]):
+                if ': reused' in name or name.startswith('resume plan'):
+                    continue
+                k = key(name)
+                if k not in dur:
+                    order.append(k)
+                dur[k] = max(dur.get(k, 1), nxt - at)
+        return order, dur, sum(dur.values())
     return [], {}, 0
 
 # The feed is read at most once every 10 minutes and the last answer is kept in between. The loop below runs every 5
@@ -259,8 +292,11 @@ def _lock_active(d, flock_inodes):
         pass
     return True
 
+def _is_build_script(arg):
+    return re.fullmatch(r'(?:.*/)?tools/release/(?:release|remote-build)\.sh', arg) is not None
+
 def _proc_release_cmdlines():
-    """Pure-Python scan of this user's /proc/<pid>/cmdline for running release.sh or run.sh builds."""
+    """Pure-Python scan of this user's /proc/<pid>/cmdline for running release.sh, remote-build.sh or run.sh builds."""
     uid = os.getuid()
     found = []
     try:
@@ -282,7 +318,7 @@ def _proc_release_cmdlines():
         args = [a.decode('utf-8', 'replace') for a in raw.split(b'\0') if a]
         if not args or '--preflight-only' in args:
             continue
-        is_release = any(a == 'tools/release/release.sh' or a.endswith('/tools/release/release.sh') for a in args)
+        is_release = any(_is_build_script(a) for a in args)
         is_run_sh = any('/release-dev' in a and a.endswith('/run.sh') for a in args)
         if not (is_release or is_run_sh):
             continue
@@ -304,7 +340,7 @@ def _proc_active(d, version, cmdlines):
     for args in cmdlines:
         if run_sh in args:
             return True
-        if any(a == 'tools/release/release.sh' or a.endswith('/tools/release/release.sh') for a in args):
+        if any(_is_build_script(a) for a in args):
             if (version and version in args) or any(a == norm_d or a.startswith(prefix) for a in args):
                 return True
     return False
@@ -345,10 +381,41 @@ def _file_birth(path, fallback):
     except (OSError, subprocess.SubprocessError):
         return int(fallback)
 
-def _build_stages(segs, log, mtime, effective_now, order, dur):
+_seen = {}   # a remote build's log -> (its newest step, when the build began as that step's arrival tells)
+
+def _remote_started(d, log, last_step, now, mtime):
+    """When the build on the rented machine began. Its log is opened anew by every run, so the file's age says nothing.
+    A step that arrives while this script looks on tells it to a few seconds; until then the line that remote-build.sh
+    writes when it hands the work over (a build that waits for the machine begins later than that)."""
+    before = _seen.get(log)
+    if before and before[0] != last_step and now - mtime < 30:
+        _seen[log] = (last_step, int(now - last_step[1]))
+    elif not before:
+        _seen[log] = (last_step, None)
+    if _seen[log][1] is not None:
+        return _seen[log][1]
+    began = None
+    try:
+        with open(os.path.join(d, 'final.log'), errors='replace') as f:
+            for line in f:
+                m = REMOTE_START.match(line)
+                began = m[1] if m else began
+    except OSError:
+        pass
+    newest = int(mtime - last_step[1])       # it began before its newest step was written
+    if not began:
+        return newest
+    clock = datetime.datetime.strptime(began, '%I:%M:%S %p').time()
+    at = datetime.datetime.combine(datetime.datetime.fromtimestamp(newest).date(), clock).timestamp()
+    if at > newest + 60:                      # begun before midnight
+        at -= 86400
+    return int(min(at, newest))
+
+def _build_stages(segs, log, mtime, effective_now, order, dur, d=None):
     """Build (stages, done, elapsed, started) cleanly across single-run and resumed logs."""
     if not segs:
-        return [], False, None, None
+        # nothing written yet: what is still to come, from the last release
+        return [{'label': k, 'state': 'todo', 'expected': dur.get(k)} for k in order if k != 'Done'], False, None, None
     last_seg = segs[-1]
     last_steps = last_seg['steps']
     done = bool(last_steps) and last_steps[-1][0] == 'done'
@@ -356,7 +423,10 @@ def _build_stages(segs, log, mtime, effective_now, order, dur):
     if len(segs) == 1:
         s = last_steps
         last_at = s[-1][1] if s else 0
-        started = _file_birth(log, mtime - last_at) if s else None
+        if s and d and log == remote_log(d):
+            started = _remote_started(d, log, s[-1], effective_now, mtime)
+        else:
+            started = _file_birth(log, mtime - last_at) if s else None
         if done:
             elapsed = last_at
         elif started is not None:
@@ -500,7 +570,7 @@ def status(now=None):
 
     # Freeze elapsed and active stage time when stopped instead of ticking up forever.
     effective_now = min(now, mtime) if state == 'stopped' else now
-    stages, done, elapsed, started = _build_stages(segs, log, mtime, effective_now, order, dur)
+    stages, done, elapsed, started = _build_stages(segs, log, mtime, effective_now, order, dur, d)
 
     if held:
         message = 'Publication paused'
