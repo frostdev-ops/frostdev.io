@@ -3,6 +3,7 @@
 import type { Stage } from '../types.ts';
 import { flashesFast } from './flash.ts';
 import { spanOf } from './light.ts';
+import { actedUntil } from './quiet-stage.ts';
 import { bestMoment, sceneOf, type Scene } from './scene.ts';
 import type { StageView } from './stage-view.ts';
 import type { Studio } from './state.ts';
@@ -46,19 +47,21 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
     get time() { return trial ? trial.back : before ? before.at : projectTime(); },
   };
 
+  /** There is something to play: an effect, or somebody who does something. */
+  const plentiful = () => scene.project.steps.length > 0 || (!scene.whole && actedUntil(scene.project) > 0);
   /** Runs or rests, and says why when it does not run. */
   function settle(): void {
     if (!stage) return;
     const fast = flashesFast(library, scene.project);
     const held = fast && !allowed && real;
     // with nothing to play it rests, and goes on with the first effect
-    const run = (wants || trial !== null) && !held && scene.project.steps.length > 0;
+    const run = (wants || trial !== null) && !held && plentiful();
     if (run !== stage.playing) run ? stage.play() : stage.pause();
     everPlayed ||= run;
     o.view.flashes(fast && real);
     if (!real) return;
     if (held && (wants || trial)) o.view.hold({ kind: 'flash', play: () => ((allowed = true), (wants = true), settle()) });
-    else if (!everPlayed && scene.project.steps.length) o.view.hold({ kind: 'play', play: () => ((wants = true), settle()) });
+    else if (!everPlayed && plentiful()) o.view.hold({ kind: 'play', play: () => ((wants = true), settle()) });
     else o.view.hold({ kind: 'none' });
   }
   /** The stage learns a new project a little later. Until then it cuts a time off at the length it knew, and its first project begins at 0: then once more. */
@@ -73,7 +76,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
     const next = sceneOf(studio), moment = projectTime(), other = next.key !== scene.key;
     if (other && next.key.startsWith('look') && !before) before = { at: trial ? trial.back : moment, wants };
     scene = next;
-    shown = stage.show(next.project).catch(() => {});
+    shown = stage.show(next.project, next.origin, next.whole).catch(() => {});
     stage.solo(next.step, next.layer);
     if (other) {
       trial = null;
@@ -87,7 +90,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
         const inside = at - next.origin;
         goTo(inside >= 0 && (next.origin === 0 || inside < spanEnd()) ? inside : 0);
       }
-    } else if (!next.project.steps.length && stage.time > 0) goTo(0);
+    } else if (!plentiful() && stage.time > 0) goTo(0);
     settle();
   }
   const spanEnd = () => (studio.step ? spanOf(library, studio.project, studio.step).ends - studio.step.at / 1000 : Infinity);
@@ -163,10 +166,12 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
       this.seek(Math.min(Math.max(rowTime() + seconds, 0), rowLength()));
     },
     introduce(milliseconds, rest) {
-      const from = milliseconds / 1000, step = studio.step;
+      const from = milliseconds / 1000, { step, acting } = studio, { pick } = acting, one = pick && acting.span(pick.end, pick.id);
       if (!stage) return;
-      const ends = step ? spanOf(library, studio.project, step).ends : from + 1;
-      if (o.still) goTo(Math.max(0, (rest ?? bestMoment(library, studio.project, step?.id)) - scene.origin));
+      // a sequence is shown whole
+      const moves = one ? acting.spans(pick.end).filter((s) => s === one || (s.move.set !== null && s.move.set === one.move.set)) : [];
+      const ends = step ? spanOf(library, studio.project, step).ends : Math.max(from + 0.5, ...moves.map((s) => s.to / 1000));
+      if (o.still) goTo(Math.max(0, (rest ?? (one ? (from + ends) / 2 : bestMoment(library, studio.project, step?.id))) - scene.origin));
       else if (wants) goTo(Math.max(0, from - scene.origin - 0.12));
       else {
         trial = { back: rest ?? from, from: Math.max(0, from - scene.origin), until: Math.min(ends, from + 4) - scene.origin };

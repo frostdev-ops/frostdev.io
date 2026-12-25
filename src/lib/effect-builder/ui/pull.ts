@@ -3,10 +3,20 @@ import { h, vars } from './dom.ts';
 import type { Card } from './cards.ts';
 import type { Timeline } from './timeline.ts';
 
+export interface Pulled {
+  name: string;
+  /** the small picture that goes with the pointer */
+  face: HTMLElement;
+  /** at: ms, when it was let go over the time line */
+  drop(at?: number): void;
+}
 export function puller(root: HTMLElement, o: { time: () => Timeline; stage: HTMLElement; drop(name: string, at?: number): void }) {
-  return (card: Card, event: PointerEvent, node: HTMLElement): void => {
-    const picture = node.querySelector('.eb-pic')!.firstElementChild!.cloneNode(true) as HTMLElement;
-    const say = h('b', {}, card.name);
+  const pull = pulling(root, o);
+  return (card: Card, event: PointerEvent, node: HTMLElement): void => pull({ name: card.name, face: node.querySelector('.eb-pic')!.firstElementChild!.cloneNode(true) as HTMLElement, drop: (at) => o.drop(card.id, at) }, event);
+}
+export function pulling(root: HTMLElement, o: { time: () => Timeline; stage: HTMLElement }) {
+  return ({ name, face: picture, drop }: Pulled, event: PointerEvent): void => {
+    const say = h('b', {}, name);
     const ghost = h('div', { class: 'eb-ghost', 'aria-hidden': 'true' }, picture, say);
     root.append(ghost);
     root.classList.add('eb-pulling');
@@ -17,7 +27,7 @@ export function puller(root: HTMLElement, o: { time: () => Timeline; stage: HTML
       at = o.time().timeAt(e.clientX, e.clientY);
       overStage = at === null && o.stage.contains(document.elementFromPoint(e.clientX, e.clientY));
       o.time().mark(at);
-      say.textContent = at === null ? card.name : `${(at / 1000).toFixed(2)} s`;
+      say.textContent = at === null ? name : `${(at / 1000).toFixed(2)} s`;
       ghost.classList.toggle('eb-lands', at !== null || overStage);
     };
     const stop = () => {
@@ -31,8 +41,8 @@ export function puller(root: HTMLElement, o: { time: () => Timeline; stage: HTML
     };
     const up = () => {
       stop();
-      if (at !== null) o.drop(card.id, at);
-      else if (overStage) o.drop(card.id);
+      if (at !== null) drop(at);
+      else if (overStage) drop();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;

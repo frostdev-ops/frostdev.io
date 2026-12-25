@@ -5,6 +5,8 @@ import { drawGlow } from './glow.ts';
 import { keyBar } from './key-bar.ts';
 import { keyRows, type KeyRows } from './key-rows.ts';
 import { clamp, round } from '../model/values.ts';
+import { ENDS } from '../model/staging.ts';
+import { moveRows, type MoveRows } from './move-rows.ts';
 import { layerRows, stepRows, type TimeRow } from './rows.ts';
 import type { Pictures } from './pictures.ts';
 import type { Studio } from './state.ts';
@@ -31,6 +33,7 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
   // where the bar above has no room for its slider
   const less = signButton('minus', 'Show more of the time', () => zoomTo(zoomed / 2)), more = signButton('plus', 'Show the time larger', () => zoomTo(zoomed * 2));
   const inner = h('div', { class: 'eb-time-in' }, h('div', { class: 'eb-ruler-row' }, h('div', { class: 'eb-corner' }, less, more), ruler), list, land, snapLine, marker);
+  list.setAttribute('aria-label', 'Effects on the time line');
   const node = h('div', { class: 'eb-time-scroll' }, inner), whole = h('section', { class: 'eb-time', 'aria-label': 'Time line' }, node, keyBar(studio));
 
   let zoomed = 1;
@@ -62,7 +65,7 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
   const most = (row: TimeRow) => Math.max(end(row), row.keys?.last ?? 0);
   function measure(rows: readonly TimeRow[]): void {
     names = parseFloat(getComputedStyle(node).getPropertyValue('--eb-names')) || 216;
-    if (!pulling) span = Math.max(1.2, o.length(), ...rows.map(most)) * 1.07;
+    if (!pulling) span = Math.max(1.2, o.length(), studio.opened ? 0 : studio.acting.ends, ...rows.map(most)) * 1.07;
     perSecond = Math.max(4, ((node.clientWidth - names - RIGHT) / span) * zoomed);
     vars(inner, { width: `${Math.ceil(names + span * perSecond + RIGHT)}px` });
   }
@@ -158,7 +161,7 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
         else {
           const all = [...shown.values()], next = all[all.indexOf(shown.get(row.key)!) + (e.key === 'ArrowUp' ? -1 : 1)];
           next?.row.choose();
-          next?.bar.focus();
+          (next?.bar ?? (e.key === 'ArrowUp' ? cast[0].bar('last') : cast[1].bar('first')))?.focus();
         }
       } else return;
       e.preventDefault();
@@ -198,10 +201,10 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
   }
 
   // ends of other rows, the marker and the beginning hold what comes near them
-  function hold(time: number, key: string, free: boolean): { time: number; at: boolean } {
+  function hold(time: number, key: string, free: boolean, without?: Parameters<typeof studio.acting.edges>): { time: number; at: boolean } {
     if (!free) {
       const near = 6 / perSecond;
-      const places = [0, now, ...[...shown.values()].filter((x) => x.row.key !== key).flatMap((x) => (x.row.ends === Infinity ? [x.row.from] : [x.row.from, x.row.ends]))];
+      const places = [0, now, ...[...shown.values()].filter((x) => x.row.key !== key).flatMap((x) => (x.row.ends === Infinity ? [x.row.from] : [x.row.from, x.row.ends])), ...(studio.opened ? [] : studio.acting.edges(...(without ?? [])))];
       const best = places.reduce((a, b) => (Math.abs(b - time) < Math.abs(a - time) ? b : a));
       if (Math.abs(best - time) < near) return { time: round(best, 3), at: true };
     }
@@ -282,6 +285,22 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     });
   }
 
+  // ---- what the two on the stage do --------------------------------------------------------------------------------------------
+  const cast: MoveRows[] = ENDS.map((end): MoveRows => moveRows(studio, end, {
+    get per() { return perSecond; },
+    get span() { return span; },
+    hold: (time, free, { end: whose, ids }) => hold(time, '', free, [whose, ids]),
+    snap: showSnap,
+    pulling: (on) => ((pulling = on), on || draw()),
+    reveal,
+    effects: (from) => {
+      const bars = [...shown.values()].map((x) => x.bar), other = cast[end === 'caster' ? 1 : 0];
+      return (from === 'below') === (end === 'caster') ? (from === 'below' ? bars[0] : bars.at(-1)) ?? other.bar(from === 'below' ? 'first' : 'last') : null;
+    },
+  }));
+  list.before(cast[0].node);
+  list.after(cast[1].node);
+
   const empty = h('p', { class: 'eb-row-empty' });
   function draw(): void {
     const rows = rowsNow();
@@ -306,12 +325,13 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     whole.closest('.eb')?.classList.toggle('eb-keying', keyed);
     whole.classList.toggle('eb-recording', studio.keying.recording);
     if (list.lastElementChild !== empty) list.append(empty);
+    for (const c of cast) c.update();
     place();
   }
   const place = () => {
     vars(marker, { left: `${names + now * perSecond}px` });
     vars(top, { left: `${now * perSecond}px` });
-    marker.hidden = top.hidden = studio.preview !== null || !studio.project.steps.length;
+    marker.hidden = top.hidden = studio.preview !== null || !(studio.project.steps.length || studio.acting.busy);
   };
 
   // ---- the marker -------------------------------------------------------------------------------------------------------------
@@ -323,7 +343,7 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     return { move: (m) => o.seek(timeOf(m.clientX)) };
   });
   // a press on an empty place of a lane moves the marker there as well
-  drag(list, (e) => {
+  for (const rows of [list, ...cast.map((c) => c.node)]) drag(rows, (e) => {
     if (!(e.target as Element).matches('.eb-lane')) return null;
     // a finger there may want to scroll
     if (e.pointerType === 'touch') return { move() {}, end: (up, cancelled) => cancelled || Math.hypot(up.clientX - e.clientX, up.clientY - e.clientY) > 8 || o.seek(timeOf(up.clientX)) };

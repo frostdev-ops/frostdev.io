@@ -7,7 +7,7 @@ import { exportOwn, zipOwn, type Load, type Taken } from '../model/export-own.ts
 import { kilnNeeded } from '../model/library.ts';
 import { modIdOf, slugOf } from '../model/names.ts';
 import { pictureOf } from '../model/project.ts';
-import { projectFile, toLink, whyNoLink } from '../model/share.ts';
+import { linkFor, whyNoLink } from '../model/share.ts';
 import { planTry, zipTry } from '../model/try-mod.ts';
 import { libraryName } from '../model/words.ts';
 import { fill, h, icon, pressed, type Child } from './dom.ts';
@@ -19,7 +19,7 @@ import { bigness, codeBlock, copyButton, download, sheet, tabs, type Sheet } fro
 import type { Studio } from './state.ts';
 
 type WayId = 'library' | 'own' | 'project';
-export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Stage | null; load: Load; guide: string | null; source: string | null; page: string | null }): Omit<Sheet, 'open'> & { open(way?: WayId): void } {
+export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands the project over as a file */ save(): void; stage(): Stage | null; load: Load; guide: string | null; source: string | null; page: string | null }): Omit<Sheet, 'open'> & { open(way?: WayId): void } {
   const { library } = studio;
   let way: WayId = 'library';
   let mod = keptMod();
@@ -127,15 +127,11 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { stage(): Sta
     ];
   }
 
-  function saveProject(): void {
-    const { name, bytes, type } = projectFile(studio.project);
-    download(name, bytes, type);
-  }
   function theProject(): Child {
-    const link = toLink(studio.project), mine = Object.keys(studio.project.pictures ?? {}).length;
+    const { code: link, without } = linkFor(studio.project), mine = Object.keys(studio.project.pictures ?? {}).length;
     return [
-      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a file'), h('p', {}, `${mine ? `Your ${mine === 1 ? 'picture is' : 'pictures are'} in it. ` : ''}Open it here again to go on, on any computer.`)), h('button', { type: 'button', class: 'eb-btn eb-main', on: { click: saveProject } }, icon('out'), 'Download')),
-      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a link'), h('p', {}, link ? 'Everything is in the link itself. Nothing is stored on a server.' : whyNoLink(studio.project))), link ? copyButton(() => linkOf(link), 'Copy the link') : null),
+      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a file'), h('p', {}, `${mine ? `Your ${mine === 1 ? 'picture is' : 'pictures are'} in it. ` : ''}Open it here again to go on, on any computer.`)), h('button', { type: 'button', class: 'eb-btn eb-main', on: { click: o.save } }, icon('out'), 'Download')),
+      h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, 'As a link'), h('p', {}, link ? `Everything is in the link itself. Nothing is stored on a server.${without ? ` ${without}` : ''}` : whyNoLink(studio.project))), link ? copyButton(() => linkOf(link), 'Copy the link') : null),
     ];
   }
 

@@ -1,8 +1,9 @@
-// The stage with what lies on top of it: sky, figure and camera, what is shown alone, what is only looked at, and one line of news.
-import type { Stage, StageLook } from '../types.ts';
+// The stage with what lies on top of it: who stands there and under which sky, the camera, what is shown alone, what is only looked at, and one line of news.
+import type { Stage } from '../types.ts';
+import { stageOf } from '../model/staging.ts';
 import { fill, h, icon, pressed, relabel, signButton } from './dom.ts';
 import { segments, type Choice } from './controls/small.ts';
-import { keepLook, keptLook } from './keep.ts';
+import { people } from './people.ts';
 import type { Alone, Note, Studio } from './state.ts';
 import { momentText } from './tracks.ts';
 
@@ -21,27 +22,24 @@ export interface StageView {
   loading(on: boolean): void;
   flashes(on: boolean): void;
   large(on: boolean): void;
+  /** closes a small window over the stage. true: one was open */
+  close(): boolean;
 }
 
-export function stageView(studio: Studio, o: { add(name: string): void; large(on: boolean): void }): StageView {
+export function stageView(studio: Studio, o: { add(name: string): void; large(on: boolean): void; desktop: string | null }): StageView {
   let stage: Stage | null = null;
   const canvas = h('canvas', { class: 'eb-canvas', tabindex: 0, 'aria-label': 'Stage. Arrow keys turn the camera, plus and minus come closer and go back', role: 'application' });
-  const look: StageLook = { ...keptLook(), ground: true, turn: false };
-
-  const sky = segments<StageLook['sky']>({ label: 'Sky', choices: [{ value: 'day', label: 'Day', icon: 'sun' }, { value: 'night', label: 'Night', icon: 'moon' }, { value: 'black', label: 'Black', icon: 'black' }], change: (value) => set({ sky: value }) });
-  const figure = segments<StageLook['figure']>({ label: 'Figure for scale', choices: [{ value: 'person', label: 'Person', icon: 'person' }, { value: 'animal', label: 'Animal', icon: 'animal' }, { value: 'none', label: 'Nobody', icon: 'nobody' }], change: (value) => set({ figure: value }) });
-  const turn = signButton('turn', 'Turn slowly', () => set({ turn: !look.turn }), { 'data-turn': '' });
+  const who = people(studio, o.desktop);
+  let turns = stageOf(studio.project).turn;
+  const turn = signButton('turn', 'Turn slowly', () => setTurn(!turns), { 'data-turn': '' });
   const bigger = signButton('bigger', 'Larger stage', () => o.large(!isLarge));
   let isLarge = false;
-  const set = (change: Partial<StageLook>) => {
-    Object.assign(look, change);
-    sky.set(look.sky);
-    figure.set(look.figure);
-    pressed(turn, look.turn);
-    stage?.look(change);
-    if (change.sky || change.figure) keepLook(look);
+  const setTurn = (on: boolean) => {
+    turns = on;
+    pressed(turn, on);
+    if (stage) stage.turn = on;
   };
-  const tools = h('div', { class: 'eb-look' }, sky.node, figure.node, h('div', { class: 'eb-seg', role: 'group', 'aria-label': 'Camera' }, signButton('fit', 'Show everything', () => stage?.frame()), turn, bigger));
+  const tools = h('div', { class: 'eb-look' }, who.tools, h('div', { class: 'eb-seg', role: 'group', 'aria-label': 'Camera' }, signButton('fit', 'Show everything', () => stage?.frame()), turn, bigger));
 
   // left above: what is shown
   const which = h('div', { class: 'eb-which' });
@@ -99,15 +97,17 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
   studio.on('choice', showRecording);
   studio.on('preview', showRecording);
   studio.on('time', showRecording);
-  const node = h('section', { class: 'eb-stage', 'aria-label': 'Stage' }, canvas, middle, h('div', { class: 'eb-above' }, which, tools), said, h('div', { class: 'eb-below' }, recording, news, h('span', { class: 'eb-signs-below' }, busy, warn)));
-  set({});
+  const node = h('section', { class: 'eb-stage', 'aria-label': 'Stage' }, canvas, middle, h('div', { class: 'eb-above' }, which, tools), who.node, said, h('div', { class: 'eb-below' }, recording, news, h('span', { class: 'eb-signs-below' }, busy, warn)));
+  setTurn(turns);
+  studio.on('arrived', (project) => setTurn(stageOf(project).turn));
   return {
     node,
     canvas,
     bind(next) {
       stage = next;
-      next.look(look);
+      next.turn = turns;
     },
+    close: who.close,
     hold(what) {
       middle.hidden = what.kind === 'none';
       node.classList.toggle('eb-no-stage', what.kind === 'broken');

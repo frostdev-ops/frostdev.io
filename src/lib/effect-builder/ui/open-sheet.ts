@@ -3,7 +3,7 @@ import type { Project } from '../types.ts';
 import type { Problem } from '../model/block.ts';
 import { readBlockFile } from '../model/blockfile.ts';
 import { addStep, newProject } from '../model/project.ts';
-import { fromFile, fromLink, MAX_PACKED, MAX_PROJECT } from '../model/share.ts';
+import { fromFile, fromLink, MAX_PACKED, MAX_TEXT } from '../model/share.ts';
 import { fromText } from '../model/words.ts';
 import { fill, h, icon } from './dom.ts';
 import { spanOf } from './light.ts';
@@ -67,7 +67,7 @@ export function openSheet(root: HTMLElement, studio: Studio): Sheet & { take(fil
       if (f.size > MAX_PACKED) return finish(big);
       const bytes = new Uint8Array(await f.arrayBuffer());
       if (isZip(bytes)) finish(fromFile(studio.library, bytes));
-      else finish(f.size > MAX_PROJECT ? big : readAnything(studio, new TextDecoder().decode(bytes), f.name));
+      else finish(f.size > MAX_TEXT ? big : readAnything(studio, new TextDecoder().decode(bytes), f.name));
     } catch {
       finish({ project: null, problems: [{ level: 'error', message: 'The browser could not read this file.' }] });
     }

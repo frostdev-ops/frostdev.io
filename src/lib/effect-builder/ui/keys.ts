@@ -1,10 +1,20 @@
 // Keys that work everywhere on the page, as long as nobody writes in a field and no sheet is open.
 import { typing } from './dom.ts';
 import type { Player } from './player.ts';
-import { removePart } from './rows.ts';
+import { copyPart, removePart } from './rows.ts';
 import type { Studio } from './state.ts';
 
-export function keys(root: HTMLElement, studio: Studio, player: Player, large: { on(): boolean; set(on: boolean): void }): void {
+/** Where 1, 3, 7 and 0 look from: degrees round and up. */
+const SIDES: Record<string, readonly [number, number]> = { 1: [180, 8], 3: [-90, 6], 7: [0, 89], 0: [12, 14] };
+
+export function keys(root: HTMLElement, studio: Studio, player: Player, o: {
+  large: { on(): boolean; set(on: boolean): void };
+  /** what one does with an effect on the stage. true: the key was meant for that */
+  hand(e: KeyboardEvent): boolean;
+  /** closes a small window over the stage. true: one was open */
+  close(): boolean;
+}): void {
+  const { large } = o;
   // a button that was pressed with the mouse keeps the focus; Space is meant for the stage then, not for that button again
   let pointer = false;
   root.addEventListener('pointerdown', () => (pointer = true), true);
@@ -22,12 +32,25 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, large: {
     if ((target === document.body || target === null || target.id === 'main') && root.getBoundingClientRect().bottom < innerHeight / 3) return;
     const press = target?.closest('button, a, summary, input, select');
     const done = () => e.preventDefault();
-    const { keying } = studio;
+    const { keying, acting } = studio;
+    if (o.hand(e)) {
+      if (e.key === ' ') swallow = true;
+      return done();
+    }
     if (e.ctrlKey || e.metaKey) {
       const key = e.key.toLowerCase();
       // not kept from the browser: its own copy goes on, and app.ts writes on the clipboard that these are keys
-      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && keying.copy()) return;
-      if (e.altKey || (key !== 'z' && key !== 'y')) return;
+      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && (keying.copy() || acting.copy())) return;
+      if (e.altKey) return;
+      if (key === 'd' && !studio.preview) {
+        // whatever is picked, once more
+        if (keying.picks.length) keying.double();
+        else if (acting.pick) acting.paste(true);
+        else if (studio.opened) copyPart(studio);
+        else studio.copy();
+        return done();
+      }
+      if (key !== 'z' && key !== 'y') return;
       if (key === 'y' || e.shiftKey) studio.redo();
       else studio.undo();
       return done();
@@ -40,20 +63,34 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, large: {
       return done();
     }
     if (e.key === 'Escape') {
-      if (studio.preview) studio.endPreview();
+      if (o.close()) return done();
+      if (acting.open) studio.openList(null);
+      else if (studio.preview) studio.endPreview();
       else if (keying.picks.length) keying.clear();
+      else if (acting.pick) acting.drop();
       else if (keying.recording) keying.record(false);
       else if (large.on()) large.set(false);
       else if (studio.opened) studio.close();
       else return;
       return done();
     }
-    if ((e.key === 'r' || e.key === 'R') && !studio.preview) {
+    const plain = e.key.toLowerCase();
+    if (plain === 'k' && !studio.preview) {
       keying.record(!keying.recording);
       return done();
     }
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !studio.preview && keying.removePicked()) return done();
-    if (target?.matches('input, select, [role=slider], canvas')) return;
+    if (plain === 'f' || plain === 'a') {
+      player.stage?.frame(plain === 'f' ? (studio.step?.id ?? undefined) : undefined);
+      return done();
+    }
+    if (Object.hasOwn(SIDES, e.key) && player.stage) {
+      const [yaw, pitch] = SIDES[e.key];
+      player.stage.from({ ...player.stage.view(), yaw, pitch });
+      return done();
+    }
+    const field = target?.matches('input, select');
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !studio.preview && !field && (keying.removePicked() || acting.remove())) return done();
+    if (field || target?.matches('[role=slider], canvas')) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') player.by((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 0.5 : 0.05));
     else if (e.key === 'Home') player.seek(0);
     else if (e.key === 'End') player.seek(player.length);

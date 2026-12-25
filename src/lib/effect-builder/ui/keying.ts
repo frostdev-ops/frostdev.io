@@ -103,7 +103,7 @@ export class Keying {
   }
   edit(it: Subject, keys: AnyKeys | undefined, key?: string): void {
     const studio = this.#studio;
-    if (it.index === null) return studio.change(setStepKeys(studio.project, it.step.id, (keys as StepKeys) ?? null), key ? `${it.step.id}:keys ${key}` : null);
+    if (it.index === null) return void studio.change(setStepKeys(studio.project, it.step.id, (keys as StepKeys) ?? null), key ? `${it.step.id}:keys ${key}` : null);
     if (!keys && !it.keys) return;
     let lost = false;
     studio.editOwn((project, name) => {
@@ -181,6 +181,7 @@ export class Keying {
     const it = this.#picked();
     if (!it?.keys) return false;
     this.clip = clipOf(it.kind, it.keys, this.picks);
+    this.#studio.acting.copiedLast = false;
     this.#studio.note({ text: `${this.picks.length === 1 ? 'The key is' : `${this.picks.length} keys are`} copied. Ctrl+V or Paste puts ${this.picks.length === 1 ? 'it' : 'them'} down at the marker.` });
     this.#studio.touched();
     return true;

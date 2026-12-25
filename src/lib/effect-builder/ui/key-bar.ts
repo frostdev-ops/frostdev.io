@@ -110,7 +110,7 @@ export function keyBar(studio: Studio): HTMLElement {
 }
 /** "Record": what one moves or turns becomes a key at the marker. */
 export function recordButton(studio: Studio): HTMLButtonElement {
-  const button = h('button', { type: 'button', class: 'eb-record', 'aria-label': 'Record', 'aria-pressed': 'false', 'aria-keyshortcuts': 'R', 'data-tip': 'Record: what you move or change now becomes a key at the marker', on: { click: () => studio.keying.record(!studio.keying.recording) } }, icon('record'), h('span', {}, 'Record'));
+  const button = h('button', { type: 'button', class: 'eb-record', 'aria-label': 'Record', 'aria-pressed': 'false', 'aria-keyshortcuts': 'K', 'data-tip': 'Record: what you move or change now becomes a key at the marker', on: { click: () => studio.keying.record(!studio.keying.recording) } }, icon('record'), h('span', {}, 'Record'));
   studio.on('choice', () => pressed(button, studio.keying.recording));
   return button;
 }

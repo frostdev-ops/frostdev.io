@@ -1,25 +1,29 @@
 // The page put together: shelf, stage with its time line, knobs, the bar above and the two sheets.
 import type { Library, Project, Stage } from '../types.ts';
 import { thumbnails } from '../engine/small.ts';
-import { fromLink, projectFile, toLink, whyNoLink } from '../model/share.ts';
+import { fromLink, linkFor, projectFile, whyNoLink } from '../model/share.ts';
+import { isUsualView, needsDesktop, stageOf, withStage } from '../model/staging.ts';
 import { newProject, pictureOf } from '../model/project.ts';
 import { bar } from './bar.ts';
 import { FIRST } from './choices.ts';
+import { desktopLine } from './desktop-line.ts';
 import { h, icon, pressed, typing } from './dom.ts';
 import { exportSheet, linkOf } from './export-sheet.ts';
 import type { IconName } from './icons.ts';
 import { importSheet, picturesIn } from './import-sheet.ts';
-import { canKeep, isUrgent, keepProject, keptLater, keptProject, leaveProject, unread } from './keep.ts';
+import { inHand } from './in-hand.ts';
+import { canKeep, isUrgent, keepProject, keptLater, keptProject, leaveProject, unread, withOldLook } from './keep.ts';
 import { rowOf } from './keying.ts';
 import { keys } from './keys.ts';
 import { knobs } from './knobs.ts';
+import { moveList } from './move-list.ts';
 import { onStage } from './on-stage.ts';
 import { onWay } from './on-way.ts';
 import { openSheet } from './open-sheet.ts';
 import { ownSheet } from './own-sheet.ts';
 import { pictures } from './pictures.ts';
 import { player } from './player.ts';
-import { puller } from './pull.ts';
+import { puller, pulling } from './pull.ts';
 import { quietStage } from './quiet-stage.ts';
 import { bestMoment } from './scene.ts';
 import { copyText, download } from './sheet.ts';
@@ -40,6 +44,8 @@ export interface Place {
   source: string | null;
   /** where people get the library */
   page: string | null;
+  /** the page of the program for the desktop */
+  desktop: string | null;
 }
 
 /** The library's files for a zip, exactly as the library has them. */
@@ -56,7 +62,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const { library } = data;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mine = keptProject(library);
-  const studio = new Studio(data, mine ?? firstProject(library));
+  const studio = new Studio(data, withOldLook(mine ?? firstProject(library)));
   const small = pictures(library, data.pictures, place.assets, thumbnails(library, { assets: place.assets }), (path) => pictureOf(studio.project, path));
 
   // ---- the parts ------------------------------------------------------------------------------------------------------------
@@ -76,6 +82,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const spoken = h('p', { class: 'eb-off-screen', role: 'status' });
   const add = (name: string, at?: number) => {
     const from = studio.add(name, at);
+    if (from === null) return;
     play.introduce(from);
     spoken.textContent = `${name} added, starts at ${from / 1000} seconds`;
   };
@@ -83,6 +90,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const begin = (project: Project, name: string) => {
     // before the chest and not in it, where half of it would be hidden
     const from = studio.add(name, undefined, project, { ahead: 0.8 }), step = studio.chosen!;
+    if (from === null) return;
     studio.open(step);
     studio.keying.open(rowOf(step, 0));
     turnTo('time');
@@ -92,15 +100,33 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   };
   const bring = importSheet(root, studio, { begin, used: () => turnTo('knobs') });
   const about = ownSheet(root, studio, { begin, used: () => turnTo('knobs'), replace: (path) => bring.open([], path) });
-  const view = stageView(studio, { add, large });
+  const view = stageView(studio, { add, large, desktop: place.desktop });
   let line: Timeline, under: Transport;
   const play = player(studio, { view, bar: () => under, time: () => line, still });
   under = transport(studio, { toggle: () => play.toggle(), zoom: (times) => line.zoom(times), back: () => studio.close() });
   line = timeline(studio, small, { seek: (seconds) => play.seek(seconds), by: (seconds) => play.by(seconds), length: () => play.length, zoomed: (times) => under.zoomed(times) });
   // the later one lies under the other: a point of a way is above the ring of its effect
   const ways = onWay(studio, view, { seek: (seconds) => play.seek(seconds) }), holds = onStage(studio, view);
-  const takeHold = (stage: Stage) => (holds(stage), ways(stage));
-  const goods = shelf(studio, small, { tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open }, add, pull: puller(root, { time: () => line, stage: view.node, drop: add }) });
+  const hand = inHand(studio, view);
+  const takeHold = (stage: Stage) => (holds(stage), ways(stage), hand.bind(stage));
+  // what somebody can do, over the shelf while it is open
+  let paneBefore: Pane = 'time';
+  const drops = { time: () => line, stage: view.node, drop: add };
+  const list = moveList(studio, {
+    attempt: (end, actor) => play.stage?.attempt(end, actor),
+    pull: pulling(root, drops),
+    put(at) {
+      if (at === null) return;
+      play.introduce(at);
+      spoken.textContent = `The movement starts at ${at / 1000} seconds`;
+    },
+    opened(on) {
+      goods.node.classList.toggle('eb-shelf-moves', on);
+      if (on) paneBefore = root.dataset.pane as Pane;
+      turnTo(on ? 'shelf' : paneBefore);
+    },
+  });
+  const goods = shelf(studio, small, { more: [desktopLine(place.desktop), list.node], tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open }, add, pull: puller(root, drops) });
   const right = knobs(studio, small, { shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time') });
   const middle = h('div', { class: 'eb-middle' }, view.node, under.node, line.node);
 
@@ -114,17 +140,22 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   };
 
   // ---- in and out -----------------------------------------------------------------------------------------------------------
-  const out = exportSheet(root, studio, { stage: () => play.stage, load: originals(library, place.assets), guide: place.guide, source: place.source, page: place.page });
+  const out = exportSheet(root, studio, { save: () => saveProject(), stage: () => play.stage, load: originals(library, place.assets), guide: place.guide, source: place.source, page: place.page });
   const open = openSheet(root, studio);
+  /** The project as one sees it: with where one looks from, when somebody turned the camera. That is no step to take back. */
+  const seen = (): Project => {
+    const { stage } = play;
+    return stage ? withStage(studio.project, { ...(stage.turned ? { camera: stage.view() } : {}), turn: stage.turn }) : studio.project;
+  };
   const saveProject = () => {
-    const { name, bytes, type } = projectFile(studio.project);
+    const { name, bytes, type } = projectFile(seen());
     download(name, bytes, type);
   };
   const share = async () => {
-    const code = toLink(studio.project);
+    const { code, without } = linkFor(studio.project);
     if (!code) return studio.note({ kind: 'warn', text: whyNoLink(studio.project) ?? 'There is no link for this project. Send the file instead.', action: { label: 'Download the file', run: saveProject } });
     const link = linkOf(code);
-    if (await copyText(link)) studio.note({ text: 'The link is copied. The whole project is in it, nothing is stored on a server.' });
+    if (await copyText(link)) studio.note({ text: `The link is copied. The whole project is in it, nothing is stored on a server.${without ? ` ${without}` : ''}` });
     else out.open('project');
   };
   const fresh = () => {
@@ -137,7 +168,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   root.append(goods.node, middle, right, panes, spoken);
   tips(root);
   turnTo('shelf');
-  keys(root, studio, play, { on: () => isLarge, set: large });
+  keys(root, studio, play, { large: { on: () => isLarge, set: large }, hand: hand.key, close: view.close });
 
   // ---- what stays -----------------------------------------------------------------------------------------------------------
   let later = 0, told = false, lost = false;
@@ -155,7 +186,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     if (later) {
       const mine = ++kepts;
       // one with pictures is on its way for a moment, and only then it is known whether it got there
-      if (!keepProject(studio.project)) kept(false);
+      if (!keepProject(seen())) kept(false);
       else void keptLater().then((yes) => mine === kepts && kept(yes));
     }
     later = 0;
@@ -166,7 +197,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   });
   if (!canKeep()) kept(false);
   else if (unread) studio.note({ kind: 'warn', text: 'Your last project is in this browser, but the browser did not hand it over. Load the page again before you change anything.', action: { label: 'Load the page again', run: () => location.reload() } });
-  const leave = () => (keep(), leaveProject(studio.project));
+  const leave = () => (keep(), leaveProject(seen()));
   addEventListener('pagehide', leave);
   // the browser asks whether one really wants to go
   addEventListener('beforeunload', (e) => {
@@ -174,6 +205,18 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     if (lost && studio.canUndo) e.preventDefault();
   });
   document.addEventListener('visibilitychange', () => document.hidden && leave());
+
+  // what only the desktop can show is named once, when it comes
+  const elsewhere = (project: Project) => {
+    if (needsDesktop(project)) studio.note({ text: 'Some of this comes from your game. Glimmer for desktop shows it, and here plain figures stand in. Nothing of it is lost.', action: place.desktop ? { label: 'See Glimmer', run: () => void window.open(place.desktop!, '_blank', 'noopener') } : undefined });
+  };
+  /** A project that says where one looks from is seen from there. */
+  const lookFrom = (project: Project) => { const { camera } = stageOf(project); if (!isUsualView(camera)) play.stage?.from(camera); };
+  studio.on('arrived', (project) => {
+    lookFrom(project);
+    // after whatever is said about its coming
+    setTimeout(() => studio.project === project && elsewhere(project));
+  });
 
   /** A project that came with the address takes the place of the one that is here, and one step back brings that one again. */
   const fromAddress = () => {
@@ -207,9 +250,9 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   });
   // a picture can be pasted wherever one is, and copied keys where the marker stands
   document.addEventListener('copy', (e) => {
-    if (studio.keying.clip && getSelection()?.isCollapsed !== false && !typing(e.target)) {
+    if ((studio.keying.clip || studio.acting.copiedLast) && getSelection()?.isCollapsed !== false && !typing(e.target)) {
       // or a picture that was copied before them would come back in their place
-      e.clipboardData?.setData('text/plain', 'Keyframes of the Effect Builder');
+      e.clipboardData?.setData('text/plain', studio.acting.copiedLast ? 'Movements of the Effect Builder' : 'Keyframes of the Effect Builder');
       e.preventDefault();
     }
   });
@@ -219,7 +262,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     // a table or a paragraph is copied as text and as a picture of it: in a field it is the text that is meant
     const field = typing(e.target), images = field && e.clipboardData?.types.includes('text/plain') ? [] : picturesIn(e.clipboardData?.files ?? []);
     if (images.length) bring.open(images, bring.instead());
-    else if (other || field || !studio.keying.paste()) return;
+    else if (other || field || !(studio.acting.paste() || studio.keying.paste())) return;
     e.preventDefault();
   });
 
@@ -240,6 +283,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     stage.pause();
     play.bind(stage, true);
     takeHold(stage);
+    lookFrom(studio.project);
   } catch (error) {
     console.error(error);
     without('The stage did not start', 'Load the page again. If it stays like this, update the browser. Everything else on this page works.');

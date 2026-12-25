@@ -25,7 +25,7 @@ export interface Shelf {
   part(tab: PartsTab): void;
   search(): void;
 }
-export function shelf(studio: Studio, pictures: Pictures, o: { tab: Tab; mine: Mine; add(name: string, at?: number): void; pull(card: Card, event: PointerEvent, node: HTMLElement): void }): Shelf {
+export function shelf(studio: Studio, pictures: Pictures, o: { /** what stands under everything else, and what may lie over it */ more: readonly HTMLElement[]; tab: Tab; mine: Mine; add(name: string, at?: number): void; pull(card: Card, event: PointerEvent, node: HTMLElement): void }): Shelf {
   const { library } = studio;
   let tab: Tab = o.tab;
   let sign: Sign | null = null;
@@ -48,7 +48,7 @@ export function shelf(studio: Studio, pictures: Pictures, o: { tab: Tab; mine: M
   const wide = cards({ label: 'Ready sequences', columns: 1, verb: 'Look at', pull: o.pull });
   const effects = h('div', { class: 'eb-goods' }, h('div', { class: 'eb-top eb-brings' }, h('label', { class: 'eb-search' }, icon('search'), find), bring, signs, count), field.node, wide.node);
   const parts = partsShelf(studio, pictures, o.mine);
-  const node = h('aside', { class: 'eb-shelf', 'aria-label': 'Shelf' }, rail, effects, parts.rail, parts.node);
+  const node = h('aside', { class: 'eb-shelf', 'aria-label': 'Shelf' }, rail, effects, parts.rail, parts.node, ...o.more);
 
   const looksAt = (name: string) => (studio.preview?.name === name ? studio.endPreview() : studio.look(name));
   const effectCard = (name: string, about: string): Card => ({ id: name, name: nameOf(name), about, picture: () => pictures.effect(name), on: false, press: () => looksAt(name), add: { label: `Add ${name}`, run: () => o.add(name) }, pulls: true });

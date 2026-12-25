@@ -1,6 +1,7 @@
 // Starts the Effect Builder in an element of a page. The page says where the library's files are ("data-assets") and, if it has one, where
 // to read how a mod plays an effect ("data-guide") and where people get the library ("data-library-page"). While the library has no
-// release, the page says where its source is instead ("data-library-source"), and the export tells people so. Everything else is in here.
+// release, the page says where its source is instead ("data-library-source"), and the export tells people so. "data-desktop": the page of the
+// program for the desktop. Everything else is in here.
 import type { Library, Motion, Picture } from '../types.ts';
 import { app } from './app.ts';
 import { fill, h, icon } from './dom.ts';
@@ -17,7 +18,7 @@ const say = (first: HTMLElement, title: string, text: string, button: string) =>
   fill(first, h('div', { class: 'eb-card-say', role: 'alert' }, icon('warn'), h('h2', {}, title), h('p', {}, text), h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => location.reload() } }, button)));
 
 export async function start(root: HTMLElement): Promise<void> {
-  const assets = (root.dataset.assets ?? '').replace(/\/$/, ''), guide = root.dataset.guide || null, source = root.dataset.librarySource || null, page = root.dataset.libraryPage || null;
+  const assets = (root.dataset.assets ?? '').replace(/\/$/, ''), guide = root.dataset.guide || null, source = root.dataset.librarySource || null, page = root.dataset.libraryPage || null, desktop = root.dataset.desktop || null;
   const first = root.querySelector<HTMLElement>('.eb-first') ?? h('div', { class: 'eb-first' });
   if (!first.isConnected) root.append(first);
   let data: Data;
@@ -30,7 +31,7 @@ export async function start(root: HTMLElement): Promise<void> {
   }
   const bar = root.querySelector('.eb-bar')?.cloneNode(true);
   try {
-    await app(root, data, { assets, guide, source, page });
+    await app(root, data, { assets, guide, source, page, desktop });
   } catch (error) {
     console.error(error);
     say(first, 'The Effect Builder did not start', 'Load the page again. If it stays like this, update the browser.', 'Load the page again');

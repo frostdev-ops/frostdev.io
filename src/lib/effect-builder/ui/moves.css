@@ -1,0 +1,125 @@
+/* What the caster and the target do: their rows on the time line, the list of movements, and the small windows over the stage. */
+.eb-cast { --eb-row: 31px; }
+.eb-cast[data-end=target] { border-top: 1px solid var(--eb-line); }
+.eb-cast-head { display: flex; height: 27px; border-bottom: 1px solid #1b1715; }
+.eb-cast-head .eb-who h3 { color: var(--c); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.eb-cast-links { position: sticky; left: var(--eb-names); display: flex; align-items: center; gap: 4px; padding-left: 4px; }
+.eb-more-moves { height: 26px; padding: 0 7px; border-radius: 5px; color: var(--eb-accent); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.eb-more-moves:hover { background: var(--eb-lift); }
+.eb-move-row .eb-row-name { height: auto; font-size: 12.5px; font-weight: 500; }
+.eb-stands { position: absolute; inset: 4px 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--c) 10%, transparent); pointer-events: none; }
+.eb-stance { position: absolute; top: 4px; bottom: 5px; z-index: 1; padding: 0 9px; border-radius: 4px; overflow: hidden; color: var(--eb-faint); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.eb-stance:hover { background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--eb-text); }
+
+.eb-move { top: 4px; bottom: 5px; border-radius: 0; background: none; }
+.eb-move-art { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.eb-move-art path { fill: none; stroke: var(--c); }
+.eb-move-art .eb-move-shape { fill: var(--c); fill-opacity: .32; stroke-opacity: .9; }
+.eb-move:hover .eb-move-shape, .eb-move.eb-picked .eb-move-shape { fill-opacity: .46; }
+.eb-move.eb-picked { z-index: 2; }
+.eb-move.eb-picked .eb-move-shape { stroke: #fff; stroke-opacity: 1; stroke-width: 1.6; }
+.eb-move.eb-lost .eb-move-shape { fill-opacity: .1; stroke-dasharray: 4 3; }
+.eb-move-art .eb-move-held { stroke-opacity: .4; }
+.eb-move-art .eb-move-round { stroke-dasharray: 2 2.5; }
+.eb-move-art .eb-move-at { stroke: #fff; stroke-opacity: .55; }
+.eb-move-art .eb-move-mark { fill: #fff; stroke: none; }
+.eb-move-name { position: absolute; top: 0; right: 7px; bottom: 0; display: grid; align-items: center; overflow: hidden; color: var(--eb-text); font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #000a; }
+/* each stays on its own bar: where two of them touch, one takes the end of the first left of the seam and the beginning of the next right of it */
+.eb-move .eb-end { width: min(9px, 50%); }
+.eb-move .eb-left { left: 0; }
+.eb-move .eb-rightend { right: 0; }
+.eb-move .eb-end::after { content: ''; position: absolute; left: 3px; top: 50%; width: 3.5px; height: 12px; margin-top: -6px; border-radius: 2px; background: var(--eb-text); opacity: 0; }
+.eb-move:hover .eb-end::after { opacity: .5; }
+.eb-move.eb-picked .eb-end::after { opacity: 1; }
+.eb-ties { position: absolute; inset: 0; pointer-events: none; }
+.eb-ties i { position: absolute; bottom: 1px; height: 4px; border: solid var(--c); border-width: 0 1.5px 1.5px; opacity: .75; }
+
+/* the list, in the place of the shelf */
+.eb-moves { grid-area: 1 / 1 / -1 / -1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.eb-shelf-moves > :not(.eb-moves) { display: none; }
+.eb-moves > header, .eb-window > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.eb-moves > header { padding: 10px 8px 0 16px; }
+.eb-moves h2, .eb-window h2 { font: 560 18px/1.2 var(--eb-serif); letter-spacing: -.015em; outline: none; }
+.eb-moves h2 { border-left: 3px solid var(--c); padding-left: 9px; }
+.eb-which-moves button { flex: 1; min-width: 0; padding: 0 3px; }
+.eb-move-lines { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0 8px 20px; overflow: hidden auto; overscroll-behavior: contain; }
+.eb-move-lines > * { flex: none; }
+.eb-move-lines h3 { padding: 14px 8px 5px; color: var(--eb-faint); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.eb-move-lines h3:first-child { padding-top: 5px; }
+.eb-move-line { display: flex; align-items: center; gap: 9px; min-height: 31px; padding: 0 8px; border-radius: 6px; color: var(--eb-text); font-size: 13px; touch-action: pan-y; }
+.eb-move-line:hover, .eb-move-line:focus-visible { background: var(--eb-lift); }
+.eb-move-line:focus-visible { outline-offset: -2px; }
+.eb-move-line[aria-pressed=true] { background: color-mix(in srgb, var(--c) 20%, transparent); }
+.eb-move-line > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-move-line small { color: var(--eb-faint); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eb-move-parts { display: flex; gap: 2px; }
+.eb-move-parts i { width: 9px; height: 8px; border: 1px solid var(--c); border-radius: 2px; background: color-mix(in srgb, var(--c) 70%, transparent); }
+.eb-move-parts .eb-holds-on { background: none; }
+.eb-move-face { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; background: #000; color: var(--c); }
+
+/* the line about the desktop */
+.eb-shelf { position: relative; grid-template-rows: minmax(0, 1fr) auto; }
+.eb-desktop { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-top: 1px solid var(--eb-line); color: var(--eb-faint); font-size: 12px; line-height: 1.35; }
+.eb-desktop span { flex: 1; }
+.eb-desktop button { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 6px; }
+.eb-desktop button:hover { background: var(--eb-lift); color: var(--eb-text); }
+.eb-desktop .eb-i { width: 14px; height: 14px; }
+
+/* who stands on the stage */
+.eb-who-button { max-width: 150px; }
+.eb-who-button .eb-who-word { overflow: hidden; text-overflow: ellipsis; }
+.eb-who-button.eb-nobody { color: #8a7c72; }
+.eb-two-people > button > .eb-i, .eb-look [aria-haspopup] > .eb-i:last-child { width: 12px; height: 12px; color: var(--eb-faint); }
+.eb-look [aria-expanded=true] { background: #ffffff1f; color: #fff; }
+.eb-to { display: grid; place-items: center; color: var(--eb-faint); }
+.eb-to .eb-i { width: 12px; height: 12px; }
+.eb-window { position: absolute; top: 56px; right: 12px; z-index: 4; display: flex; flex-direction: column; gap: 6px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 68px); padding: 10px 14px 12px; border-radius: 11px; border: 1px solid var(--eb-line-strong); background: #171413f7; box-shadow: 0 12px 40px #000a; overflow: hidden auto; overscroll-behavior: contain; }
+.eb-window > * { flex: none; }
+.eb-window > header { margin: -2px -6px 0 0; }
+.eb-window h3 { margin-top: 4px; color: var(--eb-faint); font-size: 12px; font-weight: 500; }
+.eb-window .eb-seg { background: var(--eb-deep); }
+.eb-window .eb-seg button { flex: 1; min-width: 0; padding: 0 4px; }
+.eb-window .eb-knob { grid-template-columns: 78px minmax(0, 1fr) 62px; }
+.eb-skies { flex-wrap: wrap; }
+.eb-window .eb-skies button { flex: 1 0 30%; justify-content: flex-start; padding: 0 8px; }
+.eb-window .eb-skies .eb-word { display: inline !important; }
+.eb-window .eb-why { color: #ecc9ae; }
+.eb-leads { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; margin-bottom: 5px; padding: 0 9px 0 11px; border-radius: 8px; border: 1px solid var(--eb-line-strong); background: var(--eb-raised); color: var(--eb-dim); font-size: 13px; }
+.eb-leads:hover { border-color: #6b5d53; background: var(--eb-lift); }
+.eb-leads > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; color: var(--eb-text); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.eb-leads .eb-i { width: 14px; height: 14px; color: var(--eb-faint); }
+@container eb-stage (max-width: 700px) { .eb-look .eb-who-word { display: none; } }
+@container eb-stage (max-width: 420px) { .eb-window { top: 50px; right: 8px; width: calc(100% - 16px); max-height: calc(100% - 56px); } }
+
+/* the settings of a movement */
+.eb-head-move .eb-head-pic { display: grid; place-items: center; color: var(--c); }
+.eb-head-move .eb-head-pic .eb-i { width: 28px; height: 28px; }
+.eb-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.eb-three + .eb-why, .eb-part > .eb-leads { margin-top: 9px; }
+.eb-own-fades { margin-top: 8px; color: var(--eb-text); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* G, R and S */
+.eb-in-hand { position: absolute; left: 50%; bottom: 16px; z-index: 5; translate: -50%; display: grid; justify-items: center; gap: 2px; max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--eb-line-strong); background: #171413f2; color: var(--eb-dim); font-size: 12px; text-align: center; pointer-events: none; }
+.eb-in-hand b { color: var(--eb-text); font-size: 13.5px; font-weight: 620; white-space: pre; }
+
+@media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
+  /* nobody installs it on a phone */
+  .eb-desktop { display: none; }
+  .eb-cast { --eb-row: 36px; }
+}
+@media (pointer: coarse) {
+  .eb-cast { --eb-row: 44px; }
+  .eb-cast-head { height: 44px; }
+  .eb-more-moves { height: 44px; padding: 0 10px; }
+  .eb-move-line { min-height: 44px; }
+  .eb-leads { height: 44px; }
+  .eb-stance { min-width: 44px; }
+  .eb-move .eb-end { width: 22px; display: none; }
+  .eb-move .eb-left { left: -11px; }
+  .eb-move .eb-rightend { right: -11px; }
+  .eb-move.eb-picked .eb-end { display: block; }
+  .eb-move .eb-end::after { left: 9px; }
+  .eb-own-fades { min-height: 44px; }
+  .eb-desktop button { width: 44px; height: 44px; }
+  .eb-window .eb-knob { grid-template-columns: 74px minmax(0, 1fr) 62px; }
+}

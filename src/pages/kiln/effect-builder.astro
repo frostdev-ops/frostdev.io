@@ -11,7 +11,7 @@ import '../../lib/effect-builder/ui/styles.css';
   path="/kiln/effect-builder"
 >
   <div class="eb" id="effect-builder" data-assets="/projects/kiln/effect-builder" data-guide="/kiln/wiki/blocks#vfx"
-    data-library-page="https://www.nexusmods.com/enshrouded/mods/559"
+    data-library-page="https://www.nexusmods.com/enshrouded/mods/559" data-desktop="/kiln/glimmer"
   >
     <header class="eb-bar"><h1>Effect <em>Builder</em></h1></header>
     <div class="eb-first">
@@ -25,6 +25,7 @@ import '../../lib/effect-builder/ui/styles.css';
     <div>
       <h3>How it works</h3>
       <p>Pick effects on the left and put them on the time line. Change their color, size, speed and place, and watch them on a figure as tall as a player.</p>
+      <p>Let the caster and the target do something: cast, roll, be hit. Their movements lie on the time line with the effects, and what is cast stays in the hand.</p>
       <p>Open an effect to change its layers: other pictures, other motions, other colors from birth to end.</p>
       <p>Bring pictures of your own: a drawing, a sprite sheet or a GIF, dropped on the page or pasted. Give anything keyframes, and it moves, turns, grows and changes color the way you say.</p>
     </div>
@@ -42,10 +43,14 @@ import '../../lib/effect-builder/ui/styles.css';
         <dt><kbd>Enter</kbd></dt><dd>On a row of the time line: open the effect</dd>
         <dt><kbd>Ctrl</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>On a row: shorter or longer</dd>
         <dt><kbd>Alt</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>On a row: move it up or down</dd>
-        <dt><kbd>R</kbd></dt><dd>Record: what you move or change becomes a keyframe at the time marker</dd>
+        <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>On a movement: earlier or later. With Ctrl: shorter or longer. With Alt: this part of a sequence alone</dd>
+        <dt><kbd>G</kbd><kbd>R</kbd><kbd>S</kbd></dt><dd>Move, turn or size the chosen effect with the pointer. Then X, Y or Z for one way, or a number</dd>
+        <dt><kbd>F</kbd><kbd>A</kbd></dt><dd>Look at the chosen effect, or at everything. 1, 3, 7 and 0 look from the front, the side, above and behind</dd>
+        <dt><kbd>K</kbd></dt><dd>Record: what you move or change becomes a keyframe at the time marker</dd>
         <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>On a keyframe: earlier or later. With Shift: faster. Up and down go to the next track</dd>
-        <dt><kbd>Ctrl</kbd><kbd>C</kbd></dt><dd>Copy the picked keyframes</dd>
-        <dt><kbd>Ctrl</kbd><kbd>V</kbd></dt><dd>Paste keyframes at the time marker, or a picture of your own</dd>
+        <dt><kbd>Ctrl</kbd><kbd>C</kbd></dt><dd>Copy the picked keyframes, or the picked movement</dd>
+        <dt><kbd>Ctrl</kbd><kbd>D</kbd></dt><dd>Duplicate what is chosen</dd>
+        <dt><kbd>Ctrl</kbd><kbd>V</kbd></dt><dd>Paste keyframes or movements at the time marker, or a picture of your own</dd>
         <dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Undo. With Shift: redo</dd>
         <dt><kbd>Delete</kbd></dt><dd>Remove what is chosen</dd>
         <dt><kbd>Esc</kbd></dt><dd>One step back</dd>

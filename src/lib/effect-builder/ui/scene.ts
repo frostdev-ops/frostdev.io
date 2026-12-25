@@ -3,6 +3,7 @@
 import type { Library, Project } from '../types.ts';
 import { effectNamed } from '../model/library.ts';
 import { effectOf, openStep } from '../model/project.ts';
+import { ENDS, withActor } from '../model/staging.ts';
 import { flightOf, spanOf, stepGlow } from './light.ts';
 import type { Studio } from './state.ts';
 
@@ -10,6 +11,8 @@ export interface Scene {
   /** changes when another thing is on the stage, not when it is edited */
   key: string;
   project: Project;
+  /** the project it is a part of, when it is not all of it */
+  whole?: Project;
   step: string | null;
   layer: number | null;
   /** the second of the project at which the stage begins */
@@ -20,7 +23,7 @@ export interface Scene {
 }
 export function sceneOf(studio: Studio): Scene {
   const { project, preview, opened, step, alone, part, library } = studio;
-  if (preview) return { key: `look ${preview.name}`, project: preview.project, step: null, layer: null, origin: 0, rows: 0, pace: 1 };
+  if (preview) return { key: `look ${preview.name}`, project: lookedAt(project, preview.project), step: null, layer: null, origin: 0, rows: 0, pace: 1 };
   if (!step || !opened) return { key: 'all', project, step: step && alone === 'step' ? step.id : null, layer: null, origin: 0, rows: 0, pace: 1 };
   const at = step.at / 1000, pace = step.speed;
   if (alone === 'all') return { key: 'all', project, step: null, layer: null, origin: 0, rows: at, pace };
@@ -30,7 +33,12 @@ export function sceneOf(studio: Studio): Scene {
     const { project: open, name } = openStep(shown, library, step.id), own = open.own[name];
     shown = { ...open, own: { ...open.own, [name]: { ...own, off: (own.block.particles ?? []).map((_, i) => i) } } };
   }
-  return { key: `in ${step.id}`, project: shown, step: step.id, layer: alone === 'part' && typeof part === 'number' ? part : null, origin: at, rows: at, pace };
+  return { key: `in ${step.id}`, project: shown, whole: project, step: step.id, layer: alone === 'part' && typeof part === 'number' ? part : null, origin: at, rows: at, pace };
+}
+
+/** Something that is only looked at stands on the stage of the project, where everybody just stands. */
+function lookedAt({ stage }: Project, preview: Project): Project {
+  return ENDS.reduce((p, end) => withActor(p, end, ({ moves: _, ...a }) => a), stage ? { ...preview, stage } : preview);
 }
 
 /** The moment at which there is the most to see, in seconds. */

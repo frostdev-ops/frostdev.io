@@ -2,7 +2,9 @@
 import type { Layer, Library, Light, Motion, Picture, Project, Step } from '../types.ts';
 import { effectNamed, sequenceNamed } from '../model/library.ts';
 import { addStep, copyStep, effectOf, History, keysLostBy, layersOf, newProject, openStep, ownOf, removeStep, renameProject, setLayer, setLight, updateStep, type Row, type StepChange, type Used } from '../model/project.ts';
+import { MOST_OWN, MOST_STEPS } from '../model/share.ts';
 import { addText, fromText } from '../model/words.ts';
+import { Acting, type ListOpen } from './acting.ts';
 import { FIRST, newRow, placeForNew } from './choices.ts';
 import { Keying } from './keying.ts';
 import { spanOf } from './light.ts';
@@ -52,12 +54,15 @@ interface Events {
   rest: null;
   /** the chosen effect got a new motion: it plays once when nothing runs */
   once: null;
+  /** another project took the place of this one */
+  arrived: Project;
 }
 
 export class Studio {
   readonly data: Data;
   readonly library: Library;
   readonly keying: Keying;
+  readonly acting: Acting;
   clock: Clock = { playing: false, time: 0 };
   chosen: string | null = null;
   opened = false;
@@ -73,6 +78,7 @@ export class Studio {
     this.#history = new History(start ?? newProject());
     this.chosen = this.project.steps[0]?.id ?? null;
     this.keying = new Keying(this);
+    this.acting = new Acting(this);
   }
 
   on<K extends keyof Events>(event: K, listener: (value: Events[K]) => void): void {
@@ -109,11 +115,20 @@ export class Studio {
   get canRedo(): boolean {
     return this.#history.canRedo;
   }
-  /** Changes with the same key, one after the other, are one step back. */
-  change(next: Project, key: string | null = null): void {
-    if (next === this.project) return;
+  /** Changes with the same key, one after the other, are one step back. false: it was not taken, because a project has an end: what is over it would
+      be gone when the project is opened again. */
+  change(next: Project, key: string | null = null): boolean {
+    if (next === this.project) return true;
+    const full = tooMuch(this.project, next);
+    if (full) {
+      this.chosen = this.step?.id ?? this.project.steps.at(-1)?.id ?? null;
+      this.note({ kind: 'warn', text: full });
+      this.touched();
+      return false;
+    }
     this.#history.set(next, key);
     this.#changed();
+    return true;
   }
   /** A drag is over: the next change is a step of its own. */
   settle(): void {
@@ -139,7 +154,9 @@ export class Studio {
   #changed(): void {
     this.#endPreview();
     const { steps } = this.project;
-    if (!steps.some((s) => s.id === this.chosen)) {
+    this.acting.tidy();
+    // with a movement picked no effect is
+    if (this.chosen === null ? !this.acting.pick : !steps.some((s) => s.id === this.chosen)) {
       this.chosen = steps.at(-1)?.id ?? null;
       this.opened = false;
       this.alone = 'all';
@@ -154,9 +171,11 @@ export class Studio {
     this.chosen = project.steps[0]?.id ?? null;
     this.opened = false;
     this.alone = 'all';
+    this.acting.pick = this.acting.open = null;
     this.#history.close();
     this.change(project);
     this.#history.close();
+    this.#tell('arrived', project);
   }
 
   // ---- steps ----------------------------------------------------------------------------------------------------------------
@@ -171,11 +190,27 @@ export class Studio {
   }
   choose(id: string | null): void {
     this.#endPreview();
+    this.acting.pick = null;
     if (id !== this.chosen) {
       this.chosen = id;
       this.part = 0;
       if (!id) this.opened = false;
     }
+    this.touched();
+  }
+  /** The list of movements, or null: none. */
+  openList(list: ListOpen | null): void {
+    this.#endPreview();
+    this.acting.open = list;
+    this.touched();
+  }
+  /** No effect is chosen: a movement is picked in its place. */
+  letGo(): void {
+    this.#endPreview();
+    this.chosen = null;
+    this.opened = false;
+    this.alone = 'all';
+    this.part = 0;
     this.touched();
   }
   editStep(change: StepChange, key?: string, id = this.chosen): void {
@@ -185,9 +220,9 @@ export class Studio {
     // a track that is full takes nothing, and nothing is no step back
     if (Object.keys(now).length) this.change(updateStep(this.project, step.id, now), key ? `${id}:${key}` : null);
   }
-  /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds.
+  /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds; null: there was no room.
       base: the project it goes into when that is another one than now, so that both are one step back. */
-  add(name: string, at?: number, base = this.project, change: StepChange = {}): number {
+  add(name: string, at?: number, base = this.project, change: StepChange = {}): number | null {
     const step = this.step;
     const place = at ?? placeForNew({ ...this.#now(), project: this.project, chosen: step && { step, ends: spanOf(this.library, this.project, step).ends } });
     const start = Math.max(0, Math.round(place));
@@ -196,21 +231,23 @@ export class Studio {
       if (!ids.length) return start;
       this.chosen = ids[0];
       // a project that begins with a ready sequence is called like it
-      this.#fresh(project.steps.length === ids.length && project.name === newProject().name ? renameProject(project, name) : project);
+      if (!this.#fresh(project.steps.length === ids.length && project.name === newProject().name ? renameProject(project, name) : project)) return null;
     } else {
       const { project, id } = addStep(base, name, { ...newRow(this.library, effectOf(base, this.library, name)), at: start, ...change });
       this.chosen = id;
-      this.#fresh(project);
+      if (!this.#fresh(project)) return null;
     }
     return start;
   }
-  #fresh(project: Project): void {
+  #fresh(project: Project): boolean {
     this.opened = false;
     this.alone = 'all';
     this.part = 0;
+    this.acting.pick = null;
     this.settle();
-    this.change(project);
+    const taken = this.change(project);
     this.settle();
+    return taken;
   }
   #now(): Clock {
     // while something is only looked at, its clock says nothing about the project
@@ -219,6 +256,7 @@ export class Studio {
   copy(id = this.chosen): void {
     if (!id) return;
     const copied = copyStep(this.project, id);
+    this.acting.pick = null;
     this.chosen = copied.id;
     this.change(copied.project);
   }
@@ -238,6 +276,7 @@ export class Studio {
   open(id = this.chosen, part: Part = 0): void {
     if (!id) return;
     this.#endPreview();
+    this.acting.pick = null;
     this.chosen = id;
     this.opened = true;
     this.part = part;
@@ -281,7 +320,7 @@ export class Studio {
     if (next === project) return;
     if (part !== undefined) this.part = part;
     if (project !== before) this.settle();
-    this.change(next, key ? `${name}:${key}` : null);
+    if (!this.change(next, key ? `${name}:${key}` : null)) return;
     if (project !== before) this.note({ text: `This is now your own effect, ${name}. Your mod takes its files along.`, action: this.back() });
   }
   editLayer(change: Partial<Layer>, key?: string): void {
@@ -330,3 +369,10 @@ export class Studio {
 /** What somebody sees who comes for the first time. */
 export const firstProject = (library: Library): Project =>
   sequenceNamed(library, FIRST.sequence) ? fromText(library, FIRST.sequence).project : library.effects.length ? addStep(newProject(), library.effects[0].name).project : newProject();
+
+/** What to say when a change would make a project larger than one can be. null: it has room. */
+function tooMuch(now: Project, next: Project): string | null {
+  const steps = next.steps.length, own = Object.keys(next.own).length;
+  if (steps > MOST_STEPS && steps > now.steps.length) return `A project holds ${MOST_STEPS} effects on the time line at most, so this one was not added.`;
+  return own > MOST_OWN && own > Object.keys(now.own).length ? `A project holds ${MOST_OWN} effects of its own at most, so this one was not made.` : null;
+}

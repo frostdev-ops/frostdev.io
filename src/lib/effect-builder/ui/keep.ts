@@ -1,9 +1,11 @@
 // What the browser keeps, so that nothing is lost on a reload: the project and how the stage is set. Nothing is sent anywhere.
-import type { Library, Project, StageLook } from '../types.ts';
+import type { Library, Project, Sky } from '../types.ts';
+import { actorOf, ANIMAL, PERSON, SKIES, withStage } from '../model/staging.ts';
 import { modIdOf } from '../model/names.ts';
 import { fromFile, readProject, toFile } from '../model/share.ts';
 
 const PROJECT = 'effect-builder:project';
+/** how the stage was set before it was a part of the project */
 const LOOK = 'effect-builder:look';
 // A project with pictures of one's own does not fit localStorage. It is kept in IndexedDB (database "effect-builder", store "draft",
 // key "project"), and under PROJECT stands only this word that says so, or the word and what was changed right before the page was left.
@@ -124,19 +126,24 @@ export function keptProject(library: Library): Project | null {
   return early ? (there = readProject(library, lastOf(early, text.slice(ELSEWHERE.length))).project) : null;
 }
 
-const SKIES: readonly string[] = ['day', 'night', 'black'], FIGURES: readonly string[] = ['person', 'animal', 'none'];
-export const keepLook = (look: Pick<StageLook, 'sky' | 'figure'>): void => void write(LOOK, JSON.stringify({ sky: look.sky, figure: look.figure }));
-export function keptLook(): Pick<StageLook, 'sky' | 'figure'> {
-  const look = { sky: 'night', figure: 'person' } as Pick<StageLook, 'sky' | 'figure'>;
+/** The sky and the figure somebody chose while these were kept beside the project: they go into it, once. */
+export function withOldLook(project: Project): Project {
+  const text = read(LOOK);
+  if (text === null) return project;
   try {
-    const kept = JSON.parse(read(LOOK) ?? '{}') as Record<string, string>;
-    if (SKIES.includes(kept.sky)) look.sky = kept.sky as StageLook['sky'];
-    if (FIGURES.includes(kept.figure)) look.figure = kept.figure as StageLook['figure'];
+    localStorage.removeItem(LOOK);
+    if (project.stage) return project;
+    const { sky, figure } = JSON.parse(text) as Record<string, string>, model = { person: PERSON, animal: ANIMAL }[figure];
+    return withStage(project, { ...(SKIES.includes(sky as Sky) ? { sky: sky as Sky } : {}), ...(model ? { caster: actorOf(model) } : figure === 'none' ? { caster: null } : {}) });
   } catch {
     // somebody else wrote it
+    return project;
   }
-  return look;
 }
+const NO_DESKTOP = 'effect-builder:no-desktop';
+/** Whether the line about the program for the desktop was sent away. */
+export const desktopSentAway = (): boolean => read(NO_DESKTOP) !== null;
+export const sendDesktopAway = (): void => void write(NO_DESKTOP, '1');
 
 const MOD = 'effect-builder:mod';
 /** The id somebody gave their mod, for the code of the export. */

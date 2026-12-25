@@ -1,5 +1,8 @@
 // A stage without a picture: only its clock. It stands in where the browser has no WebGL 2, so that the time line and everything else still work.
 import type { Library, Project, Stage, StageEvents } from '../types.ts';
+import { listOf } from '../model/figures.ts';
+import { endOf } from '../model/moves.ts';
+import { ENDS, stageOf, usualStage } from '../model/staging.ts';
 import { spanOf } from './light.ts';
 
 /** How long everything takes; what has no end counts for a while. */
@@ -10,6 +13,8 @@ export function lengthOfAll(library: Library, project: Project): number {
   });
   return Math.max(0.5, ...ends);
 }
+/** Seconds until the movements of the two on the stage are over. 0: there are none. */
+export const actedUntil = (project: Project): number => Math.max(...ENDS.map((end) => { const a = stageOf(project)[end]; return a ? endOf(a, listOf(a)) / 1000 : 0; }));
 
 export function quietStage(library: Library, still: boolean): Stage {
   const heard: { [K in keyof StageEvents]: Set<(value: StageEvents[K]) => void> } = { time: new Set(), stats: new Set(), state: new Set(), context: new Set(), missing: new Set() };
@@ -37,8 +42,10 @@ export function quietStage(library: Library, still: boolean): Stage {
     get playing() { return plays; },
     get time() { return time; },
     get length() { return long; },
-    async show(project) {
-      long = lengthOfAll(library, project);
+    turn: false,
+    turned: false,
+    async show(project, _, whole = project) {
+      long = Math.max(lengthOfAll(library, project), whole === project ? actedUntil(project) : 0);
       time = Math.min(time, long);
       said();
       wake();
@@ -62,7 +69,8 @@ export function quietStage(library: Library, still: boolean): Stage {
       heard[event].add(listener);
       return () => void heard[event].delete(listener);
     },
-    look() {}, frame() {}, solo() {}, resize() {},
+    view: () => usualStage().camera,
+    from() {}, attempt() {}, frame() {}, solo() {}, resize() {},
     still: () => Promise.reject(new Error('no picture')),
     dispose() { cancelAnimationFrame(asked); },
   };
