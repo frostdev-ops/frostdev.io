@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.33",
-  "latestId": "dev-33-33",
-  "totalCount": 162,
+  "latestVersion": "0.2.0-dev.33.34",
+  "latestId": "dev-33-34",
+  "totalCount": 163,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 34,
-      "latest": "0.2.0-dev.33.33",
-      "latestId": "dev-33-33",
+      "count": 35,
+      "latest": "0.2.0-dev.33.34",
+      "latestId": "dev-33-34",
       "latestDate": "2026-12-25",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,33 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.34",
+      "id": "dev-33-34",
+      "short": "dev.33.34",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-25",
+      "title": "Mods change your character's body, and darker nights",
+      "summary": "Mods can now change your character's body, make nights darker and read the game's data on any server, and several faults are repaired. Kiln is the framework for Enshrouded mods. Mod API 0.2.79.",
+      "apiVersion": "0.2.79",
+      "apiUnchanged": false,
+      "changeCount": 17,
+      "sectionKinds": [
+        "other",
+        "players",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Moving your saves to another PC",
+        "The player's body (experimental, KILNX037)",
+        "boot.GameData.Read in OnBoot no longer needs a boot snapshot",
+        "NightLight (server) and ClientNightLight (client)"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.34"
+    },
     {
       "version": "0.2.0-dev.33.33",
       "id": "dev-33-33",
