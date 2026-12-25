@@ -111,7 +111,7 @@ export class Keying {
       lost = next.lost !== null;
       return next.project;
     }, key && `${it.index}:keys ${key}`);
-    if (lost) studio.note({ text: 'Your keyframes take the place of the motion this layer had. A layer has one or the other.', action: { label: 'Undo', run: () => studio.undo() } });
+    if (lost) studio.note({ text: 'Your keyframes take the place of the motion this layer had. A layer has one or the other.', action: studio.back() });
   }
   set(it: Subject, id: TrackId, at: number, to: Value, key?: string): void {
     if (this.#room(it, id, at)) this.edit(it, withKey(it.kind, it.keys, id, at, to), key);
@@ -234,7 +234,7 @@ export class Keying {
     if (!it?.keys) return;
     const count = countKeys(it.kind, it.keys);
     this.edit(it, undefined);
-    this.#studio.note({ text: count === 1 ? 'The key is gone.' : `${count} keys are gone.`, action: { label: 'Undo', run: () => this.#studio.undo() } });
+    this.#studio.note({ text: count === 1 ? 'The key is gone.' : `${count} keys are gone.`, action: this.#studio.back() });
   }
   /** curved, loop, around, vary: what is said of all keys together. */
   say(it: Subject, change: Record<string, boolean | number | undefined>, key?: string): void {

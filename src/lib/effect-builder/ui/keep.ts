@@ -6,7 +6,7 @@ import { fromFile, readProject, toFile } from '../model/share.ts';
 const PROJECT = 'effect-builder:project';
 const LOOK = 'effect-builder:look';
 // A project with pictures of one's own does not fit localStorage. It is kept in IndexedDB (database "effect-builder", store "draft",
-// key "project"), and under PROJECT stands only this word that says so.
+// key "project"), and under PROJECT stands only this word that says so, or the word and what was changed right before the page was left.
 const ELSEWHERE = 'indexeddb';
 const DATABASE = 'effect-builder', STORE = 'draft', DRAFT = 'project';
 
@@ -55,14 +55,17 @@ function draft<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBR
   });
 }
 const soon = <T>(value: Promise<T>): Promise<T | undefined> => Promise.race([value, new Promise<undefined>((done) => setTimeout(done, 4000))]);
+const elsewhere = (text: string | null): boolean => text?.startsWith(ELSEWHERE) ?? false;
 // Read before the page starts, so that keptProject can answer at once. undefined: it could not be read; null: there is none any more.
-const early: unknown = read(PROJECT) === ELSEWHERE ? await soon(draft('readonly', (s) => s.get(DRAFT)).then((kept: unknown) => kept ?? null)).catch(() => undefined) : null;
+const early: unknown = elsewhere(read(PROJECT)) ? await soon(draft('readonly', (s) => s.get(DRAFT)).then((kept: unknown) => kept ?? null)).catch(() => undefined) : null;
 /** There may be a draft in IndexedDB that could not be read: nothing is written over the word that points to it. */
 export const unread = early === undefined;
 
 let writing: Promise<boolean> = Promise.resolve(true), failed = false;
 /** whether IndexedDB may hold a draft, and the number of the last keepProject */
-let drafted = read(PROJECT) === ELSEWHERE, latest = 0;
+let drafted = elsewhere(read(PROJECT)), latest = 0;
+/** the last project that is in IndexedDB for certain */
+let there: Project | null = null;
 
 /** Keeps the project. false: this browser did not (keptLater says it for what goes to IndexedDB, which takes a moment). */
 export function keepProject(project: Project): boolean {
@@ -73,15 +76,16 @@ export function keepProject(project: Project): boolean {
     // behind a write that is under way; the draft is not read any more, so it does not matter if it stays
     if (kept && drafted) {
       drafted = false;
+      there = null;
       writing = writing.then(() => draft('readwrite', (s) => s.delete(DRAFT))).then(() => true, () => true);
     }
     failed = false;
     return kept;
   }
-  if (typeof indexedDB === 'undefined') return false;
   drafted = true;
   writing = writing
     .then(() => draft('readwrite', (s) => s.put(project, DRAFT)))
+    .then(() => void (there = project))
     // The word only once the draft is there: until then the last one without pictures stays. Not when something newer was kept since.
     .then(() => mine !== latest || write(PROJECT, ELSEWHERE), () => false)
     .then((kept) => ((failed = !kept), kept));
@@ -90,10 +94,34 @@ export function keepProject(project: Project): boolean {
 /** Whether the last keepProject got there. */
 export const keptLater = (): Promise<boolean> => writing;
 
+const hasNewPicture = (project: Project): boolean => Object.entries(project.pictures ?? {}).some(([path, p]) => there?.pictures?.[path]?.png !== p.png);
+/** A picture that is not in IndexedDB yet is lost when the page is left before it got there: such a project is kept without waiting for more. */
+export const isUrgent = (project: Project): boolean => !failed && hasNewPicture(project);
+/** The page may be gone before IndexedDB is done. The pictures are there since the last time, so all else is written beside the word, at once. */
+export function leaveProject(project: Project): void {
+  const own = Object.entries(project.pictures ?? {});
+  if (unread || !own.length || project === there || hasNewPicture(project)) return;
+  write(PROJECT, ELSEWHERE + JSON.stringify({ ...project, pictures: Object.fromEntries(own.map(([path, p]) => [path, { ...p, png: p.png.length }])) }));
+}
+/** What was changed last, with the pictures of the draft. Only the draft when they do not belong together: another tab may have written it. */
+function lastOf(kept: unknown, changed: string): unknown {
+  if (!changed) return kept;
+  try {
+    const last = JSON.parse(changed), had = (kept as Project).pictures ?? {};
+    for (const [path, p] of Object.entries<{ png: unknown }>(last.pictures)) {
+      if (!Object.hasOwn(had, path) || had[path].png.length !== p.png) return kept;
+      p.png = had[path].png;
+    }
+    return last;
+  } catch {
+    return kept;
+  }
+}
 export function keptProject(library: Library): Project | null {
   const text = read(PROJECT);
-  if (text === ELSEWHERE) return early ? readProject(library, early).project : null;
-  return text ? fromFile(library, text).project : null;
+  if (!text) return null;
+  if (!elsewhere(text)) return fromFile(library, text).project;
+  return early ? (there = readProject(library, lastOf(early, text.slice(ELSEWHERE.length))).project) : null;
 }
 
 const SKIES: readonly string[] = ['day', 'night', 'black'], FIGURES: readonly string[] = ['person', 'animal', 'none'];

@@ -57,7 +57,7 @@ export function openSheet(root: HTMLElement, studio: Studio): Sheet & { take(fil
     text.value = '';
     if (!seen.length) {
       it.close();
-      studio.note({ text: `${project.name} is open.`, action: { label: 'Undo', run: () => studio.undo() } });
+      studio.note({ text: `${project.name} is open.`, action: studio.back() });
     }
   }
   async function take(f: File): Promise<void> {

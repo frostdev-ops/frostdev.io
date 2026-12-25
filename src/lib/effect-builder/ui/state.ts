@@ -18,7 +18,7 @@ export interface Preview {
 export interface Note {
   text: string;
   /** what the button beside it says and does */
-  action?: { label: string; run: () => void };
+  action?: { label: string; run: () => void; /** what it brings back: once undo brings back something else, the note goes */ to?: Project };
   kind?: 'warn';
 }
 export interface Switch {
@@ -118,6 +118,13 @@ export class Studio {
   /** A drag is over: the next change is a step of its own. */
   settle(): void {
     this.#history.close();
+  }
+  /** The way back for a note about the last change. */
+  back(label = 'Undo'): Note['action'] {
+    return { label, run: () => this.undo(), to: this.#history.before };
+  }
+  get before(): Project | undefined {
+    return this.#history.before;
   }
   undo(): void {
     if (!this.canUndo) return;
@@ -275,7 +282,7 @@ export class Studio {
     if (part !== undefined) this.part = part;
     if (project !== before) this.settle();
     this.change(next, key ? `${name}:${key}` : null);
-    if (project !== before) this.note({ text: `This is now your own effect, ${name}. Your mod takes its files along.`, action: { label: 'Undo', run: () => this.undo() } });
+    if (project !== before) this.note({ text: `This is now your own effect, ${name}. Your mod takes its files along.`, action: this.back() });
   }
   editLayer(change: Partial<Layer>, key?: string): void {
     const at = this.part;
@@ -292,7 +299,7 @@ export class Studio {
     if (lost) this.keysGone();
   }
   keysGone(): void {
-    this.note({ text: 'This motion takes the place of your keyframes. A layer has one or the other.', action: { label: 'Undo', run: () => this.undo() } });
+    this.note({ text: 'This motion takes the place of your keyframes. A layer has one or the other.', action: this.back() });
   }
   editLight(change: Partial<Light>, key?: string): void {
     this.editOwn((project, name) => {

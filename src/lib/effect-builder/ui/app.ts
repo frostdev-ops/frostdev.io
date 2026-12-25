@@ -9,7 +9,7 @@ import { h, icon, pressed, typing } from './dom.ts';
 import { exportSheet, linkOf } from './export-sheet.ts';
 import type { IconName } from './icons.ts';
 import { importSheet, picturesIn } from './import-sheet.ts';
-import { canKeep, keepProject, keptLater, keptProject, unread } from './keep.ts';
+import { canKeep, isUrgent, keepProject, keptLater, keptProject, leaveProject, unread } from './keep.ts';
 import { rowOf } from './keying.ts';
 import { keys } from './keys.ts';
 import { knobs } from './knobs.ts';
@@ -86,7 +86,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     turnTo('time');
     play.introduce(from, bestMoment(library, studio.project, step));
     spoken.textContent = `${name} added, starts at ${from / 1000} seconds. Its keyframes are open.`;
-    studio.note({ text: `${name} is on the stage. Pick a motion below to move it.`, action: { label: 'Undo', run: () => studio.undo() } });
+    studio.note({ text: `${name} is on the stage. Pick a motion below to move it.`, action: studio.back() });
   };
   const bring = importSheet(root, studio, { begin, used: () => turnTo('knobs') });
   const about = ownSheet(root, studio, { begin, used: () => turnTo('knobs'), replace: (path) => bring.open([], path) });
@@ -127,7 +127,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   };
   const fresh = () => {
     studio.replace(newProject());
-    studio.note({ text: 'A new project.', action: { label: 'Undo', run: () => studio.undo() } });
+    studio.note({ text: 'A new project.', action: studio.back() });
   };
   const top = bar(root.querySelector<HTMLElement>('.eb-bar')!, studio, { fresh, open: open.open, share: () => void share(), out: () => out.open() });
 
@@ -160,17 +160,18 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   };
   studio.on('project', () => {
     clearTimeout(later);
-    later = window.setTimeout(keep, 300);
+    later = window.setTimeout(keep, isUrgent(studio.project) ? 0 : 300);
   });
   if (!canKeep()) kept(false);
   else if (unread) studio.note({ kind: 'warn', text: 'Your last project is in this browser, but the browser did not hand it over. Load the page again before you change anything.', action: { label: 'Load the page again', run: () => location.reload() } });
-  addEventListener('pagehide', keep);
+  const leave = () => (keep(), leaveProject(studio.project));
+  addEventListener('pagehide', leave);
   // the browser asks whether one really wants to go
   addEventListener('beforeunload', (e) => {
-    keep();
+    leave();
     if (lost && studio.canUndo) e.preventDefault();
   });
-  document.addEventListener('visibilitychange', () => document.hidden && keep());
+  document.addEventListener('visibilitychange', () => document.hidden && leave());
 
   /** A project that came with the address takes the place of the one that is here, and one step back brings that one again. */
   const fromAddress = () => {
@@ -179,7 +180,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     history.replaceState(history.state, '', location.pathname + location.search);
     if (!project) return studio.note({ kind: 'warn', text: problems[0]?.message ?? 'This link has no project in it.' });
     studio.replace(project);
-    studio.note({ text: `${project.name} came with the link.`, action: mine ? { label: 'Back to mine', run: () => studio.undo() } : undefined });
+    studio.note({ text: `${project.name} came with the link.`, action: mine ? studio.back('Back to mine') : undefined });
   };
   fromAddress();
   addEventListener('hashchange', fromAddress);

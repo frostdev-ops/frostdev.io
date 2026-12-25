@@ -36,7 +36,7 @@ export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: 
     studio.settle();
     studio.change(removePicture(studio.project, studio.library, path));
     studio.settle();
-    studio.note({ text: count ? `${called} is gone. What used it shows soft dots now.` : `${called} is gone.`, action: { label: 'Undo', run: () => studio.undo() } });
+    studio.note({ text: count ? `${called} is gone. What used it shows soft dots now.` : `${called} is gone.`, action: studio.back() });
   });
   const it = sheet(root, 'Your picture', 'eb-owning', h('div', { class: 'eb-own-in' },
     h('div', { class: 'eb-bring-see' }, h('div', { class: 'eb-bring-both' }, h('figure', { class: 'eb-comes-out' }, reel.node)), h('div', { class: 'eb-bring-under' }, grounds.node)),

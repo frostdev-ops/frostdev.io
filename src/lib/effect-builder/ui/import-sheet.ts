@@ -78,7 +78,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
   const whole = h('div', { class: 'eb-reel eb-whole', 'data-ground': 'checker' }, h('div', { class: 'eb-whole-in' }, from, cut, cell));
   const strip = h('div', { class: 'eb-strip', role: 'img', 'aria-label': 'Your frames' });
   const came = h('figure', { class: 'eb-came' }, whole, strip, h('figcaption', {}, 'What you brought'));
-  const reel = film('How it looks in the game'), says = h('figcaption', {});
+  const reel = film('What comes out'), says = h('figcaption', {});
   const result = h('figure', { class: 'eb-comes-out' }, reel.node, says);
   let ground: Ground = 'dark';
   const grounds = groundChoice((next) => (reel.ground((ground = next)), grounds.set(next)));
@@ -173,7 +173,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
     fits.set(made.fit === 'scale');
     reel.show(made);
     const { width, height } = made.picture, bytes = memoryOf(made.picture), f = made.frames;
-    says.textContent = f ? `${made.used} frames, ${Math.round(width / f.columns)} × ${Math.round(height / f.rows)} each` : 'In the game';
+    says.textContent = f ? `${made.used} frames, ${Math.round(width / f.columns)} × ${Math.round(height / f.rows)} each` : 'What comes out';
     fill(cost, h('b', {}, `${width} × ${height}`), ` points, ${memoryText(bytes)} of the memory that all mods share for effect pictures.`, bytes >= LOT ? ' That is a lot for one picture.' : null);
     cost.classList.toggle('eb-a-lot', bytes >= LOT);
     fill(notes, made.notes.map((n) => h('p', { class: n.level === 'note' ? undefined : 'eb-warned' }, icon(n.level === 'note' ? 'check' : 'warn'), h('span', {}, n.message))));
@@ -307,7 +307,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
       studio.change(next.project);
       studio.settle();
       it.close();
-      return studio.note({ text: `${stem(instead!)} has another picture now, everywhere it is used.`, action: { label: 'Undo', run: () => studio.undo() } });
+      return studio.note({ text: `${stem(instead!)} has another picture now, everywhere it is used.`, action: studio.back() });
     }
     const next = addPicture(studio.project, studio.library, wanted, picture);
     if (!next.path) return void no(next.problem!);

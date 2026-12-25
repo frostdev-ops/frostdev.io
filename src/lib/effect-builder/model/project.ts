@@ -378,6 +378,10 @@ export class History<T = Project> {
   get canUndo(): boolean {
     return this.#past.length > 0;
   }
+  /** what undo brings back */
+  get before(): T | undefined {
+    return this.#past.at(-1);
+  }
   get canRedo(): boolean {
     return this.#future.length > 0;
   }
