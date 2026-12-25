@@ -114,14 +114,15 @@ await inPage('it rests while nothing changes', async () => {
 });
 await inPage('it rests while nobody can see it, and goes on after', async () => {
   const { stage, canvas, wait } = window.eb;
+  let n = 0, away = 1;
+  const off = stage.on('time', () => n++), began = performance.now();
   stage.play();
-  await wait(200);
+  for (let i = 0; i < 100 && n < 5; i++) await wait(50);
+  // the browser says that it is out of sight with one of its next pictures; it rests once there is none for as long as five would take
+  const five = performance.now() - began;
   canvas.style.marginTop = '3000px';
-  await wait(200);
-  let n = 0;
-  const off = stage.on('time', () => n++);
-  await wait(400);
-  const away = n;
+  for (let i = 0; i < 10 && away; i++) { n = 0; await wait(Math.max(400, five)); away = n; }
+  n = 0;
   canvas.style.marginTop = '';
   for (let i = 0; i < 50 && n <= 2; i++) await wait(100);      // a slow machine takes its time
   off();
