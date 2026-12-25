@@ -1,8 +1,72 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 32,
+  "count": 33,
   "releases": {
+    "dev-33-32": {
+      "version": "0.2.0-dev.33.32",
+      "id": "dev-33-32",
+      "short": "dev.33.32",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-24",
+      "title": "Hits land again next to mods that react to hits",
+      "summary": "A quick fix for a mistake of ours in 33.31: next to some mods, most hits did nothing. If you play with 33.31, please update. On a dedicated server, the server is what needs it. Mod API 0.2.77, as in 33.31.",
+      "apiVersion": "0.2.77",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Hits land again next to mods that react to hits",
+        "A mod's item could show up without its name",
+        "The hits were checked on our test server with real creatures. Nobody has played with this ver…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.32",
+      "lead": [
+        "A quick fix for a mistake of ours in 33.31: next to some mods, most hits did nothing. If you play with 33.31, please update. On a dedicated server, the server is what needs it. Mod API 0.2.77, as in 33.31."
+      ],
+      "sections": [
+        {
+          "id": "mods-in-the-game",
+          "kind": "other",
+          "title": "Mods in the game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Hits land again next to mods that react to hits",
+                  "body": "In 33.31, most hits of enemies and players did nothing while a mod was installed that changes, stops or watches damage, healing or knockback. Such mods didn't hear of the hits either. It was Kiln's fault, not the mods', and they need no update."
+                },
+                {
+                  "lead": "A mod's item could show up without its name",
+                  "body": "when several things asked for it at the same moment, right after the start. By matenm."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "The hits were checked on our test server with real creatures. Nobody has played with this version yet."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-31": {
       "version": "0.2.0-dev.33.31",
       "id": "dev-33-31",

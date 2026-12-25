@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.31",
-  "latestId": "dev-33-31",
-  "totalCount": 160,
+  "latestVersion": "0.2.0-dev.33.32",
+  "latestId": "dev-33-32",
+  "totalCount": 161,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 32,
-      "latest": "0.2.0-dev.33.31",
-      "latestId": "dev-33-31",
+      "count": 33,
+      "latest": "0.2.0-dev.33.32",
+      "latestId": "dev-33-32",
       "latestDate": "2026-12-24",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,30 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.32",
+      "id": "dev-33-32",
+      "short": "dev.33.32",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-24",
+      "title": "Hits land again next to mods that react to hits",
+      "summary": "A quick fix for a mistake of ours in 33.31: next to some mods, most hits did nothing. If you play with 33.31, please update. On a dedicated server, the server is what needs it. Mod API 0.2.77, as in 33.31.",
+      "apiVersion": "0.2.77",
+      "apiUnchanged": false,
+      "changeCount": 3,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Hits land again next to mods that react to hits",
+        "A mod's item could show up without its name",
+        "The hits were checked on our test server with real creatures. Nobody has played with this ver…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.32"
+    },
     {
       "version": "0.2.0-dev.33.31",
       "id": "dev-33-31",
