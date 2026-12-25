@@ -389,7 +389,9 @@ const STATUS_URL = '/kiln/updates/build/status.json';
       }
       el.note.textContent = stale && state === 'building'
         ? 'The last reading is over a minute old: the numbers below may be behind.'
-        : 'The times beside the stages still to come are how long each took in the last release. The page reads the build every 5 seconds.';
+        : (st.stages?.some((s) => s.expected != null)
+          ? 'The times beside the stages still to come are how long each took in the last release.'
+          : 'The stages run side by side, so the ones still to come have no times of their own.') + ' The page reads the build every 5 seconds.';
     }
 
     async function poll() {
