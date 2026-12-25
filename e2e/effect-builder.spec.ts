@@ -1384,7 +1384,20 @@ test('the stage is not empty for a moment when the time line takes some of its r
 });
 
 // without light only what is round the figures is drawn again: put together of many such parts, the picture has to be the one that is drawn as a whole
-test('figures that moved leave nothing behind in the picture', async ({ page }) => {
+test('figures that moved leave nothing behind in the picture @every', async ({ page }) => {
+  type Drawing = Window & { drawn?: string; count?: number };
+  // the canvas itself is read after each picture: a screenshot can show an earlier one (WebKit)
+  await page.addInitScript(() => {
+    const own = requestAnimationFrame.bind(window), w = window as Drawing;
+    window.requestAnimationFrame = (next) => own((now) => {
+      next(now);
+      const canvas = document.querySelector<HTMLCanvasElement>('.eb-canvas');
+      if (w.count === undefined || !canvas) return;
+      const picture = canvas.toDataURL();
+      // (it is empty again where nothing was drawn since it was shown)
+      if (picture.length > 50_000) [w.drawn, w.count] = [picture, w.count + 1];
+    });
+  });
   const errors = await open(page);
   await started(page);
   await pause(page);
@@ -1394,27 +1407,27 @@ test('figures that moved leave nothing behind in the picture', async ({ page }) 
   await page.getByRole('button', { name: 'Target: Nobody' }).click();
   await page.getByRole('dialog', { name: 'Who is hit' }).getByRole('button', { name: 'Person', exact: true }).click();
   await page.keyboard.press('Escape');
-  const ruler = page.locator('.eb-ruler'), canvas = page.locator('.eb-canvas');
-  // two pictures one after the other that are the same: all has come and nothing moves any more
-  const seen = async (): ReturnType<Locator['screenshot']> => {
-    let last = await canvas.screenshot(), now = last;
-    await expect.poll(async () => { [last, now] = [now, await canvas.screenshot()]; return last.equals(now); }, { timeout: 30_000 }).toBe(true);
-    return now;
+  await page.evaluate(() => { (window as Drawing).count = 0; });
+  /** What was drawn last, once nothing is drawn any more. */
+  const seen = async (): Promise<string> => {
+    let before = -1;
+    await expect.poll(async () => { const count = await page.evaluate(() => (window as Drawing).count!), rests = count > 0 && count === before; before = count; return rests; }, { timeout: 30_000, intervals: [400] }).toBe(true);
+    return page.evaluate(() => (window as Drawing).drawn!);
   };
+  const ruler = page.locator('.eb-ruler');
   await ruler.focus();
-  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
   const start = await seen();
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(120);
   }
-  const parts = await seen();
-  expect(parts.equals(start)).toBe(false);
-  const { width, height } = page.viewportSize()!;
+  const parts = await seen(), { width, height } = page.viewportSize()!;
+  expect(parts === start).toBe(false);
   await page.setViewportSize({ width: width - 40, height: height - 30 });
-  await seen();
+  expect((await seen()) === parts).toBe(false);
   await page.setViewportSize({ width, height });
-  expect((await seen()).equals(parts)).toBe(true);
+  expect((await seen()) === parts, 'put together of parts it is the same picture').toBe(true);
   expect(errors).toEqual([]);
 });
 
