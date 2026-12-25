@@ -16,6 +16,7 @@ const sections = [
   { id: 'crucible', label: 'Crucible' },
   { id: 'kilnwarden', label: 'Kilnwarden' },
   { id: 'kiln-ai', label: 'Kiln AI in wiki & API' },
+  { id: 'effect-builder', label: 'The Effect Builder' },
   { id: 'uploads', label: 'Support uploads' },
   { id: 'others', label: 'Who else is involved' },
   { id: 'choices', label: 'Your choices' },
@@ -45,7 +46,7 @@ const sections = [
             <span>Privacy</span>
           </nav>
           <div class="kp-topbar-meta">
-            <span>Updated <time datetime="2026-12-16">December 16, 2026</time></span>
+            <span>Updated <time datetime="2026-12-24">December 24, 2026</time></span>
           </div>
         </div>
 
@@ -192,6 +193,10 @@ const sections = [
             <p><strong>Through OpenRouter</strong>, the request is handled under <a href="https://openrouter.ai/privacy">OpenRouter's privacy policy</a> and that of the provider it reaches. Kiln AI asks OpenRouter only for providers that don't train on what they are sent, and stops an answer that comes from a model other than the one chosen. For Z.ai's GLM, the usual model, it asks for Z.ai only and stops an answer that comes from anyone else: Z.ai is based in Singapore and runs the model there; OpenRouter lists it as not training on these requests, though it may keep them for a time under its own terms (<a href="https://docs.z.ai/legal-agreement/privacy-policy">Z.ai's privacy policy</a>).</p>
             <p><strong>Through Cloudflare Workers AI</strong>, the request goes from frostdev.io's server to Cloudflare, which runs the model on its own network under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Cloudflare says it does not use what is sent to Workers AI to train models, and does not keep it once the answer is done.</p>
             <p>This covers Kiln AI on the website only. The AI assistants in the Kiln Discord server are separate, as described under <a href="#ai">AI assistants</a> above.</p>
+
+            <h2 id="effect-builder">The Effect Builder</h2>
+            <p>The <a href="/kiln/effect-builder">Effect Builder</a> works in your browser. The effect you are working on, the pictures you import into it and your settings are kept in your browser's own storage on your device, so they are still there when you come back. They are never uploaded. They stay until you replace them or clear this site's data in your browser.</p>
+            <p>A link you copy holds the effect itself and never your pictures. An effect that uses your own pictures is shared as a file instead, and that file contains them. Only the people you give the link or the file to have it.</p>
 
             <h2 id="uploads">Files you upload for support</h2>
             <p>When the Kiln team asks for it, you may get a one-time link to upload a file for support, such as a zip of your game saves, on <code>frostdev.io/kiln/upload/</code>. The link works for a limited time and only for the files it was made for.</p>
