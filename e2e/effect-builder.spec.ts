@@ -1027,6 +1027,411 @@ test('a browser that has no room for the pictures says so and hands over the fil
   expect(errors).toEqual([]);
 });
 
+// ---- the caster and the target ---------------------------------------------------------------------------------------------------
+type End = 'caster' | 'target';
+const moves = (page: Page, end: End = 'caster') => page.locator(`.eb-cast[data-end=${end}] .eb-move`);
+/** Seconds at which each of them begins. */
+const begins = (page: Page, end: End = 'caster') => moves(page, end).evaluateAll((all) => all.map((e) => Number(e.getAttribute('aria-valuenow'))));
+const listOfMoves = (page: Page) => page.getByRole('region', { name: 'Movements' });
+async function addMove(page: Page, name: string, end: End = 'caster'): Promise<void> {
+  if (!(await listOfMoves(page).isVisible())) await page.getByRole('button', { name: `Movement for the ${end}`, exact: true }).click();
+  await listOfMoves(page).getByRole('button', { name: new RegExp(`^Add ${name}`) }).click();
+}
+const kept = (page: Page) => page.evaluate(() => localStorage.getItem('effect-builder:project') ?? '');
+const undo = (page: Page) => page.locator('.eb-bar').getByRole('button', { name: 'Undo', exact: true });
+/** Pulls something with the mouse, so many points to the side. */
+async function pullBy(page: Page, what: Locator, by: number, at?: { x: number; y: number }): Promise<void> {
+  const b = (await what.boundingBox())!, x = b.x + (at?.x ?? b.width / 2), y = b.y + (at?.y ?? b.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + by / 2, y, { steps: 3 });
+  await page.mouse.move(x + by, y, { steps: 3 });
+  await page.mouse.up();
+}
+
+test('a sequence and a movement are put in, pulled, faded, taken apart and taken back', async ({ page }, info) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await addMove(page, 'Channel ahead');
+  await expect(moves(page)).toHaveCount(3);
+  await expect.poll(() => begins(page)).toEqual([0, 0.4, 1.6]);
+  // the next one goes in behind it, and the list stays there for more
+  await expect(listOfMoves(page)).toContainText('Goes in at 2.2 s, after Channel ahead');
+  await addMove(page, 'Roll ahead');
+  await expect(moves(page)).toHaveCount(4);
+  await page.getByRole('button', { name: 'Close the list' }).click();
+  await expect(listOfMoves(page)).toBeHidden();
+  await expect(page.getByRole('searchbox', { name: 'Search effects' })).toBeVisible();
+
+  // the hold is pulled longer: the end of the sequence goes along, and it is one step back
+  const hold = page.getByRole('slider', { name: /^Hold the hands ahead, Hold of Channel ahead/ }), end = page.getByRole('slider', { name: /^Let go/ }), start = page.getByRole('slider', { name: /^Raise the hands/ });
+  await hold.click();
+  await expect(page.locator('.eb-knobs h2')).toHaveText('Hold the hands ahead');
+  await pullBy(page, hold.locator('.eb-rightend'), 60);
+  await expect.poll(async () => Number(await end.getAttribute('aria-valuenow'))).toBeGreaterThan(1.7);
+  const late = Number(await end.getAttribute('aria-valuenow'));
+  await page.screenshot({ path: info.outputPath('pulled.png') });
+  await undo(page).click();
+  await expect(end).toHaveAttribute('aria-valuenow', '1.6');
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(end).toHaveAttribute('aria-valuenow', String(late));
+  // pulled by its middle all of it goes, as one
+  await pullBy(page, hold, 90);
+  await expect.poll(async () => Number(await start.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+  const [a, b, c] = await Promise.all([start, hold, end].map(async (x) => Number(await x.getAttribute('aria-valuenow'))));
+  expect(b! - a!).toBeCloseTo(0.4, 2);
+  expect(c! - a!).toBeCloseTo(late, 2);
+
+  // its fade, on the time line and as a number
+  const fade = page.getByRole('textbox', { name: 'In, seconds' });
+  await expect(fade).toHaveValue('0.1');
+  await pullBy(page, hold.locator('.eb-fade-knob').first(), 40);
+  await expect.poll(async () => Number(await fade.inputValue())).toBeGreaterThan(0.15);
+  await page.getByRole('button', { name: 'Fade as in the game' }).click();
+  await expect(fade).toHaveValue('0.1');
+  await page.getByRole('textbox', { name: 'Length, seconds' }).fill('3');
+  await page.keyboard.press('Enter');
+  await expect(hold).toHaveAttribute('aria-valuetext', /lasts 3 seconds/);
+
+  // a part alone, one in the place of another, and none
+  await page.getByRole('button', { name: 'Take it apart' }).click();
+  await expect(page.getByRole('slider', { name: /^Hold the hands ahead, on top/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Replace with' }).click();
+  await listOfMoves(page).getByRole('button', { name: /^Replace with Flinch/ }).click();
+  await expect(page.locator('.eb-knobs h2')).toHaveText('Flinch');
+  await page.keyboard.press('Delete');
+  await expect(moves(page)).toHaveCount(3);
+  // all of it is kept, with the effects
+  await expect.poll(() => kept(page)).toContain('plain:roll');
+  await page.reload();
+  await expect(moves(page)).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
+test('a movement is pulled out of the list, and whoever is hit does something too', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await page.getByRole('button', { name: 'Target: Nobody' }).click();
+  const who = page.getByRole('dialog', { name: 'Who is hit' });
+  await who.getByRole('button', { name: 'Person', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Target: Person' })).toBeVisible();
+  await who.getByRole('button', { name: /^Movements/ }).click();
+  await expect(who).toBeHidden();
+  const lane = (await page.locator('.eb-ruler').boundingBox())!, line = listOfMoves(page).getByRole('button', { name: /^Add Be hit/ }), from = (await line.boundingBox())!;
+  await page.mouse.move(from.x + 40, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 70, from.y + 40, { steps: 3 });
+  await page.mouse.move(lane.x + lane.width / 2, lane.y + 40, { steps: 5 });
+  await page.mouse.up();
+  await expect(moves(page, 'target')).toHaveCount(1);
+  expect((await begins(page, 'target'))[0]).toBeGreaterThan(0.3);
+  // an animal can't: what it can't do is taken out and said, and comes back with one step
+  await page.getByRole('button', { name: 'Target: Person' }).click();
+  await who.getByRole('button', { name: 'Animal', exact: true }).click();
+  await expect(moves(page, 'target')).toHaveCount(0);
+  await expect(page.locator('.eb-news')).toContainText('taken out');
+  await page.locator('.eb-news').getByRole('button', { name: 'Undo' }).click();
+  await expect(moves(page, 'target')).toHaveCount(1);
+  // Escape closes the window and nothing else
+  await page.keyboard.press('Escape');
+  await expect(who).toBeHidden();
+  await expect(moves(page, 'target')).toHaveCount(1);
+  // the sky and the ground are part of the project
+  await page.getByRole('button', { name: 'Sky and ground: Night' }).click();
+  await page.getByRole('button', { name: 'Dusk', exact: true }).click();
+  await page.getByRole('button', { name: 'Stone', exact: true }).click();
+  await expect.poll(() => kept(page)).toContain('"sky":"dusk"');
+  await page.keyboard.press('Escape');
+  await undo(page).click();
+  await undo(page).click();
+  await expect(page.getByRole('button', { name: 'Sky and ground: Night' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Backspace and Escape in a field belong to the field', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
+  await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
+  await addMove(page, 'Channel ahead');
+  await page.getByRole('button', { name: 'Close the list' }).click();
+  await moves(page).nth(1).click();
+  const same = async (what: string) => {
+    expect(await moves(page).count(), what).toBe(3);
+    expect(await rows(page).filter({ hasText: 'hit-star' }).count(), what).toBe(1);
+  };
+  const fields: [string, Locator][] = [['the length of a movement', page.getByRole('textbox', { name: 'Length, seconds' })], ['the name of the project', page.locator('.eb-project')], ['the search', page.getByRole('searchbox', { name: 'Search effects' })]];
+  for (const [name, field] of fields) {
+    await field.click();
+    await page.keyboard.press('End');
+    for (const key of ['Backspace', 'Backspace', 'Delete', 'a', 'f', 'g', 'r', 's', 'k', '1', '0', 'Backspace']) await page.keyboard.press(key);
+    await same(name);
+    await page.keyboard.press('Escape');
+    await same(`${name}, Escape`);
+  }
+  // the same in the list of movements, and in a number of an effect
+  await page.getByRole('button', { name: 'Movement for the caster', exact: true }).click();
+  await listOfMoves(page).getByRole('searchbox').fill('roll');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
+  await same('the search for a movement');
+  await page.keyboard.press('Escape');
+  await expect(listOfMoves(page)).toBeHidden();
+  await rows(page).filter({ hasText: 'hit-star' }).click();
+  await page.getByRole('textbox', { name: 'Size, exact' }).click();
+  for (const key of ['Backspace', 'Backspace', 'Backspace', 'Backspace', 'Escape']) await page.keyboard.press(key);
+  await same('the size of an effect');
+  // Record is K now, and R turns
+  await page.locator('.eb-canvas').click({ position: { x: 20, y: 200 } });
+  await page.keyboard.press('k');
+  await expect(page.locator('.eb-recording')).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.eb-recording')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a click on the name of a card does what one on its picture does, and a long list goes to its last line', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  const field = page.getByRole('list', { name: 'Effects', exact: true }), cards = field.locator('.eb-card');
+  await cards.filter({ hasText: 'aura-heal' }).first().locator('.eb-nm').click();
+  await expect(page.locator('.eb-looking')).toContainText('aura-heal');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.eb-looking')).toHaveCount(0);
+  // with the wheel, to the very end
+  await field.hover();
+  await expect.poll(async () => { await page.mouse.wheel(0, 4000); return field.evaluate((e) => e.scrollTop + e.clientHeight >= e.scrollHeight - 1); }).toBe(true);
+  const last = cards.last(), name = (await last.getAttribute('data-id'))!;
+  const box = (await last.locator('.eb-nm').boundingBox())!;
+  await page.mouse.click(box.x + 10, box.y + box.height / 2);
+  await expect(page.locator('.eb-looking')).toContainText(name);
+  await page.keyboard.press('Escape');
+  // the name is pulled onto the time line as the picture is
+  const lane = (await page.locator('.eb-time').boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60, box.y - 20, { steps: 3 });
+  await page.mouse.move(lane.x + lane.width / 2, lane.y + 60, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows(page)).toHaveText([name]);
+  await expect(page.locator('.eb-looking')).toHaveCount(0);
+
+  // the list of movements in a low window
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.getByRole('button', { name: 'Movement for the caster', exact: true }).click();
+  const lines = listOfMoves(page).locator('.eb-move-lines'), final = lines.getByRole('button').last();
+  await lines.hover();
+  await expect.poll(async () => { await page.mouse.wheel(0, 2000); return lines.evaluate((e) => e.scrollTop + e.clientHeight >= e.scrollHeight - 1); }).toBe(true);
+  await expect(final).toBeInViewport({ ratio: 1 });
+  await final.click();
+  await expect(moves(page)).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('movements with the keyboard alone', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  const button = page.getByRole('button', { name: 'Movement for the caster', exact: true });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(listOfMoves(page).getByRole('searchbox')).toBeFocused();
+  await page.keyboard.type('swing');
+  await page.keyboard.press('ArrowDown');
+  await expect(listOfMoves(page).getByRole('button', { name: /^Add Swing/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(moves(page)).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(listOfMoves(page)).toBeHidden();
+  await expect(button).toBeFocused();
+  // on the time line: earlier, later, longer, to the other one, and away
+  const first = moves(page).first(), second = moves(page).nth(1);
+  await second.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(second).toHaveAttribute('aria-valuenow', '1.45');
+  await page.keyboard.press('Control+ArrowRight');
+  await expect(second).toHaveAttribute('aria-valuetext', /lasts 1.25 seconds/);
+  await page.keyboard.press('ArrowUp');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Control+d');
+  await expect(moves(page)).toHaveCount(3);
+  await page.keyboard.press('Control+z');
+  await expect(moves(page)).toHaveCount(2);
+  await first.focus();
+  await page.keyboard.press('Delete');
+  await expect(moves(page)).toHaveCount(1);
+  // who stands there
+  await page.getByRole('button', { name: 'Caster: Person' }).focus();
+  await page.keyboard.press('Enter');
+  const who = page.getByRole('dialog', { name: 'Who casts' });
+  await expect(who).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(who).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('G, R and S take the chosen effect in the hand', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await page.getByRole('searchbox', { name: 'Search effects' }).fill('hit-star');
+  await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
+  await pause(page);
+  const card = page.locator('.eb-in-hand'), box = (await page.locator('.eb-canvas').boundingBox())!, side = page.getByRole('textbox', { name: 'Side, meters' }), size = page.getByRole('textbox', { name: 'Size, exact' });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
+  // a number with one axis
+  for (const key of ['g', 'x', '1', '.', '5']) await page.keyboard.press(key);
+  await expect(card).toContainText('Move to the side');
+  await page.keyboard.press('Enter');
+  await expect(card).toBeHidden();
+  await expect(side).toHaveValue('1.5');
+  // with the pointer, and taken back
+  await page.keyboard.press('g');
+  await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height * 0.7 + 20, { steps: 4 });
+  await expect(side).not.toHaveValue('1.5');
+  await page.keyboard.press('Escape');
+  await expect(side).toHaveValue('1.5');
+  // a press keeps it, and does nothing else
+  for (const key of ['s', '2']) await page.keyboard.press(key);
+  await expect(card).toContainText('Size');
+  await page.mouse.click(box.x + 40, box.y + box.height - 40);
+  await expect(card).toBeHidden();
+  await expect(size).toHaveValue('2');
+  await page.keyboard.press('Control+z');
+  await expect(size).toHaveValue('1');
+  for (const key of ['r', '4', '5', 'Enter']) await page.keyboard.press(key);
+  await expect(page.getByRole('textbox', { name: 'Turned, degrees' })).toHaveValue('45');
+  expect(errors).toEqual([]);
+});
+
+test('what only the desktop shows stays in the project, and is said once and kindly', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors = await open(page), one = { id: 'a', clip: 'clip:0a@1b', at: 100, for: 900, skip: 0, speed: 1, in: null, out: null, row: null, set: null };
+  await started(page);
+  await pause(page);
+  const stage = {
+    sky: 'day', ground: 'grass', caster: { model: 'game:0c11aa', stance: 'clip:0c@1b', moves: [one, { ...one, id: 'b', clip: 'plain:roll', at: 1200, for: null }], holds: [['right_hand', 'my:77aa']], scale: 1 },
+    target: { model: 'file:/home/somebody/wolf.glb', holds: [], scale: 1 }, distance: 8, camera: { at: [0, 1, 0], yaw: 100, pitch: 10, distance: 7, fov: 40 }, turn: false, on_joints: true,
+  };
+  const project = { format: 1, name: 'From the desktop', steps: [{ id: 's1', use: 'hit-star', at: 200 }], own: {}, stage };
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.locator('.eb-opening input[type=file]').setInputFiles({ name: 'a.effect.json', mimeType: 'application/json', buffer: Buffer.from(new TextEncoder().encode(JSON.stringify(project))) });
+  await expect(rows(page).filter({ hasText: 'hit-star' })).toHaveCount(1);
+  await expect(page.locator('.eb-news')).toContainText('Glimmer for desktop shows it');
+  await expect(page.locator('.eb-news').getByRole('button', { name: 'See Glimmer' })).toBeVisible();
+  await expect(moves(page)).toHaveCount(2);
+  await moves(page).first().click();
+  await expect(page.locator('.eb-knobs')).toContainText('This one comes from your game. Glimmer for desktop shows it.');
+  await page.getByRole('button', { name: 'Caster: From your game', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Who casts' })).toContainText('This one comes from your game.');
+  await expect(page.getByRole('dialog', { name: 'Who casts' }).getByRole('link', { name: 'See Glimmer' })).toHaveAttribute('href', '/kiln/glimmer');
+  await page.keyboard.press('Escape');
+  // the file has all of it, a link nothing of somebody's own
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Take it into your mod' }), coming = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: /^The project/ }).click();
+  await sheet.getByRole('button', { name: 'Download', exact: true }).click();
+  const stream = await (await coming).createReadStream(), parts: Uint8Array[] = [];
+  for await (const part of stream) parts.push(part as Uint8Array);
+  const file = JSON.parse(parts.map((p) => new TextDecoder().decode(p)).join(''));
+  expect({ ...file.stage, camera: null }).toEqual({ ...stage, camera: null });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(page.locator('.eb-news')).toContainText('Your own characters and models are not in it');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.goto('about:blank');
+  await page.goto(link);
+  await started(page);
+  await expect(moves(page)).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Caster: From your game', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Target: Person' })).toBeVisible();
+  expect(await kept(page)).not.toContain('somebody');
+  expect(errors).toEqual([]);
+});
+
+test('the stage is not empty for a moment when the time line takes some of its room', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await expect.poll(() => page.locator('.eb-canvas').evaluate((c: HTMLCanvasElement) => c.clientWidth > 800 && Math.abs(c.width / c.clientWidth - c.height / c.clientHeight) < 0.01)).toBe(true);
+  // (whoever watches later is told later, in the same picture of the browser)
+  const seen = page.evaluate(() => new Promise<number>((done) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.eb-canvas')!, { height } = canvas, paper = document.createElement('canvas');
+    [paper.width, paper.height] = [16, 16];
+    new ResizeObserver((_, watcher) => {
+      if (canvas.height === height) return;
+      watcher.disconnect();
+      const pen = paper.getContext('2d')!;
+      pen.drawImage(canvas, 0, 0, 16, 16);
+      done(pen.getImageData(0, 0, 16, 16).data.filter((v, i) => i % 4 < 3 && v > 8).length);
+    }).observe(canvas);
+  }));
+  await page.getByRole('button', { name: 'Target: Nobody' }).click();
+  await page.getByRole('dialog', { name: 'Who is hit' }).getByRole('button', { name: 'Person', exact: true }).click();
+  expect(await seen).toBeGreaterThan(300);
+  expect(errors).toEqual([]);
+});
+
+test('one quiet line about the desktop, and once sent away it stays away', async ({ page }) => {
+  const errors = await open(page), line = page.locator('.eb-desktop');
+  await expect(line).toContainText('Glimmer for desktop is faster and shows your own character');
+  await expect(line.getByRole('link')).toHaveAttribute('href', '/kiln/glimmer');
+  await line.getByRole('button').click();
+  await expect(line).toBeHidden();
+  await page.reload();
+  await expect(page.locator('.eb-stage')).toBeVisible();
+  await expect(line).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('movements with a finger @phone', async ({ page }, info) => {
+  const errors = await open(page), pane = (name: string) => page.getByRole('button', { name, exact: true }).tap();
+  await started(page);
+  await pause(page);
+  const fits = async (what: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), what).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(await small(page), what).toEqual([]);
+    expect(await misplaced(page), what).toEqual([]);
+  };
+  await expect(page.locator('.eb-desktop')).toBeHidden();
+  await pane('Time line');
+  await page.getByRole('button', { name: 'Movement for the caster', exact: true }).tap();
+  await fits('the list');
+  const last = listOfMoves(page).getByRole('button', { name: /^Add/ }).last();
+  await last.scrollIntoViewIfNeeded();
+  await last.tap();
+  await listOfMoves(page).getByRole('button', { name: /^Add Channel ahead/ }).tap();
+  await page.getByRole('button', { name: 'Close the list' }).tap();
+  // back to where the list was opened
+  await expect(page.locator('.eb-time')).toBeVisible();
+  await expect(moves(page)).toHaveCount(4);
+  await pause(page);
+  await moves(page).nth(2).tap();
+  await fits('the time line');
+  await page.screenshot({ path: info.outputPath('time.png') });
+  await pane('Settings');
+  await expect(page.locator('.eb-knobs h2')).toHaveText('Hold the hands ahead');
+  await fits('the settings of a movement');
+  await page.getByRole('button', { name: 'Target: Nobody' }).tap();
+  await page.getByRole('dialog', { name: 'Who is hit' }).getByRole('button', { name: 'Person', exact: true }).tap();
+  await fits('who is hit');
+  await page.screenshot({ path: info.outputPath('who.png') });
+  await page.getByRole('dialog', { name: 'Who is hit' }).getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(page.getByRole('button', { name: 'Target: Person' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('a picture and its keyframes with a finger @phone', async ({ page }, info) => {
   const errors = await open(page);
   await started(page);
