@@ -4,8 +4,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { checkLayerKeys, checkStepKeys, keysModule, KEYS_WORDS, keysTable, moveKey, removeKey, setKey, stepAt, valueAt } from './keys.ts';
+import { importedAt } from './testlib.mjs';
 
-export const TEMPLATE = readFileSync(join(import.meta.dirname, '../../../../public/projects/kiln/effect-builder/files/shaders/build/motion-keys.spv'));
+const built = (name) => readFileSync(join(importedAt, 'files/shaders/build', name));
+export const TEMPLATE = built('motion-keys.spv');
 const near = (a, b, by = 1e-9) => [a].flat().forEach((x, i) => assert.ok(Math.abs(x - [b].flat()[i]) <= by, `${a} and not ${b}`));
 
 test('what comes in is sorted, capped and in range; what says nothing is left out', () => {
@@ -64,7 +66,7 @@ test('the module takes the keys where its slots are, and nothing else changes', 
   let changed = 0;
   for (let i = 0; i < out.length; i += 4) if (Buffer.from(out.buffer, i, 4).readUInt32LE() !== TEMPLATE.readUInt32LE(i)) changed++;
   assert.equal(changed, KEYS_WORDS);
-  assert.deepEqual(TEMPLATE, readFileSync(join(import.meta.dirname, '../../../../public/projects/kiln/effect-builder/files/shaders/build/motion-keys.spv')));
+  assert.deepEqual(TEMPLATE, built('motion-keys.spv'));
   assert.notDeepEqual(out, other);
   // the numbers are there as the table has them
   const floats = new Set(new Float32Array(out.slice().buffer));
@@ -72,6 +74,6 @@ test('the module takes the keys where its slots are, and nothing else changes', 
   // a module that has been filled once is no template any more, and neither is another module
   assert.throws(() => keysModule(out, keys), /is missing|twice/);
   assert.throws(() => keysModule(TEMPLATE.subarray(0, 4000), keys), /is missing|broken/);
-  assert.throws(() => keysModule(readFileSync(join(import.meta.dirname, '../../../../public/projects/kiln/effect-builder/files/shaders/build/motion.spv')), keys), /is missing/);
+  assert.throws(() => keysModule(built('motion.spv'), keys), /is missing/);
   assert.throws(() => keysModule(new Uint8Array(40), keys), /no SPIR-V/);
 });

@@ -134,10 +134,12 @@ test('a damaged, hostile or huge file is refused with a sentence, and odd names 
     view.setUint32(view.getUint32(at + 42, true) + 22, 100, true);
     return zip;
   };
+  // making them takes seconds; refusing them must not
+  const liars = ['project.json', 'vfx/a.png'].map((name) => lying(name, new Uint8Array(300 << 20)));
   const start = performance.now();
-  refused(lying('project.json', new Uint8Array(300 << 20)));
-  refused(lying('vfx/a.png', new Uint8Array(300 << 20)));
-  assert.ok(performance.now() - start < 9000, 'the most of it is making them');
+  for (const liar of liars) refused(liar);
+  const took = performance.now() - start;
+  assert.ok(took < 3000, `refused after ${Math.round(took)} ms`);
   // the list of files says more than there is, or points nowhere
   for (const [from, to] of [[good.length - 12, 0xffff], [good.length - 6, 0xfffffff0]]) {
     const bad = good.slice(), view = new DataView(bad.buffer);

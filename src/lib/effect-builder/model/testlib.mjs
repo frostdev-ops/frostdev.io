@@ -48,11 +48,14 @@ function fromSource(root) {
   return { library, manifest, load: async (name) => new Uint8Array(fs.readFileSync(where[name])) };
 }
 
+/** The imported library's folder below public/: each site has its own name for it. */
+const [listed] = fs.globSync('**/effect-builder/library.json', { cwd: PUBLIC });
+export const importedAt = listed && path.join(PUBLIC, path.dirname(listed));
+
 function imported() {
-  const [found] = fs.globSync('**/effect-builder/library.json', { cwd: PUBLIC });
-  if (!found) return null;
-  const folder = path.join(PUBLIC, path.dirname(found));
-  const library = JSON.parse(fs.readFileSync(path.join(PUBLIC, found), 'utf8'));
+  if (!importedAt) return null;
+  const folder = importedAt;
+  const library = JSON.parse(fs.readFileSync(path.join(folder, 'library.json'), 'utf8'));
   // as the page does it: the pictures are kept as lossless webp and become PNGs again here
   const load = async (name) => {
     const data = new Uint8Array(fs.readFileSync(path.join(folder, library.files[name].original)));
