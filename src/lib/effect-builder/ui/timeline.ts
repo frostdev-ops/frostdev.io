@@ -22,7 +22,7 @@ export interface Timeline {
 const RIGHT = 22;
 const seconds = (v: number): string => `${round(v, 2)} seconds`;
 
-export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: number): void; length(): number; zoomed(times: number): void }): Timeline {
+export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: number): void; by(seconds: number): void; length(): number; zoomed(times: number): void }): Timeline {
   const ruler = h('div', { class: 'eb-ruler', role: 'slider', tabindex: 0, 'aria-label': 'Time marker', 'aria-valuemin': 0 });
   const list = h('div', { class: 'eb-rows', role: 'list' });
   const marker = h('div', { class: 'eb-marker', 'aria-hidden': 'true' }), top = h('i', { class: 'eb-marker-top', 'aria-hidden': 'true' });
@@ -332,7 +332,8 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
   ruler.addEventListener('keydown', (e) => {
     asked = true;
     const way = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
-    if (way) o.seek(clamp(now + way * (e.shiftKey ? 0.5 : 0.05), 0, o.length()));
+    // from where the stage is: "now" is a picture behind, and keys can come faster
+    if (way) o.by(way * (e.shiftKey ? 0.5 : 0.05));
     else if (e.key === 'Home') o.seek(0);
     else if (e.key === 'End') o.seek(o.length());
     else return;
