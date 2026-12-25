@@ -3,11 +3,13 @@
 
 Reads the newest release run's log on this PC (the "== stage (Ns)" lines tools/release/release.sh writes; for a build on a
 rented machine the copy tools/release/remote-build.sh keeps in work/remote/build.log), compares it with the last finished
-run for timing, and writes one small JSON file that the page polls:
+run for timing, and writes one small JSON file that the page polls. A release that Kiln's build engine makes (tools/run
+pipe run release:VERSION) has no such log: its plan and journal are read instead (engine_status).
   https://frostdev.io/kiln/updates/build/status.json   (served from /opt/frostdev-downloads/kiln/updates/build/)
 Only stage names, times and the version go out: never a path, a commit, a host or a log line.
   ops/kiln-build-status.py            loop, upload every few seconds
   ops/kiln-build-status.py --print    one status to stdout, nothing uploaded
+  ops/kiln-build-status.py --run DIR  the same for one run of the engine, whatever it builds (to look at a test release)
 """
 import datetime, glob, json, os, re, subprocess, sys, time, urllib.request
 
@@ -532,8 +534,171 @@ def _build_stages(segs, log, mtime, effective_now, order, dur, d=None):
             have.add(k)
     return stages, done, elapsed, started
 
+# ---- a release made by the build engine -------------------------------------------------------------------------------
+PIPE_RUNS = os.environ.get('KILN_STATUS_PIPE', f'{ROOT}/tools/.run/pipe/runs')
+VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+(?:\.[0-9]+)*)?')
+ENGINE_SILENT = 300      # no end and no news for so long: the machine is gone
+# The engine's steps, about 190 of them, as the few stages a player reads. Many run side by side, so several stages can
+# be active at once. A step's name goes no further than this function.
+ENGINE_STAGES = ['Fetch sources and tools', 'Build the programs and the runtime', 'Sign the files',
+                 'Pack the installers and packages', 'Run the release checks', 'Test it on real game servers',
+                 'Put the release together']
+
+def engine_stage(step, kind):
+    if kind == 'fetch':
+        return 0
+    if kind == 'lab' or (step.startswith('gate-') and kind in ('pack', 'build')):
+        return 5
+    if kind == 'effect':
+        return 2 if step.startswith('sign-') else 6
+    return {'build': 1, 'pack': 3, 'check': 4}.get(kind, 6)
+
+def _json(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+def _num(v, fallback=None):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e11 else fallback
+
+def _when(text):
+    try:
+        return datetime.datetime.fromisoformat(str(text)).timestamp()
+    except ValueError:
+        return None
+
+def _busy(spans):
+    """Seconds in which at least one of the steps ran."""
+    total, upto = 0.0, float('-inf')
+    for a, b in sorted(spans):
+        total += max(0.0, b - max(a, upto))
+        upto = max(upto, b)
+    return int(total)
+
+def engine_run():
+    """The folder of the newest run that builds a real release (release:VERSION). A test release, one built ahead or the
+    proof from nothing is nobody's release."""
+    try:
+        dirs = sorted((e for e in os.scandir(PIPE_RUNS) if e.name.startswith('release-') and e.is_dir()),
+                      key=lambda e: e.stat().st_mtime, reverse=True)
+    except OSError:
+        return None
+    best = None
+    for e in dirs[:40]:
+        r = _json(os.path.join(e.path, 'request.json'))
+        target = str(r.get('target', ''))
+        if target.startswith('release:') and VERSION.fullmatch(target[8:]) and not r.get('cold') and not r.get('ahead'):
+            began = _num(r.get('t'), 0)
+            if best is None or began > best[0]:
+                best = (began, e.path, target[8:])
+    return best
+
+def engine_status(d, version, began, now, live):
+    """One status from a run's plan.json (the steps and what each costs), journal.jsonl (what happened) and state.json."""
+    plan, state = _json(os.path.join(d, 'plan.json')), _json(os.path.join(d, 'state.json'))
+    if not (isinstance(version, str) and VERSION.fullmatch(version)):
+        version = None
+    began = _when(plan.get('began')) or began or now
+    weight, group = {}, {}
+    for s in plan.get('steps') or []:
+        if isinstance(s, dict) and isinstance(s.get('step'), str):
+            weight[s['step']] = max(1.0, _num(s.get('est_s'), 1.0))
+            group[s['step']] = engine_stage(s['step'], s.get('kind'))
+    start, end, news = {}, {}, began
+    try:
+        with open(os.path.join(d, 'journal.jsonl'), errors='replace') as f:
+            for text in f:
+                try:
+                    e = json.loads(text)
+                    at, ev, step = _when(e['t']), e.get('ev'), e.get('step')
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue                 # the last line may be half written
+                if at is None:
+                    continue
+                news = max(news, at)
+                if step not in weight:
+                    continue
+                if ev == 'start':
+                    start.setdefault(step, at)
+                    end.pop(step, None)
+                elif ev == 'again':
+                    end.pop(step, None)
+                elif ev in ('end', 'skip'):
+                    start.setdefault(step, at)
+                    end[step] = at
+        news = max(news, os.path.getmtime(os.path.join(d, 'journal.jsonl')))
+    except OSError:
+        pass
+
+    finished = _num(state.get('finished'))
+    built = finished is not None and state.get('exit') == 0
+    if built:
+        what = 'live' if live == version else 'publishing'
+    elif finished is not None or now - news > ENGINE_SILENT:
+        what = 'stopped'
+    else:
+        what = 'building'
+    at = finished if finished is not None else news if what == 'stopped' else now
+    elapsed = max(0, int(at - began))
+
+    total = sum(weight.values()) or 1.0
+    done = sum(w for s, w in weight.items() if s in end)
+    done += sum(min(0.9 * weight[s], max(0.0, at - t)) for s, t in start.items() if s not in end)
+    share = min(1.0, done / total)
+    forecast = _num(plan.get('forecast_s')) or 0
+    left = None
+    if what == 'building' and forecast:
+        # the forecast knows a quiet machine: once a fifth is done, the run's own pace counts when it is slower
+        pace = max(1.0, elapsed / (share * forecast)) if share > 0.2 else 1.0
+        left = int((1 - share) * forecast * pace)
+
+    stages = []
+    for i, name in enumerate(ENGINE_STAGES):
+        mine = [s for s in weight if group[s] == i]
+        if not mine:
+            continue
+        over = sum(s in end for s in mine)
+        began_at = [start[s] for s in mine if s in start]
+        if built or over == len(mine):
+            stage = {'label': name, 'state': 'done', 'seconds': _busy([(start[s], end[s]) for s in mine if s in start and s in end])}
+        elif began_at:
+            stage = {'label': f'{name} · {over} of {len(mine)}', 'state': 'active',
+                     'seconds': _busy([(start[s], end.get(s, at)) for s in mine if s in start])}
+        else:
+            stage = {'label': name, 'state': 'todo'}
+        stages.append({**stage, 'expected': None})      # steps side by side: a time of its own would say nothing
+    return {
+        'version': version, 'state': what, 'percent': 100.0 if built else round(min(99.0, 100.0 * share), 1),
+        'etaSeconds': left, 'elapsedSeconds': elapsed, 'startedAt': int(began), 'updatedAt': int(now), 'liveVersion': live,
+        'expectedSeconds': int(forecast) or None, 'stages': stages, 'next': next_up(),
+    }
+
+def _public_live(version, finished):
+    live = live_version(interval=FEED_EVERY_PUBLISHING if finished and _live['version'] != version else FEED_EVERY)
+    return live if isinstance(live, str) and VERSION.fullmatch(live) else None
+
 def status(now=None):
     now = now or time.time()
+    engine = engine_run()
+    if engine:
+        began, d, version = engine
+        finished = _num(_json(os.path.join(d, 'state.json')).get('finished'))
+        try:
+            last = finished or os.path.getmtime(os.path.join(d, 'journal.jsonl'))
+        except OSError:
+            last = began
+        older = runs()
+        held = finished and os.path.isfile(os.path.join(HOLD_DIR, 'hold-' + version))
+        # the engine's run counts unless something was built the old way after it
+        if not held and not (older and older[0][0] > last):
+            return engine_status(d, version, began, now, _public_live(version, finished is not None))
+    return log_status(now)
+
+def log_status(now):
+    """The status of a release that tools/release/release.sh builds."""
     all_runs = runs()
     if not all_runs:
         return {'state': 'idle', 'updatedAt': int(now), 'next': next_up()}
@@ -603,6 +768,10 @@ def upload(doc):
     return subprocess.run(cmd, input=data, text=True, capture_output=True, timeout=30).returncode == 0
 
 if __name__ == '__main__':
+    if '--run' in sys.argv:
+        folder = sys.argv[sys.argv.index('--run') + 1]
+        print(json.dumps(engine_status(folder, _json(os.path.join(folder, 'plan.json')).get('version'), None, time.time(), None), indent=1))
+        sys.exit(0)
     if '--print' in sys.argv:
         print(json.dumps(status(), indent=1))
         sys.exit(0)
