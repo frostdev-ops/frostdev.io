@@ -107,6 +107,20 @@ async function bring(page: Page, files: Parameters<Locator['setInputFiles']>[0])
   await expect(bringing(page).getByRole('button', { name: 'New effect' })).toBeVisible();
   return bringing(page);
 }
+/** The bars' buttons that are not wholly in the window and in their bar, or lie on one another. */
+const misplaced = (page: Page, bars = '.eb-bar, .eb-above, .eb-transport') => page.evaluate((bars) => {
+  const bad: string[] = [];
+  for (const bar of document.querySelectorAll(bars)) {
+    const room = bar.getBoundingClientRect();
+    if (!room.width) continue;
+    const all = [...bar.querySelectorAll('h1, button, select, input:not([type=file]), .eb-clock > *')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
+    all.forEach(({ name, b }, i) => {
+      if (b.left < Math.max(0, room.left) - 1 || b.right > Math.min(innerWidth, room.right) + 1) bad.push(`${bar.className}: ${name} ${b.left}-${b.right} in ${room.left}-${room.right}`);
+      for (const o of all.slice(i + 1)) if (Math.min(b.right, o.b.right) - Math.max(b.left, o.b.left) > 1 && Math.min(b.bottom, o.b.bottom) - Math.max(b.top, o.b.top) > 1) bad.push(`${bar.className}: ${name} on ${o.name}`);
+    });
+  }
+  return bad;
+}, bars);
 const keysOn = (page: Page, track: string) => page.locator(`.eb-key-lane[data-track=${track}] .eb-key`);
 
 test('an effect is added, changed, opened, taken back, kept and exported', async ({ page }) => {
@@ -795,11 +809,12 @@ test('a picture is dropped or pasted anywhere, and a project is still a project'
   const errors = await open(page);
   await started(page);
   await pause(page);
-  const hand = (kind: 'dragover' | 'drop' | 'paste', name: string, type: string, data: string) => page.evaluate(([kind, name, type, data]) => {
+  const hand = (kind: 'dragover' | 'drop' | 'paste', name: string, type: string, data: string, text = '') => page.evaluate(([kind, name, type, data, text]) => {
     const files = new DataTransfer(), more = { bubbles: true, cancelable: true };
+    if (text) files.setData('text/plain', text);
     files.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }));
-    (document.querySelector('dialog[open]') ?? document.querySelector('.eb')!).dispatchEvent(kind === 'paste' ? new ClipboardEvent('paste', { clipboardData: files, ...more }) : new DragEvent(kind, { dataTransfer: files, ...more }));
-  }, [kind, name, type, data] as const);
+    (text ? document.activeElement! : (document.querySelector('dialog[open]') ?? document.querySelector('.eb')!)).dispatchEvent(kind === 'paste' ? new ClipboardEvent('paste', { clipboardData: files, ...more }) : new DragEvent(kind, { dataTransfer: files, ...more }));
+  }, [kind, name, type, data, text] as const);
   const blade = (await drawn(page, 'blade', 'blade.png')).buffer.toString('base64') as string, sheet = bringing(page);
   await hand('dragover', 'blade.png', 'image/png', blade);
   await expect(page.locator('.eb')).toHaveClass(/eb-picture-over/);
@@ -813,6 +828,10 @@ test('a picture is dropped or pasted anywhere, and a project is still a project'
   await hand('paste', 'image.png', 'image/png', blade);
   await expect(sheet.getByRole('button', { name: 'New effect' })).toBeVisible();
   await page.keyboard.press('Escape');
+  // a cell of a table is copied as words and as a picture of them: in a field the words are meant
+  await page.getByRole('searchbox', { name: 'Search effects' }).focus();
+  await hand('paste', 'image.png', 'image/png', blade, 'fire');
+  await expect(sheet).toBeHidden();
   await hand('drop', 'mine.json', 'application/json', Buffer.from([...JSON.stringify({ format: 1, name: 'Mine', steps: [{ use: 'hit-star' }], own: {} })].map((c) => c.charCodeAt(0))).toString('base64'));
   await expect(rows(page)).toHaveText(['hit-star']);
   expect(errors).toEqual([]);
@@ -944,6 +963,50 @@ test('a way of keyframes is pulled on the stage and set with the keyboard, for a
   expect(errors).toEqual([]);
 });
 
+test('what was changed last is there again, however soon the page is left', async ({ page }) => {
+  const errors = await open(page), size = page.getByRole('textbox', { name: 'Size, exact' }), note = page.locator('.eb-news'), kept = () => page.evaluate(() => localStorage.getItem('effect-builder:project'));
+  await started(page);
+  await empty(page);
+  await (await bring(page, await drawn(page, 'blade', 'sickle.png'))).getByRole('button', { name: 'New effect' }).click();
+  await pause(page);
+  await expect(note).toContainText('my-sickle is on the stage');
+  await expect.poll(kept).toBe('indexeddb');
+  await page.locator('.eb-back').click();
+  await size.fill('3');
+  await size.press('Enter');
+  // "Undo" would take back the size now, which is not what the note is about
+  await expect(note).toBeEmpty();
+  await page.reload();
+  await expect(rows(page)).toHaveText(['my-sickle']);
+  await rows(page).first().click();
+  await expect(size).toHaveValue('3');
+  // somebody has cleared a part of what the browser keeps: the page begins anew, and keeps what comes next
+  await page.goto('about:blank');
+  await page.goto('/kiln/wiki/blocks');
+  await page.evaluate(() => new Promise((done) => (indexedDB.deleteDatabase('effect-builder').onsuccess = done)));
+  await page.goto('/kiln/effect-builder');
+  await started(page);
+  await empty(page);
+  await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
+  await expect.poll(kept).toContain('hit-star');
+  await page.reload();
+  await expect(rows(page)).toHaveText(['hit-star']);
+  expect(errors).toEqual([]);
+});
+
+test('names and buttons keep out of each other’s way at every width', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await (await bring(page, await drawn(page, 'blade', 'a blade with a long name.png'))).getByRole('button', { name: 'New effect' }).click();
+  await pause(page);
+  for (const width of [1920, 1366, 1100, 946, 910, 768, 575, 390, 345]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await misplaced(page), `${width} wide`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} wide`).toBeLessThanOrEqual(width);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('a browser that has no room for the pictures says so and hands over the file', async ({ page }) => {
   await page.addInitScript(() => {
     IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
@@ -1028,22 +1091,8 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
     const errors = await open(page);
     await started(page);
     await pause(page);
-    /** the bars' buttons that are not wholly in the window and in their bar, or lie on one another */
-    const wrong = (bars = '.eb-bar, .eb-look, .eb-transport') => page.evaluate((bars) => {
-      const bad: string[] = [];
-      for (const bar of document.querySelectorAll(bars)) {
-        const room = bar.getBoundingClientRect();
-        if (!room.width) continue;
-        const all = [...bar.querySelectorAll('h1, button, select, input:not([type=file]), .eb-clock > *')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
-        all.forEach(({ name, b }, i) => {
-          if (b.left < Math.max(0, room.left) - 1 || b.right > Math.min(innerWidth, room.right) + 1) bad.push(`${bar.className}: ${name} ${b.left}-${b.right} in ${room.left}-${room.right}`);
-          for (const o of all.slice(i + 1)) if (Math.min(b.right, o.b.right) - Math.max(b.left, o.b.left) > 1 && Math.min(b.bottom, o.b.bottom) - Math.max(b.top, o.b.top) > 1) bad.push(`${bar.className}: ${name} on ${o.name}`);
-        });
-      }
-      return bad;
-    }, bars);
     expect(await page.locator('.eb-look button:visible').count()).toBeGreaterThan(4);
-    expect(await wrong()).toEqual([]);
+    expect(await misplaced(page)).toEqual([]);
     const main = (await page.getByRole('button', { name: 'Export', exact: true }).boundingBox())!;
     expect(main.x + main.width).toBeLessThanOrEqual(width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -1051,7 +1100,7 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
     await page.getByRole('button', { name: 'Use your own picture' }).tap();
     await choose(page, await drawn(page, 'flames', 'flames.png'));
     await bringing(page).getByRole('button', { name: 'What is see-through' }).tap();
-    expect(await wrong('.eb-bring-under'), 'a picture').toEqual([]);
+    expect(await misplaced(page, '.eb-bring-under'), 'a picture').toEqual([]);
     await bringing(page).getByRole('button', { name: 'Close', exact: true }).tap();
     // an open effect has one more button under the stage
     await page.getByRole('button', { name: 'Settings', exact: true }).tap();
@@ -1067,7 +1116,7 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
     await page.locator('.eb-open').scrollIntoViewIfNeeded();
     await page.locator('.eb-open').tap();
     await expect(page.locator('.eb-back')).toBeVisible();
-    expect(await wrong(), 'an effect is open').toEqual([]);
+    expect(await misplaced(page), 'an effect is open').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
   });
