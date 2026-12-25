@@ -19,6 +19,7 @@ export const join = (a: Q, b: Q): Q => [
   a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
   a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
 ];
+export const inverse = (q: Q): Q => [-q[0], -q[1], -q[2], q[3]];
 export function turned(q: Q, v: V3): V3 {
   const u: V3 = [q[0], q[1], q[2]], t = times(cross(u, v), 2);
   return plus(plus(v, times(t, q[3])), cross(u, t));

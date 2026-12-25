@@ -6,12 +6,14 @@ import {
   type IUniform,
 } from 'three';
 import * as glsl from './glsl.ts';
-import { animal, country, groundNet, noisePicture, NOISE_SIDE, person, solids } from './land.ts';
+import { FOOT, HIPS, left, person, SHIN, type Body } from './figure.ts';
+import { country, groundNet, noisePicture, NOISE_SIDE, solids } from './land.ts';
 import { DRAW, GLOW, KS, type LayerNumbers } from './numbers.ts';
-import { FAR, type Cast } from './rules.ts';
+import { inside, type Frame } from './rig.ts';
 import { DRAWN, type LightNow, type Sprites } from './sim.ts';
+import { skinOf, type Skin } from './skin.ts';
 import { axes, type Q, type V3 } from './turn.ts';
-import type { StageLook } from '../types.ts';
+import type { Ground, Setup, Sky } from '../types.ts';
 
 /** Where the picture is taken from. fov: up and down, degrees. */
 export interface View {
@@ -21,13 +23,22 @@ export interface View {
   /** metres to what it looks at: from far off the haze is thinned, or it would wash a large effect out */
   distance: number;
 }
-interface Sky { sun: V3; power: number; color: V3; haze: number; ambient: V3; fog: V3; zenith: V3 }
-const DAY: Sky = { sun: [0.45, 0.62, -0.38], power: 1.55, color: [1, 0.93, 0.8], haze: 0.0017, ambient: [0.42, 0.47, 0.55], fog: [0.52, 0.53, 0.52], zenith: [0.24, 0.36, 0.56] };
-const SKIES: Record<StageLook['sky'], Sky> = {
+interface Light { sun: V3; power: number; color: V3; haze: number; ambient: V3; fog: V3; zenith: V3; /** clouds, stars, the disc of sun or moon, a weak light from where one looks */ air: [number, number, number, number] }
+const DAY: Light = { sun: [0.45, 0.62, -0.38], power: 1.55, color: [1, 0.93, 0.8], haze: 0.0017, ambient: [0.42, 0.47, 0.55], fog: [0.52, 0.53, 0.52], zenith: [0.24, 0.36, 0.56], air: [0.7, 0, 1, 0] };
+// the skies of Glimmer for desktop (glimmer-render, light.rs)
+const SKIES: Record<Sky, Light> = {
   day: DAY,
-  night: { sun: [0.3, 0.7, -0.4], power: 0.1, color: [0.55, 0.68, 1], haze: 0.0014, ambient: [0.045, 0.055, 0.085], fog: [0.03, 0.038, 0.056], zenith: [0.008, 0.011, 0.022] },
-  black: { ...DAY, haze: 0, fog: [0, 0, 0], zenith: [0, 0, 0] },
+  dusk: { sun: [-0.62, 0.2, 0.52], power: 1.25, color: [1, 0.56, 0.28], haze: 0.0032, ambient: [0.155, 0.155, 0.215], fog: [0.4, 0.235, 0.165], zenith: [0.06, 0.085, 0.185], air: [1, 0.15, 1.6, 0.05] },
+  night: { sun: [-0.52, 0.66, -0.42], power: 0.45, color: [0.58, 0.72, 1], haze: 0.0014, ambient: [0.125, 0.155, 0.215], fog: [0.03, 0.038, 0.056], zenith: [0.008, 0.011, 0.022], air: [0.7, 1, 1.3, 0.13] },
+  // thick, cold and without a sun
+  shroud: { sun: [0.15, 0.95, -0.25], power: 0.1, color: [0.62, 0.82, 0.9], haze: 0.04, ambient: [0.06, 0.085, 0.1], fog: [0.05, 0.078, 0.092], zenith: [0.022, 0.036, 0.046], air: [0, 0, 0, 0.08] },
+  // a dark room: nothing but the effect and who stands in it
+  black: { ...DAY, power: 0.9, ambient: [0.16, 0.17, 0.19], haze: 0, fog: [0, 0, 0], zenith: [0, 0, 0], air: [0, 0, 0, 0] },
 };
+const GROUND: Record<Ground, number> = { grass: 0, stone: 1, grid: 2, none: 3 };
+/** Somebody in the picture: whose skin, and where every joint is. */
+export interface Standing { body: Body; joints: readonly Frame[] }
+interface Person { skin: Mesh<BufferGeometry, RawShaderMaterial>; shade: Mesh<BufferGeometry, RawShaderMaterial> }
 const NEAR = 0.1, LEVELS = 6, FILM = 720, MOST_PIXELS = 3.7e6, ROW = 256;
 /** How many times over the sprites may cover the whole picture. The library's fullest effects do it 20 times, and some hundred when somebody stands in
     them. A graphics chip that gets much more is taken away from the page. */
@@ -70,13 +81,18 @@ export class Picture {
   private readonly frame: Record<string, IUniform> = {
     eye: { value: new Vector3() }, axes: { value: new Matrix3() }, lens: { value: new Vector4() }, sun: { value: new Vector4() }, sunColor: { value: new Vector4() }, ambient: { value: new Vector3() },
     hazeColor: { value: new Vector3() }, zenith: { value: new Vector3() }, lightCount: { value: 0 }, lightPos: { value: Array.from({ length: 16 }, () => new Vector4()) },
-    lightColor: { value: Array.from({ length: 16 }, () => new Vector3()) }, noise: { value: null }, clearing: { value: 0 },
+    lightColor: { value: Array.from({ length: 16 }, () => new Vector3()) }, noise: { value: null }, clearing: { value: 0 }, air: { value: new Vector4() }, ground: { value: 0 }, dark: { value: 0 },
   };
   private readonly land = new Scene();
   private readonly screen = new Scene();
-  private readonly things: { boxes: InstancedBufferGeometry; cones: InstancedBufferGeometry };
-  private readonly ground: Mesh[];
-  private readonly people: Mesh;
+  private readonly people = new Scene();
+  /** the sky, the ground, and what stands on it */
+  private readonly ground: [sky: Mesh, field: Mesh, ...things: Mesh[]];
+  private readonly persons: Person[] = [];
+  /** the skins of the figures that were asked for, and those that are still being made */
+  private readonly skins = new Map<Body, BufferGeometry | Generator<void, Skin>>();
+  private bones = '';
+  private readonly flat = new BufferGeometry();
   private readonly copy: RawShaderMaterial;
   private readonly down: RawShaderMaterial;
   private readonly up: RawShaderMaterial;
@@ -86,8 +102,7 @@ export class Picture {
   private readonly spriteMeshes: Mesh<BufferGeometry, RawShaderMaterial>[] = [];
   private records: DataTexture;
   private batches: Batch[] = [];
-  private look: StageLook = { sky: 'day', figure: 'person', ground: true, turn: false };
-  private cast: Cast = { first: [0, 0, 0], second: false };
+  private look: Pick<Setup, 'sky' | 'ground'> = { sky: 'night', ground: 'grass' };
   /** the land as it was drawn last: with the same camera and no lights it need not be drawn again */
   private drawn = '';
   private order = new Uint32Array(0);
@@ -128,13 +143,11 @@ export class Picture {
       inOne(g, shape.points.subarray(from * 6, (from + count) * 6));
       return g;
     };
-    const wild = country(), boxes = standing(0, shape.box), cones = standing(shape.box, shape.cone), figures = standing(0, shape.box);
+    const wild = country(), boxes = standing(0, shape.box), cones = standing(shape.box, shape.cone);
     this.fill(boxes, wild.boxes);
     this.fill(cones, wild.cones);
-    this.fill(figures, []);
-    this.things = { boxes: figures, cones };
     this.ground = [sky, add(this.land, field, solid(glsl.GROUND_VS, glsl.GROUND_FS)), add(this.land, boxes, thing), add(this.land, cones, thing)];
-    this.people = add(this.land, figures, thing);
+    this.flat.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1]), 3));
 
     const pass = (fragmentShader: string, more: Record<string, IUniform> = {}): RawShaderMaterial =>
       new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: glsl.FULL_VS, fragmentShader, uniforms: { source: { value: null }, texel: { value: new Vector2() }, ...more }, depthTest: false, depthWrite: false, blending: NoBlending });
@@ -160,17 +173,60 @@ export class Picture {
     return t;
   }
 
-  /** How it looks and who is on the stage. */
-  set(look: StageLook, cast: Cast): void {
-    this.look = look;
-    this.cast = cast;
-    const [x, , z] = cast.first, face = cast.first[0] ? -Math.PI / 2 : 0, things: number[][] = [];
-    if (look.figure === 'person') things.push(...person(x, z, face, !cast.first[0]));
-    if (look.figure === 'animal') things.push(...animal(x ? x + 0.8 : 0, z, x ? 0 : face));
-    if (cast.second && look.figure !== 'none') things.push(...person(FAR[0], FAR[2], Math.PI, false));
-    this.fill(this.things.boxes, things);
-    this.people.visible = things.length > 0;
-    this.drawn = '';
+  /** What is round the stage. */
+  set({ sky, ground }: Pick<Setup, 'sky' | 'ground'>): void {
+    // a dark room has no ground but the grid
+    this.look = { sky, ground: sky === 'black' && ground !== 'grid' ? 'none' : ground };
+  }
+  /** Who stands there, and how. */
+  stand(all: readonly Standing[]): void {
+    this.bones = '';
+    all.forEach(({ body, joints }, i) => {
+      const p = (this.persons[i] ??= this.person()), geometry = this.skins.get(body) ?? skinOf(body), rows = p.skin.material.uniforms.bones.value as Float32Array;
+      if (!this.skins.has(body)) this.skins.set(body, geometry);
+      p.skin.visible = geometry instanceof BufferGeometry;
+      if (geometry instanceof BufferGeometry) p.skin.geometry = geometry;
+      joints.forEach(([x, y, z, at], k) => {
+        // from where the joint is at rest to where it is now
+        const [a, b, c] = body.rest[k];
+        for (let r = 0; r < 3; r++) rows.set([x[r], y[r], z[r], at[r] - (x[r] * a + y[r] * b + z[r] * c)], (k * 3 + r) * 4);
+      });
+      const wide = Math.hypot(...joints[0][0]), ball = (joint: number, r: number): number[] => [...joints[joint][3], r * wide];
+      const balls = body === person ? [ball(FOOT, 0.13), ball(left(FOOT), 0.13), ball(13, 0.09), ball(left(13), 0.09), ball(SHIN, 0.14), ball(left(SHIN), 0.14), ball(3, 0.24), ball(HIPS, 0.24)]
+        : [ball(9, 0.09), ball(12, 0.09), ball(15, 0.09), ball(18, 0.09), ball(3, 0.26), ball(1, 0.24), ball(4, 0.2), [...inside(joints[2], [0, 0, 0.1]), 0.26 * wide]];
+      (p.shade.material.uniforms.balls.value as Float32Array).set(balls.flat());
+      this.bones += `${geometry instanceof BufferGeometry} ${rows.join()} `;
+    });
+    this.persons.forEach((p, i) => { p.shade.visible = i < all.length && this.look.ground !== 'none'; if (i >= all.length) p.skin.visible = false; });
+  }
+  private person(): Person {
+    const make = (vertexShader: string, fragmentShader: string, own: Record<string, IUniform>, more: object, geometry: BufferGeometry): Mesh<BufferGeometry, RawShaderMaterial> => {
+      const m = new Mesh(geometry, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: { ...this.frame, ...own }, side: DoubleSide, ...more }));
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+      this.people.add(m);
+      return m;
+    };
+    const shade = make(glsl.SHADE_VS, glsl.SHADE_FS, { balls: { value: new Float32Array(32) } }, { depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor }, this.flat);
+    return { shade, skin: make(glsl.BODY_VS, glsl.BODY_FS, { bones: { value: new Float32Array(66 * 4) } }, { blending: NoBlending }, new BufferGeometry()) };
+  }
+  /** Goes on with the skins that are not there yet, until so many milliseconds are over. true: there is more to do. */
+  grow(budget: number): boolean {
+    const until = performance.now() + budget;
+    for (const [body, skin] of this.skins) {
+      if (skin instanceof BufferGeometry) continue;
+      for (let step = skin.next(); ; step = skin.next()) {
+        if (step.done) {
+          const g = new BufferGeometry(), { position, normal, color, joints, weights, index } = step.value;
+          for (const [name, data, size, whole] of [['position', position, 3, false], ['normal', normal, 3, false], ['tone', color, 3, true], ['joint', joints, 4, false], ['weight', weights, 4, true]] as const) g.setAttribute(name, new BufferAttribute(data, size, whole));
+          g.setIndex(new BufferAttribute(index, 1));
+          this.skins.set(body, g);
+          return true;
+        }
+        if (performance.now() > until) return true;
+      }
+    }
+    return false;
   }
   resize(width: number, height: number, ratio: number): void {
     const r = Math.min(ratio, Math.sqrt(MOST_PIXELS / Math.max(width * height, 1)));
@@ -289,15 +345,20 @@ export class Picture {
       frame.lightColor.value[i].set(...x.color);
     });
 
-    const bare = this.look.sky === 'black';
-    this.ground[0].visible = !bare;
-    for (const g of this.ground.slice(1)) g.visible = !bare && this.look.ground;
-    const key = bright.length || into !== this.canvases ? '' : JSON.stringify([view, this.look]);
+    frame.air.value.set(...sky.air);
+    frame.ground.value = GROUND[this.look.ground];
+    frame.dark.value = this.look.sky === 'black' ? 1 : 0;
+    const [heaven, field, ...things] = this.ground;
+    heaven.visible = this.look.sky !== 'black';
+    field.visible = this.look.ground !== 'none';
+    for (const g of things) g.visible = this.look.ground === 'grass' || this.look.ground === 'stone';
+    const key = bright.length || into !== this.canvases ? '' : JSON.stringify([view, this.look]) + this.bones;
     if (!key || key !== this.drawn) {
       renderer.setRenderTarget(into.land);
       renderer.setClearColor(0x000000, 1);
       renderer.clear(true, true, false);
       renderer.render(this.land, this.camera);
+      renderer.render(this.people, this.camera);
       this.drawn = into === this.canvases ? key : '';
     }
     this.pass(this.copy, into.land.texture, into.light);
@@ -361,7 +422,7 @@ export class Picture {
   }
   /** Lets go of all that is on the graphics chip. What is drawn after comes there again by itself: so it is when the chip went away. */
   release(): void {
-    for (const scene of [this.land, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as RawShaderMaterial).dispose(); } });
+    for (const scene of [this.land, this.people, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as RawShaderMaterial).dispose(); } });
     for (const m of [this.copy, this.down, this.up, this.final]) m.dispose();
     this.canvases?.dispose();
     this.records.dispose();

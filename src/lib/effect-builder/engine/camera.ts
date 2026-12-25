@@ -1,13 +1,14 @@
 // The camera: it goes round a point. Drag turns, the wheel goes nearer, right drag (or Shift) moves; two fingers do both; arrows, + and - too.
 import { clamp, cross, dot, long, minus, plus, times, towards, type V3 } from './turn.ts';
+import type { View as Looking } from '../types.ts';
 import type { View } from './picture.ts';
 
-interface Pose { target: V3; az: number; el: number; distance: number }
+interface Pose { target: V3; az: number; el: number; distance: number; fov: number }
 const RAD = Math.PI / 180, FLOOR = 0.35, FOV = 40;
 const back = (az: number, el: number): V3 => [Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), -Math.cos(az * RAD) * Math.cos(el * RAD)];
 
 export class Camera {
-  private goal: Pose = { target: [0, 1, 0], az: 205, el: 10, distance: 6 };
+  private goal: Pose = { target: [0, 1, 0], az: 205, el: 10, distance: 6, fov: FOV };
   private now: Pose = { ...this.goal };
   private fingers = new Map<number, [number, number]>();
   private readonly canvas: HTMLCanvasElement;
@@ -73,9 +74,24 @@ export class Camera {
   }
   private move(dx: number, dy: number): void {
     const b = back(this.goal.az, this.goal.el), r0 = cross(b, [0, 1, 0]), r = times(r0, 1 / long(r0)), u = cross(r, b);
-    const k = (2 * this.goal.distance * Math.tan((FOV * RAD) / 2)) / Math.max(this.canvas.clientHeight, 1);
+    const k = (2 * this.goal.distance * Math.tan((this.goal.fov * RAD) / 2)) / Math.max(this.canvas.clientHeight, 1);
     const t = plus(plus(this.goal.target, times(r, -dx * k)), times(u, dy * k));
     this.put({ target: [clamp(t[0], -40, 40), clamp(t[1], 0, 40), clamp(t[2], -40, 40)] });
+  }
+  /** From which side it looks. */
+  get side(): { az: number; el: number } {
+    return this.goal;
+  }
+  /** Where it looks from or is going, in the words of a project: its yaw counts the other way round. */
+  looking(): Looking {
+    const { target, az, el, distance, fov } = this.goal, r = (v: number): number => Math.round(v * 1000) / 1000 + 0;
+    return { at: [r(target[0]), r(target[1]), r(target[2])], yaw: r(-az - Math.round(-az / 360) * 360), pitch: r(el), distance: r(distance), fov: r(fov) };
+  }
+  look({ at, yaw, pitch, distance, fov }: Looking): void {
+    this.goal = { target: [clamp(at[0], -40, 40), clamp(at[1], 0, 40), clamp(at[2], -40, 40)], az: -yaw, el: clamp(pitch, -20, 89), distance: clamp(distance, 0.5, 160), fov: clamp(fov, 5, 120) };
+    this.now = { ...this.goal };
+    this.touched = true;
+    this.changed();
   }
   /** Round by itself, degrees. */
   round(by: number): void {
@@ -97,7 +113,7 @@ export class Camera {
       distance = Math.max(distance, Math.abs(dot(q, r)) / tx - dot(q, f), Math.abs(dot(q, u)) / ty - dot(q, f));
     }
     const turns = Math.round((this.goal.az - az) / 360) * 360;
-    this.goal = { target, az: az + turns, el, distance: Math.min(distance, 160) };
+    this.goal = { target, az: az + turns, el, distance: Math.min(distance, 160), fov: FOV };
     if (now || this.still) this.now = { ...this.goal };
     this.touched = false;
     this.changed();
@@ -110,13 +126,13 @@ export class Camera {
       this.now = { ...goal };
       return false;
     }
-    this.now = { target: plus(now.target, times(minus(goal.target, now.target), k)), az: now.az + (goal.az - now.az) * k, el: now.el + (goal.el - now.el) * k, distance: now.distance + (goal.distance - now.distance) * k };
+    this.now = { target: plus(now.target, times(minus(goal.target, now.target), k)), az: now.az + (goal.az - now.az) * k, el: now.el + (goal.el - now.el) * k, distance: now.distance + (goal.distance - now.distance) * k, fov: now.fov + (goal.fov - now.fov) * k };
     return true;
   }
   view(): View {
-    const { target, az, el, distance } = this.now, eye = plus(target, times(back(az, el), distance));
+    const { target, az, el, distance, fov } = this.now, eye = plus(target, times(back(az, el), distance));
     eye[1] = Math.max(eye[1], FLOOR);
-    return { eye, turn: towards(minus(target, eye)), fov: FOV, distance };
+    return { eye, turn: towards(minus(target, eye)), fov, distance };
   }
   dispose(): void {
     this.off.abort();

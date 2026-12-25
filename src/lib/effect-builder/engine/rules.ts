@@ -5,16 +5,31 @@ import { aliveAtOnce, isSteady, lengthOf as natural, LIMITS } from '../model/blo
 import { KEYS_TEMPLATE, keysLength, keysShader, keysTable, stepAt } from '../model/keys.ts';
 import { colour, effectNumbers, type EffectNumbers, KS, LIMIT, stopAfter } from './numbers.ts';
 import { PLAIN, type Place, type PlayWords } from './sim.ts';
-import { between, clamp, degrees, join, long, minus, plus, rolled, STILL, times, towards, turned, type Q, type V3 } from './turn.ts';
+import { between, clamp, degrees, inverse, join, long, minus, plus, rolled, STILL, times, towards, turned, type Q, type V3 } from './turn.ts';
 
 const SLOWEST = 0.05, LINE = 10, TINY = 1e-6, SMALLEST = 0.01;
 /** The colour of what burns, until a tint is asked for. */
 export const FIRE = '#ff7a2e';
 
-/** The stage: somebody at the origin who looks ahead with the right arm held out, and who is meant 10 m on, looking back. */
+/** Where hands, chests and feet are: of the caster, who looks ahead, and of who is meant, who looks back. */
+export interface Spots {
+  feet: V3;
+  hand: V3;
+  /** the chest, when the figure says where it is */
+  body: V3 | null;
+  far: V3;
+  /** the point shots and lines go to */
+  farChest: V3;
+  farBody: V3 | null;
+  farHand: V3 | null;
+}
 export const HAND: V3 = [0.29, 1.3, 0.56];
-export const FAR: V3 = [0, 0, 10.85];
-const FAR_CHEST: V3 = [0, 1.2, 10.55], BACK: Q = degrees(180, 0);
+const CHEST = 1.2, BACK: Q = degrees(180, 0);
+/** The usual places: the caster at the origin with the right arm held out, and the other one so many meters on. They stand a little behind the end of a line. */
+export const BEHIND = 0.85;
+export const spotsAt = (distance: number): Spots => ({ feet: [0, 0, 0], hand: HAND, body: null, far: [0, 0, distance + BEHIND], farChest: [0, CHEST, distance + 0.55], farBody: null, farHand: null });
+/** What a flight is as long as in every play: from hand to chest over ten meters. */
+export const PAGE = spotsAt(10);
 /** What sits on somebody. The rest has its figure beside it. */
 const ON_BODY = new Set<Where>(['aura', 'orb', 'hit', 'cast', 'beam', 'cone', 'bolt']);
 
@@ -46,6 +61,10 @@ export interface Part {
   cut: number;
   ends: number;
   flight: number | null;
+  /** where the two are when it begins */
+  spots: Spots;
+  /** the same so many seconds after its start, for what goes along with somebody (crew.ts) */
+  going: ((t: number) => Spots) | null;
 }
 
 export interface Known {
@@ -87,7 +106,7 @@ export function partOf(step: Step, project: Project, lib: Known): Part | null {
   const seconds = own ? (loops || (!layers.length && !block.light) ? 0 : natural({ ...block, particles: layers.map((i) => block.particles![i]) })) : made!.seconds;
   const speed = clamp(step.speed, SLOWEST, LIMIT.factor);
   const ends = step.for !== null ? step.for / 1000 : loops ? Infinity : seconds / speed;
-  const flight = step.fly !== null ? long(minus(FAR_CHEST, HAND)) / Math.max(step.fly, 0.01) : null;
+  const flight = step.fly !== null ? long(minus(PAGE.farChest, PAGE.hand)) / Math.max(step.fly, 0.01) : null;
   // Kiln ends what plays once by itself, as long after its start as at speed 1; a slower one is told (Painter.Start)
   const itself = loops ? Infinity : speed < 1 ? (seconds + 0.5) / speed : stops ?? Infinity;
   const last = flight ?? ends;
@@ -104,6 +123,8 @@ export function partOf(step: Step, project: Project, lib: Known): Part | null {
     layerKeys,
     stop: Math.min(itself, flight !== null || step.for !== null ? last : Infinity),
     cut: step.out > 0 ? last : Infinity,
+    spots: PAGE,
+    going: null,
   };
 }
 
@@ -132,42 +153,50 @@ export function castOf(parts: Part[]): Cast {
   return { first: body ? [0, 0, 0] : [clamp(wide * 0.5 + 0.5, 1, 6), 0, 0.4], second: reaches };
 }
 
-const path = (p: Part, t: number): V3 => plus(between(HAND, FAR_CHEST, t), [0, p.step.arc * 4 * t * (1 - t), 0]);
+const spotsOf = (p: Part, t: number): Spots => p.going?.(t) ?? p.spots;
+/** It stands on the way between the two, or goes from one to the other. */
+export const lined = (p: Part): boolean => { const along = p.step.along ?? 0; return p.line || p.flight !== null || (along > 0 && along < 1); };
+/** It belongs in the right hand of whom it stands at, and goes where the hand goes. One that is given a height is not in the hand any more: its height is
+    from the feet. Nor is what spins or has a keyed way: that is put down anew every moment. */
+export const inHand = (p: Part): boolean => p.up === null && p.step.up === 0 && !lined(p) && p.step.spin === 0 && !p.step.keys?.place && !p.step.keys?.turn;
+/** From the feet to the right hand of the caster or of the other one, as they look. Where nobody says how the other one holds theirs, as the caster does. */
+const toHand = (s: Spots, far: boolean): V3 => (far && s.farHand ? turned(inverse(BACK), minus(s.farHand, s.far)) : minus(s.hand, s.feet));
+const path = (p: Part, s: Spots, t: number): V3 => plus(between(s.hand, s.farChest, t), [0, p.step.arc * 4 * t * (1 - t), 0]);
 
 /** A step's keys so many seconds after its start: they run at its speed. */
 const keysAt = (p: Part, t: number): ReturnType<typeof stepAt> | null => (p.step.keys ? stepAt(p.step.keys, t * 1000 * clamp(p.step.speed, SLOWEST, LIMIT.factor)) : null);
-/** The turn in which a step's side, up and ahead (and the place of its keys) are meant. */
-export function frameOf(p: Part): Q {
-  const along = p.step.along ?? 0, lined = p.line || p.flight !== null || (along > 0 && along < 1);
-  return lined ? towards(minus(FAR_CHEST, HAND)) : along >= 1 ? BACK : STILL;
+/** The turn in which a step's side, up and ahead (and the place of its keys) are meant, t seconds after its start. */
+export function frameOf(p: Part, t = 0): Q {
+  const { hand, farChest } = spotsOf(p, t);
+  return lined(p) ? towards(minus(farChest, hand)) : (p.step.along ?? 0) >= 1 ? BACK : STILL;
 }
 
 /** Where it is and how it is turned, t seconds after its start (Show.Place). */
 export function placeAt(p: Part, t: number): Place {
-  const s = p.step, k = keysAt(p, t), shift: V3 = k ? plus([s.side, s.up, s.ahead], k.place) : [s.side, s.up, s.ahead], round = s.spin * t;
+  const s = p.step, k = keysAt(p, t), at = spotsOf(p, t), shift: V3 = k ? plus([s.side, s.up, s.ahead], k.place) : [s.side, s.up, s.ahead], round = s.spin * t;
+  const way = minus(at.farChest, at.hand), ahead = towards(way);
   if (p.flight !== null) {
-    const u = clamp(t / Math.max(p.flight, TINY), 0, 1), at = path(p, u), way = u < 0.995 ? minus(path(p, u + 0.005), at) : minus(at, path(p, u - 0.005));
-    return { position: plus(at, turned(towards(minus(FAR_CHEST, HAND)), shift)), rotation: join(towards(way), rolled(round)), scale: 1 };
+    const u = clamp(t / Math.max(p.flight, TINY), 0, 1), here = path(p, at, u), next = u < 0.995 ? minus(path(p, at, u + 0.005), here) : minus(here, path(p, at, u - 0.005));
+    return { position: plus(here, turned(ahead, shift)), rotation: join(towards(next), rolled(round)), scale: 1 };
   }
-  const way = minus(FAR_CHEST, HAND), ahead = towards(way);
-  if (p.line) return { position: plus(HAND, turned(ahead, shift)), rotation: join(ahead, rolled(round)), scale: Math.max(long(way), 0.05) / LINE };
+  if (p.line) return { position: plus(at.hand, turned(ahead, shift)), rotation: join(ahead, rolled(round)), scale: Math.max(long(way), 0.05) / LINE };
   const own = degrees(s.yaw + (k?.turn[0] ?? 0) + round, p.pitch + s.pitch + (k?.turn[1] ?? 0)), along = s.along ?? 0;
-  if (along > 0 && along < 1) return { position: plus(between(HAND, FAR_CHEST, along), turned(ahead, shift)), rotation: join(ahead, own), scale: 1 };
-  // a height that was said is from the feet
-  const on: V3 = s.up !== 0 ? [0, 0, 0] : p.up === null ? HAND : [0, p.up, 0], [feet, turn]: [V3, Q] = along >= 1 ? [FAR, BACK] : [[0, 0, 0], STILL];
+  if (along > 0 && along < 1) return { position: plus(between(at.hand, at.farChest, along), turned(ahead, shift)), rotation: join(ahead, own), scale: 1 };
+  const [feet, turn, chest]: [V3, Q, V3 | null] = along >= 1 ? [at.far, BACK, at.farBody] : [at.feet, STILL, at.body];
+  // a height that was said is from the feet. The library's heights near 1 mean the chest: on a figure that says where its chest is, as far over or under it
+  const on: V3 = s.up !== 0 ? [0, 0, 0] : p.up === null ? toHand(at, along >= 1) : chest && p.up >= 0.9 && p.up <= 1.3 ? turned(inverse(turn), plus(minus(chest, feet), [0, p.up - CHEST, 0])) : [0, p.up, 0];
   return { position: plus(feet, turned(turn, plus(on, shift))), rotation: join(turn, own), scale: 1 };
 }
-/** The words side, up and ahead that bring a step from where it is now to a place so many metres from there: along the ground, or upright. */
-export function moved(p: Part, by: V3, upright: boolean): { side: number; up: number; ahead: number } {
-  const s = p.step, along = s.along ?? 0, lined = p.line || p.flight !== null || (along > 0 && along < 1), cm = (x: number): number => Math.round(x * 100) / 100 + 0;
-  const [x, y, z, w] = frameOf(p), d = turned([-x, -y, -z, w], by);
+/** The words side, up and ahead that bring a step from where it is t seconds after its start to a place so many metres from there: along the ground, or upright. */
+export function moved(p: Part, by: V3, upright: boolean, t = 0): { side: number; up: number; ahead: number } {
+  const s = p.step, cm = (x: number): number => Math.round(x * 100) / 100 + 0, d = turned(inverse(frameOf(p, t)), by);
   if (!upright) return { side: cm(s.side + d[0]), up: s.up, ahead: cm(s.ahead + d[2]) };
-  if (lined) return { side: s.side, up: cm(s.up + d[1]), ahead: s.ahead };
+  if (lined(p)) return { side: s.side, up: cm(s.up + d[1]), ahead: s.ahead };
   // a height that is said is from the feet and takes what is cast out of the hand; none at all is no height of 0
-  const cast = s.up === 0 && p.up === null, up = cm((s.up || (p.up ?? HAND[1])) + by[1]) || 0.01;
-  return { side: cast ? cm(s.side + HAND[0]) : s.side, up, ahead: cast ? cm(s.ahead + HAND[2]) : s.ahead };
+  const cast = s.up === 0 && p.up === null, hand = toHand(spotsOf(p, t), (s.along ?? 0) >= 1), up = cm((s.up || (p.up ?? hand[1])) + by[1]) || 0.01;
+  return { side: cast ? cm(s.side + hand[0]) : s.side, up, ahead: cast ? cm(s.ahead + hand[2]) : s.ahead };
 }
-export const moves = (p: Part): boolean => p.flight !== null || p.step.spin !== 0 || !!(p.step.keys?.place || p.step.keys?.turn);
+export const moves = (p: Part): boolean => p.going !== null || p.flight !== null || p.step.spin !== 0 || !!(p.step.keys?.place || p.step.keys?.turn);
 export const fades = (p: Part): boolean => p.step.in > 0 || p.step.out > 0 || !!(p.step.keys?.size || p.step.keys?.brightness || p.step.keys?.count || p.step.keys?.tint);
 
 /** What Kiln is told, t seconds after its start (Show.Shade). */
@@ -217,7 +246,7 @@ export function lengthOf(parts: Part[]): { seconds: number; endless: boolean; st
   return { seconds, endless, steady: endless && parts.every((p) => p.step.at === 0 && lastsOf(p) === Infinity && p.step.in === 0 && !p.step.keys) };
 }
 
-/** The corners of a box round what a step shows: as the importer measured it, or from its size in the library and where such effects go. */
+/** The corners of a box round what a step shows, with whoever takes it along: as the importer measured it, or from its size in the library and where such effects go. */
 export function boxOf(p: Part): V3[] {
   const { box } = p, s = p.step.size, r = (p.metres / 2) * s, points: V3[] = [];
   const flat = new Set<Where>(['ground', 'wave', 'blast', 'cloud', 'column', 'sky', 'hole']).has(p.where);
@@ -228,6 +257,8 @@ export function boxOf(p: Part): V3[] {
   ends.push(...(p.step.keys?.place?.map((k) => k.at / 1000 / speed) ?? []));
   const first = placeAt(p, 0);
   for (const i of p.layers) for (const k of p.layerKeys[i]?.place ?? []) points.push(plus(first.position, turned(first.rotation, times(k.to, first.scale * s))));
+  // somebody takes it along: a second apart is near enough to see how far
+  if (p.going) for (let t = 1; t <= Math.min(p.ends, 12); t++) ends.push(t);
   for (const t of ends) {
     const { position, rotation, scale } = placeAt(p, t);
     // the box is of the effect as the library turns it by itself

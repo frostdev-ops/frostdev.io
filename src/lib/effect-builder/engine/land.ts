@@ -1,6 +1,5 @@
-// The landscape round the stage, as in the films of the library: grass and dirt, hills far off, a hut or two, trees, and the figures. All of it is
-// numbers in arrays; picture.ts draws them.
-import { HAND } from './rules.ts';
+// The landscape round the stage, as in the films of the library: grass and dirt, hills far off, a hut or two, trees. All of it is numbers in
+// arrays; picture.ts draws them. Who stands there is in figure.ts.
 
 const f = Math.fround, fract = (x: number): number => f(x - Math.floor(x));
 /** The films' noise, rounded as their shader does it, so that the hills are the same ones. */
@@ -85,26 +84,6 @@ export function solids(): { points: Float32Array<ArrayBuffer>; box: number; cone
 
 // a thing: x, z, its turn, the height of its foot; its width, height and depth, and what it is made of (0 leaves, 1 wood and hair, 2 cloth, 3 skin)
 type Thing = [number, number, number, number, number, number, number, number];
-const beside = (x: number, z: number, face: number) => (lx: number, lz: number, y: number, sx: number, sy: number, sz: number, material: number): Thing => {
-  const c = Math.cos(face), s = Math.sin(face);
-  return [x + lx * c + lz * s, z - lx * s + lz * c, face, y, sx, sy, sz, material];
-};
-/** Somebody of 1.8 m. armed: the right arm held out. */
-export function person(x: number, z: number, face: number, armed: boolean): Thing[] {
-  const box = beside(x, z, face), arm = HAND[1] - 0.06;
-  return [
-    box(-0.11, 0, 0, 0.17, 0.82, 0.19, 1), box(0.11, 0, 0, 0.17, 0.82, 0.19, 1), box(0, 0, 0.82, 0.46, 0.68, 0.26, 2), box(0, 0, 1.53, 0.26, 0.28, 0.26, 3), box(-0.3, 0, 0.8, 0.11, 0.66, 0.13, 2),
-    ...(armed ? [box(HAND[0], 0.22, arm, 0.11, 0.11, 0.48, 2), box(HAND[0], 0.5, arm - 0.01, 0.12, 0.13, 0.12, 3)] : [box(0.3, 0, 0.8, 0.11, 0.66, 0.13, 2)]),
-  ];
-}
-/** An animal on four legs, as large as a horse. */
-export function animal(x: number, z: number, face: number): Thing[] {
-  const box = beside(x, z, face);
-  return [
-    box(0, 0, 1.25, 0.72, 0.85, 2.3, 2), box(0, 1.15, 1.75, 0.3, 0.55, 0.45, 2), box(0, 1.35, 2.1, 0.26, 0.55, 0.38, 2), box(0, 1.75, 2.28, 0.24, 0.34, 0.7, 3), box(0, -1.28, 0.8, 0.12, 1.1, 0.14, 1),
-    ...[-0.26, 0.26].flatMap((lx) => [-0.88, 0.8].map((lz) => box(lx, lz, 0, 0.17, 1.3, 0.2, 1))),
-  ];
-}
 /** Huts and trees. The same ones every time. */
 export function country(): { boxes: Thing[]; cones: Thing[] } {
   let seed = 5;

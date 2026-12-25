@@ -12,6 +12,8 @@ uniform vec4 lens;          // f/aspect, f, near, aspect
 uniform vec4 sun;           // towards the sun, w strength
 uniform vec4 sunColor;      // rgb, w haze density
 uniform vec3 ambient, hazeColor, zenith;
+uniform vec4 air;           // clouds, stars, how large the disc of sun or moon is, a weak light from where one looks
+uniform int ground;         // 0 grass, 1 stone, 2 a grid, 3 none
 uniform int lightCount;
 uniform vec4 lightPos[16];  // xyz, w radius
 uniform vec3 lightColor[16];
@@ -52,27 +54,120 @@ void main() {
     float h = clamp(dir.y, -0.1, 1.0);
     vec3 c = mix(hazeColor, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
     float s = max(dot(dir, sun.xyz), 0.0);
-    c += sunColor.rgb * (pow(s, 900.0) * 6.0 + pow(s, 12.0) * 0.10);
+    c += sunColor.rgb * (pow(s, 900.0 / max(air.z * air.z, 0.01)) * 6.0 * min(air.z, 1.0) + pow(s, 12.0) * 0.10 * min(air.z, 1.0));
+    if (air.y > 0.0 && dir.y > 0.0) {
+        // few of the stars are bright
+        vec2 p = dir.xz / (1.0 + dir.y) * 110.0;
+        ivec2 cell = ivec2(floor(p)) & 511;
+        float much = texelFetch(noise, cell, 0).r;
+        vec2 at = vec2(texelFetch(noise, (cell + 71) & 511, 0).r, texelFetch(noise, (cell + 193) & 511, 0).r) * 0.6 + 0.2;
+        c += vec3(0.8, 0.88, 1.0) * pow(much, 22.0) * smoothstep(0.16, 0.0, distance(fract(p), at)) * air.y * smoothstep(0.0, 0.25, dir.y);
+    }
     float cloud = smoothstep(0.45, 0.85, fbm(dir.xz / max(dir.y + 0.12, 0.05) * 1.3));
-    color = vec4(mix(c, c * 1.15 + sunColor.rgb * 0.05, cloud * smoothstep(0.02, 0.3, dir.y) * 0.7), 1);
+    color = vec4(mix(c, c * 1.15 + sunColor.rgb * 0.05, cloud * smoothstep(0.02, 0.3, dir.y) * air.x), 1);
+    // with no ground to end it the sky falls into the dark
+    if (ground == 3) color.rgb *= mix(1.0, 0.45, smoothstep(0.0, -0.9, dir.y));
 }`;
 
 export const GROUND_VS = `${HEAD}${FRAME}
 in vec3 position, normal;
 out vec3 world, n;
-void main() { world = position; n = normal; gl_Position = project(world); }`;
+void main() {
+    // the grid is flat all the way
+    world = ground == 2 ? vec3(position.x, 0, position.z) : position;
+    n = ground == 2 ? vec3(0, 1, 0) : normal;
+    gl_Position = project(world);
+}`;
 export const GROUND_FS = `${HEAD}${FRAME}
 in vec3 world, n;
 out vec4 color;
+uniform float dark;         // a dark room: the ground ends where the light does
+// lines that fade instead of flickering
+float lines(vec2 p, float every, float wide) {
+    vec2 q = p / every, d = max(fwidth(q), vec2(1e-6)), w = vec2(wide / every), drawn = clamp(w, d, vec2(0.5)), near = 1.0 - abs(fract(q) * 2.0 - 1.0);
+    vec2 g = smoothstep(drawn + d * 1.5, drawn - d * 1.5, near) * clamp(w / drawn, 0.0, 1.0);
+    g = mix(g, w, clamp(d * 2.0 - 1.0, 0.0, 1.0));
+    return mix(g.x, 1.0, g.y);
+}
+vec3 grid(vec2 p) {
+    vec3 c = mix(mix(vec3(0.052, 0.055, 0.062), vec3(0.115, 0.122, 0.135), lines(p, 1.0, 0.012)), vec3(0.215, 0.225, 0.245), lines(p, 5.0, 0.030));
+    vec2 d = max(fwidth(p), vec2(1e-5)), axis = smoothstep(vec2(0.022) + d, vec2(0.022) - d * 0.5, abs(p));
+    c = mix(c, vec3(0.10, 0.22, 0.42), axis.x * (p.y > 0.0 ? 1.0 : 0.35));      // ahead
+    return mix(c, vec3(0.42, 0.14, 0.10), axis.y * (p.x > 0.0 ? 1.0 : 0.35));   // to the right
+}
+/** Rows of slabs, each row cut at its own places; w: how much of the point is a gap. */
+vec4 stones(vec2 p, float fine) {
+    vec2 q = p + (vnoise(p * 3.0) - 0.5) * 0.03;
+    float row = floor(q.y / 0.62), x = (q.x + texelFetch(noise, ivec2(int(row) & 511, 11), 0).r * 1.4) / 1.42, cell = floor(x), cut = 0.36 + 0.28 * texelFetch(noise, ivec2(int(cell), int(row)) & 511, 0).r, f = fract(x);
+    bool second = f > cut;
+    vec2 size = vec2((second ? 1.0 - cut : cut) * 1.42, 0.62), at = vec2((second ? f - cut : f) * 1.42, fract(q.y / 0.62) * 0.62), edge = min(at, size - at);
+    float to = min(edge.x, edge.y), point = max(length(fwidth(p)), 1e-4), gap = smoothstep(0.016 + point, 0.006, to) * clamp(0.02 / point, 0.0, 1.0);
+    ivec2 id = ivec2(int(cell) * 2 + int(second), int(row)) & 511;
+    vec3 c = mix(vec3(0.155, 0.150, 0.142), vec3(0.205, 0.190, 0.165), texelFetch(noise, (id + 37) & 511, 0).r) * (0.72 + 0.42 * texelFetch(noise, (id + 5) & 511, 0).r) * (0.55 + 0.8 * fine);
+    return vec4(c * (1.0 - 0.35 * smoothstep(0.045, 0.0, to) * clamp(0.05 / point, 0.0, 1.0)), gap);
+}
 void main() {
     vec3 m = normalize(n);
+    if (ground == 2) {
+        vec3 c = grid(world.xz) * (sunColor.rgb * sun.w * max(sun.y, 0.0) + ambient + lights(world, m));
+        color = vec4(haze(c, distance(world, eye)) * (dark > 0.5 ? smoothstep(17.0, 3.0, length(world.xz)) : 1.0), 1);
+        return;
+    }
     float big = fbm(world.xz * 0.035), fine = fbm(world.xz * 1.7);
     vec3 grass = mix(vec3(0.045, 0.075, 0.022), vec3(0.10, 0.115, 0.04), big) * (0.65 + 0.7 * fine);
     vec3 dirt = mix(vec3(0.10, 0.075, 0.05), vec3(0.16, 0.13, 0.095), fine);
     vec3 a = mix(grass, dirt, smoothstep(0.52, 0.66, fbm(world.xz * 0.05 + 9.0)));
     a = mix(a, vec3(0.13, 0.12, 0.11) * (0.7 + 0.6 * fine), smoothstep(0.75, 0.55, m.y));
+    if (ground == 1) {
+        // a paved place that ends in the grass
+        float on = smoothstep(0.4, 0.6, (15.0 - length(world.xz)) * 0.12 + 0.5 + (big + fine - 1.0) * 0.6);
+        if (on > 0.0) { vec4 s = stones(world.xz, fine); a = mix(a, mix(s.rgb, vec3(0.03, 0.026, 0.02), s.w * 0.85), on); }
+    }
     vec3 c = a * (sunColor.rgb * sun.w * max(dot(m, sun.xyz), 0.0) + ambient * (0.6 + 0.4 * m.y) + lights(world, m));
     color = vec4(haze(c, distance(world, eye)), 1);
+}`;
+
+/** Somebody on the stage: a skin whose corners go with up to four joints. */
+export const BODY_VS = `${HEAD}${FRAME}
+in vec3 position, normal, tone;
+in vec4 joint, weight;
+uniform vec4 bones[66];     // three rows for each joint: from where it is at rest to where it is now
+out vec3 world, n;
+out vec3 paint;
+void main() {
+    vec4 a = vec4(0), b = vec4(0), c = vec4(0);
+    for (int i = 0; i < 4; i++) { int k = int(joint[i] + 0.5) * 3; a += bones[k] * weight[i]; b += bones[k + 1] * weight[i]; c += bones[k + 2] * weight[i]; }
+    vec4 p = vec4(position, 1);
+    world = vec3(dot(a, p), dot(b, p), dot(c, p));
+    n = vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal));
+    paint = tone * tone;
+    gl_Position = project(world);
+}`;
+export const BODY_FS = `${HEAD}${FRAME}
+in vec3 world, n, paint;
+out vec4 color;
+void main() {
+    vec3 m = normalize(n), to = normalize(eye - world);
+    float edge = pow(1.0 - max(dot(m, to), 0.0), 3.0);
+    vec3 light = sunColor.rgb * sun.w * max(dot(m, sun.xyz) * 0.85 + 0.15, 0.0) + ambient * (0.65 + 0.35 * m.y) * (1.0 + 0.6 * edge) + lights(world, m);
+    // and a weak one from over the shoulder: it shows where on a body an effect sits
+    light += vec3(air.w) * max(dot(m, to), 0.0);
+    color = vec4(haze(paint * light, distance(world, eye)), 1);
+}`;
+/** The ground under somebody is darker where a foot or a body is near. */
+export const SHADE_VS = `${HEAD}${FRAME}
+in vec3 position;
+uniform vec4 balls[8];      // place, and how wide; hips last
+out vec3 world;
+void main() { world = vec3(balls[7].x + position.x * 1.4, 0.012, balls[7].z + position.z * 1.4); gl_Position = project(world); }`;
+export const SHADE_FS = `${HEAD}${FRAME}
+in vec3 world;
+uniform vec4 balls[8];
+out vec4 color;
+void main() {
+    float open = 1.0;
+    for (int i = 0; i < 8; i++) { vec3 d = balls[i].xyz - world; float r = balls[i].w; open *= 1.0 - 0.75 * exp(-dot(d.xz, d.xz) / (r * r * 1.6 + d.y * d.y * 0.25)) * r / (r + max(d.y, 0.0) * 0.9); }
+    color = vec4(0, 0, 0, (1.0 - open) * exp(-distance(world, eye) * sunColor.w));
 }`;
 
 export const THING_VS = `${HEAD}${FRAME}
