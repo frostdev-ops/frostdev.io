@@ -9,7 +9,7 @@ import { h, icon, pressed, typing } from './dom.ts';
 import { exportSheet, linkOf } from './export-sheet.ts';
 import type { IconName } from './icons.ts';
 import { importSheet, picturesIn } from './import-sheet.ts';
-import { canKeep, keepProject, keptLater, keptProject } from './keep.ts';
+import { canKeep, keepProject, keptLater, keptProject, unread } from './keep.ts';
 import { rowOf } from './keying.ts';
 import { keys } from './keys.ts';
 import { knobs } from './knobs.ts';
@@ -163,6 +163,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     later = window.setTimeout(keep, 300);
   });
   if (!canKeep()) kept(false);
+  else if (unread) studio.note({ kind: 'warn', text: 'Your last project is in this browser, but the browser did not hand it over. Load the page again before you change anything.', action: { label: 'Load the page again', run: () => location.reload() } });
   addEventListener('pagehide', keep);
   // the browser asks whether one really wants to go
   addEventListener('beforeunload', (e) => {
@@ -212,9 +213,10 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   document.addEventListener('paste', (e) => {
     const other = document.querySelector('dialog[open]');
     if (e.defaultPrevented || (other && other !== bring.node)) return;
-    const images = picturesIn(e.clipboardData?.files ?? []);
+    // a table or a paragraph is copied as text and as a picture of it: in a field it is the text that is meant
+    const field = typing(e.target), images = field && e.clipboardData?.types.includes('text/plain') ? [] : picturesIn(e.clipboardData?.files ?? []);
     if (images.length) bring.open(images, bring.instead());
-    else if (other || typing(e.target) || !studio.keying.paste()) return;
+    else if (other || field || !studio.keying.paste()) return;
     e.preventDefault();
   });
 

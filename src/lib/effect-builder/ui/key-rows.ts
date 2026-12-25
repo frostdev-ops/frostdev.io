@@ -184,6 +184,7 @@ export function keyRows(studio: Studio, row: string, o: { seek(seconds: number):
     if (!lane || (e.target as Element).closest('.eb-key')) return;
     const id = lane.dataset.track as TrackId, { at } = hold(atOf(e.clientX - lane.getBoundingClientRect().left), [], e.altKey);
     keying.set(subject, id, at, valueOn(kind, subject.keys, id, at));
+    if (!keyAt(kind, keying.of(row)?.keys, id, at)) return;
     lead = { track: id, at };
     keying.pick(row, [lead]);
     seek(at);

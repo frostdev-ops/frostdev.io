@@ -33,12 +33,13 @@ export function onStage(studio: Studio, view: StageView): (stage: Stage) => void
       e.preventDefault();
       node.classList.add('eb-held');
       const { id } = step, off = [at.x - e.clientX, at.y - e.clientY], { keying } = studio;
-      let key = -1;
+      let key: number | null = null;
       return {
         move(m) {
           // while "Record" is on, this makes a key at the marker and pulls that
           if (keying.recording && stage!.dragKey) {
-            if (key < 0) ({ index: key } = keying.placeKey(keying.of(id)!));
+            key ??= keying.placeKey(keying.of(id)!).index;
+            if (key < 0) return;
             const spot = stage!.dragKey(id, null, key, m.clientX + off[0], m.clientY + off[1], up);
             if (spot) keying.setPlace(id, key, snapSpot(spot, m.altKey), 'record place');
             return;

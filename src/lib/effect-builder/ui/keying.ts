@@ -1,6 +1,6 @@
 // Keyframes as the page works with them: which rows show their tracks, which keys are picked, the moment the marker stands at, and "Record",
 // which turns what one changes into keys at that moment. The project itself is changed by state.ts.
-import type { Ease, Layer, LayerKeys, Spot, Step, StepKeys } from '../types.ts';
+import { KEYS, type Ease, type Layer, type LayerKeys, type Spot, type Step, type StepKeys } from '../types.ts';
 import { bareColor, effectNamed } from '../model/library.ts';
 import { keysLength, stepAt } from '../model/keys.ts';
 import { setLayerKeys, setStepKeys, type StepChange } from '../model/project.ts';
@@ -114,7 +114,13 @@ export class Keying {
     if (lost) studio.note({ text: 'Your keyframes take the place of the motion this layer had. A layer has one or the other.', action: { label: 'Undo', run: () => studio.undo() } });
   }
   set(it: Subject, id: TrackId, at: number, to: Value, key?: string): void {
-    this.edit(it, withKey(it.kind, it.keys, id, at, to), key);
+    if (this.#room(it, id, at)) this.edit(it, withKey(it.kind, it.keys, id, at, to), key);
+  }
+  /** Whether a track has a key at this moment or takes one more. When not, that is said. */
+  #room(it: Subject, id: TrackId, at: number): boolean {
+    const room = keyAt(it.kind, it.keys, id, at) !== undefined || listOf(it.keys, id).length < KEYS[it.kind];
+    if (!room) this.#studio.note({ kind: 'warn', text: `${trackOf(it.kind, id).name} has ${KEYS[it.kind]} keys, as many as a track can hold. Take one away first.` });
+    return room;
   }
   /** The diamond beside a track: a key at the marker with the value of now, or none any more. */
   toggle(it: Subject, id: TrackId): void {
@@ -124,11 +130,7 @@ export class Keying {
       this.set(it, id, at, this.value(it, id, at));
       const now = this.of(it.row), made = now && keyAt(it.kind, now.keys, id, at);
       if (made) this.pick(it.row, [{ track: id, at: made.at }]);
-      else this.#full(it, id);
     }
-  }
-  #full(it: Subject, id: TrackId): void {
-    this.#studio.note({ kind: 'warn', text: `${trackOf(it.kind, id).name} has as many keys as a track can hold. Take one away first.` });
   }
 
   // ---- picked keys -----------------------------------------------------------------------------------------------------------------
@@ -191,19 +193,24 @@ export class Keying {
       this.#studio.note({ kind: 'warn', text: clip.kind === 'step' ? 'These keys are of an effect. A layer has keys of its own, over the life of a sprite.' : 'These keys are of a layer. They go into another layer, not onto the time line.' });
       return true;
     }
-    const { keys, picks } = withClip(it.kind, it.keys, clip, this.moment(it));
-    this.open(it.row);
-    this.edit(it, keys);
-    this.pick(it.row, picks);
+    this.#put(it, clip);
     return true;
   }
   /** The same keys once more at the marker. */
   double(): void {
     const it = this.#picked();
     if (!it?.keys) return;
-    const { keys, picks } = withClip(it.kind, it.keys, clipOf(it.kind, it.keys, this.picks), this.moment(it));
-    this.edit(it, keys);
-    this.pick(it.row, picks);
+    this.#put(it, clipOf(it.kind, it.keys, this.picks));
+  }
+  #put(it: Subject, clip: Clip): void {
+    const { keys, picks, late, full } = withClip(it.kind, it.keys, clip, this.moment(it)), s = (n: number) => (n === 1 ? 'key' : 'keys');
+    this.open(it.row);
+    if (picks.length) {
+      this.edit(it, keys);
+      this.pick(it.row, picks);
+    }
+    const why = [late ? `${late} ${s(late)} would come after the end` : '', full ? `there is no room for ${full} ${s(full)}, a track holds ${KEYS[it.kind]}` : ''].filter(Boolean).join(', and ');
+    if (why) this.#studio.note({ kind: 'warn', text: `${picks.length ? 'Not all of them are here' : 'Nothing was put down'}: ${why}.${late ? ' Move the marker back and paste again.' : ''}` });
   }
 
   // ---- presets ---------------------------------------------------------------------------------------------------------------------
@@ -256,7 +263,7 @@ export class Keying {
   recordValue(it: Subject, id: TrackId, to: Value, key: string): void {
     this.#studio.rest();
     this.open(it.row);
-    this.edit(it, this.#recorded(it, it.keys, id, this.moment(it), to), `record ${key}`);
+    if (this.#room(it, id, this.moment(it))) this.edit(it, this.#recorded(it, it.keys, id, this.moment(it), to), `record ${key}`);
   }
   /** The place key at the marker, made when there is none, so that the stage can pull it. */
   placeKey(it: Subject): { index: number; at: number } {
@@ -290,7 +297,7 @@ export class Keying {
     const it: Subject = { kind: 'step', row: step.id, step, index: null, layer: null, keys: step.keys };
     const { side, up, ahead, yaw, pitch, size, brightness, count, tint, ...rest } = change, out: StepChange = rest, at = this.moment(it), now = this.seen(step);
     let keys: AnyKeys | undefined = step.keys;
-    const put = (id: TrackId, to: Value, was?: Value) => (keys = this.#recorded(it, keys, id, at, to, was));
+    const put = (id: TrackId, to: Value, was?: Value) => void (this.#room({ ...it, keys }, id, at) && (keys = this.#recorded(it, keys, id, at, to, was)));
     if (side !== undefined || up !== undefined || ahead !== undefined) put('place', [(side ?? now.side) - step.side, up || now.up ? (up || now.up) - (step.up || this.#height(step)) : 0, (ahead ?? now.ahead) - step.ahead]);
     if (yaw !== undefined || pitch !== undefined) put('turn', [(yaw ?? now.yaw) - step.yaw, (pitch ?? now.pitch) - step.pitch]);
     for (const [id, to] of [['size', size], ['brightness', brightness], ['count', count]] as const) {

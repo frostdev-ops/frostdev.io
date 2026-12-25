@@ -131,18 +131,21 @@ export function clipOf(kind: Kind, keys: AnyKeys, picks: readonly Picked[]): Cli
   const found = TRACKS[kind].flatMap((t) => listOf(keys, t.id).filter((k) => isPicked(picks, t.id, k)).map((k) => ({ ...k, track: t.id }))), first = Math.min(...found.map((k) => k.at));
   return { kind, keys: found.map((k) => ({ ...k, at: k.at - first })) };
 }
-/** Puts them down again, the first at this moment. What would come after the end of a life is left out. */
-export function withClip(kind: Kind, keys: AnyKeys | null | undefined, clip: Clip, at: number): { keys: AnyKeys | undefined; picks: Picked[] } {
-  let next = keys ?? undefined;
+/** Puts them down again, the first at this moment. late: how many would come after the end (of a life) and are left out. full: for how many their
+    track had no room. */
+export function withClip(kind: Kind, keys: AnyKeys | null | undefined, clip: Clip, at: number): { keys: AnyKeys | undefined; picks: Picked[]; late: number; full: number } {
+  let next = keys ?? undefined, late = 0, full = 0;
   const picks: Picked[] = [];
   for (const id of new Set(clip.keys.map((k) => k.track))) {
     if (!TRACKS[kind].some((t) => t.id === id)) continue;
-    const come = clip.keys.filter((k) => k.track === id && k.at + at <= LAST[kind] + 1e-6).map(({ track: _, ...k }) => ({ ...k, at: keyTime(kind, k.at + at) })), taken = new Set(come.map((k) => k.at));
+    const all = clip.keys.filter((k) => k.track === id), come = all.filter((k) => k.at + at <= LAST[kind] + 1e-6).map(({ track: _, ...k }) => ({ ...k, at: keyTime(kind, k.at + at) })), taken = new Set(come.map((k) => k.at));
     const stay = listOf(next, id).filter((k) => !taken.has(k.at)), fit = come.slice(0, Math.max(0, KEYS[kind] - stay.length));
+    late += all.length - come.length;
+    full += come.length - fit.length;
     next = withList(kind, next, id, [...stay, ...fit]);
     picks.push(...fit.map((k) => ({ track: id, at: k.at })));
   }
-  return { keys: next, picks };
+  return { keys: next, picks, late, full };
 }
 
 // ---- in words ---------------------------------------------------------------------------------------------------------------------

@@ -55,10 +55,10 @@ function draft<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBR
   });
 }
 const soon = <T>(value: Promise<T>): Promise<T | undefined> => Promise.race([value, new Promise<undefined>((done) => setTimeout(done, 4000))]);
-// read before the page starts, so that keptProject can answer at once
-const early: unknown = read(PROJECT) === ELSEWHERE ? await soon(draft('readonly', (s) => s.get(DRAFT))).catch(() => undefined) : undefined;
-/** There is a draft in IndexedDB that could not be read: nothing is written over the word that points to it. */
-const unread = read(PROJECT) === ELSEWHERE && early === undefined;
+// Read before the page starts, so that keptProject can answer at once. undefined: it could not be read; null: there is none any more.
+const early: unknown = read(PROJECT) === ELSEWHERE ? await soon(draft('readonly', (s) => s.get(DRAFT)).then((kept: unknown) => kept ?? null)).catch(() => undefined) : null;
+/** There may be a draft in IndexedDB that could not be read: nothing is written over the word that points to it. */
+export const unread = early === undefined;
 
 let writing: Promise<boolean> = Promise.resolve(true), failed = false;
 /** whether IndexedDB may hold a draft, and the number of the last keepProject */
@@ -92,7 +92,7 @@ export const keptLater = (): Promise<boolean> => writing;
 
 export function keptProject(library: Library): Project | null {
   const text = read(PROJECT);
-  if (text === ELSEWHERE) return early === undefined ? null : readProject(library, early).project;
+  if (text === ELSEWHERE) return early ? readProject(library, early).project : null;
   return text ? fromFile(library, text).project : null;
 }
 

@@ -53,6 +53,35 @@ test('copied keys keep their distance', () => {
   assert.equal(countKeys('layer', withClip('layer', undefined, { kind: 'layer', keys: [{ track: 'roll', at: 0, to: 1 }, { track: 'roll', at: 0.4, to: 2 }] }, 0.8).keys), 1, 'nothing after the end of a life');
 });
 
+test('a full track says so, whatever would put a key into it', () => {
+  const full = (n, at) => ({ size: Array.from({ length: n }, (_, i) => ({ at: i * at, to: 1 + (i % 3) })) });
+  const s = studio('hit-star'), told = () => s.notes.splice(0).filter((n) => /32 keys, as many as|no room for/.test(n)).length;
+  s.editStep({ keys: checkStepKeys(full(32, 10)) });
+  s.keying.open(s.step.id);
+  s.keying.pick(s.step.id, allKeys('step', s.step.keys).slice(0, 2));
+  assert.ok(s.keying.copy());
+  s.notes.length = 0;
+  at(s, 0.9);
+  const { project } = s;
+  s.keying.toggle(s.keying.subject, 'size');
+  assert.equal(told(), 1);
+  s.keying.set(s.keying.subject, 'size', 950, 3);
+  assert.equal(told(), 1);
+  s.keying.paste();
+  assert.equal(told(), 1);
+  s.keying.record(true);
+  s.editStep({ size: 4 }, 'size');
+  assert.equal(told(), 1);
+  s.keying.record(false);
+  assert.equal(s.project, project, 'nothing changed');
+  // a key that is there still takes another value
+  s.keying.set(s.keying.subject, 'size', 310, 3);
+  assert.equal(told(), 0);
+  assert.equal(s.step.keys.size[31].to, 3);
+  const late = withClip('layer', undefined, { kind: 'layer', keys: [{ track: 'roll', at: 0, to: 1 }, { track: 'roll', at: 0.4, to: 2 }] }, 0.8);
+  assert.deepEqual([late.late, late.full], [1, 0]);
+});
+
 test('every preset makes keys the document takes as they are', () => {
   for (const p of PRESETS) {
     for (const [kind, keys, check] of [['step', presetKeys(p, 'step', 1.7, false), checkStepKeys], ['layer', presetKeys(p, 'layer'), checkLayerKeys]]) {

@@ -173,7 +173,10 @@ export class Studio {
   }
   editStep(change: StepChange, key?: string, id = this.chosen): void {
     const step = this.project.steps.find((s) => s.id === id);
-    if (step) this.change(updateStep(this.project, step.id, this.keying.recording ? this.keying.recorded(step, change) : change), key ? `${id}:${key}` : null);
+    if (!step) return;
+    const now = this.keying.recording ? this.keying.recorded(step, change) : change;
+    // a track that is full takes nothing, and nothing is no step back
+    if (Object.keys(now).length) this.change(updateStep(this.project, step.id, now), key ? `${id}:${key}` : null);
   }
   /** Puts an effect or a ready sequence on the time line. Without "at" the page decides where. Gives back where it starts, in milliseconds.
       base: the project it goes into when that is another one than now, so that both are one step back. */
