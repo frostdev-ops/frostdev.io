@@ -3,7 +3,7 @@
 import type { OwnPicture, Project } from '../types.ts';
 import { blank, calledOf, defaultChoices, encodePicture, gridOf, makePicture, memoryOf, removeBackground, whitened, type Background, type Choices, type MadePicture, type Raw, type Source } from '../model/import-picture.ts';
 import { addPicture, effectFromPicture, ownOf, replacePicture, setLayer, withPicture } from '../model/project.ts';
-import { PICTURE_FILES, readPictureFiles } from '../model/read-picture.ts';
+import { PICTURE_FILES, PictureError, readPictureFiles } from '../model/read-picture.ts';
 import { numberField } from './controls/number.ts';
 import { slider } from './controls/slider.ts';
 import { fold, toggle } from './controls/small.ts';
@@ -129,7 +129,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
   const cost = h('p', { class: 'eb-cost' });
   const size = h('div', { class: 'eb-bring-size' }, h('h3', { 'data-tip': 'The longest side the finished picture may have, in points' }, 'Size, at most'), h('div', { class: 'eb-seg', role: 'group', 'aria-label': 'Longest side, at most' }, sizes), cost);
   const trim = toggle({ label: 'Cut the empty edge off', tip: 'The same for all frames, so nothing jumps', change: (on) => change({ trim: on }) });
-  const fits = toggle({ label: 'Fill the room', tip: 'Scales the picture a little so that no points are wasted. Off: every point stays as it came', change: (on) => change({ fit: on ? 'scale' : 'pad' }) });
+  const fits = toggle({ label: 'Fill the room', tip: 'The picture is scaled to be as large as its square. Off: every point stays as it came, with an empty edge around', change: (on) => change({ fit: on ? 'scale' : 'pad' }) });
   const notes = h('div', { class: 'eb-bring-notes', role: 'status' });
   const choose = h('div', { class: 'eb-bring-choose' }, h('div', { class: 'eb-bring-kind' }, h('h3', {}, 'What is it?'), h('div', { class: 'eb-seg', role: 'group', 'aria-label': 'What is it?' }, kinds), grid), speed, background.node, colors.node, blends.node, size, fold('Edges', 'cut off, fill', trim.node, fits.node), notes);
 
@@ -150,6 +150,7 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
   function change(part: Partial<Choices>): void {
     if (!choices) return;
     choices = { ...choices, ...part };
+    fill(problem);
     draw();
     // large sheets take a moment: the buttons answer first
     clearTimeout(soon);
@@ -160,8 +161,16 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
   function make(): void {
     clearTimeout(soon);
     if (!source || !choices) return;
-    made = makePicture(taken(), choices);
-    result.classList.remove('eb-working');
+    try {
+      made = makePicture(taken(), choices);
+    } catch {
+      // no memory left for it
+      fill(problem, icon('warn'), h('span', {}, 'This is too much for the browser. Choose a smaller size, or bring a smaller picture.'));
+      return;
+    } finally {
+      result.classList.remove('eb-working');
+    }
+    fits.set(made.fit === 'scale');
     reel.show(made);
     const { width, height } = made.picture, bytes = memoryOf(made.picture), f = made.frames;
     says.textContent = f ? `${made.used} frames, ${Math.round(width / f.columns)} × ${Math.round(height / f.rows)} each` : 'In the game';
@@ -215,7 +224,6 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
     blends.set(choices.blend);
     for (const b of sizes) pressed(b, Number(b.dataset.size) === choices.size);
     trim.set(choices.trim);
-    fits.set(choices.fit === 'scale');
     drawLooks();
   }
   /** The sheet about these files, or about none. */
@@ -266,8 +274,11 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
       (instead ? swap : into.hidden ? fresh : into).focus({ preventScroll: true });
     } catch (error) {
       if (mine !== turn) return;
+      const known = error instanceof PictureError;
+      // read, but the browser could not show it: nothing half done stays
+      if (!known) show(null);
       // what was there before stays
-      fill(source ? problem : wrong, icon('warn'), h('span', {}, error instanceof Error ? error.message : 'This picture cannot be read.'));
+      fill(source ? problem : wrong, icon('warn'), h('span', {}, known ? error.message : 'This picture is too much for the browser. Make it smaller first.'));
     } finally {
       if (mine === turn) body.removeAttribute('aria-busy');
     }

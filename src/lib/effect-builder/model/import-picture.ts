@@ -40,8 +40,9 @@ export interface Choices {
   blend: 'alpha' | 'additive';
   /** the longest side the finished picture may have: 64 to 2048 */
   size: number;
-  /** pad: points stay as they are and see-through room is added. scale: scaled evenly to the nearest power of two, then padded */
-  fit: 'pad' | 'scale';
+  /** pad: points stay as they are and see-through room is added. scale: scaled evenly to the nearest power of two. auto: whichever suits how
+      large the picture is once it is cut and trimmed */
+  fit: 'pad' | 'scale' | 'auto';
   /** pictures a second; null: once over each sprite's life */
   fps: number | null;
 }
@@ -53,6 +54,8 @@ export interface MadePicture {
   used: number;
   /** 1: every point as it came */
   scale: number;
+  /** what "auto" came to */
+  fit: 'pad' | 'scale';
   /** what was changed on the way, in plain sentences */
   notes: Problem[];
 }
@@ -342,10 +345,13 @@ export const gridOf = (source: Source): Grid | null => (source.frames.length > 1
 /** What to call it: the grid is no part of the name. */
 export const calledOf = (source: Source): string => (namedGrid(source) ? source.name.replace(/[\s_-]*\d{1,2}x\d{1,2}(?=\D*$)/i, '').trim() : '') || source.name;
 
-const isPower = (n: number): boolean => n > 0 && (n & (n - 1)) === 0;
 const nextPower = (n: number): number => 2 ** Math.ceil(Math.log2(Math.max(1, n) - 1e-9));
 const lowerPower = (n: number): number => 2 ** Math.floor(Math.log2(n));
 const nearestPower = (n: number): number => 2 ** Math.round(Math.log2(n));
+
+/** Points stay as they came when hardly any room is left beside them, and in small pictures, where each one was set by hand. Everything else fills
+    its square: a sprite is as large as its square, so with an empty edge the picture would be smaller in the game than the size that is set. */
+const fitOf = (side: number): 'pad' | 'scale' => (side <= 64 || side >= nextPower(side) * 0.9 ? 'pad' : 'scale');
 
 /** What the dialog starts with. */
 export function defaultChoices(source: Source): Choices {
@@ -354,10 +360,7 @@ export function defaultChoices(source: Source): Choices {
   const background = plainBackground(first);
   const many = source.frames.length > 1 || grid !== null;
   const trim = background !== 'keep' || hasAlpha(first);
-  const cell = grid ? Math.max(first.width / grid.columns, first.height / grid.rows) : Math.max(first.width, first.height);
-  // a little over a power of two: rather made smaller than given twice the room
-  const fit = !isPower(cell) && cell > 8 && cell / lowerPower(cell) <= 1.15 ? 'scale' : 'pad';
-  return { grid, background, trim, white: false, blend: background === 'black' ? 'additive' : 'alpha', size: many ? 1024 : 512, fit, fps: source.fps ?? null };
+  return { grid, background, trim, white: false, blend: background === 'black' ? 'additive' : 'alpha', size: many ? 1024 : 512, fit: 'auto', fps: source.fps ?? null };
 }
 
 // ---- the finished picture -----------------------------------------------------------------------------------------------
@@ -369,7 +372,7 @@ interface Layout {
 }
 /** The grid and the square cell for so many frames with this longest side: both sides of the sheet and its grid are powers of two, none
     over `most`. The largest scale wins, then the smallest sheet, then the squarest one. */
-function layout(count: number, side: number, most: number, fit: Choices['fit']): Layout {
+function layout(count: number, side: number, most: number, fit: MadePicture['fit']): Layout {
   const wanted = fit === 'scale' ? nearestPower(side) / side : 1;
   let best: (Layout & { area: number; long: number }) | null = null;
   for (let columns = 1; columns <= most / 4; columns *= 2) {
@@ -419,7 +422,7 @@ export function makePicture(source: Source, choices: Choices): MadePicture {
 
   const most = lowerPower(Math.min(PICTURE_LIMITS.side, Math.max(64, choices.size)));
   const { width, height } = frames[0];
-  const plan = layout(count, Math.max(width, height), most, choices.fit);
+  const long = Math.max(width, height), fit = choices.fit === 'auto' ? fitOf(long) : choices.fit, plan = layout(count, long, most, fit);
   const cells = plan.columns * plan.rows, side = plan.cell;
   const w = Math.min(side, Math.max(1, Math.round(width * plan.scale))), h = Math.min(side, Math.max(1, Math.round(height * plan.scale)));
   const left = (side - w) >> 1, top = (side - h) >> 1;
@@ -441,10 +444,11 @@ export function makePicture(source: Source, choices: Choices): MadePicture {
     const x = (i % plan.columns) * side, y = Math.floor(i / plan.columns) * side;
     for (let row = 0; row < side; row++) picture.data.set(cell.data.subarray(row * side * 4, (row + 1) * side * 4), ((y + row) * picture.width + x) * 4);
   }
-  if (plan.scale < 0.999) note(`Made smaller, to ${Math.round(plan.scale * 100)}%, to fit ${most} points a side.`);
-  else if (plan.scale > 1.001) note(`Made larger, to ${Math.round(plan.scale * 100)}%, to fill its room evenly.`);
+  const fills = fit === 'scale' && plan.scale > (nearestPower(long) / long) * 0.999, percent = `${Math.round(plan.scale * 100)}%`;
+  if (plan.scale < 0.999) note(fills ? `Made smaller, to ${percent}, so that it fills its square.` : `Made smaller, to ${percent}, to fit ${most} points a side.`);
+  else if (plan.scale > 1.001) note(`Made larger, to ${percent}, so that it fills its square.`);
   if (count > 1 && cells !== count) note(`${count} frames in a grid of ${cells}: some are shown twice, because Kiln plays every cell.`);
-  const made: MadePicture = { picture, blend: choices.blend, used: count, scale: plan.scale, notes };
+  const made: MadePicture = { picture, blend: choices.blend, used: count, scale: plan.scale, fit, notes };
   if (cells > 1 && count > 1) made.frames = { columns: plan.columns, rows: plan.rows, ...(fps === null ? {} : { fps: Math.round(((fps * cells) / count) * 100) / 100 }) };
   return made;
 }
@@ -465,13 +469,20 @@ export async function encodePicture(made: MadePicture): Promise<OwnPicture> {
 }
 
 const decoded = new Map<string, Raw>();
+/** bytes of points that are kept: four of the largest pictures */
+const KEPT = 64 << 20;
 /** The points of a picture of the project, to draw it. Do not change them: they are kept for the next time. */
 export function decodePicture(picture: OwnPicture): Raw {
   let raw = decoded.get(picture.png);
-  if (!raw) {
-    raw = readPng(fromBase64(picture.png), PICTURE_LIMITS.side);
-    if (decoded.size >= PICTURE_LIMITS.pictures) decoded.delete(decoded.keys().next().value!);
-    decoded.set(picture.png, raw);
+  // the one that was asked for last goes last
+  if (raw) decoded.delete(picture.png);
+  else raw = readPng(fromBase64(picture.png), PICTURE_LIMITS.side);
+  decoded.set(picture.png, raw);
+  let bytes = [...decoded.values()].reduce((n, r) => n + r.data.length, 0);
+  for (const [png, old] of decoded) {
+    if (bytes <= KEPT || old === raw) break;
+    bytes -= old.data.length;
+    decoded.delete(png);
   }
   return raw;
 }
