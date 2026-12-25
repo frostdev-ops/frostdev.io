@@ -78,7 +78,7 @@ function readActor(saved: unknown, lost: () => void, warn: (message: string) => 
   if (Array.isArray(saved.moves)) {
     for (const one of saved.moves) {
       if (moves.length === MOST_MOVES) {
-        warn(`Somebody on the stage has more movements than there is room for, so only the first ${MOST_MOVES} are kept.`);
+        warn(`Somebody on the stage has more movements than this page takes, so only the first ${MOST_MOVES} are kept.`);
         break;
       }
       const move = readMove(one, lost);
@@ -88,13 +88,14 @@ function readActor(saved: unknown, lost: () => void, warn: (message: string) => 
   const stance = orNull(saved.stance, isText);
   if (stance === undefined) lost();
   if (saved.scale !== undefined && !finite(saved.scale)) lost();
-  const actor: Actor = { model: saved.model, ...(stance ? { stance } : {}), ...(moves.length ? { moves } : {}), holds, scale: finite(saved.scale) ? clamp(saved.scale, ...SCALE) : 1 };
-  return oldMovement(actor, saved);
+  return { model: saved.model, ...(stance ? { stance } : {}), ...(moves.length ? { moves } : {}), holds, scale: finite(saved.scale) ? clamp(saved.scale, ...SCALE) : 1 };
 }
 function readView(saved: unknown): View | null {
   if (!isObject(saved)) return null;
   const all = { ...VIEW, ...saved }, { at } = all;
   if (!Array.isArray(at) || at.length !== 3 || ![...at, all.yaw, all.pitch, all.distance, all.fov].every(finite)) return null;
+  // the desktop has these numbers in 32 bits, where one that is larger is none: it takes the usual view and says nothing
+  if (![...at, all.yaw, all.pitch, all.distance, all.fov].every((v) => Number.isFinite(Math.fround(v)))) return { ...VIEW, at: [...VIEW.at] };
   return { at: at.map((v) => clamp(v, -1000, 1000)) as View['at'], yaw: clamp(all.yaw, -36_000, 36_000), pitch: clamp(all.pitch, -90, 90), distance: clamp(all.distance, 0.05, 1000), fov: clamp(all.fov, 1, 150) };
 }
 
@@ -139,24 +140,29 @@ function near(stage: Setup, warn: (message: string) => void): Setup {
 export function readStage(saved: unknown, problems: Problem[]): Setup | undefined {
   if (!isObject(saved)) return undefined;
   const warn = (message: string): void => void (problems.length < 100 && problems.push({ level: 'warn', message }));
-  const odd = (key: string): void => warn(`"${key}" of this project's stage cannot be read, so it is as usual.`);
-  const stage = usualStage();
-  for (const end of ENDS) {
-    if (saved[end] === undefined) continue;
+  // what is wrong with all of it is said after what is wrong with a word
+  const late: string[] = [], stage = usualStage();
+  const take = <K extends keyof Setup>(key: K, value: Setup[K] | null): void => { value === null ? warn(`This page cannot read "${key}" of this project's stage, so it is as usual.`) : (stage[key] = value); };
+  const someone = (end: End, saved: unknown): void => {
     let lost = false;
-    const actor = saved[end] === null ? null : readActor(saved[end], () => (lost = true), warn);
-    if (saved[end] !== null && !actor) odd(end);
-    else stage[end] = actor;
-    if (actor && lost) warn(`Not all that the ${end} does in this project can be read, so a part of it is left out.`);
+    const actor = saved === null ? null : readActor(saved, () => (lost = true), (m) => late.push(m));
+    if (saved === null) stage[end] = null;
+    else {
+      take(end, actor);
+      if (actor && lost) warn(`This page cannot read all that the ${end} does in this project, so a part of it is left out.`);
+      if (isObject(saved) && stage[end]) stage[end] = oldMovement(stage[end], saved);
+    }
+  };
+  for (const [key, v] of Object.entries(saved)) {
+    if (key === 'caster' || key === 'target') someone(key, v);
+    else if (key === 'sky') take(key, oneOf(SKIES, v) ? v : null);
+    else if (key === 'ground') take(key, oneOf(GROUNDS, v) ? v : null);
+    else if (key === 'distance') take(key, finite(v) ? clamp(v, ...DISTANCE) : null);
+    else if (key === 'camera') take(key, readView(v));
+    else if (key === 'turn' || key === 'on_joints') take(key, isYes(v) ? v : null);
   }
-  const take = <K extends keyof Setup>(key: K, value: Setup[K] | null): void => { if (saved[key] !== undefined) value === null ? odd(key) : (stage[key] = value); };
-  take('sky', oneOf(SKIES, saved.sky) ? saved.sky : null);
-  take('ground', oneOf(GROUNDS, saved.ground) ? saved.ground : null);
-  take('distance', finite(saved.distance) ? clamp(saved.distance, ...DISTANCE) : null);
-  take('camera', readView(saved.camera));
-  take('turn', isYes(saved.turn) ? saved.turn : null);
-  take('on_joints', isYes(saved.on_joints) ? saved.on_joints : null);
-  const sound = ownIds(near(stage, warn));
+  late.forEach(warn);
+  const sound = near(ownIds(stage), warn);
   return same(sound, USUAL) ? undefined : sound;
 }
 
@@ -183,8 +189,8 @@ export function stageForLink(project: Project): { stage?: Record<string, unknown
   const all = stageOf(project), stage: Record<string, unknown> = {};
   for (const key of Object.keys(all) as (keyof Setup)[]) if (key !== 'camera' && key !== 'turn' && !same(all[key], USUAL[key])) stage[key] = key === 'caster' || key === 'target' ? actor(all[key]) : all[key];
   // Glimmer's own figure stands there anyway
-  const nothing = Object.entries(stage).every(([k, v]) => k === 'caster' && same(v, { model: PERSON }));
-  return nothing ? { without } : { stage, without };
+  if (same(stage.caster, { model: PERSON })) delete stage.caster;
+  return Object.keys(stage).length ? { stage, without } : { without };
 }
 
 // ---- what only Glimmer for desktop can show --------------------------------------------------------------------------------------
