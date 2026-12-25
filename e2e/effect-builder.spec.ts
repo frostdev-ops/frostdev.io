@@ -1001,7 +1001,10 @@ test('names and buttons keep out of each other’s way at every width', async ({
   await pause(page);
   for (const width of [1920, 1366, 1100, 946, 910, 768, 575, 390, 345]) {
     await page.setViewportSize({ width, height: 800 });
+    await page.waitForFunction((width) => innerWidth === width, width);
     expect(await misplaced(page), `${width} wide`).toEqual([]);
+    // a word that gives way to the picture beside it is still the name of its button
+    expect(await page.locator('.eb button:visible').evaluateAll((all) => all.filter((b) => !b.getAttribute('aria-label') && !(b as HTMLElement).innerText.trim()).map((b) => b.className)), `${width} wide`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} wide`).toBeLessThanOrEqual(width);
   }
   expect(errors).toEqual([]);

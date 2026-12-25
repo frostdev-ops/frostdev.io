@@ -34,7 +34,7 @@ export function transport(studio: Studio, o: { toggle(): void; zoom(times: numbe
   pace.set(1);
   const sprites = h('span', { class: 'eb-count', 'data-tip': 'Sprites on the stage at this moment' });
   const zoom = h('input', { type: 'range', min: 0, max: 100, step: 1, value: 0, 'aria-label': 'Zoom of the time line', on: { input: () => o.zoom(12 ** (Number(zoom.value) / 100)) } });
-  const back = h('button', { type: 'button', class: 'eb-btn eb-box eb-back', on: { click: o.back } }, icon('back'), h('span', {}, 'All effects'));
+  const back = h('button', { type: 'button', class: 'eb-btn eb-box eb-back', 'aria-label': 'All effects', on: { click: o.back } }, icon('back'), h('span', {}, 'All effects'));
   const node = h('div', { class: 'eb-transport' }, back, go, clock, h('div', { class: 'eb-seg' }, loop), pace.node, recordButton(studio), h('div', { class: 'eb-right' }, sprites, h('label', { class: 'eb-zoom', 'data-tip': 'Zoom of the time line' }, icon('wide'), zoom)));
   const opened = () => (back.hidden = !studio.opened);
   studio.on('choice', opened);
