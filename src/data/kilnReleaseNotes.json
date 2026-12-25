@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.32",
-  "latestId": "dev-33-32",
-  "totalCount": 161,
+  "latestVersion": "0.2.0-dev.33.33",
+  "latestId": "dev-33-33",
+  "totalCount": 162,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 33,
-      "latest": "0.2.0-dev.33.32",
-      "latestId": "dev-33-32",
-      "latestDate": "2026-12-24",
+      "count": 34,
+      "latest": "0.2.0-dev.33.33",
+      "latestId": "dev-33-33",
+      "latestDate": "2026-12-25",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.33",
+      "id": "dev-33-33",
+      "short": "dev.33.33",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-25",
+      "title": "Safer extra storage, and mods make changed copies of game data",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Items in your extra storage are safer when you play on several servers, servers with Enshwick mods should start again, and mods can make changed copies of the game's own data on your PC. Mod API 0.2.78.",
+      "apiVersion": "0.2.78",
+      "apiUnchanged": false,
+      "changeCount": 8,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A creature or villager can get animation states of its own without shipping the game's files",
+        "Added animation states for villagers",
+        "A creature on your own copy of a game graph",
+        "Resource patches can set a reference"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.33"
+    },
     {
       "version": "0.2.0-dev.33.32",
       "id": "dev-33-32",
