@@ -1383,6 +1383,34 @@ test('the stage is not empty for a moment when the time line takes some of its r
   expect(errors).toEqual([]);
 });
 
+test('a zip from Export and a mod open again', async ({ page }) => {
+  await keepZips(page);
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  const had = await rows(page).allTextContents();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
+  await sheet.getByRole('button', { name: /^On its own/ }).click();
+  const { bytes } = await saved(page, sheet.getByRole('button', { name: 'Download the zip' }));
+  await page.keyboard.press('Escape');
+  await empty(page);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  const opening = page.locator('.eb-opening');
+  await opening.locator('input[type=file]').setInputFiles({ name: 'my-mod.kiln', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+  await expect(opening).toContainText('It is open. Good to know:');
+  await expect(opening).toContainText('A block file holds the effects, not the time line');
+  await expect(opening).not.toContainText('add that file');
+  await page.keyboard.press('Escape');
+  await expect(rows(page)).toHaveCount(had.length);
+  // what is no such thing ends in words
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await opening.locator('input[type=file]').setInputFiles({ name: 'x.kiln', mimeType: 'application/octet-stream', buffer: Buffer.from('PK nothing') });
+  await expect(opening).toContainText('This file is damaged, or it is not a zip.');
+  await expect(rows(page)).toHaveCount(had.length);
+  expect(errors).toEqual([]);
+});
+
 test('one quiet line about the desktop, and once sent away it stays away', async ({ page }) => {
   const errors = await open(page), line = page.locator('.eb-desktop');
   await expect(line).toContainText('Glimmer for desktop is faster and shows your own character');

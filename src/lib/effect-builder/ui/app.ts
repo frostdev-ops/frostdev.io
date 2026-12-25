@@ -140,8 +140,9 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   };
 
   // ---- in and out -----------------------------------------------------------------------------------------------------------
-  const out = exportSheet(root, studio, { save: () => saveProject(), stage: () => play.stage, load: originals(library, place.assets), guide: place.guide, source: place.source, page: place.page });
-  const open = openSheet(root, studio);
+  const load = originals(library, place.assets);
+  const out = exportSheet(root, studio, { save: () => saveProject(), stage: () => play.stage, load, guide: place.guide, source: place.source, page: place.page });
+  const open = openSheet(root, studio, load);
   /** The project as one sees it: with where one looks from, when somebody turned the camera. That is no step to take back. */
   const seen = (): Project => {
     const { stage } = play;

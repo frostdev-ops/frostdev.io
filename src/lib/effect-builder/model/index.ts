@@ -9,6 +9,7 @@ export * from './import-picture.ts';
 export * from './keys.ts';
 export * from './library.ts';
 export * from './names.ts';
+export * from './opening.ts';
 export * from './png.ts';
 export * from './project.ts';
 export * from './read-picture.ts';

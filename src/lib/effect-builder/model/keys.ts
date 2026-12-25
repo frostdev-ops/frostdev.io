@@ -1,7 +1,7 @@
 // Keyframes: what a sound key is, how keys are edited, what a track holds at a moment, and how a layer's keys get into the keyframe module.
 // The formulas are the ones of the module (shaders/motion-keys.hlsl of GlimmerFX), of the library and of the exports.
 import { KEYS, type Ease, type Key, type Layer, type LayerKeys, type Spot, type StepKeys } from '../types.ts';
-import { clamp, hexFromLinear, isObject, linear, parseHex, toHex, type Rgb } from './values.ts';
+import { clamp, hexFromLinear, isObject, linear, parseHex, round, toHex, type Rgb } from './values.ts';
 
 /** A track of a step (its times are milliseconds at speed 1) or of a layer (0 to 1 of a sprite's life). */
 export type KeyKind = keyof typeof KEYS;
@@ -210,15 +210,14 @@ export function keysTable(keys: LayerKeys): Float32Array {
   return out;
 }
 
-/** The keyframe module with these keys in it: the template with each of its placeholder numbers replaced. */
-export function keysModule(template: Uint8Array, keys: LayerKeys): Uint8Array {
+/** Where the template has its placeholder numbers, in bytes. */
+function placesOf(template: Uint8Array): number[] {
   const bad = (why: string): never => { throw new Error(`not the keyframe module: ${why}`); };
   if (template.length < 20 || template.length > 262144 || template.length % 4) bad('its size');
-  // a copy of its own: slice() of a node Buffer is the same memory
-  const out = new Uint8Array(template), view = new DataView(out.buffer), word = (i: number): number => view.getUint32(i * 4, true);
+  const view = new DataView(template.buffer, template.byteOffset, template.length), word = (i: number): number => view.getUint32(i * 4, true);
   if (word(0) !== 0x07230203) bad('no SPIR-V');
-  const table = keysTable(keys), places = new Array<number>(KEYS_WORDS).fill(0), floats = new Set<number>();
-  for (let i = 5, n = out.length / 4; i < n; ) {
+  const places = new Array<number>(KEYS_WORDS).fill(0), floats = new Set<number>();
+  for (let i = 5, n = template.length / 4; i < n; ) {
     const op = word(i) & 0xffff, size = word(i) >>> 16;
     if (!size || i + size > n) bad('a broken instruction');
     if (op === 22 && word(i + 2) === 32) floats.add(word(i + 1)); // OpTypeFloat
@@ -231,9 +230,41 @@ export function keysModule(template: Uint8Array, keys: LayerKeys): Uint8Array {
     }
     i += size;
   }
-  places.forEach((byte, slot) => {
-    if (!byte) bad(`number ${slot} is missing`);
-    view.setFloat32(byte, table[slot], true);
-  });
+  places.forEach((byte, slot) => { if (!byte) bad(`number ${slot} is missing`); });
+  return places;
+}
+/** The keyframe module with these keys in it: the template with each of its placeholder numbers replaced. */
+export function keysModule(template: Uint8Array, keys: LayerKeys): Uint8Array {
+  // a copy of its own: slice() of a node Buffer is the same memory
+  const places = placesOf(template), table = keysTable(keys), out = new Uint8Array(template), view = new DataView(out.buffer);
+  places.forEach((byte, slot) => view.setFloat32(byte, table[slot], true));
   return out;
+}
+/** The keys that are in such a copy. undefined: it is another module. */
+export function readModule(template: Uint8Array, module: Uint8Array): LayerKeys | undefined {
+  if (module.length !== template.length) return undefined;
+  const places = placesOf(template), rest = new Uint8Array(module), view = new DataView(rest.buffer);
+  const table = places.map((byte) => { const v = view.getFloat32(byte, true); rest.set(template.subarray(byte, byte + 4), byte); return v; });
+  if (rest.some((v, i) => v !== template[i])) return undefined;
+  // six places are what the page keeps of a number, and more than a 32 bit one holds
+  const n = (v: number): number => round(v, 6);
+  let at = 3;
+  const track = (none: number[], to: (v: number[]) => unknown): unknown[] | undefined => {
+    const wide = none.length + 2, keys: number[][] = [];
+    for (let i = 0; i < KEYS.layer && table[at + i * wide] < FAR / 10; i++) keys.push(table.slice(at + i * wide, at + (i + 1) * wide));
+    at += KEYS.layer * wide;
+    if (!keys.length || (keys.length === 1 && [0, ...none, 0].every((v, i) => keys[0][i] === v))) return undefined;
+    return keys.map((k) => {
+      const ease = EASES[Math.max(Math.trunc(k[wide - 1]) || 0, 0)] ?? 'line';
+      return { at: n(k[0]), to: to(k.slice(1, -1)), ...(ease === 'line' ? {} : { ease }) };
+    });
+  };
+  const tracks = {
+    place: track([0, 0, 0], (p) => p.map(n)),
+    roll: track([0], ([r]) => round(f(r / RADIANS), 3)),
+    size: track([1], ([x]) => n(x)),
+    alpha: track([1], ([x]) => n(x)),
+    color: track([1, 1, 1], (c) => hexFromLinear(c as Rgb)),
+  };
+  return checkLayerKeys({ ...tracks, curved: table[0] !== 0, around: table[1] !== 0, vary: n(table[2]) });
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { newProject, ownOf, updateStep } from '../model/project.ts';
-import { library } from '../model/testlib.mjs';
+import { library, load } from '../model/testlib.mjs';
 import { fromText } from '../model/words.ts';
 import { exampleOf, motionOf, withMotion, withPicture } from './borrow.ts';
 import { finds, FIRST, NEW_BOLT, newRow, placeForNew, shelfTint } from './choices.ts';
@@ -225,9 +225,9 @@ test('notes that say the same of several effects are one note', () => {
   assert.equal(together(['The light of "a" is left out.']), 'The light of "a" is left out.');
 });
 
-test('the effects of a block file come one after the other', () => {
+test('the effects of a block file come one after the other', async () => {
   const file = { vfx: Object.fromEntries(['hit-star', 'hit-spark', 'blast-dusk'].map((n) => [`mine-${n}`, named(n).block])) };
-  const { project } = readAnything(studio(), JSON.stringify(file), 'blocks.json');
+  const { project } = await readAnything(studio(), JSON.stringify(file), load, 'blocks.json');
   assert.equal(project.steps.length, 3);
   const spans = project.steps.map((s) => spanOf(library, project, s));
   assert.equal(spans[0].from, 0);

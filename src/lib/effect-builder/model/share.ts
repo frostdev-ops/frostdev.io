@@ -97,7 +97,7 @@ const refused = (message: string): Read => ({ project: null, problems: [{ level:
 const power = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 4 && n <= PICTURE_LIMITS.side && (n & (n - 1)) === 0;
 
 /** A picture of a project file, or why it is not taken. */
-function readPicture(one: unknown): OwnPicture | string {
+export function readPicture(one: unknown): OwnPicture | string {
   if (!isObject(one) || typeof one.png !== 'string') return 'is missing';
   if (one.png.length > (PICTURE_LIMITS.bytes * 4) / 3 + 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(one.png) || one.png.length % 4) return 'is damaged';
   let width: number, height: number;
@@ -121,6 +121,12 @@ function readPicture(one: unknown): OwnPicture | string {
     }
   }
   return picture;
+}
+
+/** Whether a picture from elsewhere can have its path in this project. Capitals do not tell two files apart on Windows. */
+export function canStay(project: Project, library: Library, path: string): boolean {
+  const low = path.toLowerCase();
+  return PICTURE_PATH.test(path) && isName(path.slice(4, -4)) && ![...Object.keys(library.files), ...Object.keys(project.pictures ?? {})].some((p) => p.toLowerCase() === low);
 }
 
 /** Makes a project of whatever was read. */
@@ -148,10 +154,7 @@ export function readProject(library: Library, value: unknown): Read {
       warn(`The pictures of a project can be ${PICTURE_LIMITS.bytes >> 20} MB together, so the rest is left out.`);
       break;
     }
-    // capitals do not tell two files apart on Windows
-    const low = key.toLowerCase(), taken = [...Object.keys(library.files), ...Object.keys(project.pictures ?? {})].some((path) => path.toLowerCase() === low);
-    const free = PICTURE_PATH.test(key) && isName(key.slice(4, -4)) && !taken;
-    const path = free ? key : freePicturePath(project, library, key.slice(key.lastIndexOf('/') + 1, 200));
+    const path = canStay(project, library, key) ? key : freePicturePath(project, library, key.slice(key.lastIndexOf('/') + 1, 200));
     moved.set(key, path);
     project = { ...project, pictures: { ...project.pictures, [path]: picture } };
   }
