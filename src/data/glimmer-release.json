@@ -1,9 +1,9 @@
 {
   "version": "0.1.0",
   "date": "2026-12-25",
-  "commit": "",
+  "commit": "89619e1b48b8e65d9f56ebb125a38da42e5bec07",
   "files": [
-    { "system": "windows", "name": "glimmer-0.1.0-windows.zip", "bytes": 0, "sha256": "" },
-    { "system": "linux", "name": "glimmer-0.1.0-linux.tar.gz", "bytes": 0, "sha256": "" }
+    { "system": "windows", "name": "glimmer-0.1.0-windows.zip", "bytes": 55701991, "sha256": "1dd08d1b4d625058ca924d5685c96992276680f323ccff93c0c0e9b17a51a707" },
+    { "system": "linux", "name": "glimmer-0.1.0-linux.tar.gz", "bytes": 58889448, "sha256": "2559eec15bb9e90c66d493c6207618c29d37a067404b86dbdc51692d1dfa48ca" }
   ]
 }
