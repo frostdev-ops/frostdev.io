@@ -21,7 +21,7 @@ const description = 'Glimmer is a desktop app for Windows and Linux. Put magic e
 
 const reasons = [
   ['Smooth with large effects', 'It draws straight on your graphics card, so a spell with many layers still plays the way it should.'],
-  ['The game’s own figures', 'With Enshrouded installed you see your character, your weapons, the enemies and their real animations. Glimmer only reads the game’s files, and nothing leaves your PC.'],
+  ['The game’s own figures', 'With Enshrouded installed you see your character, your weapons, the enemies and their real animations. Glimmer only reads the game’s files, and it sends nothing to anyone.'],
   ['Real casts', 'Take a staff’s own start, hold and release from the game and lay your effects under it. Pull the hold longer and the release moves along.'],
   ['Your AI agent works with you', 'Claude Code, Codex, Cursor or Claude Desktop build in the same window. You watch, change things and undo what you don’t like.'],
   ['It works offline', 'No account. Your projects are files in your own folders, and an export can go straight into your mod’s folder.'],
@@ -183,7 +183,7 @@ const reading = [
           <p>Tell your agent once where Glimmer is. From then on it opens the app by itself when you ask for an effect. Start with something like:</p>
           <blockquote>Make me a portal of ice in Glimmer.</blockquote>
           <p>Put in the folder where you unpacked Glimmer. On Windows the program is <code>glimmer.exe</code>. In the app, the plug in the top bar has these lines with the right path, ready to copy.</p>
-          <p>Glimmer only lets in agents on your own computer, and the switch “Agents may come in” shuts them out.</p>
+          <p>Glimmer only lets in agents on your own computer, and the switch “Agents may come in” shuts them out. What your agent passes on to its own service is up to the agent.</p>
         </div>
         <div class="gl-lines">
           {agents.map((a) => (
