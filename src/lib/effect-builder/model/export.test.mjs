@@ -80,6 +80,18 @@ test('steps at one place become one effect, others stay apart', needsLibrary, ()
   }
 });
 
+test('a keyed effect that is played in two places keeps its keyframes in both', needsLibrary, () => {
+  const size = [{ at: 0, to: 1 }, { at: 1, to: 2 }];
+  const keyed = (name) => m.setLayerKeys(m.renameLayer(m.openEffect(m.newProject(name), library, 'ground-smoke', 'mine').project, 'mine', 0, 'flow'), 'mine', 0, { size }).project;
+  const out = m.exportOwn(library, m.addStep(m.addStep(keyed('Twins'), 'mine', {}).project, 'mine', { side: 2 }).project);
+  assert.deepEqual(out.effects.map((e) => [e.name, e.block.particles[0].shader?.file]), Array(2).fill(['twins-mine', 'shaders/build/twins-mine-flow.spv']));
+  assert.equal(blocksOf(out)['twins-mine'].particles[0].shader.file, 'shaders/build/twins-mine-flow.spv');
+  assert.equal(out.files.filter((f) => f.keys).length, 1);
+  // and a copy of the module never takes the place of a motion of the library
+  const alone = m.exportOwn(library, m.addStep(keyed('Motion'), 'mine', {}).project);
+  assert.deepEqual(alone.files.filter((f) => f.keys).map((f) => f.path), ['shaders/build/motion-flow-2.spv']);
+});
+
 test('what stands at the target goes there in every export, also when nothing flies', needsLibrary, () => {
   const plays = (text) => m.exportOwn(library, of(text)).csharp.code.split('\n').filter((l) => / Play\(| Vfx\.Play/.test(l)).map((l) => l.trim());
   const uses = (text) => m.exportLibrary(library, of(text, 'Two')).csharp.code.map((c) => c.code).filter((c) => /^Fx\./.test(c));

@@ -131,7 +131,9 @@ export function readProject(library: Library, value: unknown): Read {
       warn(`The pictures of a project can be ${PICTURE_LIMITS.bytes >> 20} MB together, so the rest is left out.`);
       break;
     }
-    const free = PICTURE_PATH.test(key) && isName(key.slice(4, -4)) && !Object.hasOwn(library.files, key) && !Object.hasOwn(project.pictures ?? {}, key);
+    // capitals do not tell two files apart on Windows
+    const low = key.toLowerCase(), taken = [...Object.keys(library.files), ...Object.keys(project.pictures ?? {})].some((path) => path.toLowerCase() === low);
+    const free = PICTURE_PATH.test(key) && isName(key.slice(4, -4)) && !taken;
     const path = free ? key : freePicturePath(project, library, key.slice(key.lastIndexOf('/') + 1, 200));
     moved.set(key, path);
     project = { ...project, pictures: { ...project.pictures, [path]: picture } };

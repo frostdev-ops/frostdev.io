@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateSync, strToU8, unzipSync } from 'fflate';
+import { writePng } from '../engine/original.ts';
 import * as m from './index.ts';
 import { library, needsLibrary } from './testlib.mjs';
 
@@ -60,6 +61,13 @@ test('damaged and hostile files and links are refused or cleaned, never an excep
   for (const name of Object.keys(hostile.project.own)) assert.ok(m.isName(name), name);
   assert.ok(!JSON.stringify(hostile.project.own).match(/\.\.\/|etc/));
   assert.equal(Object.getPrototypeOf(hostile.project.own), Object.prototype);
+});
+
+test('two pictures whose names differ only in capitals get two files', needsLibrary, async () => {
+  const png = Buffer.from(await writePng(8, 8, new Uint8Array(256))).toString('base64');
+  const one = { width: 8, height: 8, blend: 'additive', png };
+  const { project, problems } = m.fromFile(library, JSON.stringify({ format: 2, name: 'x', steps: [], own: {}, pictures: { 'vfx/Blaze.png': one, 'vfx/blaze.png': one, 'vfx/Glow.png': one } }));
+  assert.deepEqual([Object.keys(project.pictures ?? {}), problems], [['vfx/Blaze.png', 'vfx/blaze-2.png', 'vfx/glow-2.png'], []]);
 });
 
 test('whatever is made of a project by chance, nothing throws and no name is a path', needsLibrary, async () => {

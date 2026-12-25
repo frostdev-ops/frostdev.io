@@ -129,10 +129,17 @@ export function bakedStep(step: Prepared, count = step.count): { block: Effect; 
 
 /** Puts a copy of the keyframe module on each keyed layer and says which files that takes. taken: the names that are used already. */
 export function keyedModules(library: Library, effects: { name: string; block: Effect; layers?: Made['layers'] }[], taken: Taken[]): void {
-  const names: string[] = [], done = new Set<string>();
+  // a module takes no name of the library's motions: a layer beside it may play that one
+  const names = Object.keys(library.files).flatMap((path) => /^shaders\/build\/(.+)\.spv$/.exec(path)?.[1] ?? []);
+  const done = new Map<string, Effect>();
   for (const effect of effects) {
-    if (done.has(effect.name)) continue;
-    done.add(effect.name);
+    // two steps that came out the same share a block, so they share its modules too
+    const twin = done.get(effect.name);
+    if (twin) {
+      effect.block = twin;
+      continue;
+    }
+    done.set(effect.name, effect.block);
     for (const [i, layer] of (effect.block.particles ?? []).entries()) {
       const keys = effect.layers?.[i]?.keys;
       if (!keys) continue;
