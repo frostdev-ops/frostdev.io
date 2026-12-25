@@ -2,6 +2,7 @@
 import type { Effect, Layer, Library, OwnPicture, Project, Step } from '../types.ts';
 import { aliveAtOnce, checkEffect, lengthOf, LIMITS, spawns, wantedAtOnce, type Problem } from './block.ts';
 import { decodePicture, memoryOf } from './import-picture.ts';
+import { looksAlong } from './keys.ts';
 import { effectNamed, STEADY } from './library.ts';
 import { effectOf, layersOf, pictureOf, type Used } from './project.ts';
 import { linear, num, parseHex, round, same } from './values.ts';
@@ -84,8 +85,8 @@ function lateKeys(library: Library, used: Used, step: Step): string | null {
   const last = Math.max(0, ...[keys.place, keys.turn, keys.size, keys.brightness, keys.count, keys.tint].map((track) => track?.at(-1)?.at ?? 0));
   const info = !used.own && used.from ? effectNamed(library, used.from) : undefined;
   const own = info ? (info.seconds === 0 ? Infinity : info.seconds) : lengthOf(used.block);
-  // the keys count at speed 1, "for" in the time the play takes
-  const over = own === Infinity ? (step.for === null ? Infinity : (step.for / 1000) * step.speed) : own;
+  // the keys count at speed 1, "for" in the time the play takes; it can only end an effect that has an end earlier
+  const over = Math.min(own, step.for === null ? Infinity : (step.for / 1000) * step.speed);
   return last / 1000 > over + 0.05 ? `its keyframes go on for ${num(round(last / 1000, 2))} s and the effect is over after ${num(round(over, 2))} s, so the later ones are never seen.` : null;
 }
 
@@ -192,8 +193,8 @@ export function advise(library: Library, project: Project): Problem[] {
       const say = (m: string, level: Problem['level'] = 'warn') => push(level, `"${step.use}", layer "${row.name}": ${m}`, step.id, i);
       if (used.own) {
         layerAdvice(row.layer, count, say);
-        // the module moves the sprite, but Kiln turns and stretches it by the speed it knows
-        if (row.keys?.place && row.layer.align === 'velocity') say('its sprites face the way they move, and Kiln goes by their speed there, not by your keyed way, so on that way they may point wrong.');
+        // The module moves the sprite, but where the layer moves it too, Kiln turns and stretches it by the speed it knows
+        if (row.keys?.place && row.layer.align === 'velocity' && !looksAlong(row.layer)) say('its sprites face the way the layer’s own speed takes them, not your keyed way, so on that way they may point wrong. Without speed and gravity they follow your keys.');
         const picture = row.layer.texture === undefined ? undefined : pictureOf(project, row.layer.texture);
         if (picture) {
           pictures.set(row.layer.texture!, picture);

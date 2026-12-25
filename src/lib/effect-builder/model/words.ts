@@ -161,8 +161,9 @@ const crosses = (library: Library, s: Said): boolean => {
   return s.fly !== undefined || (info !== undefined && isLine(info.where));
 };
 
-/** The steps of a text, each with its own time. "known": names that are no effect of the library but can stand in the text. */
-export function readSteps(library: Library, text: string, problems: Problem[], known: (name: string) => boolean = () => false, depth = 0): Said[] {
+/** The steps of a text, each with its own time. "known": names that are no effect of the library but can stand in the text. "added": it is what
+    Fx.Add was given, where the words of a line are that line's alone, also when it is the only one. */
+export function readSteps(library: Library, text: string, problems: Problem[], known: (name: string) => boolean = () => false, added = false, depth = 0): Said[] {
   if (text.length > MOST_TEXT) {
     warn(problems, 'The text is too long.', 'error');
     return [];
@@ -171,7 +172,7 @@ export function readSteps(library: Library, text: string, problems: Problem[], k
   if (!groups.length) return [];
   // the words of the only effect before the first ">" hold for the whole text; its times are its own when something comes after it
   let play: Said = { name: '' };
-  if (groups[0].length === 1) {
+  if (groups[0].length === 1 && !(added && groups.length === 1)) {
     const { name, at, for: lifetime, in: fadeIn, out, along, fly, arc, ...look } = groups[0][0];
     const timing = { at, for: lifetime, in: fadeIn, out };
     const alone = groups.length === 1;
@@ -183,7 +184,7 @@ export function readSteps(library: Library, text: string, problems: Problem[], k
     group.flatMap((step) => {
       const whole = sequenceNamed(library, step.name);
       if (whole && depth < 4) {
-        const parts = readSteps(library, whole.steps.join('; '), problems, known, depth + 1);
+        const parts = readSteps(library, whole.steps.join('; '), problems, known, false, depth + 1);
         // in a sequence with a name, a part's tint is only its default color
         return parts.map(({ tint, ...p }) => inside(tint ? { ...p, own: tint } : p, step));
       }
@@ -247,11 +248,11 @@ export function changeOf(said: Said): StepChange {
 const literals = (code: string): string[] => [...code.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, '$1'));
 
 /** Takes the play's text out of what somebody pasted: the text itself, lines of C#, the contract call or the /fx command. */
-export function playText(input: string): { text: string; name: string | null } {
+export function playText(input: string): { text: string; name: string | null; added?: boolean } {
   const trimmed = input.trim();
   if (/\bFx\s*\.\s*Add\s*\(/.test(trimmed)) {
     const [name, ...steps] = literals(trimmed.slice(trimmed.search(/\bFx\s*\.\s*Add\s*\(/)).split(/\)\s*;/)[0]);
-    return { text: steps.join('; '), name: name?.split(':').pop() ?? null };
+    return { text: steps.join('; '), name: name?.split(':').pop() ?? null, added: true };
   }
   const call = /\b(?:Fx\s*\.\s*(?:Play|PlayOn|Line|Fly)\s*\(|TryCall\s*\()/.exec(trimmed);
   if (call) {
@@ -266,10 +267,10 @@ export function playText(input: string): { text: string; name: string | null } {
 /** A new project from a line of text, the name of a sequence or lines of C#. */
 export function fromText(library: Library, input: string): { project: Project; problems: Problem[] } {
   const problems: Problem[] = [];
-  const { text, name } = playText(input.slice(0, MOST_TEXT + 1));
+  const { text, name, added } = playText(input.slice(0, MOST_TEXT + 1));
   // a sequence or the text of an Fx.Add gives the project its name
   let project = newProject(name ?? (sequenceNamed(library, text) ? `My ${text.replaceAll('-', ' ')}` : undefined));
-  for (const said of readSteps(library, text, problems)) project = addStep(project, said.name, changeOf(said)).project;
+  for (const said of readSteps(library, text, problems, undefined, added)) project = addStep(project, said.name, changeOf(said)).project;
   return { project, problems };
 }
 
@@ -277,7 +278,8 @@ export function fromText(library: Library, input: string): { project: Project; p
 export function addText(library: Library, project: Project, input: string, at = 0): { project: Project; ids: string[]; problems: Problem[] } {
   const problems: Problem[] = [];
   const ids: string[] = [];
-  for (const said of readSteps(library, playText(input).text, problems, (name) => ownOf(project, name) !== undefined)) {
+  const play = playText(input);
+  for (const said of readSteps(library, play.text, problems, (name) => ownOf(project, name) !== undefined, play.added)) {
     const change = changeOf(said);
     const added = addStep(project, said.name, at ? { ...change, at: (change.at ?? 0) + at } : change);
     project = added.project;

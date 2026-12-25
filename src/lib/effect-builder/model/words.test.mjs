@@ -42,6 +42,11 @@ test('a text is found in C#, in a contract call and in a chat command', needsLib
   assert.equal(back('Fx.Fly("bolt-flame", caster, target).Then("blast-flame");'), back('bolt-flame > blast-flame'));
   assert.equal(back('play.TryCall(world, ("hit-star tint=frost", who.Value));'), 'hit-star tint=frost');
   assert.equal(back('/fx hit-star tint=frost on me'), 'hit-star tint=frost');
+  // what a single line of an Fx.Add says is that line's, also a time longer than the effect, which its fade counts from
+  const lone = read('Fx.Add("my-mod:lone", "hit-star side=1 for=9000 out=300 yaw=90");').project;
+  assert.deepEqual([lone.steps[0].for, lone.steps[0].out, lone.steps[0].side], [9000, 300, 1]);
+  assert.equal(m.addText(library, m.newProject(), 'Fx.Add("my-mod:lone", "hit-star for=9000 out=300");').project.steps[0].for, 9000);
+  assert.equal(read('hit-star for=9000 out=300').project.steps[0].for, null, 'played alone, it ends when it is over');
   assert.equal(back('"glimmerfx:hit-star"'.replace('glimmerfx', library.id)), 'hit-star');
 });
 

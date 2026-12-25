@@ -171,7 +171,7 @@ test('the words, the C# and the block line for a mod that uses the library', nee
 });
 
 test('one effect that the library plays otherwise when it is alone goes along as a sequence of one line', needsLibrary, () => {
-  // words that are read again lose a time longer than the effect, so here it is given to the step as the page does
+  // words for one play lose a time longer than the effect, so here it is given to the step as the page does
   const out = (text, change) => m.exportLibrary(library, change ? m.addStep(m.newProject('Lone one'), text, change).project : of(text, 'Lone one'));
   const code = (text, change) => out(text, change).csharp.code.map((c) => c.code).filter((c) => /^Fx\./.test(c));
   const added = (text, call) => assert.deepEqual(code(text), [`Fx.Add("my-mod:lone-one",\n    "${text.replace(' along=1', '')}");`, call], text);
@@ -200,6 +200,8 @@ test('one effect that the library plays otherwise when it is alone goes along as
   assert.equal(out('hit-star side=1 yaw=90; hit-star').text, 'hit-star side=1 yaw=90; hit-star');
 
   // what the C# has comes back as it was
+  const longer = m.addStep(m.newProject('Lone one'), 'hit-star', { for: over, out: 300 }).project;
+  assert.deepEqual(m.fromText(library, m.exportLibrary(library, longer).csharp.code[0].code).project.steps, longer.steps);
   assert.deepEqual(m.fromText(library, code('hit-star side=1 yaw=90')[0]).project.steps, of('hit-star side=1 yaw=90').steps);
   // the contract cannot add one, so it reads it from a file; the first version that does is asked for
   const { needs, contract, game, csharp, ...rest } = out('hit-star side=1 yaw=90');
