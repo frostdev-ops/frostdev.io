@@ -125,7 +125,7 @@
   .eb-empty .eb-bring { display: block; }
   .eb-bring-see { padding: 12px 16px 10px; gap: 8px; }
   .eb-bring-under { flex-wrap: nowrap; }
-  .eb .eb-bring-under .eb-word { display: none; }
+  .eb .eb-bring-under .eb-seg .eb-word { display: none; }
   .eb-bring-choose { padding: 16px; border: 0; border-top: 1px solid var(--eb-line); }
   .eb-bring-foot { flex-wrap: wrap; gap: 10px; padding: 10px 16px 12px; }
   .eb-bring-foot .eb-mod { flex: 1 1 100%; }

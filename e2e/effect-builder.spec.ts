@@ -912,10 +912,9 @@ test('a way of keyframes is pulled on the stage and set with the keyboard, for a
   await page.keyboard.press('Enter');
   await page.keyboard.press('Control+c');
   await page.locator('.eb-ruler').focus();
-  // (at the very end there is a key, whose place it would take)
-  await page.keyboard.press('End');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
+  // (at the very end there is a key, whose place it would take) Keys that come faster than the page draws count too
+  await page.locator('.eb-ruler').evaluate((ruler) => { for (const key of ['End', 'ArrowLeft', 'ArrowLeft']) ruler.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
+  await expect(page.locator('.eb-ruler')).toHaveAttribute('aria-valuetext', '1 seconds');
   await page.keyboard.press('Control+v');
   await expect(keysOn(page, 'place')).toHaveCount(4);
 
@@ -1030,9 +1029,9 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
     await started(page);
     await pause(page);
     /** the bars' buttons that are not wholly in the window and in their bar, or lie on one another */
-    const wrong = () => page.evaluate(() => {
+    const wrong = (bars = '.eb-bar, .eb-look, .eb-transport') => page.evaluate((bars) => {
       const bad: string[] = [];
-      for (const bar of document.querySelectorAll('.eb-bar, .eb-look, .eb-transport')) {
+      for (const bar of document.querySelectorAll(bars)) {
         const room = bar.getBoundingClientRect();
         if (!room.width) continue;
         const all = [...bar.querySelectorAll('h1, button, select, input:not([type=file]), .eb-clock > *')].map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, b: e.getBoundingClientRect() })).filter(({ b }) => b.width);
@@ -1042,12 +1041,18 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
         });
       }
       return bad;
-    });
+    }, bars);
     expect(await page.locator('.eb-look button:visible').count()).toBeGreaterThan(4);
     expect(await wrong()).toEqual([]);
     const main = (await page.getByRole('button', { name: 'Export', exact: true }).boundingBox())!;
     expect(main.x + main.width).toBeLessThanOrEqual(width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // whatever is behind the picture, the button beside it stays whole
+    await page.getByRole('button', { name: 'Use your own picture' }).tap();
+    await choose(page, await drawn(page, 'flames', 'flames.png'));
+    await bringing(page).getByRole('button', { name: 'What is see-through' }).tap();
+    expect(await wrong('.eb-bring-under'), 'a picture').toEqual([]);
+    await bringing(page).getByRole('button', { name: 'Close', exact: true }).tap();
     // an open effect has one more button under the stage
     await page.getByRole('button', { name: 'Settings', exact: true }).tap();
     // the two ends share all the room beside their name, each large enough for a finger
