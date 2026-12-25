@@ -228,16 +228,18 @@ export class Picture {
     }
     return false;
   }
-  resize(width: number, height: number, ratio: number): void {
+  /** Whether it changed: then the picture is empty and has to be drawn again. */
+  resize(width: number, height: number, ratio: number): boolean {
     const r = Math.min(ratio, Math.sqrt(MOST_PIXELS / Math.max(width * height, 1)));
     const w = Math.max(Math.round(width * r), 2), h = Math.max(Math.round(height * r), 2);
-    if (this.canvases?.width === w && this.canvases.height === h) return;
+    if (this.canvases?.width === w && this.canvases.height === h) return false;
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h, false);
     this.canvases?.dispose();
     // edges are smoothed where the screen's points are large
     this.canvases = new Canvases(w, h, r < 1.75 ? 4 : 0);
     this.drawn = '';
+    return true;
   }
 
   /** A library picture, not yet on the graphics chip. */

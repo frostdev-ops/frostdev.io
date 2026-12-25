@@ -58,12 +58,14 @@ function* grow(piece: Piece, body: Body, out: Growing): Generator<void> {
   const index = (x: number, y: number, z: number): number => (z * ny + y) * nx + x, blocks: V3[] = [];
   // whole blocks far from the surface are asked once
   for (let z = 0; z < nz; z += BLOCK) {
-    for (let y = 0; y < ny; y += BLOCK) for (let x = 0; x < nx; x += BLOCK) {
-      const half = (BLOCK - 1) / 2, middle = shape(lo[0] + (x + half) * cell, lo[1] + (y + half) * cell, lo[2] + (z + half) * cell), near = abs(middle) < cell * BLOCK * 1.48;
-      if (near) blocks.push([x, y, z]);
-      for (let k = z; k < min(z + BLOCK, nz); k++) for (let j = y; j < min(y + BLOCK, ny); j++) for (let i = x; i < min(x + BLOCK, nx); i++) value[index(i, j, k)] = near ? shape(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell) : middle;
+    for (let y = 0; y < ny; y += BLOCK) {
+      for (let x = 0; x < nx; x += BLOCK) {
+        const half = (BLOCK - 1) / 2, middle = shape(lo[0] + (x + half) * cell, lo[1] + (y + half) * cell, lo[2] + (z + half) * cell), near = abs(middle) < cell * BLOCK * 1.48;
+        if (near) blocks.push([x, y, z]);
+        for (let k = z; k < min(z + BLOCK, nz); k++) for (let j = y; j < min(y + BLOCK, ny); j++) for (let i = x; i < min(x + BLOCK, nx); i++) value[index(i, j, k)] = near ? shape(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell) : middle;
+      }
+      yield;
     }
-    yield;
   }
   const first = out.position.length / 3, at: V3[] = [], cells: V3[] = [], v = new Float64Array(8);
   // cells that touch a block from before it belong to it as well
@@ -112,19 +114,23 @@ function* grow(piece: Piece, body: Body, out: Growing): Generator<void> {
       }
       for (let c = 0; c < 4; c++) { const k = near[c]?.[1] ?? 0; out.joints[o * 4 + c] = side < 0 && k >= SHOULDER ? left(k) : k; out.weights[o * 4 + c] = weights[c]; }
     }
-    if (n % 400 === 399) yield;
+    if (n % 150 === 149) yield;
   }
   // the three edges that leave a cell's first corner; round each lie four cells
   const step = (axis: number, by: number): V3 => [axis === 0 ? by : 0, axis === 1 ? by : 0, axis === 2 ? by : 0];
-  for (const c of cells) for (let axis = 0; axis < 3; axis++) {
-    const here = value[index(...c)], there = value[index(...plus(c, step(axis, 1)))];
-    if (here < 0 === there < 0) continue;
-    const find = (u: number, w: number): number => { const t = plus(plus(c, step((axis + 1) % 3, -u)), step((axis + 2) % 3, -w)); return min(...t) < 0 ? -1 : corner[index(...t)]; };
-    const q = [find(0, 0), find(1, 0), find(1, 1), find(0, 1)];
-    if (min(...q) < 0) continue;
-    const [a, b, d, f] = here < 0 ? q : [q[0], q[3], q[2], q[1]];
-    out.index.push(first + a, first + b, first + d, first + a, first + d, first + f);
-    if (piece.mirrored) { const o = first + at.length; out.index.push(o + a, o + d, o + b, o + a, o + f, o + d); }
+  let done = 0;
+  for (const c of cells) {
+    if (++done % 2000 === 0) yield;
+    for (let axis = 0; axis < 3; axis++) {
+      const here = value[index(...c)], there = value[index(...plus(c, step(axis, 1)))];
+      if (here < 0 === there < 0) continue;
+      const find = (u: number, w: number): number => { const t = plus(plus(c, step((axis + 1) % 3, -u)), step((axis + 2) % 3, -w)); return min(...t) < 0 ? -1 : corner[index(...t)]; };
+      const q = [find(0, 0), find(1, 0), find(1, 1), find(0, 1)];
+      if (min(...q) < 0) continue;
+      const [a, b, d, f] = here < 0 ? q : [q[0], q[3], q[2], q[1]];
+      out.index.push(first + a, first + b, first + d, first + a, first + d, first + f);
+      if (piece.mirrored) { const o = first + at.length; out.index.push(o + a, o + d, o + b, o + a, o + f, o + d); }
+    }
   }
   yield;
 }

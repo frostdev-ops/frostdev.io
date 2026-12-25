@@ -47,6 +47,9 @@ class Theatre implements Stage {
   /** ms at which the movements are over, and the same as far as they count for how long all of it is */
   private busy = 0;
   private acted = 0;
+  /** how far apart the two are, and how far they go */
+  private reach = '';
+  private painted = false;
   /** somebody who shows a movement instead of what they do, since a moment */
   private trying: { end: End; who: ReturnType<Crew['instead']>; round: number; since: number } | null = null;
   private round = false;
@@ -135,7 +138,10 @@ class Theatre implements Stage {
     this.second = second;
     if (this.only.step !== null && !parts.some((p) => p.id === this.only.step)) this.only = { step: null, layer: null };
     if (began) this.stats.peak = this.tick = 0;
-    if ((!same || this.fresh) && !this.camera.touched) this.aim(this.fresh);
+    // somebody who goes further than before is still seen on all of the way
+    const way = JSON.stringify([setup.target && setup.distance, ...ENDS.map((end) => Math.round(this.crew.gone(end, this.long * 1000) * 4))]), other = way !== this.reach;
+    this.reach = way;
+    if ((!same || other || this.fresh) && !this.camera.touched) this.aim(this.fresh);
     if (this.plentiful) this.fresh = false;
     if (this.tick === 0) this.holdUntil = performance.now() + 2500;
     this.tidy(wanted, project);
@@ -400,7 +406,9 @@ class Theatre implements Stage {
     if (this.round) this.camera.round(since * 7);
     this.stand(now);
     this.paint(!behind);
-    const grows = this.picture.grow(behind || work ? 3 : 7);
+    this.painted = true;
+    // where a picture takes long anyway there are few of them, so each does more
+    const grows = this.picture.grow(Math.min(Math.max(behind || work ? 3 : 7, since * 350), 70));
     const drawn = performance.now();
     this.measure(now, since, simulated - began, drawn - simulated);
     this.tell('time', this.time);
@@ -486,7 +494,8 @@ class Theatre implements Stage {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
     this.camera.aspect = w / h;
-    this.picture.resize(w, h, this.ratio);
+    // drawn at once: until the next picture it would be empty, which flashes
+    if (this.picture.resize(w, h, this.ratio) && this.painted && !this.lost) this.paint(false);
     this.wake();
   }
   dispose(): void {
