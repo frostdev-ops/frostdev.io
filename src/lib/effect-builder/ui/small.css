@@ -2,7 +2,7 @@
    parts, because it changes them. The same two sizes stand in the files of the parts. */
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
   .eb { grid-template: 54px minmax(180px, 40%) 52px minmax(0, 1fr) 54px / minmax(0, 1fr); min-height: 560px; }
-  .eb:not(:has(.eb-stage)) { grid-template-rows: 54px minmax(0, 1fr); }
+  .eb:not([data-pane]) { grid-template-rows: 54px minmax(0, 1fr); }
   .eb-middle { display: contents; }
   .eb-bar { padding: 0 8px 0 14px; gap: 6px; }
   .eb-bar h1 { font-size: 19px; }
@@ -39,7 +39,7 @@
 /* wide and low, a phone on its side: the stage left and the part right of it */
 @media (max-height: 500px) and (max-width: 1100px) and (min-width: 560px) {
   .eb { grid-template: 48px minmax(0, 1fr) 50px / minmax(0, 1fr) minmax(0, 1fr); min-height: 270px; }
-  .eb:not(:has(.eb-stage)) { grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr); }
+  .eb:not([data-pane]) { grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr); }
   .eb-stage { grid-area: 2 / 1; }
   .eb-transport { grid-area: 3 / 1; }
   .eb-shelf, .eb-time, .eb-knobs { grid-area: 2 / 2; border-left: 1px solid var(--eb-line); }

@@ -8,10 +8,10 @@
 .eb-key-row { display: flex; height: var(--eb-key-row); }
 .eb-key-row + .eb-key-row { border-top: 1px solid #191513; }
 .eb-key-who { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 6px; flex: none; width: calc(var(--eb-names) - 8px); margin-right: 8px; padding: 0 5px 0 22px; background: #0b0a09; box-shadow: 1px 0 var(--eb-line); font-size: 12.5px; }
-.eb-key-name { flex: 1; min-width: 0; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--eb-faint); }
+.eb-key-name { flex: 1 0 auto; text-align: left; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--eb-faint); }
 .eb-key-name:hover { color: var(--eb-text); }
 .eb-has-keys .eb-key-name { color: var(--eb-text); }
-.eb-key-value { flex: none; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7d7067; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.eb-key-value { min-width: 0; max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7d7067; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .eb-has-keys .eb-key-value { color: var(--eb-dim); }
 .eb-key-value.eb-is-color::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; background: var(--c); }
 .eb-key-set { display: grid; place-items: center; flex: none; width: 24px; height: 100%; border-radius: 5px; color: #7d7067; }
@@ -145,25 +145,24 @@ b.eb-key-title { min-width: 58px; color: var(--eb-text); font-weight: 620; }
 @media (max-width: 1199px) { .eb-key-who { padding-left: 18px; } .eb-key-bar { gap: 5px 9px; padding-inline: 9px; } .eb-at-marker { margin-inline: -13px; padding-inline: 13px; } }
 @media (min-width: 1200px) and (max-width: 1439px) { .eb-at-marker { margin-inline: -15px; padding-inline: 15px; } }
 @media (max-height: 760px) and (min-width: 900px) { .eb-time.eb-keyed { max-height: 45vh; } }
-@container eb-transport (max-width: 620px) { .eb-transport .eb-record span { display: none; } .eb-transport .eb-record { width: 34px; padding: 0; justify-content: center; } }
+@container eb-transport (max-width: 630px) { .eb-transport .eb-record span { display: none; } .eb-transport .eb-record { width: 34px; padding: 0; justify-content: center; } }
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
   .eb-time.eb-keyed { max-height: none; }
 }
 /* a phone upright: while one sets keys the stage gives room to them, and its buttons come back when the keys are folded */
 @media (max-width: 899px) and (min-height: 501px) {
-  .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) { grid-template-rows: 54px minmax(160px, 30%) 52px minmax(0, 1fr) 54px; }
+  .eb.eb-keying[data-pane=time]:not(.eb-large) { grid-template-rows: 54px minmax(160px, 30%) 52px minmax(0, 1fr) 54px; }
 }
 @media (max-width: 559px) and (min-height: 501px) {
-  .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) .eb-look { display: none; }
-  .eb[data-pane=time]:not(.eb-large):has(.eb-keyed) .eb-which { top: 8px; }
+  .eb.eb-keying[data-pane=time]:not(.eb-large) .eb-look { display: none; }
   /* and while "Record" is on one needs to see what one moves */
   .eb .eb-stage.eb-rec .eb-look { display: none; }
-  .eb .eb-stage.eb-rec .eb-which:not(:empty) { top: 8px; }
 }
 /* a tablet on its side: one row of buttons over the low stage, so that the points of a way are not under a second one */
 @media (pointer: coarse) and (min-width: 900px) and (min-height: 501px) and (max-height: 899px) {
-  .eb:not(.eb-large):has(.eb-keyed) .eb-look > :not(:last-child) { display: none; }
-  .eb:not(.eb-large):has(.eb-keyed) .eb-stage .eb-which:not(:empty) { top: 12px; max-width: calc(100% - 180px); }
+  .eb.eb-keying:not(.eb-large) .eb-look > :not(:last-child) { display: none; }
+  .eb.eb-keying:not(.eb-large) .eb-above { flex-wrap: nowrap; }
+  .eb.eb-keying:not(.eb-large) .eb-look { flex: none; }
 }
 @media (max-width: 559px) {
   .eb-key-value { display: none; }

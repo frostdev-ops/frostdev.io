@@ -65,6 +65,8 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     isLarge = on;
     if (on) scrolled = scrollY;
     root.classList.toggle('eb-large', on);
+    // the page round it changes as well. A class and no :has(), which has the browser look through the whole page again with every row drawn.
+    document.documentElement.classList.toggle('eb-over', on);
     view.large(on);
     if (on) view.canvas.focus({ preventScroll: true });
     // without the tool in it the page was shorter, and may have moved

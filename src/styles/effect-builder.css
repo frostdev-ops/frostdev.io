@@ -26,10 +26,10 @@
 .kiln-shell:has(.eb) > .head .logo img { width: 32px; height: 32px; }
 @media (max-width: 899px) { .kiln-shell:has(.eb) > .head { padding: 0 14px; } }
 /* a stage as large as the window lies over the header, which is at 4 */
-.kiln-root:has(> .eb-large) { z-index: 5; }
+.eb-over .kiln-root { z-index: 5; }
 /* what lies under it is not there for the Tab key either, and the page has no scroll bar that would take a strip of the window */
-.kiln-shell:has(.eb-large) > :not(main, dialog), .kiln-root:has(> .eb-large) > :not(.eb) { visibility: hidden; }
-html:has(.kiln-root > .eb-large) { overflow: hidden; scrollbar-gutter: auto; }
+.eb-over .kiln-shell > :not(main, dialog), .eb-over .kiln-root > :not(.eb) { visibility: hidden; }
+html:root.eb-over { overflow: hidden; scrollbar-gutter: auto; }
 
 /* the words under the tool */
 .eb-words-below { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 48px; max-width: 1220px; width: 89%; margin: 0 auto; padding: 72px 0 88px; color: var(--muted); }

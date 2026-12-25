@@ -301,7 +301,9 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     for (const [k, v] of order) shown.set(k, v);
     empty.textContent = studio.opened ? 'This effect has no layers yet. Take a picture or a whole layer from the left.' : rows.length ? 'Drag an effect here' : 'Nothing here yet. Press + on an effect, or drag it here.';
     empty.hidden = studio.opened && rows.length > 0;
-    whole.classList.toggle('eb-keyed', rows.some((r) => r.keys?.open));
+    const keyed = rows.some((r) => r.keys?.open);
+    whole.classList.toggle('eb-keyed', keyed);
+    whole.closest('.eb')?.classList.toggle('eb-keying', keyed);
     whole.classList.toggle('eb-recording', studio.keying.recording);
     if (list.lastElementChild !== empty) list.append(empty);
     place();

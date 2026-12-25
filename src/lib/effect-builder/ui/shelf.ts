@@ -46,7 +46,7 @@ export function shelf(studio: Studio, pictures: Pictures, o: { tab: Tab; mine: M
   const count = h('p', { class: 'eb-found', role: 'status' });
   const field = cards({ label: 'Effects', columns: 2, verb: 'Look at', pull: o.pull });
   const wide = cards({ label: 'Ready sequences', columns: 1, verb: 'Look at', pull: o.pull });
-  const effects = h('div', { class: 'eb-goods' }, h('div', { class: 'eb-top' }, h('label', { class: 'eb-search' }, icon('search'), find), bring, signs, count), field.node, wide.node);
+  const effects = h('div', { class: 'eb-goods' }, h('div', { class: 'eb-top eb-brings' }, h('label', { class: 'eb-search' }, icon('search'), find), bring, signs, count), field.node, wide.node);
   const parts = partsShelf(studio, pictures, o.mine);
   const node = h('aside', { class: 'eb-shelf', 'aria-label': 'Shelf' }, rail, effects, parts.rail, parts.node);
 

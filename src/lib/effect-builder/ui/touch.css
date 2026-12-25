@@ -77,19 +77,26 @@
 @media (pointer: coarse) and (max-width: 1199px) { .eb .eb-bar-acts .eb-btn:not(.eb-main) { width: 44px; } }
 @media (pointer: coarse) and (max-width: 520px) { .eb .eb-bar-acts .eb-btn:not(.eb-main) { min-width: 42px; } }
 @media (pointer: coarse) {
-  @container eb-stage (max-width: 860px) { .eb-which:not(:empty) { top: 68px; } }
   /* a phone, upright or on its side: nine signs do not go side by side at that size, and a finger turns the camera anyway */
   @container eb-stage (max-width: 480px) {
-    .eb-look { left: 8px; right: 8px; }
+    .eb-above { left: 8px; right: 8px; }
+    .eb-look { flex: 1 0 100%; }
     .eb-look button[data-turn] { display: none; }
     .eb-look .eb-seg { flex: auto; }
     .eb .eb-look .eb-seg button { flex: 1; min-width: 0; }
+    .eb-words button { padding: 0 7px; }
   }
 }
-/* a phone upright */
-@media (pointer: coarse) and (max-width: 480px) { .eb-which:not(:empty) { top: 62px; } }
+/* a tablet: larger buttons, so what is only said gives way sooner */
+@media (pointer: coarse) {
+  @container eb-transport (max-width: 890px) { .eb-back:not([hidden]) ~ .eb-right .eb-count { display: none; } }
+  @container eb-transport (max-width: 790px) { .eb-back span { display: none; } .eb-back { width: 44px; padding: 0; justify-content: center; } }
+  @container eb-transport (max-width: 750px) { .eb-count { display: none; } }
+  @container eb-transport (max-width: 690px) { .eb-transport .eb-record span { display: none; } .eb-transport .eb-record { width: 44px; padding: 0; justify-content: center; } }
+  @container eb-transport (max-width: 640px) { .eb-zoom { display: none; } }
+}
 /* the bar under the stage of a phone: first the words beside the clock go, then the buttons give way, and none is cut off */
-@media (pointer: coarse) and (max-width: 480px), (pointer: coarse) and (max-height: 500px) and (max-width: 1100px) { .eb-transport { padding: 0 6px; gap: 5px; } }
+@media (max-width: 480px), (pointer: coarse) and (max-height: 500px) and (max-width: 1100px) { .eb-transport { padding: 0 6px; gap: 5px; } }
 @media (pointer: coarse) {
   @container eb-transport (max-width: 480px) {
     .eb-transport .eb-clock { flex: none; min-width: 84px; }

@@ -19,7 +19,7 @@
 
 /* ---- bringing one in ---- */
 .eb-bringing { height: min(780px, calc(100dvh - 32px)); }
-.eb-bringing.eb-empty { width: min(600px, calc(100vw - 32px)); height: fit-content; }
+.eb-bringing.eb-empty { width: min(600px, calc(100% - 32px)); height: fit-content; }
 .eb-bring { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 372px; min-height: 0; }
 .eb-bring[aria-busy=true] { cursor: progress; }
 .eb-bring[aria-busy=true] :is(.eb-drop, .eb-bring-both) { opacity: .5; }
@@ -91,7 +91,7 @@
 .eb-file-over .eb-bringing::after { content: 'Let go to use this picture'; position: absolute; inset: 8px; z-index: 5; display: grid; place-items: center; border-radius: 10px; border: 2px dashed var(--eb-accent); background: #0f0d0cd9; font: 560 24px/1 var(--eb-serif); pointer-events: none; }
 
 /* ---- about one ---- */
-.eb-owning { width: min(840px, calc(100vw - 32px)); }
+.eb-owning { width: min(840px, calc(100% - 32px)); }
 .eb-own-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; overflow: hidden auto; }
 .eb-own-in .eb-bring-see { padding-bottom: 20px; }
 .eb-own-in .eb-reel { aspect-ratio: 1; }
@@ -114,11 +114,11 @@
 @media (max-width: 1000px) { .eb-bring { grid-template-columns: minmax(0, 1fr) 330px; } }
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
   /* beside the search, so that the cards keep their room */
-  .eb-top:has(> .eb-bring-in) { grid-template-columns: minmax(0, 1fr) auto; }
-  .eb-top:has(> .eb-bring-in) > :not(.eb-search, .eb-bring-in) { grid-column: 1 / -1; }
+  .eb-top.eb-brings { grid-template-columns: minmax(0, 1fr) auto; }
+  .eb-top.eb-brings > :not(.eb-search, .eb-bring-in) { grid-column: 1 / -1; }
   .eb-top > .eb-bring-in { height: 36px; padding: 0 12px; }
   .eb-bringing { height: 100dvh; }
-  .eb-bringing.eb-empty { width: 100vw; height: fit-content; margin-bottom: 0; border-radius: 14px 14px 0 0; }
+  .eb-bringing.eb-empty { width: 100%; height: fit-content; margin-bottom: 0; border-radius: 14px 14px 0 0; }
   .eb-bring-ask { padding: 16px; }
   /* the picture stays in sight while one goes through the choices under it */
   .eb-bring { grid-template: minmax(150px, 36%) minmax(0, 1fr) auto / minmax(0, 1fr); }
@@ -132,7 +132,7 @@
   .eb-bring-foot .eb-mod input { flex: 1; min-width: 0; width: auto; }
   .eb-bring-foot > div { flex: 1 1 100%; margin: 0; }
   .eb-bring-foot .eb-btn { flex: 1; justify-content: center; }
-  .eb-owning { width: 100vw; height: fit-content; max-height: 100dvh; margin-bottom: 0; border-radius: 14px 14px 0 0; }
+  .eb-owning { width: 100%; height: fit-content; max-height: 100dvh; margin-bottom: 0; border-radius: 14px 14px 0 0; }
   .eb-own-in { grid-template-columns: minmax(0, 1fr); }
   .eb-own-in .eb-reel { aspect-ratio: 16 / 9; }
   .eb-own-about { padding: 4px 16px 20px; }
@@ -156,6 +156,6 @@
 }
 @media (pointer: coarse) and (max-width: 480px) { .eb .eb-bring-size .eb-seg button { min-width: 0; } }
 /* on a small card the button that says more leaves the picture to be seen */
-.eb-by3 .eb-plus:has(+ .eb-nm) { width: 24px; height: 24px; right: 5px; top: calc(100% - 22px - 29px); }
+.eb-by3 .eb-card > .eb-plus { width: 24px; height: 24px; right: 5px; top: calc(100% - 22px - 29px); }
 .eb-by3 .eb-plus .eb-i { width: 15px; height: 15px; }
-@media (pointer: coarse) { .eb-by3 .eb-plus:has(+ .eb-nm) { width: 30px; height: 30px; top: calc(100% - 22px - 35px); } .eb-by3 .eb-plus::after { inset: -8px; } }
+@media (pointer: coarse) { .eb-by3 .eb-card > .eb-plus { width: 30px; height: 30px; top: calc(100% - 22px - 35px); } .eb-by3 .eb-plus::after { inset: -8px; } }

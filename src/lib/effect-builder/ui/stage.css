@@ -17,10 +17,13 @@
 .eb-held .eb-hold { cursor: grabbing; }
 .eb-no-stage .eb-holds { display: none; }
 @media (hover: none) { .eb-holds { opacity: 1; } }
-.eb-look { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+/* what is shown and how one looks at it: side by side, and with too little room the names come under the buttons */
+.eb-above { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap-reverse; align-items: flex-end; gap: 8px; pointer-events: none; }
+.eb-look { display: flex; gap: 8px; margin-left: auto; pointer-events: auto; }
 .eb-stage .eb-seg { background: #0f0d0ccc; border-color: #ffffff14; }
 .eb-stage .eb-seg button { height: 30px; }
-.eb-which { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; pointer-events: none; }
+.eb-which { display: flex; min-width: 0; max-width: 100%; }
+.eb-which:empty { display: none; }
 .eb-which > * { pointer-events: auto; }
 .eb-words { max-width: 100%; }
 .eb-words button { display: block; min-width: 0; max-width: 170px; padding: 0 11px; overflow: hidden; text-overflow: ellipsis; }
@@ -54,20 +57,17 @@
 .eb-busy, .eb-flash { display: flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 8px; background: #0f0d0ccc; color: var(--eb-dim); font-size: 12.5px; }
 .eb-flash .eb-i { width: 16px; height: 16px; color: #ffb27d; }
 
-/* a narrow stage: the row above gets a second line, then the words go */
+/* a narrow stage: the words go */
 @container eb-stage (max-width: 700px) {
   .eb-look { gap: 5px; }
   .eb-look .eb-word { display: none !important; }
 }
-@container eb-stage (max-width: 640px) {
-  .eb-which:not(:empty) { top: 60px; }
-}
 @container eb-stage (max-width: 420px) {
-  .eb-look { left: 8px; right: 8px; top: 8px; justify-content: space-between; gap: 4px; }
+  .eb-above { left: 8px; right: 8px; top: 8px; }
+  .eb-look { flex: 1 0 100%; justify-content: space-between; gap: 4px; }
   .eb-stage .eb-look .eb-seg { padding: 2px; }
   .eb-look .eb-seg button { min-width: 30px; padding: 0 5px; }
-  .eb-which { left: 8px; right: 8px; }
-  .eb-which:not(:empty) { top: 52px; }
+  .eb-words button { padding: 0 7px; }
   .eb-signs-below { display: none; }
 }
 
@@ -83,7 +83,15 @@
 .eb-zoom { display: flex; align-items: center; gap: 9px; }
 .eb-zoom .eb-i { width: 18px; height: 18px; }
 .eb-zoom input { width: 96px; }
-.eb-back { height: 34px; }
+.eb-back { flex: none; height: 34px; }
+@media (max-width: 1000px) { .eb-transport { gap: 6px; padding: 0 8px; } }
+/* what gives way when the bar gets narrow, one after the other: the count, the words, the zoom, what stands behind the clock. With the way back
+   in it there is less room. */
+@container eb-transport (max-width: 830px) { .eb-back:not([hidden]) ~ .eb-right .eb-count { display: none; } }
+@container eb-transport (max-width: 724px) { .eb-back span { display: none; } .eb-back { width: 34px; padding: 0; justify-content: center; } }
 @container eb-transport (max-width: 720px) { .eb-count { display: none; } }
-@container eb-transport (max-width: 560px) { .eb-zoom, .eb-back span { display: none; } .eb-back { width: 34px; padding: 0; justify-content: center; } }
+@container eb-transport (max-width: 566px) { .eb-zoom { display: none; } }
+@container eb-transport (max-width: 440px) { .eb-back:not([hidden]) ~ .eb-clock { min-width: 50px; } .eb-back:not([hidden]) ~ .eb-clock span { display: none; } }
 @container eb-transport (max-width: 390px) { .eb-clock { min-width: 96px; } }
+@container eb-transport (max-width: 365px) { .eb-clock { min-width: 50px; } .eb-clock span { display: none; } }
+@container eb-transport (max-width: 326px) { .eb-back:not([hidden]) ~ .eb-clock { display: none; } }

@@ -73,15 +73,17 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
 
   // one line of news, with a way back
   const news = h('div', { class: 'eb-news', role: 'status', 'aria-live': 'polite' });
-  let away = 0;
+  let away = 0, told: Note | null = null;
   const tell = (note: Note | null) => {
     clearTimeout(away);
+    told = note;
     if (!note) return void fill(news);
     const action = note.action && h('button', { type: 'button', on: { click: () => (tell(null), note.action!.run()) } }, note.action.label);
     fill(news, h('p', { class: note.kind === 'warn' ? 'eb-warned' : undefined }, note.kind === 'warn' ? icon('warn') : null, h('span', {}, note.text), action, signButton('close', 'Close', () => tell(null))));
     away = window.setTimeout(() => (news.matches(':hover, :focus-within') ? void (away = window.setTimeout(() => tell(null), 4000)) : tell(null)), 9000);
   };
   studio.on('note', tell);
+  studio.on('project', () => told?.action?.to && told.action.to !== studio.before && tell(null));
 
   // while "Record" is on nobody should wonder why things get keys
   const when = h('span'), recording = h('div', { class: 'eb-rec-line', hidden: true }, h('div', { class: 'eb-rec-say' }, when, h('button', { type: 'button', on: { click: () => studio.keying.record(false) } }, 'Stop')));
@@ -97,7 +99,7 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
   studio.on('choice', showRecording);
   studio.on('preview', showRecording);
   studio.on('time', showRecording);
-  const node = h('section', { class: 'eb-stage', 'aria-label': 'Stage' }, canvas, middle, which, tools, said, h('div', { class: 'eb-below' }, recording, news, h('span', { class: 'eb-signs-below' }, busy, warn)));
+  const node = h('section', { class: 'eb-stage', 'aria-label': 'Stage' }, canvas, middle, h('div', { class: 'eb-above' }, which, tools), said, h('div', { class: 'eb-below' }, recording, news, h('span', { class: 'eb-signs-below' }, busy, warn)));
   set({});
   return {
     node,

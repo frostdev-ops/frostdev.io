@@ -85,7 +85,7 @@ export function pictures(library: Library, known: readonly Picture[], assets: st
       const frame = Math.floor((columns * rows) / 3), x = frame % columns, y = Math.floor(frame / columns);
       const image = h('span', { class: 'eb-film' });
       const wide = picture ? picture.width / columns : 1, high = picture ? picture.height / rows : 1, most = Math.max(wide, high);
-      vars(image, { width: `${(wide / most) * 100}%`, height: `${(high / most) * 100}%`, 'background-size': `${columns * 100}% ${rows * 100}%`, 'background-position': `${columns > 1 ? (x / (columns - 1)) * 100 : 0}% ${rows > 1 ? (y / (rows - 1)) * 100 : 0}%` });
+      vars(image, { width: `${(wide / most) * 100}cqmin`, height: `${(high / most) * 100}cqmin`, 'background-size': `${columns * 100}% ${rows * 100}%`, 'background-position': `${columns > 1 ? (x / (columns - 1)) * 100 : 0}% ${rows > 1 ? (y / (rows - 1)) * 100 : 0}%` });
       waiting.set(holder, () => {
         vars(image, { 'background-image': `url("${own ? addressOf(own) : `${assets}/${place}`}")` });
         holder.classList.add('eb-there');

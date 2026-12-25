@@ -1,5 +1,5 @@
 /* The sheets: taking it home, and bringing something in. */
-.eb-sheet { width: min(1130px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; border: 1px solid var(--eb-line-strong); border-radius: 14px; background: #171413; color: var(--eb-text); box-shadow: 0 30px 90px #000a; overflow: hidden; }
+.eb-sheet { width: min(1130px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; border: 1px solid var(--eb-line-strong); border-radius: 14px; background: #171413; color: var(--eb-text); box-shadow: 0 30px 90px #000a; overflow: hidden; }
 .eb-sheet[open] { display: grid; grid-template: 64px minmax(0, 1fr) / minmax(0, 1fr); }
 .eb-sheet::backdrop { background: #0a0908b8; }
 .eb-sheet > header { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 24px; border-bottom: 1px solid var(--eb-line); }
@@ -66,7 +66,7 @@
 .eb-went-wrong { color: #ffb27d; font-size: 12.5px; }
 .eb-went-wrong:empty { display: none; }
 
-.eb-opening { width: min(560px, calc(100vw - 32px)); }
+.eb-opening { width: min(560px, calc(100% - 32px)); }
 .eb-open-in { display: grid; gap: 18px; padding: 20px 24px 24px; overflow: auto; }
 .eb-drop { display: grid; justify-items: center; gap: 4px; padding: 26px 18px; border: 1.5px dashed #5d4f46; border-radius: 12px; color: var(--eb-dim); text-align: center; cursor: pointer; }
 .eb-drop:hover, .eb-drop:focus-within { border-color: var(--eb-accent); background: var(--eb-panel); }
@@ -83,7 +83,7 @@
 .eb-said .eb-ok, .eb-said .eb-ok .eb-i { color: var(--eb-text); }
 
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
-  .eb-sheet { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .eb-sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
   .eb-opening { height: auto; margin-bottom: 0; border-radius: 14px 14px 0 0; }
   .eb-sheet[open] { grid-template-rows: 54px minmax(0, 1fr); }
   .eb-sheet > header { padding: 0 8px 0 16px; }

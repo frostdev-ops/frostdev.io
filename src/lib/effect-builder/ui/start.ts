@@ -34,6 +34,7 @@ export async function start(root: HTMLElement): Promise<void> {
   } catch (error) {
     console.error(error);
     say(first, 'The Effect Builder did not start', 'Load the page again. If it stays like this, update the browser.', 'Load the page again');
+    delete root.dataset.pane;
     root.replaceChildren(...(bar ? [bar] : []), first);
   }
 }
