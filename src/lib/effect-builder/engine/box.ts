@@ -1,5 +1,6 @@
-// Which part of the picture somebody takes up, so that no more than that is drawn again when they move.
+// Which part of the picture somebody takes up, so that no more than that is drawn again when they move, and what of the ground lies in such a part.
 import type { Body } from './figure.ts';
+import type { Tile } from './land.ts';
 import type { Frame } from './rig.ts';
 import type { Skin } from './skin.ts';
 import { axes, dot, long, minus, type Q, type V3 } from './turn.ts';
@@ -35,4 +36,30 @@ export function around(balls: readonly Ball[], { eye, turn, fov }: { eye: V3; tu
   }
   const within = (x: number, most: number): number => Math.min(Math.max(x, 0), most);
   return [within(Math.floor(box[0]) - 2, width), within(Math.floor(box[1]) - 2, height), within(Math.ceil(box[2]) + 2, width), within(Math.ceil(box[3]) + 2, height)];
+}
+/** Two parts as one where that is not more to draw: whatever lies in both would be drawn twice. */
+export function joined(all: Box[]): Box[] {
+  const much = ([a, b, c, d]: Box): number => (c - a) * (d - b);
+  for (let i = 0; i < all.length; i++)
+    for (let k = i + 1; k < all.length; k++) {
+      const [a, b] = [all[i], all[k]], one: Box = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+      if (much(one) <= much(a) + much(b)) return joined([one, ...all.filter((x) => x !== a && x !== b)]);
+    }
+  return all;
+}
+/** The pieces of the index that may be seen in a part of the picture, those beside each other as one. A tile is left out only when all of it lies
+    beyond one side of that part, or behind the eye. */
+export function seenIn([left, bottom, right, top]: Box, tiles: readonly Tile[], { eye, turn, fov }: { eye: V3; turn: Q; fov: number }, near: number, width: number, height: number): { from: number; count: number }[] {
+  const [aside, up, ahead] = axes(turn), lens = 1 / Math.tan((fov * Math.PI) / 360), wide = (lens * height) / width;
+  // a point more on every side, for what is rounded
+  const side = (axis: V3, k: number, to: number, sign: number): V3 => axis.map((x, i) => sign * (x * k - ahead[i] * to)) as V3, l = ((left - 1) / width) * 2 - 1, r = ((right + 1) / width) * 2 - 1, b = ((bottom - 1) / height) * 2 - 1, t = ((top + 1) / height) * 2 - 1;
+  const sides = [side(aside, wide, l, 1), side(aside, wide, r, -1), side(up, lens, b, 1), side(up, lens, t, -1)], out: { from: number; count: number }[] = [];
+  for (const { from, count, middle, half } of tiles) {
+    const to = minus(middle, eye), most = (n: V3): number => dot(to, n) + Math.abs(n[0]) * half[0] + Math.abs(n[1]) * half[1] + Math.abs(n[2]) * half[2];
+    if (most(ahead) < near || sides.some((n) => most(n) < 0)) continue;
+    const last = out.at(-1);
+    if (last && last.from + last.count === from) last.count += count;
+    else out.push({ from, count });
+  }
+  return out;
 }

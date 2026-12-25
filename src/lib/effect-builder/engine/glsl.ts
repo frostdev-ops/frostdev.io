@@ -78,6 +78,7 @@ void main() {
     n = ground == 2 ? vec3(0, 1, 0) : normal;
     gl_Position = project(world);
 }`;
+// KIND is ground's number, and each kind a shader of its own: a processor that draws works out both sides of an if
 export const GROUND_FS = `${HEAD}${FRAME}
 in vec3 world, n;
 out vec4 color;
@@ -108,23 +109,23 @@ vec4 stones(vec2 p, float fine) {
 }
 void main() {
     vec3 m = normalize(n);
-    if (ground == 2) {
-        vec3 c = grid(world.xz) * (sunColor.rgb * sun.w * max(sun.y, 0.0) + ambient + lights(world, m));
-        color = vec4(haze(c, distance(world, eye)) * (dark > 0.5 ? smoothstep(17.0, 3.0, length(world.xz)) : 1.0), 1);
-        return;
-    }
+#if KIND == 2
+    vec3 c = grid(world.xz) * (sunColor.rgb * sun.w * max(sun.y, 0.0) + ambient + lights(world, m));
+    color = vec4(haze(c, distance(world, eye)) * (dark > 0.5 ? smoothstep(17.0, 3.0, length(world.xz)) : 1.0), 1);
+#else
     float big = fbm(world.xz * 0.035), fine = fbm(world.xz * 1.7);
     vec3 grass = mix(vec3(0.045, 0.075, 0.022), vec3(0.10, 0.115, 0.04), big) * (0.65 + 0.7 * fine);
     vec3 dirt = mix(vec3(0.10, 0.075, 0.05), vec3(0.16, 0.13, 0.095), fine);
     vec3 a = mix(grass, dirt, smoothstep(0.52, 0.66, fbm(world.xz * 0.05 + 9.0)));
     a = mix(a, vec3(0.13, 0.12, 0.11) * (0.7 + 0.6 * fine), smoothstep(0.75, 0.55, m.y));
-    if (ground == 1) {
-        // a paved place that ends in the grass
-        float on = smoothstep(0.4, 0.6, (15.0 - length(world.xz)) * 0.12 + 0.5 + (big + fine - 1.0) * 0.6);
-        if (on > 0.0) { vec4 s = stones(world.xz, fine); a = mix(a, mix(s.rgb, vec3(0.03, 0.026, 0.02), s.w * 0.85), on); }
-    }
+#if KIND == 1
+    // a paved place that ends in the grass
+    float on = smoothstep(0.4, 0.6, (15.0 - length(world.xz)) * 0.12 + 0.5 + (big + fine - 1.0) * 0.6);
+    if (on > 0.0) { vec4 s = stones(world.xz, fine); a = mix(a, mix(s.rgb, vec3(0.03, 0.026, 0.02), s.w * 0.85), on); }
+#endif
     vec3 c = a * (sunColor.rgb * sun.w * max(dot(m, sun.xyz), 0.0) + ambient * (0.6 + 0.4 * m.y) + lights(world, m));
     color = vec4(haze(c, distance(world, eye)), 1);
+#endif
 }`;
 
 /** Somebody on the stage: a skin whose corners go with up to four joints. */

@@ -5,10 +5,10 @@ import {
   RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, SrcAlphaFactor, Texture, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
   type IUniform,
 } from 'three';
-import { around, held, reaches, type Ball, type Box } from './box.ts';
+import { around, held, joined, reaches, seenIn, type Ball, type Box } from './box.ts';
 import * as glsl from './glsl.ts';
 import { FOOT, HIPS, left, person, SHIN, type Body } from './figure.ts';
-import { country, groundNet, noisePicture, NOISE_SIDE, solids } from './land.ts';
+import { country, groundNet, noisePicture, NOISE_SIDE, solids, type Tile } from './land.ts';
 import { DRAW, GLOW, KS, type LayerNumbers } from './numbers.ts';
 import { inside, type Frame } from './rig.ts';
 import { DRAWN, type LightNow, type Sprites } from './sim.ts';
@@ -90,6 +90,7 @@ export class Picture {
   private readonly screen = new Scene();
   /** the sky, the ground, and what stands on it */
   private readonly ground: [sky: Mesh, field: Mesh, ...things: Mesh[]];
+  private readonly tiles: readonly Tile[];
   private readonly persons: Person[] = [];
   /** the skins of the figures that were asked for, and those that are still being made */
   private readonly skins = new Map<Body, BufferGeometry | Generator<void, Skin>>();
@@ -126,10 +127,10 @@ export class Picture {
     Object.assign(noise, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, needsUpdate: true });
     this.frame.noise.value = noise;
 
-    const solid = (vertexShader: string, fragmentShader: string): RawShaderMaterial => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.frame, side: DoubleSide, blending: NoBlending });
+    const solid = (vertexShader: string, fragmentShader: string, defines = {}): RawShaderMaterial => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader, fragmentShader, defines, uniforms: this.frame, side: DoubleSide, blending: NoBlending });
     const triangle = new BufferGeometry();
     triangle.setDrawRange(0, 3);
-    const add = (scene: Scene, geometry: BufferGeometry, material: RawShaderMaterial): Mesh => {
+    const add = (scene: Scene, geometry: BufferGeometry, material: RawShaderMaterial | RawShaderMaterial[]): Mesh => {
       const m = new Mesh(geometry, material);
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
@@ -144,6 +145,7 @@ export class Picture {
     };
     inOne(field, net.points);
     field.setIndex(new BufferAttribute(net.index, 1));
+    this.tiles = net.tiles;
     const shape = solids(), thing = solid(glsl.THING_VS, glsl.THING_FS), standing = (from: number, count: number): InstancedBufferGeometry => {
       const g = new InstancedBufferGeometry();
       inOne(g, shape.points.subarray(from * 6, (from + count) * 6));
@@ -152,7 +154,8 @@ export class Picture {
     const wild = country(), boxes = standing(0, shape.box), cones = standing(shape.box, shape.cone);
     this.fill(boxes, wild.boxes);
     this.fill(cones, wild.cones);
-    this.ground = [sky, add(this.land, field, solid(glsl.GROUND_VS, glsl.GROUND_FS)), add(this.land, boxes, thing), add(this.land, cones, thing)];
+    // each tile that is seen becomes a group of the net, and its kind of ground the group's material
+    this.ground = [sky, add(this.land, field, [GROUND.grass, GROUND.stone, GROUND.grid].map((KIND) => solid(glsl.GROUND_VS, glsl.GROUND_FS, { KIND }))), add(this.land, boxes, thing), add(this.land, cones, thing)];
     this.flat.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1]), 3));
 
     const pass = (fragmentShader: string, more: Record<string, IUniform> = {}): RawShaderMaterial =>
@@ -369,6 +372,8 @@ export class Picture {
     for (const [left, bottom, right, top] of key && key === this.drawn ? this.changed(view, into) : [whole]) {
       into.land.scissor.set(left, bottom, right - left, top - bottom);
       into.land.scissorTest = true;
+      field.geometry.clearGroups();
+      for (const { from, count } of seenIn([left, bottom, right, top], this.tiles, view, NEAR, into.width, into.height)) field.geometry.addGroup(from, count, frame.ground.value);
       renderer.setRenderTarget(into.land);
       renderer.clear(true, true, false);
       renderer.render(this.land, this.camera);
@@ -406,7 +411,7 @@ export class Picture {
       const box = around([...(a?.balls ?? []), ...(b?.balls ?? [])], view, NEAR, width, height);
       if (box[0] < box[2] && box[1] < box[3]) all.push(box);
     }
-    return all;
+    return joined(all);
   }
   private spriteMesh(): Mesh<BufferGeometry, RawShaderMaterial> {
     const material = new RawShaderMaterial({
@@ -446,7 +451,7 @@ export class Picture {
   }
   /** Lets go of all that is on the graphics chip. What is drawn after comes there again by itself: so it is when the chip went away. */
   release(): void {
-    for (const scene of [this.land, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as RawShaderMaterial).dispose(); } });
+    for (const scene of [this.land, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); for (const m of [o.material as RawShaderMaterial | RawShaderMaterial[]].flat()) m.dispose(); } });
     for (const m of [this.copy, this.down, this.up, this.final]) m.dispose();
     this.canvases?.dispose();
     this.records.dispose();

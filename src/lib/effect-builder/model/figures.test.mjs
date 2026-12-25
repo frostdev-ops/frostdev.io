@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { around, held, reaches } from '../engine/box.ts';
+import { around, held, joined, reaches, seenIn } from '../engine/box.ts';
 import { Crew } from '../engine/crew.ts';
 import { Somebody } from '../engine/figure.ts';
+import { groundNet } from '../engine/land.ts';
 import { known, partOf, placeAt } from '../engine/rules.ts';
 import { skinOf } from '../engine/skin.ts';
 import { axes, dot, minus } from '../engine/turn.ts';
@@ -128,4 +129,33 @@ test('the part of the picture that is drawn again holds the whole skin, in every
     }
   }
   assert.ok(points > 50_000 && share / parts < 0.8, `${points} points, ${share / parts} of the picture`);
+});
+
+// and there no more of the ground than its tiles that can be seen: a hole in it would be a piece of sky
+test('the tiles of the ground that are drawn hold all of it that lies in a part of the picture', () => {
+  const { points, index, tiles } = groundNet(), [width, height, near] = [1280, 720, 0.1], n = tiles.length;
+  assert.equal(tiles.reduce((at, t) => (assert.equal(t.from, at), at + t.count), 0), index.length);
+  let seed = 7, seen = 0, drawn = 0, rounds = 0;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let round = 0; round < 60; round++) {
+    const yaw = random() * 7, pitch = random() * 0.9 - 0.2, [a, b, c, d] = [Math.sin(yaw / 2), Math.cos(yaw / 2), Math.sin(pitch / 2), Math.cos(pitch / 2)], turn = [b * c, a * d, -a * c, b * d], [right, up, ahead] = axes(turn);
+    const away = 1 + random() ** 3 * 80, fov = 20 + random() * 60, eye = [-ahead[0] * away, Math.max(1 - ahead[1] * away, 0.2), -ahead[2] * away], lens = 1 / Math.tan((fov * Math.PI) / 360);
+    const [x, y] = [random() * width, random() * height].map(Math.floor), box = round % 5 ? [x, y, Math.min(x + 20 + Math.floor(random() * 500), width), Math.min(y + 20 + Math.floor(random() * 400), height)] : [0, 0, width, height], groups = seenIn(box, tiles, { eye, turn, fov }, near, width, height);
+    if (round % 5) (drawn += groups.reduce((sum, g) => sum + g.count, 0) / index.length), rounds++;
+    // the grid lies on the level of the stage everywhere
+    for (const flat of [false, true])
+      for (let k = (round * 3) % 21; k < index.length; k += 21) {
+        const from = k - (k % 3), parts = [random(), random(), random()], sum = parts[0] + parts[1] + parts[2], at = [0, 1, 2].map((m) => (flat && m === 1 ? 0 : parts.reduce((v, p, i) => v + (p / sum) * points[index[from + i] * 6 + m], 0)));
+        const to = minus(at, eye), deep = dot(to, ahead), px = ((dot(to, right) * lens * (height / width)) / deep + 1) * 0.5 * width, py = ((dot(to, up) * lens) / deep + 1) * 0.5 * height;
+        if (deep < near || px < box[0] || px > box[2] || py < box[1] || py > box[3]) continue;
+        seen++;
+        assert.ok(groups.some((g) => from >= g.from && from < g.from + g.count), `round ${round}: ${at} is seen in ${box} and not drawn`);
+      }
+  }
+  assert.ok(seen > 5_000 && drawn / rounds < 0.35, `${seen} points, ${drawn / rounds} of the ground on ${n} tiles`);
+});
+test('two parts of the picture become one where that is not more to draw', () => {
+  assert.deepEqual(joined([[0, 0, 10, 10], [40, 0, 50, 10]]), [[0, 0, 10, 10], [40, 0, 50, 10]]);
+  assert.deepEqual(joined([[0, 0, 10, 10], [2, 1, 12, 10]]), [[0, 0, 12, 10]]);
+  assert.deepEqual(joined([[0, 0, 10, 10], [30, 0, 40, 10], [5, 0, 35, 10]]), [[0, 0, 40, 10]]);
 });

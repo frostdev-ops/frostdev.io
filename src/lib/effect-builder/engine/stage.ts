@@ -51,7 +51,7 @@ class Theatre implements Stage {
   private reach = '';
   private painted = false;
   /** somebody who shows a movement instead of what they do, since a moment */
-  private trying: { end: End; who: ReturnType<Crew['instead']>; round: number; since: number } | null = null;
+  private trying: { end: End; who: ReturnType<Crew['instead']>; round: number; since: number; /** one moment of it, for less motion */ still: number | null } | null = null;
   private round = false;
   private shown = 0;
   private plays = true;
@@ -75,6 +75,9 @@ class Theatre implements Stage {
   private statsAt = 0;
   private ratio: number;
   private slow = 0;
+  /** seconds spent on pictures that took very long, and whether they were too many: then nobody breathes any more */
+  private heavy = 0;
+  private calm = false;
   loop = true;
   rate = 1;
 
@@ -232,7 +235,7 @@ class Theatre implements Stage {
   /** Somebody shows what they would do, again and again; null: they go on with what they do. */
   attempt(end: End, actor: Actor | null): void {
     const long = actor ? endOf(actor, listOf(actor)) : 0;
-    this.trying = actor && { end, who: this.crew.instead(end, actor), round: long ? long + 350 : Infinity, since: performance.now() };
+    this.trying = actor && { end, who: this.crew.instead(end, actor), round: long ? long + 350 : Infinity, since: performance.now(), still: this.options.reducedMotion ? long / 2 : null };
     this.wake();
   }
   solo(step: string | null, layer: number | null = null): void {
@@ -439,8 +442,8 @@ class Theatre implements Stage {
   /** Everybody as they stand at this moment. */
   private stand(now: number): void {
     // breathing needs no more than thirty poses a second, and for each one a part of the land is drawn anew
-    const exact = (this.tick * 1000) / RATE, quiet = exact >= this.busy, ms = quiet ? Math.floor(exact / 33.4) * 33.4 : exact, { trying } = this;
-    const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => (trying?.end === end ? { body: trying.who.body, joints: trying.who.joints((now - trying.since) % trying.round) } : { body: who.body, joints }));
+    const exact = (this.tick * 1000) / RATE, quiet = exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
+    const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => (trying?.end === end ? { body: trying.who.body, joints: trying.who.joints(trying.still ?? (now - trying.since) % trying.round) } : { body: who.body, joints }));
     this.picture.stand(all);
   }
   private lights: ReturnType<Score['collect']> = [];
@@ -467,6 +470,9 @@ class Theatre implements Stage {
       this.slow = 0;
       this.resize();
     }
+    // and one that needs more than a tenth of a second for a picture draws no land for somebody's breath
+    if (this.plays) this.heavy = since > 0.1 ? this.heavy + Math.min(since, 0.5) : Math.max(this.heavy - since, 0);
+    if (this.heavy > 3) this.calm = true;
   }
 
   // ---- the rest ----

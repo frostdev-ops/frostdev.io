@@ -1,5 +1,6 @@
 // The landscape round the stage, as in the films of the library: grass and dirt, hills far off, a hut or two, trees. All of it is numbers in
 // arrays; picture.ts draws them. Who stands there is in figure.ts.
+import type { V3 } from './turn.ts';
 
 const f = Math.fround, fract = (x: number): number => f(x - Math.floor(x));
 /** The films' noise, rounded as their shader does it, so that the hills are the same ones. */
@@ -30,6 +31,8 @@ function fbm(x: number, y: number): number {
   }
   return s;
 }
+/** A piece of the ground: its part of the index, and the box it lies in (with the level of the stage, on which the grid lies everywhere). */
+export interface Tile { from: number; count: number; middle: V3; half: V3 }
 /** Flat for 30 m round the stage, then hills. */
 export function heightAt(x: number, z: number): number {
   const r = Math.hypot(x, z);
@@ -38,8 +41,10 @@ export function heightAt(x: number, z: number): number {
   return (fbm(x * 0.0065 + 3.7, z * 0.0065 + 3.7) - 0.42) * 95 * flat * flat;
 }
 
-/** The ground as a net that is finer near the middle: place 3, normal 3. */
-export function groundNet(n = 220): { points: Float32Array<ArrayBuffer>; index: Uint32Array<ArrayBuffer> } {
+const TILE = 16;
+/** The ground as a net that is finer near the middle: place 3, normal 3. In tiles, one after the other in the index, so that only those in the picture
+    are drawn. */
+export function groundNet(n = 220): { points: Float32Array<ArrayBuffer>; index: Uint32Array<ArrayBuffer>; tiles: Tile[] } {
   const points = new Float32Array(n * n * 6), index = new Uint32Array((n - 1) * (n - 1) * 6);
   const at = Float64Array.from({ length: n }, (_, i) => { const g = (i / (n - 1)) * 2 - 1; return Math.sign(g) * Math.abs(g) ** 2.4 * 1400; });
   const heights = new Float32Array(n * n);
@@ -50,12 +55,20 @@ export function groundNet(n = 220): { points: Float32Array<ArrayBuffer>; index: 
       const nx = -(heights[j * n + e] - heights[j * n + w]) / (at[e] - at[w]), nz = -(heights[t * n + i] - heights[s * n + i]) / (at[t] - at[s]), l = Math.hypot(nx, 1, nz);
       points.set([at[i], heights[j * n + i], at[j], nx / l, 1 / l, nz / l], p);
     }
-  for (let j = 0, k = 0; j < n - 1; j++)
-    for (let i = 0; i < n - 1; i++, k += 6) {
-      const a = j * n + i;
-      index.set([a, a + n, a + n + 1, a + n + 1, a + 1, a], k);
+  const tiles: Tile[] = [];
+  for (let v = 0, k = 0; v < n - 1; v += TILE)
+    for (let u = 0; u < n - 1; u += TILE) {
+      const from = k, right = Math.min(u + TILE, n - 1), far = Math.min(v + TILE, n - 1);
+      let low = 0, high = 0;
+      for (let j = v; j <= far; j++) for (let i = u; i <= right; i++) [low, high] = [Math.min(low, heights[j * n + i]), Math.max(high, heights[j * n + i])];
+      for (let j = v; j < far; j++)
+        for (let i = u; i < right; i++, k += 6) {
+          const a = j * n + i;
+          index.set([a, a + n, a + n + 1, a + n + 1, a + 1, a], k);
+        }
+      tiles.push({ from, count: k - from, middle: [(at[u] + at[right]) / 2, (low + high) / 2, (at[v] + at[far]) / 2], half: [(at[right] - at[u]) / 2, (high - low) / 2, (at[far] - at[v]) / 2] });
     }
-  return { points, index };
+  return { points, index, tiles };
 }
 
 /** A box and a cone of size 1 that stand on the ground: place 3, normal 3 for each corner. */
