@@ -5,16 +5,24 @@ import { segments } from './controls/small.ts';
 import { h, relabel, fill, icon, signButton, vars } from './dom.ts';
 
 const addresses = new Map<string, string>();
-/** An address for its PNG, made once. The oldest go when there are many: more than any project holds, with what undo brings back. */
+// more than any project holds, with what undo brings back
+const MOST = 96, MOST_TEXT = 64 << 20;
+let text = 0;
+/** An address for its PNG, made once. The ones that were not asked for the longest go when there are many, or when they are large. */
 export function addressOf(picture: OwnPicture): string {
-  let address = addresses.get(picture.png);
-  if (!address) {
-    if (addresses.size >= 96) {
-      const [png, old] = addresses.entries().next().value!;
-      URL.revokeObjectURL(old);
-      addresses.delete(png);
-    }
-    addresses.set(picture.png, (address = URL.createObjectURL(new Blob([fromBase64(picture.png)], { type: 'image/png' }))));
+  const { png } = picture;
+  let address = addresses.get(png);
+  if (address) addresses.delete(png);
+  else {
+    address = URL.createObjectURL(new Blob([fromBase64(png)], { type: 'image/png' }));
+    text += png.length;
+  }
+  addresses.set(png, address);
+  for (const [old, its] of addresses) {
+    if (old === png || (addresses.size <= MOST && text <= MOST_TEXT)) break;
+    URL.revokeObjectURL(its);
+    addresses.delete(old);
+    text -= old.length;
   }
   return address;
 }

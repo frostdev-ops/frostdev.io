@@ -459,7 +459,12 @@ export function toBase64(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(text);
 }
-export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+  const raw = atob(text), bytes = new Uint8Array(raw.length);
+  // not Uint8Array.from with a function, which takes ten times as long: a picture has millions of these
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
 
 /** The made picture as the project keeps it. */
 export async function encodePicture(made: MadePicture): Promise<OwnPicture> {

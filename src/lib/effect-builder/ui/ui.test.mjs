@@ -233,3 +233,19 @@ test('the effects of a block file come one after the other', () => {
   assert.equal(spans[0].from, 0);
   for (const i of [1, 2]) assert.ok(Math.abs(spans[i].from - spans[i - 1].ends) < 0.002, `${i}: ${spans[i].from}, ${spans[i - 1].ends}`);
 });
+
+test('the addresses of old pictures are let go by number and by size, and the one that is shown stays', async () => {
+  const { addressOf } = await import('./film.ts'), { createObjectURL, revokeObjectURL } = URL, alive = new Set();
+  let made = 0;
+  URL.createObjectURL = () => (alive.add(`blob:${++made}`), `blob:${made}`);
+  URL.revokeObjectURL = (address) => assert.ok(alive.delete(address), 'let go twice');
+  try {
+    const picture = (i, size) => ({ png: String(i).padStart(4, '0').padEnd(size, 'A') }), shown = picture(0, 1000), address = addressOf(shown);
+    for (let i = 1; i < 200; i++) (addressOf(picture(i, 1000)), assert.equal(addressOf(shown), address));
+    assert.equal(alive.size, 96);
+    for (let i = 200; i < 230; i++) addressOf(picture(i, 4 << 20));
+    assert.equal(alive.size, 16);
+  } finally {
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+  }
+});
