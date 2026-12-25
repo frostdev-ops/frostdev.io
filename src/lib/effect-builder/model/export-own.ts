@@ -452,7 +452,7 @@ Made with the Effect Builder, ${from}. Your mod does not need ${library.name}.
 The license of ${library.name} is in LICENSE-${cleanName(library.name, 'library')}.txt. Keep it with these files.
 
 Where the files go
-Copy the folders blocks${pictures ? ', vfx' : ''}${shaders ? ' and shaders' : ''} into your mod, beside kiln.mod.json.
+Copy the folders blocks${pictures ? (shaders ? ', vfx' : ' and vfx') : ''}${shaders ? ' and shaders' : ''} into your mod, beside kiln.mod.json.
 Your kiln.mod.json needs "side": "both", "clients": "mod" and under "dependencies": "kiln": ">=${kilnNeeded(library)}".
 ${shaders ? 'The shaders need no line of their own.\n' : ''}
 From C#

@@ -262,7 +262,9 @@ export function keyRows(studio: Studio, row: string, o: { seek(seconds: number):
   });
   function rule(): void {
     if (kind !== 'layer') return;
-    fill(ruler, [0, 0.25, 0.5, 0.75, 1].map((t) => h('span', { class: t === 0 ? 'eb-first-word' : t === 1 ? 'eb-last-word' : undefined, vars: { left: `${xOf(t)}px` } }, t === 0 ? 'birth' : t === 1 ? 'end' : `${t * 100} %`)), Array.from({ length: 21 }, (_, i) => h('i', { class: i % 5 ? undefined : 'eb-big', vars: { left: `${xOf(i / 20)}px` } })));
+    // words only as many as fit beside each other
+    const wide = xOf(1) - xOf(0), said = [0, 0.25, 0.5, 0.75, 1].filter((t) => t % 1 === 0 || wide >= (t === 0.5 ? 100 : 170));
+    fill(ruler, said.map((t) => h('span', { class: t === 0 ? 'eb-first-word' : t === 1 ? 'eb-last-word' : undefined, vars: { left: `${xOf(t)}px` } }, t === 0 ? 'birth' : t === 1 ? 'end' : `${t * 100} %`)), Array.from({ length: 21 }, (_, i) => h('i', { class: i % 5 ? undefined : 'eb-big', vars: { left: `${xOf(i / 20)}px` } })));
     how.textContent = `${count(subject.layer!.lifetime)} s`;
   }
 
@@ -331,7 +333,7 @@ export function keyRows(studio: Studio, row: string, o: { seek(seconds: number):
         vars(value, { '--c': color ? said : null });
       }
       if (set.getAttribute('aria-pressed') !== String(Boolean(there))) pressed(set, Boolean(there));
-      relabel(set, there ? `Remove the ${track.name.toLowerCase()} key at the marker` : `Set a ${track.name.toLowerCase()} key at the marker`);
+      relabel(set, `${there ? 'Remove the key' : 'Set a key'} for ${track.name.toLowerCase()} at the marker`);
     }
     if (kind !== 'layer') return;
     vars(now, { left: `${scale.names - LEFT + xOf(at)}px` });
