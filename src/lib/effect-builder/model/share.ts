@@ -9,6 +9,7 @@ import { effectNamed } from './library.ts';
 import { cleanName, isName, slugOf } from './names.ts';
 import { pngSize, soundPng } from './png.ts';
 import { formed, freeEffectName, freePicturePath, layerNames, makeStep, newProject, PLAIN, pngBytes } from './project.ts';
+import { readStage, stageForLink } from './staging.ts';
 import { inflated, unzipped } from './unpack.ts';
 import { isObject, same } from './values.ts';
 
@@ -18,15 +19,23 @@ export const MAX_FILE = 1 << 20;
 export const MAX_PROJECT = 4 << 20;
 /** A project that is packed with its pictures. */
 export const MAX_PACKED = 32 << 20;
+/** A project as text with its pictures in it, which are a third longer there. */
+export const MAX_TEXT = (MAX_PACKED / 2) * 3;
+/** Values in a larger text. Each takes many times its two bytes in memory; a picture is one of them, however long it is. */
+const MOST_VALUES = 2 << 20;
 /** A longer link breaks in chats and mail programs; the project is then shared as a file. */
 export const MAX_LINK = 8000;
 const MAX_UNPACKED = 2 << 20;
-const MOST_STEPS = 200;
-const MOST_OWN = 64;
+export const MOST_STEPS = 200;
+export const MOST_OWN = 64;
 export const WHERES: readonly Where[] = ['aura', 'beam', 'blast', 'bolt', 'cast', 'cloud', 'column', 'cone', 'ground', 'hit', 'hole', 'orb', 'sky', 'wave'];
 
 /** The project as JSON, pictures and all. What is saved to disk is projectFile's. */
-export const toFile = (project: Project): string => JSON.stringify(formed(project), null, 1) + '\n';
+export function toFile(project: Project): string {
+  const { stage, ...rest } = formed(project), text = JSON.stringify(rest, null, 1);
+  // the stage in one line at the end, as Glimmer for desktop writes it
+  return stage ? `${text.slice(0, -2)},\n "stage": ${JSON.stringify(stage)}\n}\n` : `${text}\n`;
+}
 
 const PICTURE_PATH = /^vfx\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,47}\.png$/;
 export interface SavedFile {
@@ -41,7 +50,8 @@ export function projectFile(project: Project): SavedFile {
   if (!pictures.length) return { name: `${stem}.effect.json`, type: 'application/json', bytes: toFile(project) };
   const bare = Object.fromEntries(pictures.map(([path, { png: _, ...about }]) => [path, about]));
   // a PNG is packed already
-  const entries: Zippable = { 'project.json': strToU8(JSON.stringify({ ...formed(project), pictures: bare }, null, 1) + '\n') };
+  const { stage, ...rest } = formed(project);
+  const entries: Zippable = { 'project.json': strToU8(JSON.stringify({ ...rest, pictures: bare, ...(stage ? { stage } : {}) }, null, 1) + '\n') };
   for (const [path, picture] of pictures) entries[path] = [fromBase64(picture.png), { level: 0 }];
   return { name: `${stem}.effect.zip`, type: 'application/zip', bytes: zipSync(entries) };
 }
@@ -58,13 +68,20 @@ const bytesOf = (text: string): Uint8Array => Uint8Array.from(atob(text.replaceA
 const usesPictures = (project: Project): boolean =>
   Object.values(project.own).some((own) => (own.block.particles ?? []).some((l) => l.texture !== undefined && Object.hasOwn(project.pictures ?? {}, l.texture)));
 
-/** What goes after "#" in a link, or null when the project cannot go in one (whyNoLink says why). Keyframes go along, pictures cannot. */
-export function toLink(project: Project): string | null {
-  if (usesPictures(project)) return null;
-  const { pictures: _, ...rest } = project;
-  const link = 'p=' + base64(deflateSync(strToU8(JSON.stringify(small(formed(rest)))), { level: 9 }));
-  return link.length <= MAX_LINK ? link : null;
+const OWN_STAYS = 'Your own characters and models are not in it: a plain person stands there instead.';
+const NO_ROOM = 'The stage and its movements are too much for a link and are not in it. Send the project file to share them.';
+/** What goes after "#" in a link, or null when the project cannot go in one (whyNoLink says why). Keyframes go along, and what the figures of the
+    stage do as far as there is room; pictures cannot. without: what had to stay out, to be said. */
+export function linkFor(project: Project): { code: string | null; without?: string } {
+  if (usesPictures(project)) return { code: null };
+  const { pictures: _, stage: __, ...rest } = project, value = small(formed(rest)) as object;
+  const packed = (v: object): string | null => { const link = 'p=' + base64(deflateSync(strToU8(JSON.stringify(v)), { level: 9 })); return link.length <= MAX_LINK ? link : null; };
+  const bare = packed(value), { stage, without } = stageForLink(project), own = without ? { without: OWN_STAYS } : {};
+  if (!bare || !stage) return { code: bare, ...(bare ? own : {}) };
+  const whole = packed({ ...value, stage });
+  return whole ? { code: whole, ...own } : { code: bare, without: NO_ROOM };
 }
+export const toLink = (project: Project): string | null => linkFor(project).code;
 /** null: there is a link. */
 export function whyNoLink(project: Project): string | null {
   if (usesPictures(project)) return 'A link cannot carry your own pictures. Send the project file instead.';
@@ -195,7 +212,8 @@ export function readProject(library: Library, value: unknown): Read {
     project.steps.push(makeStep(id, use, one));
   }
   if (project.steps.length > LIMITS.plays) warn(`The library plays ${LIMITS.plays} effects at once at most.`);
-  return { project: formed(project), problems };
+  const stage = readStage(value.stage, problems);
+  return { project: formed(stage ? { ...project, stage } : project), problems };
 }
 
 /** project.json of a packed project, with its pictures put back into it. */
@@ -215,12 +233,21 @@ function fromZip(data: Uint8Array): unknown {
   return value;
 }
 
+/** Whether a large text has more values in it than its pictures can account for. */
+function tooMany(text: string): boolean {
+  let n = 0;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); if (c === 44 || c === 91 || c === 123) n++; }
+  return n > MOST_VALUES;
+}
 /** A project file: its text, or its bytes, which may be a zip with pictures. */
 export function fromFile(library: Library, data: string | Uint8Array): Read {
   const packed = typeof data !== 'string' && data[0] === 0x50 && data[1] === 0x4b;
-  if (data.length > (packed ? MAX_PACKED : MAX_PROJECT)) return refused('This file is too big to be a project.');
+  if (data.length > (packed ? MAX_PACKED : MAX_TEXT)) return refused('This file is too big to be a project.');
   try {
-    return readProject(library, packed ? fromZip(data) : JSON.parse(typeof data === 'string' ? data : strFromU8(data)));
+    if (packed) return readProject(library, fromZip(data));
+    const text = typeof data === 'string' ? data : strFromU8(data);
+    if (text.length > MAX_PROJECT && tooMany(text)) throw new Error('too big');
+    return readProject(library, JSON.parse(text));
   } catch (error) {
     return refused(error instanceof Error && error.message === 'too big' ? 'This file is too big to be a project.' : 'This file is damaged, or it is not a project.');
   }

@@ -7,7 +7,7 @@ import { lengthOf, LIMITS, safePath, tidyNumbers, type Problem } from './block.t
 import { blockFile, inline } from './format.ts';
 import { fromBase64 } from './import-picture.ts';
 import { keysModule, keysShader, KEYS_TEMPLATE } from './keys.ts';
-import { bodyHeight, crosses, isFlying, kilnNeeded, METRES, onBody, reachOf } from './library.ts';
+import { bodyHeight, crosses, given, isFlying, kilnNeeded, METRES, reachOf } from './library.ts';
 import { countAtStart, motionField, motionHelpers, moves } from './motion-code.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
 import { flight, prepare, type Prepared } from './prepare.ts';
@@ -427,7 +427,7 @@ export function exportOwn(library: Library, project: Project, options: { modId?:
   if (!shown.length) return null;
   const slug = slugOf(project.name);
   const reach = reachOf(steps);
-  const takes: Takes = reach === 'both' ? 'ends' : reach === 'pair' ? 'pair' : steps.some((s) => onBody(s.where)) ? 'who' : 'at';
+  const takes: Takes = ({ ends: 'ends', pair: 'pair', somebody: 'who', place: 'at' } as const)[given(steps)];
   const ends = takes === 'ends', somebody = takes === 'who' || takes === 'pair';
   const { made, combined, why } = make(shown, slug, somebody);
 
@@ -452,10 +452,10 @@ export function exportOwn(library: Library, project: Project, options: { modId?:
   const refs = unique.map((m) => ({ title: m.name, code: `"vfx": ${inline(vfxOf(m))}` }));
   const csharp = { title: `${className(slug)}.cs`, code: code(project.name, slug, made, takes, modId) };
   const from = `from effects of ${library.name} ${library.version}`;
-  const blocks = { path: `blocks/${slug}.json`, text: blockFile(effects, `${project.name}: made with the Effect Builder ${from}.`) };
+  const blocks = { path: `blocks/${slug}.json`, text: blockFile(effects, `${project.name}: made with Glimmer ${from}.`) };
   const readme = `${project.name}
 
-Made with the Effect Builder, ${from}. Your mod does not need ${library.name}.
+Made with Glimmer, ${from}. Your mod does not need ${library.name}.
 The license of ${library.name} is in LICENSE-${cleanName(library.name, 'library')}.txt. Keep it with these files.
 
 Where the files go

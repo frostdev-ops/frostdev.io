@@ -7,7 +7,7 @@ import { countOf } from './advice.ts';
 import { filesOf, keyedModules, libraryFiles, NO_MODULE, type Load, type Made, type Taken } from './export-own.ts';
 import { blockFile, pretty } from './format.ts';
 import { KEYS_TEMPLATE } from './keys.ts';
-import { bareColor, contractClass, crosses, differsAlone, effectNamed, isFlying, isLine, kilnNeeded, onBody, reachOf, tintWord } from './library.ts';
+import { bareColor, contractClass, crosses, differsAlone, effectNamed, given, isFlying, isLine, kilnNeeded, reachOf, tintWord, type Given } from './library.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
 import { prepare, type Prepared } from './prepare.ts';
 import { effectOf, newProject, ownOf } from './project.ts';
@@ -163,10 +163,13 @@ const manifestLines = (needs: LibraryExport['needs'], uses: object[]): Code => (
 });
 const memberName = (member: string): string => member[0].toUpperCase() + member.slice(1);
 /** How the library is asked: one place, somebody, two ends, or a flight from one to the other. */
-function kindOf(where: readonly LibraryEffect['where'][], reach: ReturnType<typeof reachOf>, first: Step): Kind {
-  const many = where.length > 1;
-  return !many && where[0] === 'bolt' && isFlying(where[0], first) ? 'fly' : reach === 'both' ? 'line' : reach === 'pair' ? 'pair'
-    : (many ? where.some(onBody) : where[0] === 'aura' || where[0] === 'cast') ? 'who' : 'at';
+function kindOf(where: readonly LibraryEffect['where'][], to: Given, first: Step): Kind {
+  const alone = where.length === 1;
+  if (alone && where[0] === 'bolt' && isFlying(where[0], first)) return 'fly';
+  if (to === 'ends') return 'line';
+  if (to === 'pair') return 'pair';
+  // an orb or a cone alone is at home at a place too, and "at" takes somebody as well
+  return to === 'somebody' && !(alone && (where[0] === 'orb' || where[0] === 'cone')) ? 'who' : 'at';
 }
 const chatLine = (typed: string, note: string): Way =>
   new TextEncoder().encode(typed).length > CHAT
@@ -236,7 +239,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
     return { name, own: names[i] === null, motion, where: names[i] === null ? s.where : effectNamed(library, names[i]!)!.where, step: s.step };
   });
 
-  const reach = reachOf(parts.map((p) => ({ where: p.where, step: p.step })));
+  const placed = parts.map((p) => ({ where: p.where, step: p.step })), reach = reachOf(placed), to = given(placed);
   const many = parts.length > 1, lone = !many && differsAlone(parts[0].where, parts[0].step, all[0].seconds);
   // as toLines does it: a line has no place on the way, and at the start a step has no need to say it
   const line = many && parts.some((p) => p.step.fly !== null || isLine(p.where));
@@ -253,7 +256,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
 
   const slug = slugOf(project.name);
   const sequence = freeName(slug, [...Object.keys(entries), ...theirs]);
-  const kind = kindOf(steps.map((p) => p.where), reach, parts[0].step);
+  const kind = kindOf(steps.map((p) => p.where), to, parts[0].step);
   const way = WAYS[kind];
   const play = many || lone ? mine(sequence) : words(steps[0], 0, mine);
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
@@ -274,7 +277,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   }
   const { files: taken, missing } = own.size ? filesOf(library, project, Object.values(blocks), modules) : { files: [], missing: [] };
   for (const lost of missing) found.push({ level: 'warn', message: `"${lost}" is not from the library: add it to your mod yourself.` });
-  const block = own.size ? { path: `blocks/${slug}.json`, text: blockFile(blocks, `${project.name}: made with the Effect Builder, played with ${library.name}.`) } : null;
+  const block = own.size ? { path: `blocks/${slug}.json`, text: blockFile(blocks, `${project.name}: made with Glimmer, played with ${library.name}.`) } : null;
   const folders = ['glimmer', ...(block ? ['blocks'] : []), ...(['vfx', 'shaders'] as const).filter((d) => taken.some((t) => t.path.startsWith(`${d}/`)))];
   const listed = folders.length > 1 ? `${folders.slice(0, -1).join(', ')} and ${folders.at(-1)}` : folders[0];
   // a step without keys that is the library's own comes here for the contract alone, and there is nothing to download
@@ -283,7 +286,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
     : `Save the last text here as ${path} in your mod, beside kiln.mod.json.`;
   const readme = `${project.name}
 
-Made with the Effect Builder, to be played with ${library.name} ${range.slice(1)} or newer.
+Made with Glimmer, to be played with ${library.name} ${range.slice(1)} or newer.
 ${copy}
 In your project file, so that the build takes the file along:
   ${COPY_LINE}
@@ -346,7 +349,7 @@ export async function zipLibrary(files: LibraryFiles, load: Load): Promise<{ nam
 export function exportLibrary(library: Library, project: Project, modId = 'my-mod'): LibraryExport {
   if (project.steps.some((s) => !s.off && (s.keys || (ownOf(project, s.use) && libraryName(library, project, s.use) === null)))) return withFile(library, project, modIdOf(modId));
   const { steps: named, problems } = toLines(library, project);
-  const reach = reachOf(named.map((step) => ({ where: effectNamed(library, step.use)!.where, step })));
+  const placed = named.map((step) => ({ where: effectNamed(library, step.use)!.where, step })), reach = reachOf(placed), to = given(placed);
   // where all stand at one end, that is the one place there is
   const steps = reach === 'start' || reach === 'far' ? named.map((s) => ({ ...s, along: null })) : named;
   const where = steps.map((s) => effectNamed(library, s.use)!.where);
@@ -366,7 +369,7 @@ export function exportLibrary(library: Library, project: Project, modId = 'my-mo
     return { text: null, csharp: why, contract: why, block: why, game: why, needs, problems };
   }
 
-  const kind = kindOf(where, reach, named[0]);
+  const kind = kindOf(where, to, named[0]);
   const way = WAYS[kind];
   // in a play with others a bolt has to be told to fly
   const all = lines.map((line, i) => (many && where[i] === 'bolt' && named[i].along === null && named[i].fly === null ? `${line} fly=20` : line));

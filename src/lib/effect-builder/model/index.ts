@@ -13,6 +13,7 @@ export * from './png.ts';
 export * from './project.ts';
 export * from './read-picture.ts';
 export * from './share.ts';
+export * from './staging.ts';
 export * from './try-mod.ts';
 export * from './words.ts';
 export { bake, SHADERS as SHADER_FLAGS } from './bake.ts';

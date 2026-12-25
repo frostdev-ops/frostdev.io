@@ -267,16 +267,71 @@ export interface Project {
   steps: Step[];
   own: Record<string, OwnEffect>;
   pictures?: Record<string, OwnPicture>;
+  /** who stands on the stage and what they do. Saved with the project, never exported. Left out when it is as usual (model/staging.ts) */
+  stage?: Setup;
+}
+
+// ---- who stands on the stage: the same words as Glimmer for desktop writes ---------------------------------------------------
+export type Sky = 'day' | 'dusk' | 'night' | 'shroud' | 'black';
+export type Ground = 'grass' | 'stone' | 'grid' | 'none';
+/** The places of a body where things hang and effects sit. */
+export type Socket = 'feet' | 'chest' | 'head' | 'mouth' | 'right_hand' | 'left_hand' | 'back';
+/** Which part of a body a movement has, from the lowest to the highest. upper: from the hips up, the legs go on with what is below. over: added to
+    whatever plays below. */
+export type BodyRow = 'body' | 'upper' | 'over';
+/** A movement on the time line. Two of one row that lie over each other go over into one another; where one ends without another, the figure goes
+    back into its stance. at, for, skip, in and out in milliseconds. */
+export interface Move {
+  id: string;
+  /** "plain:cast" is Glimmer's own; "clip:..." comes from the game and "file:..." out of a model, which only Glimmer for desktop can show */
+  clip: string;
+  at: number;
+  /** null: once, as long as it is. Longer than that: one that repeats goes round, another holds its last pose */
+  for: number | null;
+  /** of the movement itself, left out at its start */
+  skip: number;
+  speed: number;
+  /** null: as the movement itself has it */
+  in: number | null;
+  out: number | null;
+  row: BodyRow | null;
+  /** whether it carries them over the ground. Left out: one that plays once does, one that repeats stays on the spot */
+  travel?: boolean;
+  /** the movements of one sequence share a word: they move together, and a longer hold pushes the end on */
+  set: string | null;
+}
+export interface Actor {
+  /** "plain:person", "plain:animal"; "game:...", "look:...", "my:..." and "file:..." need Glimmer for desktop */
+  model: string;
+  /** how they stand while no movement plays. Left out: as usual */
+  stance?: string;
+  moves?: Move[];
+  holds: [Socket, string][];
+  scale: number;
+}
+/** Looks at "at" from so many metres away. yaw 0: from behind the caster; degrees. pitch: down is positive. */
+export interface View {
+  at: [number, number, number];
+  yaw: number;
+  pitch: number;
+  distance: number;
+  fov: number;
+}
+/** The caster stands at the origin and looks ahead, the target stands "distance" ahead and looks back. */
+export interface Setup {
+  sky: Sky;
+  ground: Ground;
+  caster: Actor | null;
+  /** null: somebody stands there only when an effect goes there */
+  target: Actor | null;
+  distance: number;
+  camera: View;
+  turn: boolean;
+  /** effects sit in the real hand, on the chest and at the feet and go along with them, not at the usual places */
+  on_joints: boolean;
 }
 
 // ---- what plays it ------------------------------------------------------------------------------------------------------
-export interface StageLook {
-  sky: 'day' | 'night' | 'black';
-  figure: 'person' | 'animal' | 'none';
-  ground: boolean;
-  /** the camera goes round slowly by itself */
-  turn: boolean;
-}
 export interface StageOptions {
   /** where the page keeps the library's files; never written into the shared code */
   assets: string;
@@ -300,8 +355,9 @@ export interface StageEvents {
   missing: string;
 }
 export interface Stage {
-  /** Shows a project. Called again with a changed one it keeps the time and rebuilds only what changed. Resolves when its pictures are there. */
-  show(project: Project): Promise<void>;
+  /** Shows a project. Called again with a changed one it keeps the time and rebuilds only what changed. Resolves when its pictures are there.
+      origin: the second of the project at which the stage begins; whole: the project it is a part of, when it is not all of it. */
+  show(project: Project, origin?: number, whole?: Project): Promise<void>;
   play(): void;
   pause(): void;
   readonly playing: boolean;
@@ -312,9 +368,18 @@ export interface Stage {
   loop: boolean;
   /** Slower or faster to look at. Not part of the project. */
   rate: number;
-  look(change: Partial<StageLook>): void;
-  /** Moves the camera to where it sees everything. */
-  frame(): void;
+  /** The camera goes round slowly by itself. */
+  turn: boolean;
+  /** Moves the camera to where it sees everything, or to one step. */
+  frame(step?: string): void;
+  /** Where one looks from, as a project keeps it. */
+  view(): View;
+  /** Looks from there. */
+  from(view: View): void;
+  /** Somebody shows what they would do, again and again. null: they go on with what they do. */
+  attempt(end: 'caster' | 'target', actor: Actor | null): void;
+  /** Whether somebody turned the camera themselves since it was last put somewhere. */
+  readonly turned: boolean;
   /** Shows only one step, or one layer of it. */
   solo(step: string | null, layer?: number | null): void;
   /** Where a step is in the picture just now, in points of the canvas from its upper left corner, and the edges of what it shows (left, top, right,

@@ -34,6 +34,14 @@ export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' |
   if (stands.every((a) => a >= 1)) return 'far';
   return steps.some((s) => onBody(s.where)) && stands.every((a) => a <= 0 || a >= 1) ? 'pair' : 'both';
 }
+/** What a play is given, and with it whether it goes along when somebody moves. The exports write it, and the stage asks it.
+    "place": all of it stays where the play began. "somebody": they take all of it along, also a ring on the ground. "pair": somebody and their target,
+    who each take along what stands at them. "ends": two ends; the library follows them when they are players, C# without it is given two places. */
+export type Given = 'place' | 'somebody' | 'pair' | 'ends';
+export function given(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): Given {
+  const reach = reachOf(steps);
+  return reach === 'both' ? 'ends' : reach === 'pair' ? 'pair' : steps.some((s) => onBody(s.where)) ? 'somebody' : 'place';
+}
 
 const HEIGHTS: Partial<Record<Where, number>> = { aura: 1, orb: 1, hit: 1.05, bolt: 1.05, beam: 1.15, cone: 1.15 };
 /** Metres over the feet where an effect of this kind sits on a body (mod/src/Show.cs, Belongs). What is cast goes into the right hand. */
