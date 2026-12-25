@@ -19,9 +19,9 @@ const files = release.files.map((f) => ({ ...f, system: f.system as System }));
     ))}
   </ul>
 
-  <p class="gl-start">Nothing to install: unpack the whole file and start <code>glimmer.exe</code>, on Linux <code>glimmer</code>.</p>
+  <p class="gl-start">Nothing to install: unpack the whole file, then start <code>glimmer</code> in it.</p>
 
-  <details class="gl-sums">
+  <details class="gl-sums" id="checksums">
     <summary>Checksums and release date</summary>
     <div class="gl-sums-card">
       <p>Version <span data-version>{release.version}</span>, <time data-date datetime={release.date}>{dayOf(release.date)}</time>. The SHA-256 of a file tells you that it arrived as we made it.</p>

@@ -121,6 +121,8 @@ if (page) {
   const hero = one<HTMLElement>('[data-hero]', page);
   if (hero) spell(hero);
   all<HTMLButtonElement>('[data-copy-text]', page).forEach(copying);
+  const sums = one<HTMLDetailsElement>('#checksums', page);
+  for (const a of all<HTMLAnchorElement>('a[href="#checksums"]', page)) a.addEventListener('click', () => { if (sums) sums.open = true; });
   const shown = one<HTMLElement>('[data-release]', page)?.dataset.release;
   if (shown) void newestRelease(shown).then((r) => { if (r) write(r); });
 }

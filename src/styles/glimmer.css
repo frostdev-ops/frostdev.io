@@ -197,6 +197,7 @@
     flex: 1 1 16em;
   }
   .gl-sums {
+    scroll-margin-top: calc(var(--head-h, 74px) + 24px);
     position: relative;
     margin-top: 8px;
     font-size: 14.5px;
@@ -781,6 +782,15 @@
   }
 
   /* ---- smaller screens --------------------------------------------------------------------------------------------------------------------- */
+  /* the whole frame, smaller: the frost under the target stays clear of the words */
+  @media (min-width: 901px) and (max-width: 1360px) {
+    .gl-stage {
+      width: calc(var(--stage) * 1.78);
+    }
+    .gl-copy {
+      width: min(100%, 540px);
+    }
+  }
   @media (max-width: 1080px) {
     .gl-pictures figure,
     .gl-pictures figure:nth-child(even) {
