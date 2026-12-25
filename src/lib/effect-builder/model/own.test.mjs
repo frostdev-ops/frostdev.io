@@ -125,6 +125,26 @@ test('a damaged, hostile or huge file is refused with a sentence, and odd names 
   // a zip that unpacks to far more than a project is
   assert.match(refused(zipSync({ 'project.json': new Uint8Array(20 << 20) })), /too big|damaged/);
 
+  // one that says it is small and is not, in its project and in a picture
+  const lying = (name, data) => {
+    const zip = zipSync({ 'project.json': strToU8(JSON.stringify({ format: 2, name: 'x', steps: [], own: {}, pictures: { 'vfx/a.png': {} } })), [name]: data }), view = new DataView(zip.buffer);
+    let at = view.getUint32(zip.length - 6, true);
+    for (;; at += 46 + view.getUint16(at + 28, true)) if (strFromU8(zip.subarray(at + 46, at + 46 + view.getUint16(at + 28, true))) === name) break;
+    view.setUint32(at + 24, 100, true);
+    view.setUint32(view.getUint32(at + 42, true) + 22, 100, true);
+    return zip;
+  };
+  const start = performance.now();
+  refused(lying('project.json', new Uint8Array(300 << 20)));
+  refused(lying('vfx/a.png', new Uint8Array(300 << 20)));
+  assert.ok(performance.now() - start < 9000, 'the most of it is making them');
+  // the list of files says more than there is, or points nowhere
+  for (const [from, to] of [[good.length - 12, 0xffff], [good.length - 6, 0xfffffff0]]) {
+    const bad = good.slice(), view = new DataView(bad.buffer);
+    if (to === 0xffff) view.setUint16(from, to, true); else view.setUint32(from, to, true);
+    refused(bad);
+  }
+
   const entries = unzipSync(good);
   const value = JSON.parse(strFromU8(entries['project.json']));
   const about = value.pictures[path];
@@ -279,10 +299,19 @@ test('advice: own pictures and keyframes', needsLibrary, async () => {
   const facing = m.setLayer(project, name, 1, { ...project.own[name].block.particles[1], align: 'velocity', stretch: 0.1 });
   assert.ok(said(facing).some((s) => /may point wrong/.test(s)), said(facing).join('\n'));
   assert.ok(!said(project).some((s) => /may point wrong/.test(s)));
+  // but with nothing else that moves it, it does
+  const led = m.setLayer(facing, name, 1, { ...facing.own[name].block.particles[1], speed: 0 });
+  assert.ok(!said(led).some((s) => /may point wrong/.test(s)));
+  assert.deepEqual(m.keysShader('x.spv', led.own[name].block.particles[1]).constants[1], 1);
 
   // keys that go on after the effect is over
   const late = m.setStepKeys(m.addStep(m.newProject(), 'hit-star').project, 's1', { size: [{ at: 0, to: 1 }, { at: 60000, to: 2 }] });
   assert.ok(said(late).some((s) => /never seen/.test(s)), said(late).join('\n'));
+
+  // or after it was told to end
+  const { seconds } = library.effects.find((e) => e.name === 'hit-star'), end = Math.round(seconds * 1000), short = { size: [{ at: 0, to: 1 }, { at: Math.round(end * 0.9), to: 2 }] };
+  const told = (change) => said(m.setStepKeys(m.addStep(m.newProject(), 'hit-star', change).project, 's1', short)).some((s) => /never seen/.test(s));
+  assert.deepEqual([told({}), told({ for: Math.round(end * 0.4) }), told({ for: end * 3 })], [false, true, false]);
 
   // more keyed steps than the server should carry without the library
   let many = m.newProject();

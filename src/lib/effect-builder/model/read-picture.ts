@@ -21,11 +21,21 @@ export interface Head {
   moving: boolean;
 }
 
+/** An animated PNG says so in a part of its own, somewhere before its points. */
+function movingPng(file: Uint8Array): boolean {
+  const view = new DataView(file.buffer, file.byteOffset, file.length);
+  for (let at = 8; at + 12 <= file.length; at += 12 + view.getUint32(at)) {
+    const part = view.getUint32(at + 4);
+    if (part === 0x6163544c) return true; // acTL
+    if (part === 0x49444154) return false; // IDAT
+  }
+  return false;
+}
 /** What a file is and how large, from its bytes alone, never its name. null: it is no picture this page reads. */
 export function pictureHead(file: Uint8Array): Head | null {
   const text = (at: number, n: number): string => String.fromCharCode(...file.subarray(at, at + n));
   const png = pngSize(file);
-  if (png) return { kind: 'png', ...png, moving: text(0, 200).includes('acTL') };
+  if (png) return { kind: 'png', ...png, moving: movingPng(file) };
   if (text(0, 4) === 'GIF8' && file.length > 10) return { kind: 'gif', width: file[6] | (file[7] << 8), height: file[8] | (file[9] << 8), moving: false };
   if (text(0, 4) === 'RIFF' && text(8, 4) === 'WEBP' && file.length > 30) {
     const chunk = text(12, 4), three = (at: number): number => file[at] | (file[at + 1] << 8) | (file[at + 2] << 16);
@@ -53,62 +63,83 @@ export function pictureHead(file: Uint8Array): Head | null {
   return null;
 }
 
-/** The points of what the browser decodes. A 2d canvas would mix colors with their alpha and back, which loses them; a texture does not. */
-async function decoded(blob: Blob): Promise<Raw> {
-  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const { width, height } = bitmap;
-  const data = new Uint8ClampedArray(width * height * 4);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1;
-  const gl = canvas.getContext('webgl2');
-  let read = false;
-  if (gl) {
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gl.getParameter(gl.TEXTURE_BINDING_2D), 0);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer));
-      read = gl.getError() === gl.NO_ERROR;
-    }
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-  if (!read) {
-    canvas.width = width;
-    canvas.height = height;
-    const flat = canvas.getContext('2d', { willReadFrequently: true });
-    if (!flat) throw new Error('no canvas');
-    flat.drawImage(bitmap, 0, 0);
-    data.set(flat.getImageData(0, 0, width, height).data);
-  }
-  bitmap.close();
-  return { width, height, data };
+/** What went wrong, in words that can be shown. */
+export class PictureError extends Error {}
+
+/** The points of what the browser decodes. A 2d canvas would mix colors with their alpha and back, which loses them; a texture does not. One
+    reader for all files: a browser has only so many WebGL contexts, and takes away the oldest when there are more, which would be the stage's. */
+function bitmaps() {
+  let gl: WebGL2RenderingContext | null | undefined;
+  return {
+    async read(blob: Blob): Promise<Raw> {
+      const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const { width, height } = bitmap;
+      try {
+        // the header was read before; this is what the browser made of the file
+        if (width > PICTURE_LIMITS.read || height > PICTURE_LIMITS.read) throw new Error('too large');
+        const data = new Uint8ClampedArray(width * height * 4);
+        gl ??= document.createElement('canvas').getContext('webgl2');
+        if (gl) {
+          const texture = gl.createTexture(), frame = gl.createFramebuffer();
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+          const whole = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+          if (whole) gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer));
+          gl.deleteFramebuffer(frame);
+          gl.deleteTexture(texture);
+          if (gl.getError() === gl.NO_ERROR && whole) return { width, height, data };
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const flat = canvas.getContext('2d', { willReadFrequently: true });
+        if (!flat) throw new Error('no canvas');
+        flat.drawImage(bitmap, 0, 0);
+        data.set(flat.getImageData(0, 0, width, height).data);
+        return { width, height, data };
+      } finally {
+        bitmap.close();
+      }
+    },
+    done: () => void gl?.getExtension('WEBGL_lose_context')?.loseContext(),
+  };
 }
 
-/** One picture, one animated GIF, or several pictures as frames (in the order of their names). Throws an Error whose message can be shown. */
+/** One picture, one animated GIF, or several pictures as frames (in the order of their names). What is wrong with them is a PictureError. */
 export async function readPictureFiles(files: readonly File[]): Promise<Source> {
-  if (!files.length) throw new Error('There is no picture here. Use PNG, JPG, WebP or GIF files.');
-  if (files.length > PICTURE_LIMITS.frames) throw new Error(`That is more than ${PICTURE_LIMITS.frames} files, the most a picture can have as frames. Choose fewer.`);
+  const browser = bitmaps();
+  try {
+    return await readAll(files, browser.read);
+  } finally {
+    browser.done();
+  }
+}
+
+async function readAll(files: readonly File[], decoded: (blob: Blob) => Promise<Raw>): Promise<Source> {
+  if (!files.length) throw new PictureError('There is no picture here. Use PNG, JPG, WebP or GIF files.');
+  if (files.length > PICTURE_LIMITS.frames) throw new PictureError(`That is more than ${PICTURE_LIMITS.frames} files, the most a picture can have as frames. Choose fewer.`);
   const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
   const frames: Raw[] = [], notes: string[] = [];
   let fps: number | undefined, points = 0;
   for (const file of sorted) {
     const called = `"${file.name.slice(0, 80)}"`;
-    if (file.size > MOST_BYTES) throw new Error(`${called} is larger than ${MOST_BYTES >> 20} MB. Make it smaller first.`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (file.size > MOST_BYTES) throw new PictureError(`${called} is larger than ${MOST_BYTES >> 20} MB. Make it smaller first.`);
+    const bytes = await file.arrayBuffer().then((all) => new Uint8Array(all), () => { throw new PictureError(`The browser could not open ${called}. Choose it again.`); });
     const head = pictureHead(bytes);
-    if (!head) throw new Error(`${called} is not a picture this page reads. Use PNG, JPG, WebP or GIF.`);
+    if (!head) throw new PictureError(`${called} is not a picture this page reads. Use PNG, JPG, WebP or GIF.`);
     if (head.width > PICTURE_LIMITS.read || head.height > PICTURE_LIMITS.read) {
-      throw new Error(`${called} is ${head.width} × ${head.height} points. The most is ${PICTURE_LIMITS.read} on a side: make it smaller first.`);
+      throw new PictureError(`${called} is ${head.width} × ${head.height} points. The most is ${PICTURE_LIMITS.read} on a side: make it smaller first.`);
     }
     points += head.width * head.height;
-    if (points > MOST_POINTS) throw new Error('These pictures are too large together. Make them smaller, or bring fewer.');
+    if (points > MOST_POINTS) throw new PictureError('These pictures are too large together. Make them smaller, or bring fewer.');
     if (head.moving && !notes.length) notes.push(`${called} moves, but only its first picture is read. Save the animation as a GIF or as single pictures.`);
     try {
       if (head.kind === 'gif') {
-        const gif = readGif(bytes, PICTURE_LIMITS.read);
         // one GIF alone is its animation; among other files it is its first picture
-        if (sorted.length === 1) {
+        const alone = sorted.length === 1, gif = readGif(bytes, PICTURE_LIMITS.read, alone ? undefined : 1);
+        if (alone) {
           points += head.width * head.height * (gif.frames.length - 1);
           frames.push(...gif.frames);
           if (gif.frames.length > 1) fps = Math.round((10000 * gif.frames.length) / gif.delays.reduce((a, b) => a + b, 0)) / 100;
@@ -124,7 +155,7 @@ export async function readPictureFiles(files: readonly File[]): Promise<Source> 
         frames.push(raw);
       } else frames.push(await decoded(file));
     } catch {
-      throw new Error(`${called} is damaged and cannot be read.`);
+      throw new PictureError(`${called} is damaged and cannot be read.`);
     }
   }
   const name = sorted[0].name.replace(/\.[A-Za-z0-9]{1,5}$/, '');

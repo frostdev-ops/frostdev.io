@@ -119,6 +119,35 @@ test('a PNG that is damaged, too large or no PNG is refused', () => {
   assert.throws(() => m.readPng(huge));
 });
 
+test('a small file that stands for gigabytes is stopped early', () => {
+  const few = (run) => { const start = performance.now(); run(); return performance.now() - start; };
+  // 300 MB of nothing behind the header of a picture of 8 by 8
+  const good = pngOf(8, 8, 6, 8, () => [1, 2, 3, 4]), bomb = deflateSync(new Uint8Array(300 << 20)), end = good.length - 12;
+  const at = good.findIndex((_, i) => String.fromCharCode(...good.subarray(i, i + 4)) === 'IDAT') - 4;
+  const packed = new Uint8Array(Buffer.concat([good.subarray(0, at), chunk('IDAT', bomb), good.subarray(end)]));
+  assert.ok(few(() => assert.throws(() => m.readPng(packed), /too big/)) < 1500);
+  assert.equal(m.soundPng(packed), false);
+  assert.equal(m.soundPng(good), true);
+  // a few bytes too many are no harm
+  const loose = deflateSync(Buffer.concat([Buffer.alloc(8 * 33), Buffer.alloc(500)]));
+  assert.equal(m.readPng(new Uint8Array(Buffer.concat([good.subarray(0, at), chunk('IDAT', loose), good.subarray(end)]))).width, 8);
+
+  // a GIF of one point, whose frames say they are 4096 by 4096
+  const frame = { points: new Array(3000).fill(1), at: [0, 0, 4096, 4096] };
+  const gif = gifOf(1, 1, [[0, 0, 0], [255, 0, 0], [0, 0, 0], [0, 0, 0]], [{ points: [1] }]);
+  const large = gifOf(1, 1, [[0, 0, 0], [255, 0, 0], [0, 0, 0], [0, 0, 0]], [{ points: [1] }, { points: new Array(300).fill(1), at: frame.at }]);
+  const body = large.subarray(gif.length - 1, large.length - 1), many = new Uint8Array(Buffer.concat([gif.subarray(0, -1), ...new Array(500).fill(body), Buffer.from([0x3b])]));
+  let read;
+  assert.ok(few(() => (read = m.readGif(many))) < 1500);
+  assert.ok(read.cut && read.frames.length < 6, `${read.frames.length} frames`);
+});
+
+test('an animated PNG is noticed wherever it says so', () => {
+  const still = pngOf(8, 4, 6, 8, () => [0, 0, 0, 0]), put = (...parts) => new Uint8Array(Buffer.concat([still.subarray(0, 33), ...parts, still.subarray(33)]));
+  assert.equal(m.pictureHead(put(chunk('iCCP', new Uint8Array(3000)), chunk('acTL', new Uint8Array(8)))).moving, true);
+  assert.equal(m.pictureHead(put(chunk('tEXt', ascii('acTL')))).moving, false);
+});
+
 test('a GIF gives its frames whole, with what stays from the one before', () => {
   const colors = [[0, 0, 0], [255, 0, 0], [0, 255, 0], [0, 0, 255]];
   const gif = m.readGif(gifOf(4, 4, colors, [
@@ -165,6 +194,25 @@ test('a picture gets sides that are powers of two and is never stretched', () =>
       assert.ok(Math.abs(box[2] / box[3] - width / height) <= (width / height) * 0.1 + 1 / box[3], `${width}x${height} ${fit}: ${box}`);
     }
   }
+});
+
+test('without a choice a picture fills its square, and small ones keep their points', () => {
+  const made = (width, height = width, empty = 0) => {
+    const source = { name: 'x', frames: [raw(width + 2 * empty, height + 2 * empty, (x, y) => (x >= empty && y >= empty && x < width + empty && y < height + empty ? [255, 200, 100, 255] : [0, 0, 0, 0]))] };
+    const start = m.defaultChoices(source), out = m.makePicture(source, start), [, , w, h] = m.seenIn([out.picture]);
+    return { fit: out.fit, side: out.picture.width, fills: Math.max(w, h) / out.picture.width };
+  };
+  assert.deepEqual(made(300), { fit: 'scale', side: 256, fills: 1 });
+  assert.deepEqual(made(400), { fit: 'scale', side: 512, fills: 1 });
+  assert.deepEqual(made(260, 100), { fit: 'scale', side: 256, fills: 1 });
+  // what is left once the empty edge is cut off counts, not how large the file is
+  assert.deepEqual(made(300, 300, 106), { fit: 'scale', side: 256, fills: 1 });
+  assert.deepEqual(made(256), { fit: 'pad', side: 256, fills: 1 });
+  assert.equal(made(250).fit, 'pad');
+  assert.deepEqual([made(48).fit, made(48).side], ['pad', 64]);
+  const wide = { name: 'x', frames: [raw(300, 300, () => [9, 9, 9, 255])] };
+  assert.ok(m.makePicture(wide, m.defaultChoices(wide)).notes.some((n) => /fills its square/.test(n.message)));
+  assert.ok(m.makePicture({ name: 'x', frames: [raw(1500, 1500, () => [9, 9, 9, 255])] }, { ...m.defaultChoices(wide), size: 256 }).notes.some((n) => /fit 256 points/.test(n.message)));
 });
 
 test('frames are trimmed together and every cell of the grid is filled', () => {

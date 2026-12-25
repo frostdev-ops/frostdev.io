@@ -13,7 +13,8 @@ export interface Gif {
   cut: boolean;
 }
 
-/** All frames of a GIF together take this many points at most, so that a small file cannot fill the memory. */
+/** All frames of a GIF together take this many points at most, so that a small file cannot fill the memory or take minutes. A frame counts as
+    large as it says it is, also when most of it lies outside of the picture. */
 const MOST_POINTS = 1 << 26;
 
 export function readGif(file: Uint8Array, most = 4096, mostFrames = 1024): Gif {
@@ -53,8 +54,7 @@ export function readGif(file: Uint8Array, most = 4096, mostFrames = 1024): Gif {
 
   const screen = new Uint8ClampedArray(width * height * 4);
   const frames: Raw[] = [], delays: number[] = [];
-  const limit = Math.min(mostFrames, Math.max(1, Math.floor(MOST_POINTS / (width * height))));
-  let delay = 0, disposal = 0, see = -1, cut = false;
+  let spent = 0, delay = 0, disposal = 0, see = -1, cut = false;
   try {
     for (;;) {
       const kind = byte();
@@ -74,11 +74,12 @@ export function readGif(file: Uint8Array, most = 4096, mostFrames = 1024): Gif {
       const colors = how & 0x80 ? table(2 << (how & 7)) : global;
       const least = byte();
       const data = blocks();
-      if (frames.length >= limit) {
+      if (!colors || least < 2 || least > 11 || !w || !h || w > most || h > most) throw new Error('gif: damaged');
+      spent += Math.max(w * h, width * height);
+      if (frames.length && (frames.length >= mostFrames || spent > MOST_POINTS)) {
         cut = true;
         break;
       }
-      if (!colors || least < 2 || least > 11 || !w || !h || w > most || h > most) throw new Error('gif: damaged');
       const before = disposal === 3 ? screen.slice() : null;
       const points = unpack(data, least, w * h);
       // interlaced pictures come in four passes of rows

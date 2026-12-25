@@ -1,14 +1,15 @@
 // The project as a file and as a link. Both come from anybody: every field and range is checked, what is too long is cut, and no
 // name becomes a path. Without pictures of one's own the file is JSON; with them it is a zip of project.json and vfx/*.png.
-import { deflateSync, Inflate, strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
+import { deflateSync, strFromU8, strToU8, zipSync, type Zippable } from 'fflate';
 import type { Library, OwnEffect, OwnPicture, Project, Where } from '../types.ts';
 import { checkEffect, LIMITS, type Problem } from './block.ts';
 import { fromBase64, PICTURE_LIMITS, toBase64 } from './import-picture.ts';
 import { checkLayerKeys } from './keys.ts';
 import { effectNamed } from './library.ts';
 import { cleanName, isName, slugOf } from './names.ts';
-import { pngSize, readPng } from './png.ts';
+import { pngSize, soundPng } from './png.ts';
 import { formed, freeEffectName, freePicturePath, layerNames, makeStep, newProject, PLAIN, pngBytes } from './project.ts';
+import { inflated, unzipped } from './unpack.ts';
 import { isObject, same } from './values.ts';
 
 /** A block file, as text. */
@@ -70,21 +71,6 @@ export function whyNoLink(project: Project): string | null {
   return toLink(project) === null ? 'This project is too large for a link. Send the file instead.' : null;
 }
 
-function unpack(data: Uint8Array): string {
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  const inflate = new Inflate((part) => {
-    length += part.length;
-    if (length > MAX_UNPACKED) throw new Error('too big');
-    parts.push(part);
-  });
-  // in small pieces, so that a bomb is stopped before it has unpacked much
-  for (let at = 0; at < data.length; at += 512) inflate.push(data.subarray(at, at + 512), at + 512 >= data.length);
-  const all = new Uint8Array(length);
-  parts.reduce((at, part) => (all.set(part, at), at + part.length), 0);
-  return strFromU8(all);
-}
-
 export interface Read {
   project: Project | null;
   problems: Problem[];
@@ -104,7 +90,7 @@ function readPicture(one: unknown): OwnPicture | string {
     if (!size) return 'is not a PNG';
     ({ width, height } = size);
     if (!power(width) || !power(height)) return `is ${width} × ${height} points. Its sides have to be powers of two, ${PICTURE_LIMITS.side} at most`;
-    readPng(bytes, PICTURE_LIMITS.side);
+    if (!soundPng(bytes, PICTURE_LIMITS.side)) return 'is damaged';
   } catch {
     return 'is damaged';
   }
@@ -211,21 +197,18 @@ export function readProject(library: Library, value: unknown): Read {
 }
 
 /** project.json of a packed project, with its pictures put back into it. */
-function unzipped(data: Uint8Array): unknown {
-  let total = 0, entries = 0;
-  const files = unzipSync(data, {
-    filter: (file) => {
-      if (file.name !== 'project.json' && !PICTURE_PATH.test(file.name)) return false;
-      // refused by what the zip says of them, before anything is unpacked: fflate never writes past what is said
-      total += Math.max(file.size, file.originalSize);
-      if (++entries > PICTURE_LIMITS.pictures + 1 || total > MAX_PACKED || (file.name === 'project.json' && file.originalSize > MAX_PROJECT)) throw new Error('too big');
-      return true;
-    },
-  });
-  if (!Object.hasOwn(files, 'project.json')) throw new Error('no project');
-  const value = JSON.parse(strFromU8(files['project.json'])) as unknown;
+function fromZip(data: Uint8Array): unknown {
+  let entries = 0;
+  const files = unzipped(data, (name) => {
+    const most = name === 'project.json' ? MAX_PROJECT : PICTURE_PATH.test(name) ? PICTURE_LIMITS.bytes : 0;
+    if (most && ++entries > PICTURE_LIMITS.pictures + 1) throw new Error('too big');
+    return most;
+  }, MAX_PACKED);
+  const project = files.get('project.json');
+  if (!project) throw new Error('no project');
+  const value = JSON.parse(strFromU8(project)) as unknown;
   if (isObject(value) && isObject(value.pictures)) {
-    for (const [path, about] of Object.entries(value.pictures)) if (isObject(about) && Object.hasOwn(files, path)) about.png = toBase64(files[path]);
+    for (const [path, about] of Object.entries(value.pictures)) if (isObject(about) && files.has(path)) about.png = toBase64(files.get(path)!);
   }
   return value;
 }
@@ -235,7 +218,7 @@ export function fromFile(library: Library, data: string | Uint8Array): Read {
   const packed = typeof data !== 'string' && data[0] === 0x50 && data[1] === 0x4b;
   if (data.length > (packed ? MAX_PACKED : MAX_PROJECT)) return refused('This file is too big to be a project.');
   try {
-    return readProject(library, packed ? unzipped(data) : JSON.parse(typeof data === 'string' ? data : strFromU8(data)));
+    return readProject(library, packed ? fromZip(data) : JSON.parse(typeof data === 'string' ? data : strFromU8(data)));
   } catch (error) {
     return refused(error instanceof Error && error.message === 'too big' ? 'This file is too big to be a project.' : 'This file is damaged, or it is not a project.');
   }
@@ -246,7 +229,7 @@ export function fromLink(library: Library, link: string): Read {
   const code = /(?:^|#|&)p=([A-Za-z0-9_-]*)/.exec(link.slice(0, MAX_LINK * 4))?.[1];
   if (!code) return refused('There is no project in this link.');
   try {
-    return readProject(library, JSON.parse(unpack(bytesOf(code))));
+    return readProject(library, JSON.parse(strFromU8(inflated(bytesOf(code), MAX_UNPACKED))));
   } catch {
     return refused('This link is damaged or cut off.');
   }

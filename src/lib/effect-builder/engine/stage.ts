@@ -1,9 +1,8 @@
 // The stage of the page: shows a project, plays it, and lets somebody walk round it.
 import type { Texture } from 'three';
 import type { CreateStage, Library, OwnPicture, Project, Spot, Stage, StageEvents, StageLook, StageOptions, StageStats, Where } from '../types.ts';
-import { PICTURE_LIMITS } from '../model/import-picture.ts';
+import { decodePicture } from '../model/import-picture.ts';
 import { valueAt } from '../model/keys.ts';
-import { readPng } from '../model/png.ts';
 import { Camera } from './camera.ts';
 import { GLOW } from './numbers.ts';
 import { Picture, type View } from './picture.ts';
@@ -30,6 +29,7 @@ class Theatre implements Stage {
   /** failed: when it did not come. It is asked for again with a later change, not before some seconds have gone */
   /** source: the PNG of a picture somebody brought, null for the library's */
   private readonly textures = new Map<string, { texture: Texture | null; source: string | null; ready: boolean; done: Promise<void>; failed: number }>();
+  private unpacking: Promise<void> = Promise.resolve();
   /** pictures that are decoded and wait for their turn to go to the graphics chip, one in a frame */
   private readonly waiting: { texture: Texture; ready: () => void }[] = [];
 
@@ -113,7 +113,7 @@ class Theatre implements Stage {
     if ((!same || this.fresh) && !this.camera.touched) this.aim(this.fresh);
     if (parts.length) this.fresh = false;
     if (this.tick === 0) this.holdUntil = performance.now() + 2500;
-    this.tidy(wanted);
+    this.tidy(wanted, project);
     this.said();
     this.wake();
     await Promise.all(pictures);
@@ -133,7 +133,12 @@ class Theatre implements Stage {
     entry.done = (async () => {
       try {
         let texture: Texture;
-        if (own) texture = Picture.data(readPng(Uint8Array.from(atob(own.png), (c) => c.charCodeAt(0)), PICTURE_LIMITS.side));
+        if (own) {
+          // one at a time, so that the page answers in between: a large one takes a tenth of a second
+          await (this.unpacking = this.unpacking.then(() => new Promise((next) => setTimeout(next))));
+          if (this.gone || this.textures.get(name) !== entry) return;
+          texture = Picture.data(decodePicture(own));
+        }
         else {
           const image = new Image();
           image.decoding = 'async';
@@ -162,10 +167,12 @@ class Theatre implements Stage {
     })();
     return entry.done;
   }
-  private tidy(wanted: Set<string>): void {
+  private tidy(wanted: Set<string>, project: Project): void {
     for (const [name, t] of this.textures) {
-      if (this.textures.size <= PICTURES_KEPT) return;
       if (wanted.has(name) || !t.ready) continue;
+      // one that somebody brought and took away again goes at once: it can be large
+      const gone = t.source !== null && project.pictures?.[name]?.png !== t.source;
+      if (!gone && this.textures.size <= PICTURES_KEPT) continue;
       t.texture?.dispose();
       this.textures.delete(name);
     }
