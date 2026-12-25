@@ -1,0 +1,79 @@
+---
+// The spell of the page's film as a time line, drawn like the one in Glimmer. Works as a picture without a script; src/lib/glimmer/page.ts makes it
+// play and lets the marker be pulled. Every number comes from src/data/glimmer-spell.json, which was made from the project the film shows.
+import spell from '../../data/glimmer-spell.json';
+
+const { seconds, moves, effects } = spell;
+const pct = (t: number) => `${+((t / seconds) * 100).toFixed(3)}%`;
+const n = (v: number) => +v.toFixed(2);
+/** Where an effect is bright: a shape around the middle of the bar, as high as the glow at that moment. */
+const shape = (glow: number[], height: number) => {
+  const x = (i: number) => n((i / (glow.length - 1)) * 128);
+  const up = glow.map((g, i) => `${x(i)} ${n(12 - g * height)}`), down = glow.map((g, i) => `${x(i)} ${n(12 + g * height)}`).reverse();
+  return `M${up.join('L')}L${down.join('L')}Z`;
+};
+/** Bars of a movement lean at both ends, where one goes over into the next. */
+const LEAN = 0.05;
+const lean = (from: number, to: number) => n((LEAN / (to - from + LEAN)) * 100);
+const list = [...moves.map((m) => `the movement ${m.name} from ${m.from} to ${m.to} seconds`), ...effects.map((e) => `${e.name} from ${e.from} to ${e.to} seconds`)].join('; ');
+---
+
+<div class="gl-time" data-spell data-seconds={seconds} data-rest={spell.rest}>
+  <div class="gl-time-bar">
+    <button type="button" class="gl-play" data-play aria-label="Play the spell" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5.2v13.6L19 12Z" /><path class="pause" d="M7.5 5.5h3.2v13H7.5zM13.3 5.5h3.2v13h-3.2z" /></svg>
+    </button>
+    <p class="gl-clock"><b data-clock>{spell.rest.toFixed(2)}</b> <span>of {seconds} s</span></p>
+    <p class="gl-spell-name"><strong>{spell.name}</strong> <span>made in Glimmer from {effects.length} effects</span></p>
+    <a class="gl-open" href={`/kiln/effect-builder#${spell.link}`}>Open this spell in the browser</a>
+  </div>
+
+  <p class="gl-sr">What the time line shows: {list}.</p>
+  <div class="gl-rows">
+    <span class="gl-name" aria-hidden="true"></span>
+    <svg class="gl-track gl-ruler" aria-hidden="true">
+      {Array.from({ length: Math.floor(seconds * 2) + 1 }, (_, i) => i / 2).map((t) => (
+        <>
+          <line x1={pct(t)} x2={pct(t)} y1={Number.isInteger(t) ? '45%' : '70%'} y2="100%" />
+          {Number.isInteger(t) && <text x={pct(t)} dx="6" y="66%">{t} s</text>}
+        </>
+      ))}
+    </svg>
+
+    <span class="gl-name gl-who" aria-hidden="true">Caster</span>
+    <svg class="gl-track" aria-hidden="true">
+      {moves.map((m) => (
+        <svg class="gl-move" x={pct(m.from - LEAN / 2)} width={pct(m.to - m.from + LEAN)} y="10%" height="80%" viewBox="0 0 100 24" preserveAspectRatio="none" data-from={m.from} data-to={m.to}>
+          <path d={`M0 24L${lean(m.from, m.to)} 0H${n(100 - lean(m.from, m.to))}L100 24Z`} vector-effect="non-scaling-stroke" />
+        </svg>
+      ))}
+      {moves.map((m) => <text class:list={['gl-move-name', { 'gl-long': m.to - m.from > 1 }]} x={pct(m.from)} dx="9" y="50%">{m.name}</text>)}
+    </svg>
+
+    {effects.map((e, i) => (
+      <>
+        <span class="gl-name" aria-hidden="true" data-from={e.from} data-to={e.to}>{e.name}</span>
+        <svg class="gl-track" aria-hidden="true">
+          <defs>
+            <linearGradient id={`gl-tint-${i}`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color={e.tint} stop-opacity="0.12" />
+              <stop offset=".5" stop-color={e.tint} stop-opacity="0.95" />
+              <stop offset="1" stop-color={e.tint} stop-opacity="0.12" />
+            </linearGradient>
+          </defs>
+          <rect x={pct(e.from)} width={pct(e.to - e.from)} y="12%" height="76%" rx="4" fill={e.tint} fill-opacity="0.15" />
+          <svg x={pct(e.from)} width={pct(e.to - e.from)} y="12%" height="76%" viewBox="0 0 128 24" preserveAspectRatio="none">
+            <path d={shape(e.glow, 11)} fill={`url(#gl-tint-${i})`} />
+            <path d={shape(e.glow, 1.7)} fill="#f2faff" fill-opacity="0.85" />
+          </svg>
+        </svg>
+      </>
+    ))}
+
+    <div class="gl-over">
+      <i class="gl-later"></i>
+      <i class="gl-mark"></i>
+      <input type="range" min="0" max={seconds} step="0.01" value={spell.rest} aria-label="Moment of the spell" aria-valuetext={`${spell.rest} seconds`} data-moment hidden />
+    </div>
+  </div>
+</div>

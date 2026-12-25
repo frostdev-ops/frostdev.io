@@ -1,0 +1,39 @@
+---
+// The two downloads. Version, sizes and checksums stand in the page; src/lib/glimmer/page.ts puts the visitor's system first.
+import release from '../../data/glimmer-release.json';
+import { dayOf, fileAddress, megabytes, packed, sumsAddress, type System } from '../../lib/glimmer/release';
+
+const NAMES: Record<System, string> = { windows: 'Windows', linux: 'Linux' };
+const files = release.files.map((f) => ({ ...f, system: f.system as System }));
+---
+
+<div class="gl-get" id="download" data-release={release.version}>
+  <ul class="gl-files" data-files>
+    {files.map((f) => (
+      <li data-system={f.system}>
+        <a class="gl-file" href={fileAddress(release.version, f.name)} data-no-prefetch data-href={f.system}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16" /></svg>
+          <span><b>Download for {NAMES[f.system]}</b> <small>Version <span data-version>{release.version}</span> · <span data-size={f.system}>{f.bytes ? megabytes(f.bytes) : 'size follows'}</span> · <span data-pack={f.system}>{packed(f.name)}</span></small></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <p class="gl-start">Nothing to install: unpack the whole file and start <code>glimmer.exe</code>, on Linux <code>glimmer</code>.</p>
+
+  <details class="gl-sums">
+    <summary>Checksums and release date</summary>
+    <div class="gl-sums-card">
+      <p>Version <span data-version>{release.version}</span>, <time data-date datetime={release.date}>{dayOf(release.date)}</time>. The SHA-256 of a file tells you that it arrived as we made it.</p>
+      <dl>
+        {files.map((f) => (
+          <div>
+            <dt>{NAMES[f.system]}</dt>
+            <dd><code data-sha={f.system}>{f.sha256 || 'not published yet'}</code></dd>
+          </div>
+        ))}
+      </dl>
+      <p><a href={sumsAddress(release.version)} data-no-prefetch data-sums>SHA256SUMS</a> has the same in one file.</p>
+    </div>
+  </details>
+</div>

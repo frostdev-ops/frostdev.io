@@ -1,0 +1,239 @@
+---
+// Glimmer's home: what the app is, its downloads, when the browser version is the better one, and the way from an effect to a mod.
+import KilnLayout from '../../layouts/KilnLayout.astro';
+import Icon from '../../components/wiki/Icon.astro';
+import Downloads from '../../components/glimmer/Downloads.astro';
+import TimeLine from '../../components/glimmer/TimeLine.astro';
+import release from '../../data/glimmer-release.json';
+import spell from '../../data/glimmer-spell.json';
+import '../../styles/kiln-pages.css';
+import '../../styles/glimmer.css';
+
+/** Take this out once the Windows version has run on a real Windows PC. It stands in one place on the page. */
+const UNTRIED = 'The Windows version has not run on a real Windows PC yet, so tell us how it goes on yours.';
+/** What the Linux version asks for. */
+const LINUX = 'Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, a current Fedora or Arch)';
+
+const art = '/kiln/glimmer';
+const support = 'https://discord.com/channels/1568454645683195976/1570878082993365042';
+const title = 'Glimmer · A workshop for Enshrouded magic effects by Frostdev';
+const description = 'Glimmer is a desktop app for Windows and Linux. Put magic effects on a time line, watch a figure cast them and export the spell for your Enshrouded mod.';
+
+const reasons = [
+  ['Smooth with large effects', 'It draws straight on your graphics card, so a spell with many layers still plays the way it should.'],
+  ['The game’s own figures', 'With Enshrouded installed you see your character, your weapons, the enemies and their real animations. Glimmer only reads the game’s files, and nothing leaves your PC.'],
+  ['Real casts', 'Take a staff’s own start, hold and release from the game and lay your effects under it. Pull the hold longer and the release moves along.'],
+  ['Your AI agent works with you', 'Claude Code, Codex, Cursor or Claude Desktop build in the same window. You watch, change things and undo what you don’t like.'],
+  ['It works offline', 'No account. Your projects are files in your own folders, and an export can go straight into your mod’s folder.'],
+];
+const browser = ['You don’t want to download anything', 'You are on a Mac, a tablet or a phone', 'You only want to look around', 'Somebody sent you a link to an effect'];
+
+const pictures = [
+  { name: 'cast', title: 'Start, hold, release',
+    text: 'A cast is one sequence on the time line. Your effects lie below it and start exactly where you put them, down to the millisecond.',
+    alt: 'Glimmer’s window at night: ice bursts around the target as the caster lets go. Below, a time line with the movements Start, Hold and End over six rows of effects.' },
+  { name: 'layers', title: 'Open an effect up',
+    text: 'Every effect is made of layers. Swap a picture for your own, change how a layer moves, grows and fades, or set keyframes.',
+    alt: 'The effect blast-frost is opened up. Its layers glow, spike, crystal, cloud, sparkle, wisp and light have a bar each, and the panel on the right has curves for size and opacity.' },
+  { name: 'target', title: 'Choose who casts and who is hit',
+    text: 'With Enshrouded installed, the list has your characters and the game’s enemies, animals and weapons. Without it, plain figures stand in.',
+    alt: 'The list “Who is hit” is open over the stage, with small pictures of the figures to choose from.' },
+  { name: 'agent', title: 'Your agent at the same window',
+    text: 'Ask for an effect in your own words. What the agent changes glows in its color. You can hold it, write to it or undo all of it.',
+    alt: 'An agent named Claude has made two changes. They are listed in a card over the stage, and the rows and fields it changed have a blue outline.' },
+];
+
+const claudeCode = 'claude mcp add --scope user glimmer -- "/path/to/Glimmer/glimmer" mcp';
+const codex = 'codex mcp add glimmer -- "/path/to/Glimmer/glimmer" mcp';
+const config = `{
+  "mcpServers": {
+    "glimmer": {
+      "command": "/path/to/Glimmer/glimmer",
+      "args": ["mcp"]
+    }
+  }
+}`;
+const agents = [
+  { name: 'Claude Code, once in a terminal', code: claudeCode, copy: 'Copy the line for Claude Code' },
+  { name: 'Codex, once in a terminal', code: codex, copy: 'Copy the line for Codex' },
+  { name: 'Claude Desktop and Cursor, in their settings file', code: config, copy: 'Copy the settings for Claude Desktop and Cursor' },
+];
+const reading = [
+  ['/kiln/wiki/first-mod', 'Your first mod'],
+  ['/kiln/wiki/blocks#vfx', 'Effects without C#'],
+  ['/kiln/wiki/visuals', 'Visuals in Kiln'],
+  ['/kiln/wiki/shaders', 'Shaders'],
+  ['/kiln/wiki/hot-reload', 'Hot reload'],
+];
+---
+
+<KilnLayout title={title} description={description} path="/kiln/glimmer" image={`${art}/social.jpg`}>
+  <Fragment slot="head">
+    <link rel="preload" as="image" href={`${art}/hero-960.webp`} media="(max-width: 760px)" fetchpriority="high" />
+    <link rel="preload" as="image" href={`${art}/hero.webp`} media="(min-width: 761px)" fetchpriority="high" />
+  </Fragment>
+
+  <div class="kp-page gl-page">
+    <section class="gl-hero" aria-labelledby="page-title" data-hero>
+      <div class="gl-stage">
+        <picture>
+          <source media="(max-width: 760px)" srcset={`${art}/hero-960.webp`} width="960" height="540" />
+          <img src={`${art}/hero.webp`} width="1920" height="1080" fetchpriority="high" alt="A figure seen from behind holds a beam of ice on a target across a dark clearing. A blue ring glows at the caster’s feet, frost spreads under the target." />
+        </picture>
+        <video data-film={`${art}/film.mp4`} width="1600" height="900" muted playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video>
+      </div>
+
+      <div class="kh-wrap gl-front">
+        <nav class="kh-crumb" aria-label="Breadcrumb">
+          <a href="/kiln">Kiln</a>
+          <Icon name="next" />
+          <span>Glimmer</span>
+        </nav>
+        <div class="gl-copy">
+          <h1 id="page-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" /></svg>Glimmer</h1>
+          <p class="gl-line">A workshop for Enshrouded magic effects that runs on your PC.</p>
+          <p class="gl-more">Put fire, ice and light on a time line, watch a figure cast them, and export the spell for your mod.</p>
+          <Downloads />
+          <p class="gl-browser" data-browser><a href="/kiln/effect-builder">Open it in the browser</a> <span data-browser-why>The Effect Builder is Glimmer in the browser, with nothing to download.</span></p>
+        </div>
+      </div>
+
+      <div class="kh-wrap"><TimeLine /></div>
+    </section>
+
+    <section class="kh-wrap kp-section" aria-labelledby="why-title">
+      <div class="kp-section-head">
+        <h2 id="why-title">On a PC, take the app</h2>
+        <p>Both make the same projects, so you can start in one and go on in the other. The app can do more because it runs on your own computer.</p>
+      </div>
+      <div class="gl-sides">
+        <div class="gl-side gl-side-app">
+          <h3>Glimmer on your PC <span class="kp-pill">Recommended</span></h3>
+          <dl>
+            {reasons.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}
+          </dl>
+        </div>
+        <div class="gl-side gl-side-browser">
+          <h3>Glimmer in the browser</h3>
+          <p>The Effect Builder is the better choice when</p>
+          <ul>{browser.map((b) => <li>{b}</li>)}</ul>
+          <p>It has plain figures with movements of their own. Everything you make stays in your browser until you save it.</p>
+          <a class="kh-btn-ghost" href="/kiln/effect-builder"><span>Open the Effect Builder</span><Icon name="arrow" /></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="kh-wrap kp-section" aria-labelledby="look-title">
+      <div class="kp-section-head">
+        <h2 id="look-title">A look at the window</h2>
+        <p>The particles run through the same code as in the game. Sky, ground and light only come close, so try an effect in the game before you share it.</p>
+      </div>
+      <div class="gl-pictures">
+        {pictures.map((p) => (
+          <figure>
+            <a href={`${art}/${p.name}.webp`} data-no-prefetch aria-label={`Open the picture “${p.title}” in full size`}>
+              <img src={`${art}/${p.name}.webp`} srcset={`${art}/${p.name}-960.webp 960w, ${art}/${p.name}.webp 1920w`} sizes="(max-width: 900px) 90vw, 850px" width="1920" height="1080" loading="lazy" decoding="async" alt={p.alt} />
+            </a>
+            <figcaption><h3>{p.title}</h3><p>{p.text}</p></figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="kh-wrap kp-section kp-section-ruled" aria-labelledby="mod-title">
+      <div class="kp-section-head">
+        <h2 id="mod-title">From an effect to your mod</h2>
+      </div>
+      <ol class="gl-way">
+        <li>
+          <h3>Make</h3>
+          <p>Start with one of 135 effects or 19 ready sequences from GlimmerFX. Change color, size and timing, or open an effect up and work on its layers.</p>
+        </li>
+        <li>
+          <h3>Export</h3>
+          <p><strong>With GlimmerFX</strong> you get a few lines of text, and your players install the GlimmerFX library too. <strong>On its own</strong> you get a zip that needs nothing else.</p>
+        </li>
+        <li>
+          <h3>Play</h3>
+          <p>Put it into your Kiln mod. Or choose <strong>Try it in the game</strong>: that makes a small mod which plays your effect on a key or a chat command.</p>
+        </li>
+      </ol>
+
+      <div class="gl-export">
+        <div class="kp-codebox">
+          <div class="kp-codebox-bar">
+            <span>{spell.name}, exported with GlimmerFX</span>
+            <button type="button" class="kp-copy-btn" data-copy-text={spell.code.join('\n\n')} aria-label="Copy the exported code"><Icon name="copy" /><span>Copy</span></button>
+          </div>
+          <pre tabindex="0" aria-label="Exported code"><code>{`// once, when your mod loads\n${spell.code[0]}\n\n// from the caster to the target\n${spell.code[1]}`}</code></pre>
+        </div>
+        <div class="gl-reading">
+          <h3>This is the spell from the top of the page</h3>
+          <p>Needs Kiln 0.2.0-dev.33.28 or newer and the GlimmerFX library, from <a href="https://www.nexusmods.com/enshrouded/mods/559" target="_blank" rel="noopener">Nexus Mods</a> or <a href="https://github.com/frostdev-ops/glimmerfx" target="_blank" rel="noopener">GitHub</a>.</p>
+          <h3>In the wiki</h3>
+          <ul>{reading.map(([href, text]) => <li><a href={href}>{text}</a></li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="kh-wrap kp-section kp-section-ruled" id="agent" aria-labelledby="agent-title">
+      <div class="gl-agent">
+        <div class="kp-section-head">
+          <h2 id="agent-title">Let your agent build with you</h2>
+          <p>Tell your agent once where Glimmer is. From then on it opens the app by itself when you ask for an effect. Start with something like:</p>
+          <blockquote>Make me a portal of ice in Glimmer.</blockquote>
+          <p>Put in the folder where you unpacked Glimmer. On Windows the program is <code>glimmer.exe</code>. In the app, the plug in the top bar has these lines with the right path, ready to copy.</p>
+          <p>Glimmer only lets in agents on your own computer, and the switch “Agents may come in” shuts them out.</p>
+        </div>
+        <div class="gl-lines">
+          {agents.map((a) => (
+            <div class="kp-codebox">
+              <div class="kp-codebox-bar">
+                <span>{a.name}</span>
+                <button type="button" class="kp-copy-btn" data-copy-text={a.code} aria-label={a.copy}><Icon name="copy" /><span>Copy</span></button>
+              </div>
+              <pre tabindex="0" aria-label={a.name}><code>{a.code}</code></pre>
+            </div>
+          ))}
+          <p>If the settings file already has “mcpServers”, add only the glimmer part.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="kh-wrap kp-section kp-section-ruled" id="needs" aria-labelledby="needs-title">
+      <div class="kp-section-head">
+        <h2 id="needs-title">Before you start</h2>
+      </div>
+      <div class="gl-needs">
+        <div>
+          <h3>What it needs</h3>
+          <dl>
+            <div><dt>System</dt><dd>Windows 10 or 11, 64 bit, or {LINUX}</dd></div>
+            <div><dt>Graphics card</dt><dd>One with Vulkan 1.3 and a current driver</dd></div>
+            <div><dt>Enshrouded</dt><dd>Only for the game’s own figures and animations</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>This is the first version</h3>
+          <p>Glimmer {release.version} is new, so expect a rough edge here and there. {UNTRIED}</p>
+          <p>Effects with your own pictures or with keyframes are not proven in the game yet. Try yours there before you publish it.</p>
+        </div>
+        <div>
+          <h3>If Windows asks first</h3>
+          <p>The program is signed. Windows can still show “Windows protected your PC” for a while, because it does not know a new program yet. It does not mean that something was found in it.</p>
+          <p>If you downloaded Glimmer from this page, choose <strong>More info</strong>, then <strong>Run anyway</strong>. To be sure, compare <a href="#download">the checksum</a>.</p>
+        </div>
+        <div>
+          <h3>If something goes wrong</h3>
+          <p>Press <kbd>?</kbd> in Glimmer and choose <strong>Copy details for a report</strong>. You get your version, your graphics card and the last errors, without names.</p>
+          <p>Paste that into <a href={support} target="_blank" rel="noopener">the support channel on the Kiln Discord</a> and say what you did. Not a member yet? <a href="/kiln/discord">Join here</a>.</p>
+        </div>
+      </div>
+      <p class="ms-attribution">Glimmer is an unofficial tool for Enshrouded, a trademark of Keen Games GmbH. It is not affiliated with Keen Games and contains nothing out of the game.</p>
+    </section>
+  </div>
+</KilnLayout>
+
+<script>
+  import '../../lib/glimmer/page';
+</script>
