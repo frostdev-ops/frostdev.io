@@ -17,6 +17,7 @@ const sections = [
   { id: 'kilnwarden', label: 'Kilnwarden' },
   { id: 'kiln-ai', label: 'Kiln AI in wiki & API' },
   { id: 'effect-builder', label: 'The Effect Builder' },
+  { id: 'glimmer', label: 'Glimmer, the desktop app' },
   { id: 'uploads', label: 'Support uploads' },
   { id: 'others', label: 'Who else is involved' },
   { id: 'choices', label: 'Your choices' },
@@ -197,6 +198,12 @@ const sections = [
             <h2 id="effect-builder">The Effect Builder</h2>
             <p>The <a href="/kiln/effect-builder">Effect Builder</a> works in your browser. The effect you are working on, the pictures you import into it and your settings are kept in your browser's own storage on your device, so they are still there when you come back. They are never uploaded. They stay until you replace them or clear this site's data in your browser.</p>
             <p>A link you copy holds the effect itself and never your pictures. An effect that uses your own pictures is shared as a file instead, and that file contains them. Only the people you give the link or the file to have it.</p>
+
+            <h2 id="glimmer">Glimmer, the desktop app</h2>
+            <p><a href="/kiln/glimmer">Glimmer</a> works on your own computer. It has no account and sends nothing by itself: no usage counts and no error reports, and it doesn't ask for new versions. Your projects, your pictures and what it reads from your copy of Enshrouded stay on your computer. It also keeps a log there, which we see only if you send it to us.</p>
+            <p><strong>Sharing.</strong> A link you copy holds your project without your own pictures and without your character. A project file holds your pictures, too. Only the people you give the link or the file to have it.</p>
+            <p><strong>AI agents.</strong> An AI agent can work in Glimmer only if it runs on the same computer and you have set it up there. It then gets what it asks for: your project and pictures of the stage, with your character if it stands there. Glimmer doesn't tell it your character's name. What happens to the rest is up to the agent you use and its provider. A switch in Glimmer keeps all agents out.</p>
+            <p><strong>Downloads.</strong> Glimmer's page asks only frostdev.io until you press a download button. The files come from Cloudflare R2, at <code>glimmer-dl.frostdev.io</code>. Cloudflare then sees what comes with any download: your network address, the time, the file and the browser you use. It handles that under <a href="https://www.cloudflare.com/privacypolicy/">its own privacy policy</a>. We see totals there, such as how many downloads there were in a day, and keep no list of our own.</p>
 
             <h2 id="uploads">Files you upload for support</h2>
             <p>When the Kiln team asks for it, you may get a one-time link to upload a file for support, such as a zip of your game saves, on <code>frostdev.io/kiln/upload/</code>. The link works for a limited time and only for the files it was made for.</p>
