@@ -1,5 +1,6 @@
 /* The shelf on the left. */
-.eb-shelf { display: grid; grid-template-columns: 66px minmax(0, 1fr); min-width: 0; min-height: 0; border-right: 1px solid var(--eb-line); background: var(--eb-panel); }
+/* its last row is the line about the desktop */
+.eb-shelf { position: relative; display: grid; grid-template: minmax(0, 1fr) auto / 66px minmax(0, 1fr); min-width: 0; min-height: 0; border-right: 1px solid var(--eb-line); background: var(--eb-panel); }
 .eb-rail { display: flex; flex-direction: column; gap: 1px; min-height: 0; padding: 8px 0; border-right: 1px solid var(--eb-line); overflow: hidden auto; scrollbar-width: none; }
 .eb-rail button { display: grid; justify-items: center; align-content: center; gap: 3px; flex: 0 1 50px; min-height: 37px; margin: 0 5px; border-radius: 8px; color: var(--eb-faint); font-size: 11px; line-height: 1.1; }
 .eb-rail .eb-i { width: 22px; height: 22px; stroke-width: 1.45; }
@@ -97,7 +98,7 @@
   .eb-top, .eb-grid { padding-left: 11px; padding-right: 11px; }
 }
 @media (max-width: 899px), (max-height: 500px) and (max-width: 1100px) {
-  .eb-shelf { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+  .eb-shelf { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; }
   .eb-rail { flex-direction: row; padding: 6px 8px 0; border: 0; overflow: auto hidden; }
   .eb-rail button { flex: 0 0 auto; min-width: 52px; min-height: 42px; margin: 0; padding: 0 6px; }
   .eb-rail hr { width: 1px; height: 26px; margin: 8px 4px; border: 0; border-left: 1px solid var(--eb-line); }

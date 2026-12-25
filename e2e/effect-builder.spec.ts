@@ -1588,6 +1588,14 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
     await pause(page);
     expect(await page.locator('.eb-look button:visible').count()).toBeGreaterThan(4);
     expect(await misplaced(page)).toEqual([]);
+    // the row of kinds is as high as its buttons, and there is room for effects under it
+    const [kinds, kind, cards] = await Promise.all([page.locator('.eb-rail:visible'), page.locator('.eb-rail:visible button').first(), page.locator('.eb-shelf .eb-card').first()].map((x) => x.boundingBox()));
+    expect(kind!.height).toBeGreaterThanOrEqual(42);
+    expect(kinds!.y + kinds!.height).toBeGreaterThanOrEqual(kind!.y + kind!.height);
+    expect(cards!.y).toBeGreaterThan(kinds!.y + kinds!.height);
+    await page.locator('.eb-rail:visible').getByRole('button', { name: 'Hit', exact: true }).tap();
+    await expect(page.locator('.eb-shelf .eb-card').first()).toContainText('hit-');
+    await page.screenshot({ path: info.outputPath('shelf.png') });
     const main = (await page.getByRole('button', { name: 'Export', exact: true }).boundingBox())!;
     expect(main.x + main.width).toBeLessThanOrEqual(width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

@@ -49,6 +49,7 @@ test('anything that does not fit is refused', () => {
     'an empty file entry': but((r) => { r.files[0] = null; }),
     'a foreign address as a name': but((_, f) => { f.name = 'https://example.com/0.2.0.zip'; }),
     'a path as a name': but((_, f) => { f.name = '../../0.2.0.zip'; }),
+    'the two files swapped': but((r) => { [r.files[0].name, r.files[1].name] = [r.files[1].name, r.files[0].name]; }),
     'a name of another version': but((_, f) => { f.name = 'glimmer-0.1.0-windows.zip'; }),
     'markup in a name': but((_, f) => { f.name = '<b>0.2.0</b>'; }),
     'no size': but((_, f) => { f.bytes = 0; }),
@@ -107,6 +108,8 @@ test('the built page', { skip: !existsSync(page) && 'npm run build first' }, () 
   assert(html.includes('href="/kiln/effect-builder"'), 'the browser version is linked');
   if (readRelease(built)) for (const f of built.files) assert(html.includes(f.sha256), `the hash of ${f.name} stands there`);
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  // the buttons can follow a newer version by themselves, so no sentence names one
+  assert(!main.replace(/<div class="gl-get"[\s\S]*?<\/details>/, '').includes(`Glimmer ${built.version}`), 'a sentence names the version');
   assert(!/<script|\son[a-z]+=|\sstyle=/i.test(main), 'no script or style in the text');
   for (const [, attributes] of main.matchAll(/<img([^>]*)>/g)) { assert.match(attributes, /\salt(=|\s|$)/); assert.match(attributes, /\swidth="\d+"/); }
   // what the page shows itself comes from this site; other addresses are links

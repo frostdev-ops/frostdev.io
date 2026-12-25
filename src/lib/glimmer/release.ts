@@ -34,7 +34,7 @@ export function readRelease(value: unknown, atLeast = '0.0.0'): GlimmerRelease |
     const [file, second] = files.filter((f) => f?.system === system);
     if (!file || second) return null;
     const { name, bytes, sha256 } = file;
-    if (typeof name !== 'string' || !NAME.test(name) || !name.includes(version)) return null;
+    if (typeof name !== 'string' || !NAME.test(name) || !name.includes(`${version}-${system}.`)) return null;
     if (!Number.isSafeInteger(bytes) || bytes <= 0 || typeof sha256 !== 'string' || !SHA.test(sha256)) return null;
     return { system, name, bytes, sha256: sha256.toLowerCase() };
   };
