@@ -1,0 +1,1999 @@
+/* ==========================================================================
+   Riders of Embervale — Promo Site Stylesheet
+   Look: dawn, valley fog, carved gold serif title, dark slate stone.
+   No outside requests; relative paths only.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Domitian";
+  src: url("../assets/fonts/Domitian-Roman.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Domitian";
+  src: url("../assets/fonts/Domitian-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Ground & stone */
+  --bg-void: #0a0c10;
+  --bg-ground: #0e1117;
+  --bg-stone: #151922;
+  --bg-stone-raised: #1c212d;
+  --bg-panel: rgba(16, 20, 28, 0.86);
+
+  /* Dawn & fog atmosphere */
+  --fog-cool: rgba(136, 158, 179, 0.14);
+  --fog-dawn: rgba(218, 154, 102, 0.14);
+  --fog-rose: rgba(166, 98, 82, 0.10);
+  --fog-ember: rgba(217, 100, 38, 0.17);
+
+  /* Burnished gold — exact film caption ramp */
+  --gold-top: #ffe2a0;
+  --gold-mid: #f0c774;
+  --gold-bottom: #ebae58;
+  --gold-antique: #c89d54;
+  --gold-deep: #876632;
+  --gold-hairline: rgba(235, 174, 88, 0.24);
+  --gold-border: rgba(235, 174, 88, 0.44);
+  --gold-glow: rgba(255, 226, 160, 0.22);
+
+  /* Text ink (WCAG AA/AAA on dark slate) */
+  --ink-primary: #f0e6d4;
+  --ink-secondary: #c4bcae;
+  --ink-muted: #989083;
+
+  /* Biome accents */
+  --biome-leopard: #8fb4cc;
+  --biome-crocodile: #7c9754;
+  --biome-turtle: #5ba097;
+  --biome-scorpion: #d49452;
+
+  /* Legendary accents */
+  --legend-hush: #8c97b8;
+  --legend-spell: #699be0;
+  --legend-shroud: #56a89b;
+  --legend-oath: #ecc472;
+
+  /* Typography */
+  --font-serif: "Domitian", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
+
+  /* Layout */
+  --max-width: 1180px;
+  --gutter: clamp(1rem, 3.2vw, 2.5rem);
+  --section-pad: clamp(3.5rem, 7.5vw, 6.5rem);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+}
+
+/* Reset & base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--bg-void);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .play-medallion {
+    transform: none !important;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.03rem, 1.15vw, 1.16rem);
+  line-height: 1.62;
+  color: var(--ink-primary);
+  background-color: var(--bg-ground);
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% 0%, var(--fog-dawn), transparent 65%),
+    radial-gradient(ellipse 110% 35% at 50% 18%, var(--fog-cool), transparent 72%);
+  overflow-x: clip;
+}
+
+img,
+picture,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+a {
+  color: var(--gold-top);
+  text-decoration-color: rgba(255, 226, 160, 0.42);
+  text-underline-offset: 0.2em;
+  transition: color 180ms ease, text-decoration-color 180ms ease;
+}
+
+a:hover {
+  color: #fff3d4;
+  text-decoration-color: var(--gold-top);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold-top);
+  outline-offset: 3px;
+}
+
+/* Utilities */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.no-js .js-only {
+  display: none !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 1000;
+  padding: 0.7rem 1.1rem;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0e1117;
+  background: var(--gold-top);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.container {
+  width: min(100% - 2 * var(--gutter), var(--max-width));
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   Gold Film Typography & Ornaments
+   ========================================================================== */
+
+.film-heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  line-height: 1.14;
+  font-size: clamp(1.65rem, 3.2vw, 2.75rem);
+  color: var(--gold-top);
+  background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-bottom) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.72));
+}
+
+.film-heading--sm {
+  font-size: clamp(1.25rem, 2.1vw, 1.75rem);
+}
+
+@media (forced-colors: active) {
+  .film-heading {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: CanvasText;
+    filter: none;
+  }
+}
+
+.feature__head--spaced {
+  margin-top: 1.9rem;
+}
+
+.film-subline {
+  margin: 0.45rem 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(1.06rem, 1.55vw, 1.32rem);
+  line-height: 1.38;
+  color: var(--ink-primary);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.section-prose {
+  margin: 1rem 0 0;
+  max-width: 56ch;
+  color: var(--ink-secondary);
+}
+
+.rule-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  margin-inline: auto;
+  width: min(100%, 22rem);
+  color: var(--gold-antique);
+  opacity: 0.72;
+}
+
+.rule-ornament::before,
+.rule-ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-border), transparent);
+}
+
+.rule-ornament__gem {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid var(--gold-bottom);
+  background: rgba(255, 226, 160, 0.25);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Hero: Opening Short Film (Wide on Desktop, Upright on Phones)
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  width: 100%;
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 42%, rgba(218, 154, 102, 0.16), transparent 68%),
+    radial-gradient(ellipse 100% 40% at 50% 95%, rgba(138, 158, 178, 0.16), transparent 70%),
+    var(--bg-void);
+  border-bottom: 1px solid var(--gold-hairline);
+}
+
+.hero__stage {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  aspect-ratio: 16 / 9;
+  max-height: 100svh;
+}
+
+@media (orientation: portrait) {
+  .hero__stage {
+    aspect-ratio: 9 / 16;
+    max-height: 100svh;
+  }
+}
+
+.hero__poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity 420ms ease;
+}
+
+.hero__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hero__stage.is-playing .hero__poster {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero__video {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 380ms ease;
+}
+
+.hero__stage.is-playing .hero__video,
+.hero__stage.has-started .hero__video {
+  opacity: 1;
+}
+
+.hero__noscript {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__noscript video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--bg-void);
+}
+
+@media (orientation: portrait) {
+  .hero__noscript .hero__noscript-wide {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) {
+  .hero__noscript .hero__noscript-tall {
+    display: none;
+  }
+}
+
+/* Soft bottom vignette strictly below the film edge on wide displays */
+.hero__vignette {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 18%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 12, 16, 0.52) 100%);
+}
+
+/* the plain players keep their controls unshaded */
+.no-js .hero__vignette {
+  display: none;
+}
+
+/* Center play overlay (shown on prefers-reduced-motion or when paused) */
+.hero__center-play {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.9rem;
+  border: 0;
+  padding: 1.5rem 1.5rem clamp(1.5rem, 6%, 4rem);
+  background: linear-gradient(180deg, transparent 48%, rgba(10, 12, 16, 0.58) 100%);
+  transition: opacity 260ms ease, background-color 260ms ease;
+}
+
+@media (orientation: portrait) {
+  .hero__center-play {
+    padding-bottom: 6.5rem;
+  }
+}
+
+.hero__center-play[hidden] {
+  display: none;
+}
+
+.play-medallion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-top);
+  background: rgba(14, 17, 23, 0.78);
+  color: var(--gold-top);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6), 0 0 0 6px rgba(235, 174, 88, 0.12);
+  transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.hero__center-play:hover .play-medallion,
+.hero__center-play:focus-visible .play-medallion,
+.cinema-play:hover .play-medallion,
+.cinema-play:focus-visible .play-medallion {
+  transform: scale(1.06);
+  background: rgba(24, 29, 39, 0.92);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 0 9px rgba(255, 226, 160, 0.2);
+}
+
+.play-medallion__label {
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+/* Hero controls: Sound button (clearly visible) + Play/Pause */
+.hero__controls {
+  position: absolute;
+  right: clamp(0.75rem, 2.2vw, 1.5rem);
+  top: clamp(0.75rem, 2vw, 1.25rem);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (orientation: portrait) {
+  .hero__controls {
+    top: auto;
+    right: 50%;
+    transform: translateX(50%);
+    bottom: clamp(0.9rem, 3.2vh, 1.75rem);
+    white-space: nowrap;
+  }
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.55rem 0.95rem;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  background: rgba(12, 15, 21, 0.82);
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.52);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.ctrl-btn:hover {
+  background: rgba(24, 30, 42, 0.94);
+  border-color: var(--gold-top);
+  color: #fff7e6;
+}
+
+.ctrl-btn--sound[data-on="false"] {
+  border-color: var(--gold-top);
+  color: var(--gold-top);
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 226, 160, 0.16);
+}
+
+.ctrl-btn--sound[data-on="true"] {
+  background: rgba(235, 174, 88, 0.18);
+  border-color: var(--gold-top);
+  color: var(--gold-top);
+}
+
+.ctrl-btn--icon {
+  padding: 0.55rem;
+}
+
+.ctrl-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Masthead (Film's Gold Title Wordmark + Dawn Fog) & Sticky Chapter Bar
+   ========================================================================== */
+
+.masthead {
+  position: relative;
+  padding: clamp(2.4rem, 5.2vw, 4.2rem) 0 clamp(2rem, 4.2vw, 3.2rem);
+  text-align: center;
+  background:
+    radial-gradient(ellipse 75% 85% at 50% 0%, rgba(218, 154, 102, 0.18), transparent 72%),
+    radial-gradient(ellipse 95% 65% at 50% 100%, rgba(134, 156, 178, 0.13), transparent 75%),
+    linear-gradient(180deg, #10131a 0%, var(--bg-ground) 100%);
+}
+
+.masthead__title {
+  margin: 0 auto;
+  max-width: min(92vw, 760px);
+}
+
+.masthead__title picture {
+  display: block;
+}
+
+.masthead__title img {
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.72));
+}
+
+@media (orientation: portrait), (max-width: 640px) {
+  .masthead__title {
+    max-width: min(84vw, 360px);
+  }
+}
+
+.masthead__sub {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  letter-spacing: 0.08em;
+  color: var(--ink-primary);
+}
+
+.masthead__actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+/* Desktop: leave room under the film so the mod's name and buttons are on the first screen */
+@media (orientation: landscape) and (min-height: 600px) and (min-width: 900px) {
+  .hero__stage {
+    width: min(100%, calc((100svh - 230px) * 16 / 9));
+  }
+
+  .masthead {
+    padding: 1.4rem 0 1.5rem;
+  }
+
+  .masthead__title {
+    max-width: min(92vw, 600px);
+  }
+
+  .masthead__actions {
+    margin-top: 1rem;
+  }
+}
+
+/* Primary & secondary buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  padding: 0.65rem 1.4rem;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-border);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.btn--gold {
+  color: #13100b;
+  background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-bottom) 100%);
+  border-color: var(--gold-top);
+  box-shadow: 0 6px 24px rgba(235, 174, 88, 0.22);
+}
+
+.btn--gold:hover {
+  color: #0e0b07;
+  background: linear-gradient(180deg, #fff0c7 0%, #f3be6b 100%);
+  border-color: #fff0c7;
+  text-decoration: none;
+}
+
+.btn--ghost {
+  color: var(--ink-primary);
+  background: rgba(21, 25, 34, 0.75);
+  border-color: var(--gold-border);
+}
+
+.btn--ghost:hover {
+  color: var(--gold-top);
+  background: rgba(31, 37, 50, 0.9);
+  border-color: var(--gold-top);
+  text-decoration: none;
+}
+
+.btn svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+/* Sticky Chapter Navigation */
+.chapter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(12, 15, 21, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--gold-hairline);
+  border-bottom: 1px solid var(--gold-hairline);
+}
+
+.chapter-bar__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 0.2rem;
+}
+
+.chapter-bar__inner :focus-visible {
+  outline-offset: -2px;
+}
+
+.chapter-bar__inner::-webkit-scrollbar {
+  display: none;
+}
+
+.chapter-bar__link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.78rem;
+  font-family: var(--font-ui);
+  font-size: 0.83rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.chapter-bar__link:hover,
+.chapter-bar__link.is-active {
+  color: var(--gold-top);
+  background: rgba(235, 174, 88, 0.1);
+  border-color: var(--gold-hairline);
+}
+
+.chapter-bar__discord {
+  margin-left: auto;
+  color: var(--gold-top);
+  border-color: var(--gold-hairline);
+}
+
+/* ==========================================================================
+   Feature Sections & Atmospheric Transitions
+   ========================================================================== */
+
+.feature {
+  position: relative;
+  padding: var(--section-pad) 0;
+  border-bottom: 1px solid rgba(235, 174, 88, 0.12);
+}
+
+.feature--mist {
+  background:
+    radial-gradient(ellipse 95% 45% at 50% 0%, var(--fog-cool), transparent 68%),
+    var(--bg-ground);
+}
+
+.feature--dawn {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% 0%, var(--fog-dawn), transparent 66%),
+    linear-gradient(180deg, #11151d 0%, var(--bg-ground) 100%);
+}
+
+.feature--stone {
+  background:
+    radial-gradient(ellipse 75% 38% at 50% 8%, rgba(235, 174, 88, 0.09), transparent 65%),
+    linear-gradient(180deg, #12151e 0%, #0e1117 100%);
+}
+
+.feature--ember {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% 10%, var(--fog-ember), transparent 66%),
+    radial-gradient(ellipse 75% 40% at 50% 60%, rgba(196, 84, 34, 0.12), transparent 68%),
+    linear-gradient(180deg, #131116 0%, #0f0e13 100%);
+}
+
+.feature__head {
+  margin-bottom: clamp(1.5rem, 3vw, 2.4rem);
+}
+
+.feature__head--center {
+  text-align: center;
+}
+
+.feature__head--center .section-prose {
+  margin-inline: auto;
+}
+
+/* Scroll reveal. Nothing is hidden unless js/main.js marks it, so the page reads without the script */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    transition: opacity 540ms ease, transform 540ms ease;
+  }
+
+  .reveal.is-pending {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ==========================================================================
+   Media Frames (Stills + Lazy Silent Loop Slots)
+   ========================================================================== */
+
+.media-frame {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 45%, rgba(218, 154, 102, 0.12), transparent 70%),
+    var(--bg-stone);
+  border: 1px solid var(--gold-hairline);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 226, 160, 0.12);
+  aspect-ratio: 16 / 9;
+}
+
+.media-frame picture,
+.media-frame .media-still,
+.media-frame .media-loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.media-frame .media-still {
+  z-index: 1;
+  object-fit: cover;
+}
+
+.media-frame .media-loop {
+  z-index: 2;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+
+.media-frame.is-loop-playing .media-loop {
+  opacity: 1;
+}
+
+/* Directional caption overlays matched to director's per-picture safe zones */
+.caption-overlay {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: clamp(0.75rem, 1.8vw, 1.25rem) clamp(0.9rem, 2.2vw, 1.45rem);
+  pointer-events: none;
+}
+
+.caption-overlay--top {
+  inset: 0 0 auto 0;
+  padding-bottom: 2.4rem;
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0.72) 0%, rgba(10, 12, 16, 0.28) 65%, transparent 100%);
+}
+
+.caption-overlay--top-center {
+  inset: 0 0 auto 0;
+  text-align: center;
+  padding-bottom: 2.2rem;
+}
+
+.caption-overlay--top-right {
+  inset: 0 0 auto auto;
+  text-align: right;
+  max-width: 58%;
+}
+
+.caption-overlay--left {
+  inset: 0 auto 0 0;
+  width: 33%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (max-width: 520px) {
+  .caption-overlay {
+    padding: 0.55rem 0.7rem;
+  }
+  .caption-overlay--left {
+    padding-inline: 0.5rem;
+  }
+  .media-frame__caption-title {
+    font-size: 0.88rem;
+  }
+  .media-frame__caption-sub {
+    font-size: 0.78rem;
+  }
+}
+
+.caption-overlay--bottom {
+  inset: auto 0 0 0;
+  padding-top: 2.4rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 12, 16, 0.74) 60%, rgba(10, 12, 16, 0.9) 100%);
+}
+
+.caption-overlay--bottom-left {
+  inset: auto auto 0 0;
+  max-width: 62%;
+  padding-top: 2.6rem;
+  padding-right: 3.2rem;
+  /* Fades out before the top and right edges, so no box shows on small pictures */
+  background: radial-gradient(130% 125% at 0% 100%, rgba(10, 12, 16, 0.92) 0%, rgba(10, 12, 16, 0.66) 52%, transparent 78%);
+}
+
+.media-frame__caption-title {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 1.35vw, 1.18rem);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gold-top);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.88);
+}
+
+.media-frame__caption-sub {
+  display: block;
+  margin-top: 0.16rem;
+  font-size: clamp(0.86rem, 1.1vw, 0.98rem);
+  line-height: 1.32;
+  color: var(--ink-primary);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* Dark letters for bright dawn/sky zones (director note: light; dark letters) */
+.caption-overlay--dark-ink {
+  background: none;
+}
+
+.caption-overlay--dark-ink.caption-overlay--top,
+.caption-overlay--dark-ink.caption-overlay--top-center {
+  background: linear-gradient(180deg, rgba(244, 236, 224, 0.54) 0%, rgba(244, 236, 224, 0.16) 62%, transparent 100%);
+}
+
+.caption-overlay--dark-ink.caption-overlay--left {
+  background: linear-gradient(90deg, rgba(244, 236, 224, 0.52) 0%, rgba(244, 236, 224, 0.18) 70%, transparent 100%);
+}
+
+.caption-overlay--dark-ink.caption-overlay--top-right {
+  background: radial-gradient(ellipse at top right, rgba(244, 236, 224, 0.6) 0%, rgba(244, 236, 224, 0.18) 58%, transparent 82%);
+}
+
+.caption-overlay--dark-ink .media-frame__caption-title {
+  color: #191511;
+  text-shadow: 0 1px 10px rgba(252, 245, 234, 0.85);
+}
+
+.caption-overlay--dark-ink .media-frame__caption-sub {
+  color: #241e18;
+  text-shadow: 0 1px 8px rgba(252, 245, 234, 0.85);
+}
+
+/* Phones: dark letters on the sky are hard to read at this size */
+@media (max-width: 640px) {
+  .caption-overlay--dark-ink .media-frame__caption-title {
+    color: var(--gold-top);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.85);
+  }
+  .caption-overlay--dark-ink .media-frame__caption-sub {
+    color: var(--ink-primary);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.85);
+  }
+  .caption-overlay--dark-ink.caption-overlay--top,
+  .caption-overlay--dark-ink.caption-overlay--top-center {
+    background: linear-gradient(180deg, rgba(10, 12, 16, 0.62) 0%, rgba(10, 12, 16, 0.24) 65%, transparent 100%);
+  }
+  .caption-overlay--dark-ink.caption-overlay--left {
+    background: linear-gradient(90deg, rgba(10, 12, 16, 0.6) 0%, rgba(10, 12, 16, 0.32) 68%, transparent 100%);
+  }
+  .caption-overlay--dark-ink.caption-overlay--top-right {
+    background: radial-gradient(ellipse at top right, rgba(10, 12, 16, 0.66) 0%, rgba(10, 12, 16, 0.26) 58%, transparent 82%);
+  }
+}
+
+/* Loop pause/play control tucked at bottom-right (clear of top/left overlays) */
+.loop-toggle {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.55rem;
+  z-index: 4;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ink-primary);
+  background: rgba(12, 15, 21, 0.42);
+  border: 1px solid rgba(240, 230, 212, 0.22);
+  border-radius: 999px;
+  opacity: 0.7;
+}
+
+/* A small pause or play sign; the word is the button's aria-label */
+.loop-toggle::before {
+  content: "";
+  box-sizing: border-box;
+  width: 10px;
+  height: 12px;
+  border-style: solid;
+  border-width: 0 3px;
+}
+
+.loop-toggle[data-state="paused"]::before {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-width: 6px 0 6px 10px;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.media-frame.is-loop-ready .loop-toggle {
+  display: inline-flex;
+}
+
+.loop-toggle:hover,
+.loop-toggle:focus-visible {
+  opacity: 1;
+  border-color: var(--gold-top);
+  color: var(--gold-top);
+}
+
+/* Zoom trigger button inside clickable gallery plates & window picture */
+.zoom-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+
+.media-frame > .zoom-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: 100%;
+}
+
+.media-frame > .zoom-trigger picture,
+.media-frame > .zoom-trigger .media-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.zoom-trigger:hover .media-still,
+.zoom-trigger:focus-visible .media-still {
+  transform: scale(1.025);
+}
+
+.zoom-trigger:focus-visible {
+  outline-offset: -3px;
+}
+
+/* the loop lies over the link, so its focus ring is drawn on top of both */
+.media-frame:has(> .zoom-trigger:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 3px solid var(--gold-top);
+  pointer-events: none;
+}
+
+.media-frame .media-still {
+  transition: transform 360ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-frame .media-still,
+  .zoom-trigger:hover .media-still,
+  .zoom-trigger:focus-visible .media-still {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Section 1: Take to the Sky
+   ========================================================================== */
+
+.sky-beats {
+  margin-top: clamp(1rem, 2.2vw, 1.5rem);
+  display: grid;
+  gap: clamp(0.95rem, 1.8vw, 1.35rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 680px) {
+  .sky-beats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Section 2: Tame Wild Horses, War Horn, Gifts & Stable of Eight
+   ========================================================================== */
+
+.split {
+  display: grid;
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  align-items: center;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.split--reverse {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+}
+
+@media (max-width: 860px) {
+  .split,
+  .split--reverse {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.taming-pair {
+  margin-top: 1.35rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .taming-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Sub-chapters inside Wild Horses */
+.horse-subgrid {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  display: grid;
+  gap: clamp(1.25rem, 2.5vw, 1.85rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .horse-subgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.slate-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  padding: clamp(1.25rem, 2.4vw, 1.85rem);
+  background: var(--bg-stone);
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+}
+
+.slate-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.horn-emblem {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65));
+}
+
+.gifts-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gift-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.7rem;
+  background: rgba(11, 14, 20, 0.75);
+  border: 1px solid rgba(235, 174, 88, 0.2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  color: var(--ink-primary);
+}
+
+.gift-pill img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  opacity: 0.92;
+  flex-shrink: 0;
+}
+
+.gift-pill--flight {
+  border-color: rgba(154, 198, 232, 0.36);
+}
+
+/* Stable of Eight showcase */
+.stable-band {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding: clamp(1.35rem, 3vw, 2.35rem);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(235, 174, 88, 0.09), transparent 72%),
+    var(--bg-stone);
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-md);
+}
+
+.coats-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.65rem, 1.5vw, 1.15rem);
+  margin: 1.5rem 0 1.85rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 720px) {
+  .coats-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.coat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+}
+
+.coat-item img {
+  width: clamp(64px, 8vw, 92px);
+  height: clamp(64px, 8vw, 92px);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
+}
+
+.coat-item__name {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  color: var(--ink-primary);
+}
+
+.stable-media {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+@media (max-width: 820px) {
+  .stable-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.window-frame {
+  position: relative;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #1a1d26;
+  border: 1px solid var(--gold-border);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+.window-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ==========================================================================
+   Section 3: Armory Gallery (7 Horse Armors + 4 Legendary Armors)
+   ========================================================================== */
+
+.armor-grid {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.45rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .armor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .armor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.armor-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-stone);
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  transition: border-color 200ms ease, transform 220ms ease;
+}
+
+.armor-card:hover {
+  border-color: var(--gold-border);
+}
+
+.armor-card .media-frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.armor-card__body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.1rem 1.1rem;
+  border-top: 1px solid var(--gold-hairline);
+  background: linear-gradient(180deg, rgba(25, 30, 42, 0.92) 0%, var(--bg-stone) 100%);
+}
+
+.armor-crest {
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(circle at center, rgba(255, 226, 160, 0.14), rgba(10, 12, 16, 0.65));
+  border: 1px solid var(--gold-hairline);
+}
+
+.armor-card__tier {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-antique);
+}
+
+.armor-card__label {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--gold-top);
+}
+
+/* Seventh armor (Emberflight) — panoramic showcase holding the Armory silent loop slot */
+.armor-card--featured {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  border-color: var(--gold-border);
+}
+
+.armor-card--featured .armor-card__body {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  padding: clamp(1.35rem, 3vw, 2.2rem);
+  border-top: 0;
+  border-left: 1px solid var(--gold-hairline);
+}
+
+.armor-card--featured .armor-crest {
+  width: 96px;
+  height: 96px;
+}
+
+.armor-card--featured .armor-card__label {
+  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+}
+
+@media (max-width: 860px) {
+  .armor-card--featured {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .armor-card--featured .armor-card__body {
+    flex-direction: row;
+    align-items: center;
+    border-left: 0;
+    border-top: 1px solid var(--gold-hairline);
+  }
+  .armor-card--featured .armor-crest {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* Four Legendary Armors */
+.legends-block {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+}
+
+.legends-grid {
+  margin-top: 1.75rem;
+  display: grid;
+  gap: clamp(1.1rem, 2.2vw, 1.6rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .legends-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.legend-card {
+  --legend-accent: var(--gold-top);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-stone);
+  border: 1px solid var(--gold-border);
+  border-top: 2px solid var(--legend-accent);
+  border-radius: var(--radius-md);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+}
+
+.legend-card--hush { --legend-accent: var(--legend-hush); }
+.legend-card--spell { --legend-accent: var(--legend-spell); }
+.legend-card--shroud { --legend-accent: var(--legend-shroud); }
+.legend-card--oath { --legend-accent: var(--legend-oath); }
+
+.legend-card .media-frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.legend-card__body {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.15rem 1.25rem 1.35rem;
+  border-top: 1px solid var(--gold-hairline);
+  background: var(--bg-stone);
+  background:
+    radial-gradient(ellipse 70% 100% at 0% 50%, color-mix(in srgb, var(--legend-accent) 14%, transparent), transparent 72%),
+    var(--bg-stone);
+}
+
+.legend-card .armor-crest {
+  width: 76px;
+  height: 76px;
+  border-color: var(--gold-border);
+  border-color: color-mix(in srgb, var(--legend-accent) 55%, var(--gold-hairline));
+}
+
+.legend-card__name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.12rem, 1.5vw, 1.32rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gold-top);
+}
+
+.legend-card__power {
+  margin: 0.25rem 0 0;
+  font-size: 0.94rem;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Section 4: Strike from the Saddle
+   ========================================================================== */
+
+.weapon-triad {
+  margin: 1.3rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.weapon-triad li {
+  padding: 0.42rem 0.9rem;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-top);
+  background: rgba(21, 25, 34, 0.85);
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.combat-secondary {
+  margin-top: 1.4rem;
+}
+
+/* ==========================================================================
+   Section 5: A Mount for Every Land
+   ========================================================================== */
+
+.lands-grid {
+  display: grid;
+  gap: clamp(1.1rem, 2.2vw, 1.65rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .lands-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.land-card {
+  --biome: var(--gold-antique);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-stone);
+  border: 1px solid var(--gold-hairline);
+  border-color: color-mix(in srgb, var(--biome) 42%, var(--gold-hairline));
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.48);
+}
+
+.land-card--leopard { --biome: var(--biome-leopard); }
+.land-card--crocodile { --biome: var(--biome-crocodile); }
+.land-card--turtle { --biome: var(--biome-turtle); }
+.land-card--scorpion { --biome: var(--biome-scorpion); }
+
+.land-card .media-frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.land-card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.95rem 1.2rem 1.05rem;
+  border-top: 2px solid var(--biome);
+  border-top-color: color-mix(in srgb, var(--biome) 65%, transparent);
+  background: var(--bg-stone);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--biome) 12%, transparent), transparent 65%),
+    var(--bg-stone);
+}
+
+.land-card__mount {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.12rem, 1.5vw, 1.32rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gold-top);
+}
+
+.land-card__land {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Section 6: Hunt a Dragon & Tame a Dragon + Dragon Fire Reel
+   ========================================================================== */
+
+.dragon-beats {
+  display: grid;
+  gap: clamp(1.1rem, 2.2vw, 1.5rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 820px) {
+  .dragon-beats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dragon-fire-stage {
+  margin-top: clamp(2.5rem, 5vw, 3.8rem);
+}
+
+.dragon-fire-stage__box {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(235, 134, 62, 0.44);
+  background: #0d0a0c;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.65), 0 0 60px rgba(217, 100, 38, 0.14);
+  aspect-ratio: 16 / 9;
+}
+
+.dragon-fire-stage__box picture,
+.dragon-fire-stage__box .media-still,
+.dragon-fire-stage__box video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dragon-fire-stage__box .media-still {
+  z-index: 1;
+  transition: opacity 380ms ease;
+}
+
+.dragon-fire-stage__box > video {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 380ms ease;
+}
+
+.dragon-fire-stage__box.is-playing .media-still {
+  opacity: 0;
+}
+
+.dragon-fire-stage__box.is-playing > video,
+.dragon-fire-stage__box.has-started > video {
+  opacity: 1;
+}
+
+.dragon-fire-stage__controls {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#dragon-fire-center-play {
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 1rem;
+  background: linear-gradient(25deg, rgba(10, 12, 16, 0.62) 0%, transparent 45%);
+}
+
+@media (max-width: 640px) {
+  #dragon-fire-center-play {
+    padding: 0.6rem;
+  }
+  #dragon-fire-center-play .play-medallion {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .dragon-fire-stage__controls {
+    right: 0.6rem;
+    bottom: 0.6rem;
+  }
+}
+
+.dragon-tame-block {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+}
+
+/* ==========================================================================
+   Section 7: The Whole Two-Minute Film
+   ========================================================================== */
+
+.cinema-stage {
+  position: relative;
+  margin: 0 auto;
+  max-width: 1040px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gold-border);
+  background: var(--bg-void);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.66), 0 0 70px rgba(218, 154, 102, 0.1);
+  aspect-ratio: 16 / 9;
+}
+
+.cinema-stage picture,
+.cinema-stage .media-still,
+.cinema-stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cinema-stage .media-still {
+  z-index: 1;
+  object-fit: cover;
+}
+
+.cinema-stage > video {
+  z-index: 2;
+  object-fit: contain;
+  background: var(--bg-void);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.cinema-stage.is-playing > video {
+  opacity: 1;
+}
+
+.cinema-stage.is-playing .cinema-play {
+  display: none;
+}
+
+.cinema-play {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.9rem;
+  border: 0;
+  padding: 1.5rem clamp(0.75rem, 11%, 8.5rem) 1.5rem 1.5rem;
+  background: linear-gradient(90deg, transparent 0%, rgba(10, 12, 16, 0.14) 44%, rgba(10, 12, 16, 0.56) 100%);
+}
+
+.cinema-play__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.cinema-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-top);
+  background: rgba(12, 15, 21, 0.8);
+  border: 1px solid var(--gold-hairline);
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .cinema-play {
+    padding: 0.5rem 0.75rem;
+  }
+  .cinema-play__stack {
+    gap: 0.4rem;
+  }
+  .cinema-play .play-medallion {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .cinema-play .play-medallion__label,
+  .cinema-badge {
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+  }
+}
+
+.cinema-status {
+  margin: 0.9rem auto 0;
+  max-width: 62ch;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.cinema-status:empty {
+  display: none;
+}
+
+.cinema-status code {
+  padding: 0.12rem 0.42rem;
+  border-radius: 3px;
+  background: rgba(255, 226, 160, 0.08);
+  border: 1px solid var(--gold-hairline);
+  color: var(--gold-top);
+  font-size: 0.82rem;
+}
+
+.cinema-noscript {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+.cinema-noscript video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--bg-void);
+}
+
+/* The gameplay video: as wide as it was recorded, play button in the middle */
+.cinema-stage--gameplay {
+  aspect-ratio: 1920 / 804;
+}
+
+.cinema-play--center {
+  align-items: center;
+  padding: 0.5rem;
+  background: radial-gradient(ellipse 46% 78% at 50% 50%, rgba(10, 12, 16, 0.5) 0%, rgba(10, 12, 16, 0) 100%);
+}
+
+.cinema-note {
+  margin: 1.1rem auto 0;
+  max-width: 62ch;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   How do I get it
+   ========================================================================== */
+
+.get-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2.4vw, 1.75rem);
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.get-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1.35rem, 2.8vw, 2rem);
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+}
+
+.get-step__number {
+  font-family: var(--font-serif);
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--gold-mid);
+}
+
+.get-step__title {
+  margin: 0.7rem 0 0.4rem;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  color: var(--ink-primary);
+}
+
+.get-step p {
+  margin: 0 0 1.4rem;
+  color: var(--ink-secondary);
+}
+
+.get-step .btn {
+  margin-top: auto;
+}
+
+@media (max-width: 700px) {
+  .get-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Footer: Discord & Verbatim Credits
+   ========================================================================== */
+
+.site-footer {
+  position: relative;
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0 clamp(2.5rem, 5vw, 3.5rem);
+  text-align: center;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, var(--fog-dawn), transparent 68%),
+    radial-gradient(ellipse 95% 50% at 50% 100%, var(--fog-cool), transparent 75%),
+    #0b0d12;
+}
+
+.site-footer__end-scene {
+  margin: 0 auto;
+  max-width: 1040px;
+}
+
+.site-footer__title-overlay {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 3;
+  padding: clamp(0.55rem, 3.2vw, 2.4rem) clamp(0.9rem, 5.5vw, 4.5rem) 0;
+  pointer-events: none;
+}
+
+.site-footer__title-overlay img {
+  width: min(100%, 720px);
+  height: auto;
+  margin-inline: auto;
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.78));
+}
+
+.site-footer__cta {
+  margin-top: 2rem;
+}
+
+.credits {
+  margin: clamp(2.5rem, 5vw, 3.5rem) auto 0;
+  padding-top: 1.75rem;
+  max-width: 68ch;
+  border-top: 1px solid var(--gold-hairline);
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+.credits p {
+  margin: 0.5rem 0;
+}
+
+.credits a {
+  overflow-wrap: anywhere;
+}
+
+.credits__licence {
+  margin-top: 1.1rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   Native Lightbox Dialog (Progressive Enhancement)
+   ========================================================================== */
+
+.lightbox {
+  padding: 0;
+  max-width: min(94vw, 1240px);
+  max-height: 92svh;
+  width: auto;
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius-md);
+  background: #0d1016;
+  color: var(--ink-primary);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.82);
+  overflow: hidden;
+}
+
+.lightbox::backdrop {
+  background: rgba(6, 8, 12, 0.86);
+  backdrop-filter: blur(6px);
+}
+
+.lightbox__inner {
+  display: flex;
+  flex-direction: column;
+  max-height: 92svh;
+}
+
+.lightbox__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--gold-hairline);
+  background: #121620;
+}
+
+.lightbox__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gold-top);
+}
+
+.lightbox__close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: rgba(255, 226, 160, 0.08);
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.lightbox__close:hover {
+  border-color: var(--gold-top);
+  color: var(--gold-top);
+}
+
+.lightbox__media {
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #080a0e;
+}
+
+.lightbox__media img {
+  max-height: 74svh;
+  width: auto;
+  object-fit: contain;
+}
+
+.lightbox__caption {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.94rem;
+  color: var(--ink-secondary);
+  border-top: 1px solid var(--gold-hairline);
+  background: #121620;
+}

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e1117">
+  <title>Riders of Embervale — A mod for Enshrouded</title>
+  <meta name="description" content="Riders of Embervale, a mod for Enshrouded. Ride a pegasus, tame wild horses, dress them in seven armors and four legendary ones, strike from the saddle, find a mount for every land, and hunt and tame a dragon.">
+  <link rel="canonical" href="https://frostdev.io/kiln/riders-of-embervale">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kiln">
+  <meta property="og:title" content="Riders of Embervale, a mod for Enshrouded">
+  <meta property="og:description" content="Ride a pegasus, tame wild horses, find a mount for every land, and hunt and tame a dragon.">
+  <meta property="og:url" content="https://frostdev.io/kiln/riders-of-embervale">
+  <meta property="og:image" content="https://frostdev.io/kiln/riders-of-embervale/assets/media/title/share-1200x630.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Riders of Embervale, a mod for Enshrouded: a rider on a white pegasus in the morning sky.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script data-cfasync="false">
+    document.documentElement.classList.remove("no-js");
+    document.documentElement.classList.add("js");
+  </script>
+  <link rel="preconnect" href="https://dl.frostdev.io">
+  <link rel="icon" type="image/png" href="/kiln/riders-of-embervale/assets/icons/horn/war-horn.png">
+  <link rel="stylesheet" href="/kiln/riders-of-embervale/css/style.css">
+  <link rel="preload" as="image" type="image/webp" href="/kiln/riders-of-embervale/assets/media/film/promo-short-tall-poster.webp" media="(orientation: portrait)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/kiln/riders-of-embervale/assets/media/film/promo-short-poster.webp" media="(orientation: landscape)" fetchpriority="high">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="hero" id="top">
+    <div class="hero__stage" id="hero-stage">
+      <picture class="hero__poster">
+        <source media="(orientation: portrait)" srcset="/kiln/riders-of-embervale/assets/media/film/promo-short-tall-poster.webp" type="image/webp" width="1080" height="1920">
+        <img
+          src="/kiln/riders-of-embervale/assets/media/film/promo-short-poster.webp"
+          width="1920"
+          height="1080"
+          fetchpriority="high"
+          decoding="async"
+          alt="A rider on a white pegasus leaps from a ruined wall into the morning sky.">
+      </picture>
+
+      <video
+        id="hero-video"
+        class="hero__video js-only"
+        data-webm-wide="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short.webm"
+        data-mp4-wide="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short.mp4"
+        data-webm-tall="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short-tall.webm"
+        data-mp4-tall="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short-tall.mp4"
+        data-mp4-phone="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short-tall-720.mp4"
+        data-poster-wide="/kiln/riders-of-embervale/assets/media/film/promo-short-poster.webp"
+        data-poster-tall="/kiln/riders-of-embervale/assets/media/film/promo-short-tall-poster.webp"
+        width="1920"
+        height="1080"
+        muted
+        loop
+        playsinline
+        preload="none"
+        aria-label="Riders of Embervale short film">
+      </video>
+
+      <noscript>
+        <div class="hero__noscript">
+          <video
+            class="hero__noscript-wide"
+            controls
+            muted
+            playsinline
+            preload="none"
+            poster="/kiln/riders-of-embervale/assets/media/film/promo-short-poster.webp"
+            width="1920"
+            height="1080"
+            aria-label="Riders of Embervale short film">
+            <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short.mp4" type="video/mp4">
+            <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short.webm" type='video/webm; codecs="av01.0.09M.10, opus"'>
+          </video>
+          <video
+            class="hero__noscript-tall"
+            controls
+            muted
+            playsinline
+            preload="none"
+            poster="/kiln/riders-of-embervale/assets/media/film/promo-short-tall-poster.webp"
+            width="1080"
+            height="1920"
+            aria-label="Riders of Embervale short film">
+            <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short-tall.mp4" type="video/mp4">
+            <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/promo-short-tall.webm" type='video/webm; codecs="av01.0.09M.10, opus"'>
+          </video>
+        </div>
+      </noscript>
+
+      <div class="hero__vignette" aria-hidden="true"></div>
+
+      <button
+        type="button"
+        id="hero-center-play"
+        class="hero__center-play js-only"
+        hidden>
+        <span class="play-medallion" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="7 4 21 12 7 20 7 4"></polygon>
+          </svg>
+        </span>
+        <span class="play-medallion__label">Play film</span>
+      </button>
+
+      <div class="hero__controls js-only">
+        <button
+          type="button"
+          id="hero-sound"
+          class="ctrl-btn ctrl-btn--sound"
+          data-on="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+          <span>Turn sound on</span>
+        </button>
+
+        <button
+          type="button"
+          id="hero-play"
+          class="ctrl-btn ctrl-btn--icon"
+          aria-label="Pause film">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="masthead">
+      <div class="container">
+        <h1 class="masthead__title">
+          <picture>
+            <source media="(orientation: portrait), (max-width: 640px)" srcset="/kiln/riders-of-embervale/assets/img/title-two-lines.webp" type="image/webp" width="1400" height="397">
+            <img
+              src="/kiln/riders-of-embervale/assets/img/title-one-line.webp"
+              width="1800"
+              height="120"
+              decoding="async"
+              alt="Riders of Embervale">
+          </picture>
+        </h1>
+        <p class="masthead__sub">A mod for Enshrouded</p>
+
+        <div class="masthead__actions">
+          <a class="btn btn--gold" href="#get-it">How do I get it?</a>
+          <a class="btn btn--ghost" href="#gameplay">Watch the gameplay</a>
+          <a class="btn btn--ghost" href="https://discord.gg/7pjr8SMTfU" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.61 1.25a18.27 18.27 0 0 0-5.49 0 12.64 12.64 0 0 0-.62-1.25.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.68 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.08.08 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.08.08 0 0 1 .08.01c.12.1.25.2.37.29a.08.08 0 0 1-.01.13 12.3 12.3 0 0 1-1.87.89.08.08 0 0 0-.04.11c.36.7.77 1.37 1.23 2a.08.08 0 0 0 .08.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/>
+            </svg>
+            <span>Join the Discord</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="chapter-bar" aria-label="Sections">
+    <div class="container chapter-bar__inner">
+      <a class="chapter-bar__link" href="#gameplay">Gameplay</a>
+      <a class="chapter-bar__link" href="#sky">Take to the sky</a>
+      <a class="chapter-bar__link" href="#horses">Wild horses</a>
+      <a class="chapter-bar__link" href="#armors">Armors</a>
+      <a class="chapter-bar__link" href="#combat">Saddle combat</a>
+      <a class="chapter-bar__link" href="#lands">Every land</a>
+      <a class="chapter-bar__link" href="#dragons">Dragons</a>
+      <a class="chapter-bar__link" href="#full-film">Full film</a>
+      <a class="chapter-bar__link" href="#get-it">How do I get it?</a>
+      <a class="chapter-bar__link chapter-bar__discord" href="https://discord.gg/7pjr8SMTfU" target="_blank" rel="noopener noreferrer">Discord</a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section class="feature feature--ember" id="gameplay" aria-labelledby="heading-gameplay">
+      <div class="container">
+        <div class="feature__head feature__head--center reveal">
+          <h2 class="film-heading" id="heading-gameplay">See it in the game</h2>
+          <p class="film-subline">A dragon hunted, tamed and flown</p>
+        </div>
+
+        <div class="cinema-stage cinema-stage--gameplay reveal" id="gameplay-stage">
+          <picture>
+            <img
+              class="media-still"
+              src="/kiln/riders-of-embervale/assets/media/film/riders-gameplay-poster.webp"
+              width="1920"
+              height="804"
+              decoding="async"
+              alt="A player with a staff faces a dragon that hovers over them with its wings spread, under a red evening sky.">
+          </picture>
+
+          <video
+            id="gameplay-video"
+            class="js-only"
+            data-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/riders-gameplay-1920.mp4"
+            data-mp4-phone="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/riders-gameplay-1280.mp4"
+            data-poster="/kiln/riders-of-embervale/assets/media/film/riders-gameplay-poster.webp"
+            width="1920"
+            height="804"
+            playsinline
+            preload="none"
+            aria-label="Early gameplay of Riders of Embervale">
+          </video>
+
+          <button
+            type="button"
+            id="gameplay-play"
+            class="cinema-play cinema-play--center js-only">
+            <span class="cinema-play__stack">
+              <span class="cinema-badge">3:46 · With sound</span>
+              <span class="play-medallion" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                </svg>
+              </span>
+              <span class="play-medallion__label">Watch the gameplay</span>
+            </span>
+          </button>
+
+          <noscript>
+            <div class="cinema-noscript">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="/kiln/riders-of-embervale/assets/media/film/riders-gameplay-poster.webp"
+                width="1920"
+                height="804">
+                <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/riders-gameplay-1280.mp4" type="video/mp4">
+              </video>
+            </div>
+          </noscript>
+        </div>
+
+        <p class="cinema-status" id="gameplay-status" role="status" aria-live="polite"></p>
+        <p class="cinema-note">Early footage, recorded in the game. The mod is still being worked on, so things will change.</p>
+      </div>
+    </section>
+
+    <section class="feature feature--dawn" id="sky" aria-labelledby="heading-sky">
+      <div class="container">
+        <div class="feature__head feature__head--center reveal">
+          <h2 class="film-heading" id="heading-sky">Take to the sky</h2>
+          <p class="film-subline">On a pegasus</p>
+          <p class="section-prose">Climb, glide, hover, roll and dive.</p>
+        </div>
+
+        <figure
+          class="media-frame reveal"
+          data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/pegasus-clouds.webm"
+          data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/pegasus-clouds.mp4">
+          <picture>
+            <img
+              class="media-still"
+              src="/kiln/riders-of-embervale/assets/media/loops/pegasus-clouds-poster.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              alt="A pegasus and rider gliding out over a valley full of cloud.">
+          </picture>
+          <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+          <figcaption class="caption-overlay caption-overlay--top caption-overlay--dark-ink">
+            <span class="media-frame__caption-title">Glide, hover, roll</span>
+            <span class="media-frame__caption-sub">It flies the way you steer</span>
+          </figcaption>
+          <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+        </figure>
+
+        <div class="sky-beats reveal">
+          <figure
+            class="media-frame"
+            data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/pegasus-climb.webm"
+            data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/pegasus-climb.mp4">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/loops/pegasus-climb-poster.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="A pegasus climbing past a broken tower into the open sky.">
+            </picture>
+            <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <figcaption class="caption-overlay caption-overlay--left caption-overlay--dark-ink">
+              <span class="media-frame__caption-title">Climb higher</span>
+              <span class="media-frame__caption-sub">As long as its stamina lasts</span>
+            </figcaption>
+            <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+          </figure>
+
+          <figure class="media-frame">
+            <img
+              class="media-still"
+              src="/kiln/riders-of-embervale/assets/img/wide/pegasus-dive.jpg"
+              width="1600"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="A pegasus diving swiftly toward a stone bridge.">
+            <figcaption class="caption-overlay caption-overlay--bottom-left">
+              <span class="media-frame__caption-title">Dive for speed</span>
+              <span class="media-frame__caption-sub">Turn it into height</span>
+            </figcaption>
+          </figure>
+
+          <figure
+            class="media-frame"
+            data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/pegasus-three.webm"
+            data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/pegasus-three.mp4">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/loops/pegasus-three-poster.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="Three riders on pegasus flying over the valley.">
+            </picture>
+            <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <figcaption class="caption-overlay caption-overlay--top-center caption-overlay--dark-ink">
+              <span class="media-frame__caption-title">Fly together</span>
+            </figcaption>
+            <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+          </figure>
+
+          <figure class="media-frame">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/stills/pegasus-in-the-shroud.webp"
+                width="1920"
+                height="1080"
+                loading="lazy"
+                decoding="async"
+                alt="A pegasus racing through the dark mist of the Shroud.">
+            </picture>
+            <figcaption class="caption-overlay caption-overlay--bottom">
+              <span class="media-frame__caption-title">Even through the Shroud</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature feature--mist" id="horses" aria-labelledby="heading-horses">
+      <div class="container">
+        <div class="split reveal">
+          <figure
+            class="media-frame"
+            data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/wild-horse-bucking.webm"
+            data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/wild-horse-bucking.mp4">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/loops/wild-horse-bucking-poster.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="A wild black horse bucking while the rider holds on.">
+            </picture>
+            <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+          </figure>
+
+          <div>
+            <h2 class="film-heading" id="heading-horses">Tame wild horses</h2>
+            <p class="film-subline">Win their trust, then hold on</p>
+            <p class="section-prose">Wild horses live in herds. Feed one and win its trust, then hold on and lean against every throw.</p>
+
+            <div class="taming-pair">
+              <figure class="media-frame">
+                <picture>
+                  <img
+                    class="media-still"
+                    src="/kiln/riders-of-embervale/assets/media/stills/wild-horse.webp"
+                    width="1920"
+                    height="1080"
+                    loading="lazy"
+                    decoding="async"
+                    alt="Wild black horse on the meadow with two more behind.">
+                </picture>
+              </figure>
+
+              <figure class="media-frame">
+                <picture>
+                  <img
+                    class="media-still"
+                    src="/kiln/riders-of-embervale/assets/media/stills/apple-from-the-hand.webp"
+                    width="1920"
+                    height="1080"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A wild horse taking an apple from the rider's hand.">
+                </picture>
+              </figure>
+            </div>
+          </div>
+        </div>
+
+        <div class="horse-subgrid reveal">
+          <article class="slate-panel">
+            <div class="slate-panel__header">
+              <img
+                class="horn-emblem"
+                src="/kiln/riders-of-embervale/assets/icons/horn/war-horn.png"
+                width="256"
+                height="256"
+                loading="lazy"
+                decoding="async"
+                alt="War Horn">
+              <div>
+                <h3 class="film-heading film-heading--sm">Sound the war horn</h3>
+                <p class="section-prose">Blow the War Horn. Your horse comes to you.</p>
+              </div>
+            </div>
+
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/horn-on-the-cliff.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/horn-on-the-cliff.mp4">
+              <picture>
+                <img
+                  class="media-still"
+                  src="/kiln/riders-of-embervale/assets/media/loops/horn-on-the-cliff-poster.webp"
+                  width="1280"
+                  height="720"
+                  loading="lazy"
+                  decoding="async"
+                  alt="The rider blows the War Horn on the cliff with the sun in the fog.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+          </article>
+
+          <article class="slate-panel">
+            <div>
+              <h3 class="film-heading film-heading--sm">No two are alike</h3>
+              <p class="section-prose">Every horse has its own gifts.</p>
+            </div>
+
+            <ul class="gifts-list" aria-label="Horse gifts">
+              <li class="gift-pill">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/speed.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Speed</span>
+              </li>
+              <li class="gift-pill">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/stamina.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Stamina</span>
+              </li>
+              <li class="gift-pill">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/jump.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Jump</span>
+              </li>
+              <li class="gift-pill">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/turning.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Turning</span>
+              </li>
+              <li class="gift-pill">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/health.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Health</span>
+              </li>
+              <li class="gift-pill">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/strength.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Strength</span>
+              </li>
+              <li class="gift-pill gift-pill--flight">
+                <img src="/kiln/riders-of-embervale/assets/icons/gifts/flight.png" width="64" height="64" loading="lazy" decoding="async" alt="">
+                <span>Flight (Pegasus)</span>
+              </li>
+            </ul>
+
+            <figure class="media-frame">
+              <picture>
+                <img
+                  class="media-still"
+                  src="/kiln/riders-of-embervale/assets/media/stills/rearing-in-the-sun.webp"
+                  width="1920"
+                  height="1080"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Black horse and rider rearing against the sun.">
+              </picture>
+            </figure>
+          </article>
+        </div>
+
+        <div class="stable-band reveal">
+          <div class="feature__head feature__head--center">
+            <h3 class="film-heading film-heading--sm">A stable of eight</h3>
+            <p class="section-prose">Keep up to eight horses. Your horn calls the one you choose.</p>
+          </div>
+
+          <ul class="coats-strip" aria-label="Horse coats">
+            <li class="coat-item">
+              <img src="/kiln/riders-of-embervale/assets/icons/portraits/bay.png" width="256" height="256" loading="lazy" decoding="async" alt="Bay horse portrait">
+              <span class="coat-item__name">Bay</span>
+            </li>
+            <li class="coat-item">
+              <img src="/kiln/riders-of-embervale/assets/icons/portraits/black.png" width="256" height="256" loading="lazy" decoding="async" alt="Black horse portrait">
+              <span class="coat-item__name">Black</span>
+            </li>
+            <li class="coat-item">
+              <img src="/kiln/riders-of-embervale/assets/icons/portraits/grey.png" width="256" height="256" loading="lazy" decoding="async" alt="Grey horse portrait">
+              <span class="coat-item__name">Grey</span>
+            </li>
+            <li class="coat-item">
+              <img src="/kiln/riders-of-embervale/assets/icons/portraits/chestnut.png" width="256" height="256" loading="lazy" decoding="async" alt="Chestnut horse portrait">
+              <span class="coat-item__name">Chestnut</span>
+            </li>
+            <li class="coat-item">
+              <img src="/kiln/riders-of-embervale/assets/icons/portraits/cream.png" width="256" height="256" loading="lazy" decoding="async" alt="Cream horse portrait">
+              <span class="coat-item__name">Cream</span>
+            </li>
+            <li class="coat-item">
+              <img src="/kiln/riders-of-embervale/assets/icons/portraits/pegasus.png" width="256" height="256" loading="lazy" decoding="async" alt="Pegasus portrait">
+              <span class="coat-item__name">Pegasus</span>
+            </li>
+          </ul>
+
+          <div class="stable-media">
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/herd.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/herd.mp4">
+              <picture>
+                <img
+                  class="media-still"
+                  src="/kiln/riders-of-embervale/assets/media/loops/herd-poster.webp"
+                  width="1280"
+                  height="720"
+                  loading="lazy"
+                  decoding="async"
+                  alt="The rider leading a herd of horses across a sunlit slope.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+
+            <figure class="window-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/windows/stable.png"
+                data-zoom-title="A stable of eight"
+                data-zoom-caption="Keep up to eight horses. Your horn calls the one you choose."
+                data-zoom-alt="The stable window with eight horses and their gifts."
+                aria-label="View the stable window larger">
+                <img
+                  src="/kiln/riders-of-embervale/assets/windows/stable.png"
+                  width="1238"
+                  height="985"
+                  loading="lazy"
+                  decoding="async"
+                  alt="The stable window with eight horses and their gifts.">
+              </a>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature feature--stone" id="armors" aria-labelledby="heading-armors">
+      <div class="container">
+        <div class="feature__head feature__head--center reveal">
+          <h2 class="film-heading" id="heading-armors">Seven horse armors</h2>
+          <p class="film-subline">And four legendary ones</p>
+          <p class="section-prose">Dress your horse in armor.</p>
+        </div>
+
+        <div class="armor-grid reveal" role="group" aria-label="Seven horse armors">
+          <article class="armor-card">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/patched-hide.webp"
+                data-zoom-title="Patched Hide Barding"
+                data-zoom-alt="A horse wearing Patched Hide Barding."
+                aria-label="View Patched Hide Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/patched-hide.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Patched Hide Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t1.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">I</span>
+                <h3 class="armor-card__label">Patched Hide Barding</h3>
+              </div>
+            </div>
+          </article>
+
+          <article class="armor-card">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/copper.webp"
+                data-zoom-title="Copper Barding"
+                data-zoom-alt="A horse wearing Copper Barding."
+                aria-label="View Copper Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/copper.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Copper Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t2.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">II</span>
+                <h3 class="armor-card__label">Copper Barding</h3>
+              </div>
+            </div>
+          </article>
+
+          <article class="armor-card">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/bronze.webp"
+                data-zoom-title="Bronze Barding"
+                data-zoom-alt="A horse wearing Bronze Barding."
+                aria-label="View Bronze Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/bronze.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Bronze Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t3.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">III</span>
+                <h3 class="armor-card__label">Bronze Barding</h3>
+              </div>
+            </div>
+          </article>
+
+          <article class="armor-card">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/steel.webp"
+                data-zoom-title="Steel Barding"
+                data-zoom-alt="A horse wearing Steel Barding."
+                aria-label="View Steel Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/steel.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Steel Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t4.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">IV</span>
+                <h3 class="armor-card__label">Steel Barding</h3>
+              </div>
+            </div>
+          </article>
+
+          <article class="armor-card">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/frostfang.webp"
+                data-zoom-title="Frostfang Barding"
+                data-zoom-alt="A horse wearing Frostfang Barding."
+                aria-label="View Frostfang Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/frostfang.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Frostfang Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t5.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">V</span>
+                <h3 class="armor-card__label">Frostfang Barding</h3>
+              </div>
+            </div>
+          </article>
+
+          <article class="armor-card">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/sunfeather.webp"
+                data-zoom-title="Sunfeather Barding"
+                data-zoom-alt="A horse wearing Sunfeather Barding."
+                aria-label="View Sunfeather Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/sunfeather.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Sunfeather Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t6.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">VI</span>
+                <h3 class="armor-card__label">Sunfeather Barding</h3>
+              </div>
+            </div>
+          </article>
+
+          <article class="armor-card armor-card--featured">
+            <figure class="media-frame">
+              <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/emberflight.webp"
+                data-zoom-title="Emberflight Barding"
+                data-zoom-alt="A horse wearing Emberflight Barding."
+                aria-label="View Emberflight Barding larger">
+                <picture>
+                  <img class="media-still" src="/kiln/riders-of-embervale/assets/media/stills/armors/emberflight.webp" width="1920" height="1080" loading="lazy" decoding="async" alt="A horse wearing Emberflight Barding.">
+                </picture>
+              </a>
+            </figure>
+            <div class="armor-card__body">
+              <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-t7.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+              <div>
+                <span class="armor-card__tier">VII</span>
+                <h3 class="armor-card__label">Emberflight Barding</h3>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="legends-block reveal">
+          <div class="rule-ornament" aria-hidden="true"><span class="rule-ornament__gem"></span></div>
+          <div class="feature__head feature__head--center feature__head--spaced">
+            <h3 class="film-heading film-heading--sm">Four legendary armors</h3>
+            <p class="section-prose">Each of the four legendary ones gives its rider something.</p>
+          </div>
+
+          <div class="legends-grid" role="group" aria-label="Four legendary armors">
+            <article class="legend-card legend-card--hush">
+              <figure
+                class="media-frame"
+                data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-hushblade.webm"
+                data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-hushblade.mp4">
+                <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/hushblade.webp"
+                  data-zoom-title="Hushblade Barding"
+                  data-zoom-caption="In the saddle enemies notice you later."
+                  data-zoom-alt="Hushblade Barding at night."
+                  aria-label="View Hushblade Barding larger">
+                  <picture>
+                    <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/armor-hushblade-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Hushblade Barding at night.">
+                  </picture>
+                </a>
+                <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+              </figure>
+              <div class="legend-card__body">
+                <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-l3.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+                <div>
+                  <h4 class="legend-card__name">Hushblade Barding</h4>
+                  <p class="legend-card__power">In the saddle enemies notice you later.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="legend-card legend-card--spell">
+              <figure
+                class="media-frame"
+                data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-spellbound.webm"
+                data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-spellbound.mp4">
+                <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/spellbound.webp"
+                  data-zoom-title="Spellbound Barding"
+                  data-zoom-caption="In the saddle your mana comes back faster."
+                  data-zoom-alt="Spellbound Barding with pages flying around the rider."
+                  aria-label="View Spellbound Barding larger">
+                  <picture>
+                    <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/armor-spellbound-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Spellbound Barding with pages flying around the rider.">
+                  </picture>
+                </a>
+                <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+              </figure>
+              <div class="legend-card__body">
+                <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-l2.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+                <div>
+                  <h4 class="legend-card__name">Spellbound Barding</h4>
+                  <p class="legend-card__power">In the saddle your mana comes back faster.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="legend-card legend-card--shroud">
+              <figure
+                class="media-frame"
+                data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-shroudgrown.webm"
+                data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-shroudgrown.mp4">
+                <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/shroudgrown.webp"
+                  data-zoom-title="Shroudgrown Barding"
+                  data-zoom-caption="In the saddle you last 2 minutes longer in the Shroud."
+                  data-zoom-alt="Shroudgrown Barding beside a fire bowl."
+                  aria-label="View Shroudgrown Barding larger">
+                  <picture>
+                    <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/armor-shroudgrown-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Shroudgrown Barding beside a fire bowl.">
+                  </picture>
+                </a>
+                <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+              </figure>
+              <div class="legend-card__body">
+                <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-l4.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+                <div>
+                  <h4 class="legend-card__name">Shroudgrown Barding</h4>
+                  <p class="legend-card__power">In the saddle you last 2 minutes longer in the Shroud.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="legend-card legend-card--oath">
+              <figure
+                class="media-frame"
+                data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-oathlight.webm"
+                data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/armor-oathlight.mp4">
+                <a
+                class="zoom-trigger"
+                href="/kiln/riders-of-embervale/assets/media/stills/armors/oathlight.webp"
+                  data-zoom-title="Oathlight Barding"
+                  data-zoom-caption="In the saddle you slowly heal, in a fight too."
+                  data-zoom-alt="Oathlight Barding on a rearing pegasus with open wings."
+                  aria-label="View Oathlight Barding larger">
+                  <picture>
+                    <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/armor-oathlight-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Oathlight Barding on a rearing pegasus with open wings.">
+                  </picture>
+                </a>
+                <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+              </figure>
+              <div class="legend-card__body">
+                <img class="armor-crest" src="/kiln/riders-of-embervale/assets/icons/armor/horse-armor-l1.png" width="256" height="256" loading="lazy" decoding="async" alt="">
+                <div>
+                  <h4 class="legend-card__name">Oathlight Barding</h4>
+                  <p class="legend-card__power">In the saddle you slowly heal, in a fight too.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature feature--dawn" id="combat" aria-labelledby="heading-combat">
+      <div class="container">
+        <div class="split split--reverse reveal">
+          <div>
+            <h2 class="film-heading" id="heading-combat">Strike from the saddle</h2>
+            <p class="film-subline">Ride and fight</p>
+            <p class="section-prose">Fight without getting down.</p>
+
+            <ul class="weapon-triad" aria-label="Weapons usable from the saddle">
+              <li>Sword</li>
+              <li>Bow</li>
+              <li>Staff</li>
+            </ul>
+
+            <div class="combat-secondary">
+              <figure
+                class="media-frame"
+                data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/gallop.webm"
+                data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/gallop.mp4">
+                <picture>
+                  <img
+                    class="media-still"
+                    src="/kiln/riders-of-embervale/assets/media/loops/gallop-poster.webp"
+                    width="1280"
+                    height="720"
+                    loading="lazy"
+                    decoding="async"
+                    alt="Rider galloping across open hills on a black horse.">
+                </picture>
+                <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+              </figure>
+            </div>
+          </div>
+
+          <figure
+            class="media-frame"
+            data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/sword-blow.webm"
+            data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/sword-blow.mp4">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/loops/sword-blow-poster.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="A sword blow from the saddle against an armored foe.">
+            </picture>
+            <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature feature--mist" id="lands" aria-labelledby="heading-lands">
+      <div class="container">
+        <div class="feature__head feature__head--center reveal">
+          <h2 class="film-heading" id="heading-lands">A mount for every land</h2>
+        </div>
+
+        <div class="lands-grid reveal">
+          <article class="land-card land-card--leopard">
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/leopard.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/leopard.mp4">
+              <picture>
+                <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/leopard-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A snow leopard lying on a snow ledge.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+            <div class="land-card__meta">
+              <h3 class="land-card__mount">Snow Leopard</h3>
+              <p class="land-card__land">Albaneve Summits</p>
+            </div>
+          </article>
+
+          <article class="land-card land-card--crocodile">
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/crocodile.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/crocodile.mp4">
+              <picture>
+                <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/crocodile-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A crocodile in green swamp water, one yellow eye open.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+            <div class="land-card__meta">
+              <h3 class="land-card__mount">Marsh Crocodile</h3>
+              <p class="land-card__land">Blackmire</p>
+            </div>
+          </article>
+
+          <article class="land-card land-card--turtle">
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/turtle.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/turtle.mp4">
+              <picture>
+                <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/turtle-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A great turtle with plants on its shell, standing in the shallows.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+            <div class="land-card__meta">
+              <h3 class="land-card__mount">Garden Turtle</h3>
+              <p class="land-card__land">Veilwater Basin</p>
+            </div>
+          </article>
+
+          <article class="land-card land-card--scorpion">
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/scorpion.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/scorpion.mp4">
+              <picture>
+                <img class="media-still" src="/kiln/riders-of-embervale/assets/media/loops/scorpion-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A scorpion on red sand, claws and sting raised.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+            <div class="land-card__meta">
+              <h3 class="land-card__mount">Desert Scorpion</h3>
+              <p class="land-card__land">Kindlewastes</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature feature--ember" id="dragons" aria-labelledby="heading-hunt">
+      <div class="container">
+        <div class="feature__head reveal">
+          <h2 class="film-heading" id="heading-hunt">Hunt a dragon</h2>
+          <p class="film-subline">Set a trap, net it and wear it down</p>
+        </div>
+
+        <div class="dragon-beats reveal">
+          <figure
+            class="media-frame"
+            data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-dive.webm"
+            data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-dive.mp4">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/loops/dragon-dive-poster.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="A dragon turning over and diving past a stone tower.">
+            </picture>
+            <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+          </figure>
+
+          <figure
+            class="media-frame"
+            data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-hunt.webm"
+            data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-hunt.mp4">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/loops/dragon-hunt-poster.webp"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="An archer facing a netted dragon by night.">
+            </picture>
+            <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <figcaption class="caption-overlay caption-overlay--top">
+              <span class="media-frame__caption-title">Set a trap</span>
+            </figcaption>
+            <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+          </figure>
+        </div>
+
+        <div class="dragon-fire-stage reveal">
+          <div class="dragon-fire-stage__box" id="dragon-fire-box">
+            <picture>
+              <img
+                class="media-still"
+                src="/kiln/riders-of-embervale/assets/media/film/dragon-fire-poster.webp"
+                width="1920"
+                height="1080"
+                loading="lazy"
+                decoding="async"
+                alt="A dragon breathing fire over the meadow.">
+            </picture>
+
+            <video
+              id="dragon-fire-video"
+              class="js-only"
+              data-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-fire.webm"
+              data-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-fire.mp4"
+              width="1920"
+              height="1080"
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-label="Dragon fire film">
+            </video>
+
+            <noscript>
+              <div class="cinema-noscript">
+                <video
+                  controls
+                  muted
+                  playsinline
+                  preload="none"
+                  poster="/kiln/riders-of-embervale/assets/media/film/dragon-fire-poster.webp"
+                  width="1920"
+                  height="1080">
+                  <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-fire.mp4" type="video/mp4">
+                  <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/dragon-fire.webm" type='video/webm; codecs="av01.0.09M.10, opus"'>
+                </video>
+              </div>
+            </noscript>
+
+            <button
+              type="button"
+              id="dragon-fire-center-play"
+              class="hero__center-play js-only"
+              aria-label="Play dragon fire film">
+              <span class="play-medallion" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                </svg>
+              </span>
+              <span class="play-medallion__label">Play</span>
+            </button>
+
+            <div class="dragon-fire-stage__controls js-only">
+              <button
+                type="button"
+                id="dragon-fire-sound"
+                class="ctrl-btn ctrl-btn--sound"
+                data-on="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="22" y1="9" x2="16" y2="15"></line>
+                  <line x1="16" y1="9" x2="22" y2="15"></line>
+                </svg>
+                <span>Turn sound on</span>
+              </button>
+
+              <button
+                type="button"
+                id="dragon-fire-play"
+                class="ctrl-btn ctrl-btn--icon"
+                aria-label="Play dragon fire film">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dragon-tame-block reveal">
+          <div class="rule-ornament" aria-hidden="true"><span class="rule-ornament__gem"></span></div>
+          <div class="feature__head feature__head--spaced">
+            <h2 class="film-heading" id="heading-tame">Tame a dragon</h2>
+            <p class="film-subline">Hold on until it gives in</p>
+          </div>
+
+          <div class="dragon-beats">
+            <figure
+              class="media-frame"
+              data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/taming-ride.webm"
+              data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/taming-ride.mp4">
+              <picture>
+                <img
+                  class="media-still"
+                  src="/kiln/riders-of-embervale/assets/media/loops/taming-ride-poster.webp"
+                  width="1280"
+                  height="720"
+                  loading="lazy"
+                  decoding="async"
+                  alt="A rider holding on to the dragon's neck high above the clouds.">
+              </picture>
+              <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+              <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+            </figure>
+
+            <figure class="media-frame">
+              <picture>
+                <img
+                  class="media-still"
+                  src="/kiln/riders-of-embervale/assets/media/stills/taming-ride.webp"
+                  width="1920"
+                  height="1080"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Rider and dragon soaring above the clouds.">
+              </picture>
+              <figcaption class="caption-overlay caption-overlay--top-right caption-overlay--dark-ink">
+                <span class="media-frame__caption-title">It is yours</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature feature--dawn" id="full-film" aria-labelledby="heading-film">
+      <div class="container">
+        <div class="feature__head feature__head--center reveal">
+          <h2 class="film-heading" id="heading-film">The full film</h2>
+          <p class="film-subline">Two minutes</p>
+        </div>
+
+        <div class="cinema-stage reveal" id="cinema-stage">
+          <picture>
+            <img
+              class="media-still"
+              src="/kiln/riders-of-embervale/assets/media/film/riders-of-embervale-film-poster.webp"
+              width="1920"
+              height="1080"
+              loading="lazy"
+              decoding="async"
+              alt="A rider blowing the War Horn on a misty cliff at sunrise.">
+          </picture>
+
+          <video
+            id="full-film-video"
+            class="js-only"
+            data-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/riders-of-embervale-film.mp4"
+            data-poster="/kiln/riders-of-embervale/assets/media/film/riders-of-embervale-film-poster.webp"
+            width="1920"
+            height="1080"
+            playsinline
+            preload="none"
+            aria-label="Riders of Embervale full two-minute film">
+          </video>
+
+          <button
+            type="button"
+            id="full-film-play"
+            class="cinema-play js-only">
+            <span class="cinema-play__stack">
+              <span class="cinema-badge">2:00 · With sound</span>
+              <span class="play-medallion" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                </svg>
+              </span>
+              <span class="play-medallion__label">Watch the full film</span>
+            </span>
+          </button>
+
+          <noscript>
+            <div class="cinema-noscript">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="/kiln/riders-of-embervale/assets/media/film/riders-of-embervale-film-poster.webp"
+                width="1920"
+                height="1080">
+                <source src="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/riders-of-embervale-film.mp4" type="video/mp4">
+              </video>
+            </div>
+          </noscript>
+        </div>
+
+        <p class="cinema-status" id="full-film-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="feature feature--stone" id="get-it" aria-labelledby="heading-get">
+      <div class="container">
+        <div class="feature__head feature__head--center reveal">
+          <h2 class="film-heading" id="heading-get">How do I get it?</h2>
+          <p class="film-subline">Riders of Embervale isn't out yet</p>
+        </div>
+
+        <ol class="get-steps reveal">
+          <li class="get-step">
+            <span class="get-step__number" aria-hidden="true">1</span>
+            <h3 class="get-step__title">Install Kiln</h3>
+            <p>Riders of Embervale runs on Kiln, our free mod framework for Enshrouded. You can install it today.</p>
+            <a class="btn btn--gold" href="/kiln/download">Get Kiln</a>
+          </li>
+          <li class="get-step">
+            <span class="get-step__number" aria-hidden="true">2</span>
+            <h3 class="get-step__title">Wait for the mod</h3>
+            <p>It can't be downloaded yet. We'll update this page when it's available and show you here how to get it.</p>
+            <a class="btn btn--ghost" href="https://discord.gg/7pjr8SMTfU" target="_blank" rel="noopener noreferrer">Join the Discord</a>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="community">
+    <div class="container">
+      <figure
+        class="media-frame site-footer__end-scene reveal"
+        data-loop-webm="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/end-scene.webm"
+        data-loop-mp4="https://dl.frostdev.io/kiln/riders-of-embervale/c029739c61/end-scene.mp4">
+        <picture>
+          <img
+            class="media-still"
+            src="/kiln/riders-of-embervale/assets/media/loops/end-scene-poster.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            decoding="async"
+            alt="Pegasus before the dusk ruins with dragons soaring overhead.">
+        </picture>
+        <video class="media-loop" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="site-footer__title-overlay">
+          <picture>
+            <img
+              src="/kiln/riders-of-embervale/assets/media/title/title.webp"
+              width="1546"
+              height="232"
+              loading="lazy"
+              decoding="async"
+              alt="Riders of Embervale — A mod for Enshrouded">
+          </picture>
+        </div>
+        <button type="button" class="loop-toggle js-only" aria-label="Pause" data-state="playing"></button>
+      </figure>
+
+      <div class="site-footer__cta">
+        <a class="btn btn--gold" href="https://discord.gg/7pjr8SMTfU" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.61 1.25a18.27 18.27 0 0 0-5.49 0 12.64 12.64 0 0 0-.62-1.25.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.68 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.08.08 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.08.08 0 0 1 .08.01c.12.1.25.2.37.29a.08.08 0 0 1-.01.13 12.3 12.3 0 0 1-1.87.89.08.08 0 0 0-.04.11c.36.7.77 1.37 1.23 2a.08.08 0 0 0 .08.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/>
+          </svg>
+          <span>Join the Discord</span>
+        </a>
+      </div>
+
+      <div class="credits">
+        <p>Enshrouded and its art belong to Keen Games.</p>
+        <p>Riders of Embervale is a fan-made mod. It is not made, supported or endorsed by Keen Games.</p>
+        <p>Horse calls: SoundsDatabase in "Machine Learning Algorithms Can Predict Emotional Valence Across Ungulate Vocalizations" (R. A. Lefèvre, C. C.-R. Sypherd, É. F. Mandel-Briefer, 2025), <a href="https://zenodo.org/records/14636641" target="_blank" rel="noopener noreferrer">https://zenodo.org/records/14636641</a>, CC BY 4.0, cut and mixed.</p>
+        <p><a href="/kiln">Kiln</a> · <a href="/kiln/download">Get Kiln</a> · <a href="/kiln/privacy">Privacy</a></p>
+        <p class="credits__licence">Typeface: Domitian (<a href="/kiln/riders-of-embervale/assets/fonts/Domitian-COPYING.txt">licence</a>).</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
+    <div class="lightbox__inner">
+      <div class="lightbox__bar">
+        <h3 class="lightbox__title" id="lightbox-title"></h3>
+        <button type="button" class="lightbox__close" id="lightbox-close" aria-label="Close">Close</button>
+      </div>
+      <div class="lightbox__media">
+        <img id="lightbox-img" alt="" decoding="async">
+      </div>
+      <p class="lightbox__caption" id="lightbox-caption"></p>
+    </div>
+  </dialog>
+
+  <script data-cfasync="false" src="/kiln/riders-of-embervale/js/main.js" defer></script>
+</body>
+</html>

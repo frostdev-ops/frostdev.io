@@ -101,6 +101,12 @@ previous and next links, reading times and search all come from those two files.
 refuses to deploy while they are placeholders (`scripts/glimmer-release.mjs`). The time line under the first picture is made from `src/data/glimmer-spell.json` and moves
 `public/kiln/glimmer/film.mp4`: picture, film and time line show the same project, so they change together. Tests: `npm run test:glimmer`, once more after a build for the finished page.
 
+**Riders of Embervale.** `/kiln/riders-of-embervale` presents the mod of that name. It is a finished static page in
+`public/kiln/riders-of-embervale` (its own look, no Astro layout), written there by `tools/make-site.py` in the page's own
+repository; change it there, not here. Its films lie in the `kiln-downloads` bucket and load from
+`https://dl.frostdev.io/kiln/riders-of-embervale/<hash of the films>/`, its pictures from this site. While the mod can't be
+downloaded, its section "How do I get it?" says to install Kiln and wait; update that section when it can.
+
 **Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
 Its validators compile schemas mirrored from the release identified in `src/lib/datapack/schema/README.md`.
 Its browsable game index carries identifiers, numeric metadata, buff names, and arsenal sources exported from Kiln’s client catalog. Localized names and art for items and creatures come from `assets.kiln.nexus` for the same data build. The browser can also read a catalog from the user’s installation. To include drop-table labels, pass the output of Kiln’s `tools/registrygen/regmap_entries.py` for the same game build as the third argument to `scripts/export-kiln-datapack-index.mjs`. The exporter checks that every drop-table GUID agrees.
