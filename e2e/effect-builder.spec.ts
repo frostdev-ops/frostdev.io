@@ -480,6 +480,17 @@ test('nothing moves by itself for those who asked for less motion', async ({ pag
   await expect.poll(() => clock.textContent()).not.toBe(now);
 });
 
+test('the sky and the figure somebody had before stay, also when nothing is changed', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('effect-builder:look', JSON.stringify({ sky: 'dusk', figure: 'animal' })); });
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sky and ground: Dusk' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Caster: Animal' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('effect-builder:project') ?? '')).toContain('plain:animal');
+  }
+});
+
 test('fast flashes wait for a yes', async ({ page }) => {
   await open(page);
   await started(page);

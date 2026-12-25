@@ -61,8 +61,8 @@ const originals = (library: Library, assets: string) => async (path: string): Pr
 export async function app(root: HTMLElement, data: Data, place: Place): Promise<void> {
   const { library } = data;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mine = keptProject(library);
-  const studio = new Studio(data, withOldLook(mine ?? firstProject(library)));
+  const mine = keptProject(library), begun = mine ?? firstProject(library);
+  const studio = new Studio(data, unread ? begun : withOldLook(begun));
   const small = pictures(library, data.pictures, place.assets, thumbnails(library, { assets: place.assets }), (path) => pictureOf(studio.project, path));
 
   // ---- the parts ------------------------------------------------------------------------------------------------------------
@@ -196,6 +196,8 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     clearTimeout(later);
     later = window.setTimeout(keep, isUrgent(studio.project) ? 0 : 300);
   });
+  // the look that stood beside the project is only in it now
+  if (studio.project !== begun) later = window.setTimeout(keep, 300);
   if (!canKeep()) kept(false);
   else if (unread) studio.note({ kind: 'warn', text: 'Your last project is in this browser, but the browser did not hand it over. Load the page again before you change anything.', action: { label: 'Load the page again', run: () => location.reload() } });
   const leave = () => (keep(), leaveProject(seen()));
