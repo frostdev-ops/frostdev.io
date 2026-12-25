@@ -62,6 +62,7 @@ export const kilnDrawerGroups: readonly KilnNavGroup[] = [
     links: [
       { label: 'Agent skill', href: '/kiln/agents' },
       { label: 'Data Pack Generator', href: '/kiln/datapack-generator' },
+      { label: 'Glimmer', href: '/kiln/glimmer' },
       { label: 'Effect Builder', href: '/kiln/effect-builder' },
       { label: 'More Spells', href: '/kiln/morespells' },
       { label: 'API reference', href: kilnApi },
@@ -90,6 +91,7 @@ export const kilnFooterLinks: readonly KilnNavLink[] = [
   { label: 'Live build', href: '/kiln/build' },
   { label: 'Crucible', href: '/kiln/crucible' },
   { label: 'Data Pack Generator', href: '/kiln/datapack-generator' },
+  { label: 'Glimmer', href: '/kiln/glimmer' },
   { label: 'Effect Builder', href: '/kiln/effect-builder' },
   { label: 'Agent skill', href: '/kiln/agents' },
   { label: 'More Spells', href: '/kiln/morespells' },

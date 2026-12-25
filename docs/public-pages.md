@@ -97,6 +97,10 @@ previous and next links, reading times and search all come from those two files.
 `effect-builder-<hash of its files>` (`scripts/effect-files.mjs`), so that a browser never mixes old and new files. Effects, shaders and pictures come from the GlimmerFX library:
 `node tools/effect-builder/import.mjs <library folder>` takes a newer one in. Tests: `npm run test:effects`, and `npm run test:effects:e2e` after a build.
 
+**Glimmer.** `/kiln/glimmer` is the home of the desktop effect builder and its downloads. Version, date, sizes and checksums stand in `src/data/glimmer-release.json`; `ops/deploy.sh`
+refuses to deploy while they are placeholders (`scripts/glimmer-release.mjs`). The time line under the first picture is made from `src/data/glimmer-spell.json` and moves
+`public/kiln/glimmer/film.mp4`: picture, film and time line show the same project, so they change together. Tests: `npm run test:glimmer`, once more after a build for the finished page.
+
 **Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
 Its validators compile schemas mirrored from the release identified in `src/lib/datapack/schema/README.md`.
 Its browsable game index carries identifiers, numeric metadata, buff names, and arsenal sources exported from Kiln’s client catalog. Localized names and art for items and creatures come from `assets.kiln.nexus` for the same data build. The browser can also read a catalog from the user’s installation. To include drop-table labels, pass the output of Kiln’s `tools/registrygen/regmap_entries.py` for the same game build as the third argument to `scripts/export-kiln-datapack-index.mjs`. The exporter checks that every drop-table GUID agrees.
