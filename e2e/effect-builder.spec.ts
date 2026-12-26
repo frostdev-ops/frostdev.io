@@ -385,6 +385,21 @@ test('without WebGL 2 the shelf has its words and the rest still works', async (
   expect(errors).toEqual([]);
 });
 
+test('a graphics chip that cannot draw into half floats ends in words, and the rest still works @every', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = WebGL2RenderingContext.prototype.getExtension as (this: WebGL2RenderingContext, name: string) => unknown;
+    WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) {
+      return name === 'EXT_color_buffer_float' || name === 'EXT_color_buffer_half_float' ? null : real.call(this, name);
+    } as typeof WebGL2RenderingContext.prototype.getExtension;
+  });
+  const errors = await open(page);
+  await expect(page.locator('.eb-stage')).toContainText('The stage did not start');
+  await empty(page);
+  await page.getByRole('button', { name: 'Add hit-star', exact: true }).click();
+  await expect(rows(page)).toHaveText(['hit-star']);
+  expect(errors).toEqual([]);
+});
+
 test('files that do not come or make no sense end in words, not in an empty page', async ({ page }) => {
   await page.route('**/library.json', (route) => route.fulfill({ status: 404 }));
   await page.goto('/kiln/effect-builder');

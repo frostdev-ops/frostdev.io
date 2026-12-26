@@ -12,7 +12,7 @@ const port = Number(process.env.EB_PORT || 4391);
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'effect-builder.spec.ts',
+  testMatch: ['effect-builder.spec.ts', 'effect-mix.spec.ts'],
   outputDir: process.env.EB_E2E_OUT || '../test-results/effect-builder',
   // without a graphics chip every picture of the stage takes a while
   timeout: 120_000,

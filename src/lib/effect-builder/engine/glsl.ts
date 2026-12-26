@@ -1,4 +1,5 @@
-// The shaders of the picture: the film tool's stage, which all effects were judged on, in WebGL2's language.
+// The shaders of the picture: the film tool's stage, which all effects were judged on, in WebGL2's language. But for one thing, on purpose: the film tool
+// sorts the sprites far to near, and here they are mixed as the game mixes them (SPRITE_FS, MIX_FS).
 // three.js writes the version line itself
 const HEAD = `
 precision highp float;
@@ -223,15 +224,25 @@ void main() {
     gl_Position = project(rel + eye);
     depth = gl_Position.w;
 }`;
-export const SPRITE_FS = `${HEAD}${FRAME}
+// The large sprites are drawn at half the size, where a point stands for two by two of the picture. The depth that counts for it is that of the point at its
+// middle or just above (rows are counted from below here), of the left of the two columns: the ground there is not nearer than what lies flat on it.
+const TWIN = `
 uniform sampler2D sceneDepth;
+ivec2 twin(ivec2 q) {
+    float h = float(textureSize(sceneDepth, 0).y);
+    return ivec2(q.x * 2, int(ceil((float(q.y) + 0.5) * h / ceil(h * 0.5) - 0.5)));
+}`;
+export const SPRITE_FS = `${HEAD}${FRAME}${TWIN}
 uniform sampler2D pictures[${UNITS}];
+uniform int every;          // 1: the picture is drawn point for point, 2: at half the size, where a point stands for two by two
 in vec2 uv;
 in float depth;
 in vec3 rel;
 flat in vec4 tint;
 flat in vec4 more;
-out vec4 color;
+// what the sprites of a point add up to, in any order (MIX_FS makes a color of it)
+layout(location = 0) out vec4 sum;      // rgb and cover, each times the sprite's weight
+layout(location = 1) out float gone;    // how much of what is behind is left, as -log2: multiplying becomes adding
 vec4 picture(int i, vec2 p, vec2 dx, vec2 dy) {
     switch (i) {
 ${Array.from({ length: UNITS }, (_, i) => `        case ${i}: return textureGrad(pictures[${i}], p, dx, dy);`).join('\n')}
@@ -248,9 +259,11 @@ void main() {
     if ((what & 8) != 0) { float r = clamp(1.0 - 2.0 * length(uv - 0.5), 0.0, 1.0); tex = vec4(1, 1, 1, r * r); }
     float a = tint.a * tex.a;
     // 1 - d is 2 near / w cut in half
-    float z = lens.z / max(1.0 - texelFetch(sceneDepth, ivec2(gl_FragCoord.xy), 0).r, 1e-7);
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    float z = lens.z / max(1.0 - texelFetch(sceneDepth, every == 2 ? twin(p) : p, 0).r, 1e-7);
     if (depth > z) discard;
     if (more.w > 0.001) a *= clamp((z - depth) / more.w, 0.0, 1.0);
+    if (!(a > 0.0)) discard;
     vec3 c = tint.rgb * tex.rgb;
     if ((what & 2) != 0) {
         vec3 near = vec3(0);     // the fog volume holds ambient and point light: no direction there
@@ -259,7 +272,11 @@ void main() {
     }
     float t = exp(-length(rel) * sunColor.w);
     bool add = (what & 1) != 0;
-    color = vec4((c * t + (add ? vec3(0) : hazeColor * (1.0 - t))) * a, add ? 0.0 : a);
+    vec3 rgb = (c * t + (add ? vec3(0) : hazeColor * (1.0 - t))) * a;
+    // as the game does: what covers hides by how solid it is, a glow by how bright it is. Near or far has no say, but for what is right at the eye
+    float cover = add ? min(dot(rgb, vec3(0.2125, 0.7154, 0.0721)) * 0.2, 1.0) : min(a, 1.0), q = 0.09 / depth;
+    sum = vec4(rgb, cover) * clamp(q * q * q, 0.01, 3000.0);
+    gone = -log2(max(1.0 - cover, 1.0 / 16777216.0));
 }`;
 
 const SCREEN = `${HEAD}
@@ -270,6 +287,47 @@ uniform vec2 texel;
 `;
 export const COPY_FS = `${SCREEN}
 void main() { color = texelFetch(source, ivec2(gl_FragCoord.xy), 0); }`;
+/** The scene with the sprites on it: first the small ones, which were drawn point for point, then the large ones, drawn at half the size, over everything.
+    The game doesn't sort them, so within a group a color is the mean of all that lie there, each as much as it covers. */
+export const MIX_FS = `${SCREEN}${TWIN}
+uniform sampler2D small, smallGone, large, largeGone;     // the sums and what is left of each group (SPRITE_FS)
+uniform int groups;         // 1: there are small sprites, 2: there are large ones
+uniform float near, farthest;       // farthest: how far from the eye a large sprite can reach, or fade by something solid
+// less than the game's 16 bits can hold is nothing
+float kept(float gone) { return gone < 17.0 ? exp2(-gone) : 0.0; }
+vec3 lay(vec3 scene, vec4 sum, float left) { return left < 1.0 ? max(sum.rgb / max(sum.a, 1e-5), 0.0) * (1.0 - left) + scene * left : scene; }
+// metres to the scene at a point, as far as that can matter to a large sprite: so sky, trees and far ground make no edge
+float away(ivec2 p) { return min(near / max(1.0 - texelFetch(sceneDepth, p, 0).r, 1e-7), farthest); }
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    vec3 c = texelFetch(source, p, 0).rgb;
+    if ((groups & 1) != 0) c = lay(c, texelFetch(small, p, 0), kept(texelFetch(smallGone, p, 0).r));
+    if ((groups & 2) != 0) {
+        // the four points of the half picture round this one
+        ivec2 size = textureSize(large, 0);
+        vec2 at = gl_FragCoord.xy / vec2(textureSize(source, 0)) * vec2(size) - 0.5, f = fract(at);
+        ivec2 lo = max(ivec2(floor(at)), 0), hi = min(ivec2(floor(at)) + 1, size - 1);
+        ivec2 q0 = lo, q1 = ivec2(hi.x, lo.y), q2 = ivec2(lo.x, hi.y), q3 = hi;
+        vec4 gone = vec4(texelFetch(largeGone, q0, 0).r, texelFetch(largeGone, q1, 0).r, texelFetch(largeGone, q2, 0).r, texelFetch(largeGone, q3, 0).r);
+        if (any(greaterThan(gone, vec4(0)))) {
+            vec4 weight = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+            // next to the edge of something solid only those count that lie as deep as this point, or the one that fits best: nothing bleeds over the edge
+            vec4 off = abs(vec4(away(twin(q0)), away(twin(q1)), away(twin(q2)), away(twin(q3))) - away(p));
+            vec4 fits = weight * vec4(lessThanEqual(off, vec4(0.3333)));
+            float share = dot(fits, vec4(1));
+            if (share > 0.0) weight = fits / share;
+            else {
+                int best = 0;
+                for (int i = 1; i < 4; i++) if (off[i] < off[best]) best = i;
+                weight = vec4(0);
+                weight[best] = 1.0;
+            }
+            vec4 sum = mat4(texelFetch(large, q0, 0), texelFetch(large, q1, 0), texelFetch(large, q2, 0), texelFetch(large, q3, 0)) * weight;
+            c = lay(c, sum, dot(vec4(kept(gone.x), kept(gone.y), kept(gone.z), kept(gone.w)), weight));
+        }
+    }
+    color = vec4(c, 1);
+}`;
 export const DOWN_FS = `${SCREEN}
 void main() {
     vec3 s = texture(source, uv).rgb * 4.0;

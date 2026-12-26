@@ -1,11 +1,12 @@
-// Draws one moment: land and figures, the sprites over them, bloom and the tone curve. The passes are the film tool's (stage.py, film_render.py).
+// Draws one moment: land and figures, the sprites over them, bloom and the tone curve. The passes are the film tool's (stage.py, film_render.py), but for
+// the sprites: those are mixed as the game mixes them.
 import {
   AddEquation, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, CustomBlending, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, HalfFloatType, InstancedBufferAttribute,
   InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, NearestFilter, NoBlending, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
   RawShaderMaterial, RedFormat, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, SrcAlphaFactor, Texture, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
   type IUniform,
 } from 'three';
-import { around, held, joined, reaches, seenIn, type Ball, type Box } from './box.ts';
+import { around, held, joined, large, reaches, seenIn, type Ball, type Box } from './box.ts';
 import * as glsl from './glsl.ts';
 import { FOOT, HIPS, left, person, SHIN, type Body } from './figure.ts';
 import { country, groundNet, noisePicture, NOISE_SIDE, solids, type Tile } from './land.ts';
@@ -54,6 +55,8 @@ class Canvases {
   readonly before: number;
   readonly width: number;
   readonly height: number;
+  /** the sums of the small sprites and of the large ones (at half the size), from the first one there is of each */
+  private readonly groups: (WebGLRenderTarget | undefined)[] = [];
   constructor(width: number, height: number, samples: number) {
     this.width = width;
     this.height = height;
@@ -67,13 +70,24 @@ class Canvases {
       this.mips.push(new WebGLRenderTarget(w, h, { ...half, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }));
     }
   }
+  /** 0: the small sprites', 1: the large ones'. Its textures: the sums, and how much is left of what is behind. */
+  group(which: 0 | 1): WebGLRenderTarget {
+    let t = this.groups[which];
+    if (!t) {
+      t = this.groups[which] = new WebGLRenderTarget(Math.ceil(this.width / (which + 1)), Math.ceil(this.height / (which + 1)),
+        { count: 2, type: HalfFloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, generateMipmaps: false, stencilBuffer: false, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter });
+      t.textures[1].format = RedFormat;
+    }
+    return t;
+  }
   dispose(): void {
     this.land.depthTexture?.dispose();
-    for (const t of [this.land, this.light, ...this.mips]) t.dispose();
+    for (const t of [this.land, this.light, ...this.mips, ...this.groups]) t?.dispose();
   }
 }
 
-interface Batch { from: number; count: number; pictures: Texture[] }
+/** Sprites drawn in one go: of one group (0 small, 1 large), with pictures that fit together. */
+interface Batch { from: number; count: number; large: number; pictures: Texture[] }
 /** Somebody in one pose: what tells it from others, and balls (place, how wide) round all that is drawn of them. */
 interface Placed { pose: string; balls: Ball[] }
 
@@ -104,6 +118,7 @@ export class Picture {
   private readonly down: RawShaderMaterial;
   private readonly up: RawShaderMaterial;
   private readonly final: RawShaderMaterial;
+  private readonly mix: RawShaderMaterial;
   private readonly full: Mesh;
   private readonly spriteScene = new Scene();
   private readonly spriteMeshes: Mesh<BufferGeometry, RawShaderMaterial>[] = [];
@@ -112,9 +127,14 @@ export class Picture {
   private look: Pick<Setup, 'sky' | 'ground'> = { sky: 'night', ground: 'grass' };
   /** the land as it was drawn last: with the same camera and no lights only what is round the figures has to be drawn again */
   private drawn = '';
-  private order = new Uint32Array(0);
-  private spare = new Uint32Array(0);
-  private keys = new Uint32Array(0);
+  /** what sprites() was given last: a picture of another shape tells small from large anew */
+  private given: [list: Sprites, layers: LayerNumbers[], view: View, picture: (name: string) => Texture | null] | null = null;
+  /** for each sprite that is drawn: its number in the list, how much of the picture it covers, and whether it is large */
+  private kept = new Uint32Array(0);
+  private cover = new Float32Array(0);
+  private big = new Uint8Array(0);
+  /** metres from the eye up to which a large sprite of the last list can be, or fade by something solid */
+  private farthest = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -122,6 +142,12 @@ export class Picture {
     this.renderer.sortObjects = false;
     this.renderer.outputColorSpace = LinearSRGBColorSpace;      // the last pass writes the screen's own colours
     this.renderer.info.autoReset = false;
+    // the sprites' sums go past one, so the chip has to draw into numbers like that. A page where it can't says that the stage did not start
+    if (!['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some((name) => this.renderer.extensions.has(name))) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+      throw new Error('this graphics chip cannot draw into half floats');
+    }
 
     const noise = new DataTexture(noisePicture(), NOISE_SIDE, NOISE_SIDE, RedFormat, UnsignedByteType);
     Object.assign(noise, { wrapS: RepeatWrapping, wrapT: RepeatWrapping, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, needsUpdate: true });
@@ -165,6 +191,7 @@ export class Picture {
     this.up = pass(glsl.UP_FS);
     Object.assign(this.up, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor });
     this.final = pass(glsl.FINAL_FS, { bloom: { value: null }, grain: { value: 1 / 255 } });
+    this.mix = pass(glsl.MIX_FS, { sceneDepth: { value: null }, small: { value: null }, smallGone: { value: null }, large: { value: null }, largeGone: { value: null }, groups: { value: 0 }, near: { value: NEAR }, farthest: { value: 0 } });
     this.full = add(this.screen, triangle, this.copy);
     this.records = this.recordsFor(ROW);
   }
@@ -268,71 +295,79 @@ export class Picture {
     return t;
   }
 
-  /** Puts the sprites in order, far ones first, and writes down what the shader reads. picture: a layer's, null when it is not there yet. */
-  sprites(list: Sprites, layers: LayerNumbers[], { eye, fov }: View, picture: (name: string) => Texture | null): number {
-    const n = list.count, D = list.data, lens = 0.5 / Math.tan((fov * Math.PI) / 360), aspect = this.canvases ? this.canvases.width / this.canvases.height : 1;
-    if (this.order.length < n) [this.order, this.spare, this.keys] = [0, 1, 2].map(() => new Uint32Array(Math.ceil((n * 1.5) / ROW) * ROW));
+  /** Writes down what the shader reads: the small sprites, then the large ones, those with the same picture together. How many there are.
+      picture: a layer's, null when it is not there yet. */
+  sprites(list: Sprites, layers: LayerNumbers[], view: View, picture: (name: string) => Texture | null): number {
+    this.given = [list, layers, view, picture];
+    return this.arrange(this.canvases ? this.canvases.width / this.canvases.height : 1);
+  }
+  /** aspect: width by height of the picture that is drawn. By it a sprite is small or large. */
+  private arrange(aspect: number): number {
+    const [list, layers, { eye, turn, fov }, picture] = this.given!;
+    const n = list.count, D = list.data, f = 1 / Math.tan((fov * Math.PI) / 360), [right, up, ahead] = axes(turn);
+    if (this.kept.length < n) {
+      const room = Math.ceil((n * 1.5) / ROW) * ROW;
+      [this.kept, this.cover, this.big] = [new Uint32Array(room), new Float32Array(room), new Uint8Array(room)];
+    }
     if (this.records.image.height * ROW < n) {
       this.records.dispose();
-      this.records = this.recordsFor(this.order.length);
+      this.records = this.recordsFor(this.kept.length);
     }
+    // a draw call can choose from so many pictures: those of the layers come in sets of that size
+    const pictures: Texture[] = [];
     const what = layers.map((l) => {
       const flags = l.sprite.u32[KS.drawFlags], flip = l.sprite.u32[KS.flipbook], glow = l.texture === GLOW, t = l.texture && !glow ? picture(l.texture) : undefined;
       if (t === null) return null;
-      return { code: (flags & DRAW.additive ? 1 : 0) | (flags & DRAW.lit ? 2 : 0) | (l.flat ? 4 : 0) | (glow ? 8 : 0) | (((flip & 0xffff) || 1) << 9) | (((flip >>> 16) || 1) << 15), texture: t, fade: l.sprite.f32[KS.depthFade] };
+      if (t && !pictures.includes(t)) pictures.push(t);
+      const at = t ? pictures.indexOf(t) : -1;
+      return { code: (flags & DRAW.additive ? 1 : 0) | (flags & DRAW.lit ? 2 : 0) | (l.flat ? 4 : 0) | (glow ? 8 : 0) | (((flip & 0xffff) || 1) << 9) | (((flip >>> 16) || 1) << 15) | ((t ? at % glsl.UNITS : 31) << 4), set: t ? Math.floor(at / glsl.UNITS) : 0, fade: l.sprite.f32[KS.depthFade] };
     });
-    // squares of distances are not negative, so as whole numbers they are in the same order; what is equally far stays in the order it came in
-    const near = new Float32Array(this.keys.buffer, 0, n);
-    let { order, spare } = this, m = 0, covered = 0;
-    const cover = (k: number, d: number): number => Math.min((D[k + 7] * lens) / (d * aspect), 1) * Math.min((D[k + 8] * lens) / d, 1);
+    const { kept, cover, big } = this;
+    let m = 0, covered = 0;
+    this.farthest = 0;
     for (let i = 0; i < n; i++) {
-      if (!what[list.layer[i]]) continue;
-      const k = i * DRAWN, x = D[k] - eye[0], y = D[k + 1] - eye[1], z = D[k + 2] - eye[2];
-      near[i] = x * x + y * y + z * z;
-      covered += cover(k, Math.sqrt(near[i]) + 1e-6);
-      order[m++] = i;
+      const w = what[list.layer[i]];
+      if (!w) continue;
+      const k = i * DRAWN, x = D[k] - eye[0], y = D[k + 1] - eye[1], z = D[k + 2] - eye[2], d = Math.hypot(x, y, z) + 1e-6;
+      const deep = x * ahead[0] + y * ahead[1] + z * ahead[2], longest = Math.max(D[k + 7], D[k + 8], D[k + 14]);
+      kept[m] = i;
+      big[m] = large(x * right[0] + y * right[1] + z * right[2], x * up[0] + y * up[1] + z * up[2], deep, longest, f / aspect, f) ? 1 : 0;
+      if (big[m]) this.farthest = Math.max(this.farthest, deep + Math.SQRT1_2 * longest + w.fade);
+      cover[m] = Math.min((D[k + 7] * f) / (2 * d * aspect), 1) * Math.min((D[k + 8] * f) / (2 * d), 1);
+      // a large one is drawn at half the size: a quarter of the points
+      covered += cover[m] * (big[m] ? 0.25 : 1);
+      m++;
     }
     if (covered > COVERED) {
-      // evenly out of all that are large
+      // evenly out of all that are not tiny
       const share = COVERED / covered, all = m;
       m = 0;
       for (let j = 0, sum = 0; j < all; j++) {
-        const i = order[j];
-        if (cover(i * DRAWN, Math.sqrt(near[i]) + 1e-6) > 0.001) {
+        if (cover[j] > 0.001) {
           sum += share;
           if (sum < 1) continue;
           sum -= 1;
         }
-        order[m++] = i;
+        [kept[m], big[m]] = [kept[j], big[j]];
+        m++;
       }
     }
-    const counts = new Uint32Array(2048);
-    for (let shift = 0; shift < 33; shift += 11) {
-      counts.fill(0);
-      for (let i = 0; i < m; i++) counts[(this.keys[order[i]] >>> shift) & 2047]++;
-      for (let b = 2047, sum = 0; b >= 0; b--) { const c = counts[b]; counts[b] = sum; sum += c; }
-      for (let i = 0; i < m; i++) spare[counts[(this.keys[order[i]] >>> shift) & 2047]++] = order[i];
-      [order, spare] = [spare, order];
+    // where each set of each group begins: in any order within one, the picture is the same
+    const sets = Math.max(Math.ceil(pictures.length / glsl.UNITS), 1), counts = new Uint32Array(2 * sets), next = new Uint32Array(2 * sets);
+    for (let j = 0; j < m; j++) counts[big[j] * sets + what[list.layer[kept[j]]]!.set]++;
+    this.batches = [];
+    for (let key = 0, from = 0; key < counts.length; from += counts[key++]) {
+      next[key] = from;
+      const first = (key % sets) * glsl.UNITS;
+      if (counts[key]) this.batches.push({ from, count: counts[key], large: key < sets ? 0 : 1, pictures: pictures.slice(first, first + glsl.UNITS) });
     }
     const out = this.records.image.data as unknown as Float32Array;
-    this.batches = [];
-    let batch: Batch | null = null;
-    for (let i = 0; i < m; i++) {
-      const s = order[i], k = s * DRAWN, w = what[list.layer[s]]!, o = i * 16;
-      if (!batch) this.batches.push((batch = { from: i, count: 0, pictures: [] }));
-      let unit = 31;
-      if (w.texture) {
-        unit = batch.pictures.indexOf(w.texture);
-        if (unit < 0) {
-          if (batch.pictures.length === glsl.UNITS) this.batches.push((batch = { from: i, count: 0, pictures: [] }));
-          unit = batch.pictures.push(w.texture) - 1;
-        }
-      }
-      batch.count++;
+    for (let j = 0; j < m; j++) {
+      const s = kept[j], k = s * DRAWN, w = what[list.layer[s]]!, o = next[big[j] * sets + w.set]++ * 16;
       out[o] = D[k]; out[o + 1] = D[k + 1]; out[o + 2] = D[k + 2]; out[o + 3] = D[k + 7];
       out[o + 4] = D[k + 3]; out[o + 5] = D[k + 4]; out[o + 6] = D[k + 5]; out[o + 7] = D[k + 6];
       out[o + 8] = D[k + 9]; out[o + 9] = D[k + 10]; out[o + 10] = D[k + 11]; out[o + 11] = D[k + 12];
-      out[o + 12] = D[k + 8]; out[o + 13] = D[k + 13]; out[o + 14] = w.code | (unit << 4); out[o + 15] = w.fade;
+      out[o + 12] = D[k + 8]; out[o + 13] = D[k + 13]; out[o + 14] = w.code; out[o + 15] = w.fade;
     }
     if (m) this.records.needsUpdate = true;
     return m;
@@ -379,20 +414,8 @@ export class Picture {
       renderer.render(this.land, this.camera);
     }
     if (into === this.canvases) [this.drawn, this.before] = [key, this.now];
-    this.pass(this.copy, into.land.texture, into.light);
-    if (this.batches.length) {
-      this.batches.forEach((b, i) => {
-        const m = (this.spriteMeshes[i] ??= this.spriteMesh());
-        m.geometry.setDrawRange(b.from * 6, b.count * 6);
-        const u = m.material.uniforms;
-        u.sprites.value = this.records;
-        u.sceneDepth.value = into.land.depthTexture;
-        u.pictures.value = Array.from({ length: glsl.UNITS }, (_, k) => b.pictures[k] ?? b.pictures[0] ?? frame.noise.value);
-      });
-      this.spriteMeshes.forEach((m, i) => { m.visible = i < this.batches.length; });
-      renderer.setRenderTarget(into.light);
-      renderer.render(this.spriteScene, this.camera);
-    }
+    if (this.batches.length) this.sprinkle(into);
+    else this.pass(this.copy, into.land.texture, into.light);
     let from = into.light;
     for (const m of into.mips) {
       this.pass(this.down, from.texture, m, from);
@@ -401,6 +424,38 @@ export class Picture {
     for (let i = into.mips.length - 1; i > into.before; i--) this.pass(this.up, into.mips[i].texture, into.mips[i - 1], into.mips[i]);
     this.final.uniforms.bloom.value = into.mips[into.before].texture;
     this.pass(this.final, into.light.texture, target);
+  }
+  /** The sprites on the land: each group adds up in its own target, and both are laid over the land in one pass. */
+  private sprinkle(into: Canvases): void {
+    const { renderer } = this, u = this.mix.uniforms;
+    this.batches.forEach((b, i) => {
+      const m = (this.spriteMeshes[i] ??= this.spriteMesh());
+      m.geometry.setDrawRange(b.from * 6, b.count * 6);
+      const own = m.material.uniforms;
+      own.sprites.value = this.records;
+      own.sceneDepth.value = into.land.depthTexture;
+      own.every.value = b.large + 1;
+      own.pictures.value = Array.from({ length: glsl.UNITS }, (_, k) => b.pictures[k] ?? b.pictures[0] ?? this.frame.noise.value);
+    });
+    // sums begin with nothing
+    renderer.setClearColor(0x000000, 0);
+    let groups = 0;
+    for (const which of [0, 1] as const) {
+      // a group without sprites costs nothing
+      const target = this.batches.some((b) => b.large === which) ? into.group(which) : null;
+      [u[which ? 'large' : 'small'].value, u[which ? 'largeGone' : 'smallGone'].value] = target?.textures ?? [null, null];
+      if (!target) continue;
+      groups |= 1 << which;
+      this.spriteMeshes.forEach((m, i) => { m.visible = this.batches[i]?.large === which; });
+      renderer.setRenderTarget(target);
+      renderer.clear(true, false, false);
+      renderer.render(this.spriteScene, this.camera);
+    }
+    renderer.setClearColor(0x000000, 1);
+    u.groups.value = groups;
+    u.sceneDepth.value = into.land.depthTexture;
+    u.farthest.value = this.farthest;
+    this.pass(this.mix, into.land.texture, into.light);
   }
   /** The parts of the picture in which somebody stands otherwise than when it was drawn last. */
   private changed(view: View, { width, height }: Canvases): Box[] {
@@ -416,8 +471,9 @@ export class Picture {
   private spriteMesh(): Mesh<BufferGeometry, RawShaderMaterial> {
     const material = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: glsl.SPRITE_VS, fragmentShader: glsl.SPRITE_FS, side: DoubleSide, depthTest: false, depthWrite: false,
-      uniforms: { ...this.frame, sprites: { value: null }, sceneDepth: { value: null }, pictures: { value: [] } },
-      blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+      uniforms: { ...this.frame, sprites: { value: null }, sceneDepth: { value: null }, pictures: { value: [] }, every: { value: 1 } },
+      // all add up, so no sprite has to come before another
+      blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor,
     });
     const m = new Mesh(new BufferGeometry(), material);
     m.frustumCulled = false;
@@ -437,6 +493,7 @@ export class Picture {
   still(view: View, lights: LightNow[], width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
     const canvases = new Canvases(width, height, 4), target = new WebGLRenderTarget(width, height, { depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false });
     try {
+      if (this.given) this.arrange(width / height);
       this.draw(view, lights, canvases, target);
       const upside = new Uint8Array(width * height * 4), out = new Uint8ClampedArray(width * height * 4), row = width * 4;
       this.renderer.readRenderTargetPixels(target, 0, 0, width, height, upside);
@@ -452,7 +509,7 @@ export class Picture {
   /** Lets go of all that is on the graphics chip. What is drawn after comes there again by itself: so it is when the chip went away. */
   release(): void {
     for (const scene of [this.land, this.spriteScene, this.screen]) scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); for (const m of [o.material as RawShaderMaterial | RawShaderMaterial[]].flat()) m.dispose(); } });
-    for (const m of [this.copy, this.down, this.up, this.final]) m.dispose();
+    for (const m of [this.copy, this.down, this.up, this.final, this.mix]) m.dispose();
     this.canvases?.dispose();
     this.records.dispose();
     this.frame.noise.value?.dispose();

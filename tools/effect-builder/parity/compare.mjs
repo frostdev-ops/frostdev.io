@@ -53,8 +53,8 @@ export async function compare(r) {
     for (let k = 0; k < out.count; k++) {
       const d = out.data.subarray(k * DRAWN, k * DRAWN + DRAWN), theirs = m.sprites[k];
       // the game's record holds places in steps of 1/131072 m, and three numbers for the size: a flat sprite's second one is its depth
-      const flat = numbers.layers[out.layer[k]].flat, side = Math.fround(theirs[flat ? 9 : 10]);
-      const ours = [out.layer[k], ...[0, 1, 2].map((i) => Math.round(d[i] * 131072) / 131072), d[3], d[4], d[5], d[6], d[7], ...(flat ? [side, d[8]] : [d[8], side]), d[9], d[10], d[11], d[12], d[13]];
+      const flat = numbers.layers[out.layer[k]].flat;
+      const ours = [out.layer[k], ...[0, 1, 2].map((i) => Math.round(d[i] * 131072) / 131072), d[3], d[4], d[5], d[6], d[7], ...(flat ? [d[14], d[8]] : [d[8], d[14]]), d[9], d[10], d[11], d[12], d[13]];
       seen++;
       const wrong = ours.findIndex((v, i) => !near(v, theirs[i], i));
       if (wrong < 0) { if (ours.every((v, i) => i < 4 || v === Math.fround(theirs[i]))) exact++; continue; }

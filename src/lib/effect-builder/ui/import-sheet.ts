@@ -121,8 +121,8 @@ export function importSheet(root: HTMLElement, studio: Studio, o: { begin(projec
     { value: true, name: 'Any color', about: 'A white copy. It takes the color you give the effect', draw: threeColors },
   ], (white) => change({ white }));
   const blends = looks<Choices['blend']>('Drawn as', [
-    { value: 'additive', name: 'Light', about: 'It shines: it makes what is behind it brighter. For magic, fire and glows', draw: (x) => x, adds: true, half: true },
-    { value: 'alpha', name: 'Matter', about: 'It covers what is behind it. For smoke, leaves, blades and drawings', draw: (x) => x, half: true },
+    { value: 'additive', name: 'Light', about: 'It shines and makes things brighter. For magic, fire and glows', draw: (x) => x, adds: true, half: true },
+    { value: 'alpha', name: 'Matter', about: 'It hides by how solid it is. For smoke, leaves, blades and drawings', draw: (x) => x, half: true },
   ], (blend) => change({ blend }));
 
   const sizes = [64, 128, 256, 512, 1024, 2048].map((size) => h('button', { type: 'button', 'data-size': size, 'aria-label': `At most ${size} points`, on: { click: () => ((sized = true), change({ size })) } }, String(size)));

@@ -2,6 +2,9 @@
 //
 //   node shoot.mjs <list.json> <out folder>
 //
+// Beside a film of the same effect ("film" in the list), places, sizes, colors and timing compare. Where see-through sprites lie over each other the two
+// differ on purpose: the film tool sorts them far to near, the game and this engine mix them.
+//
 // SOFT=1: without a graphics chip, the browser works the picture out itself (slow, and good enough to see that everything is there).
 //
 // list.json: [{ name, steps: [[use, {step fields}]], at: seconds, look: the project's stage ({ sky, ground, caster }), width, height, camera: { target, az, el, distance }, film: see page.ts }]

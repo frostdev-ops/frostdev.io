@@ -73,7 +73,7 @@ function pictureAdvice(picture: OwnPicture, layer: Layer, say: (message: string,
   }
   if (seen.trailing === columns * rows) say('its picture is completely see-through, so nothing shows.');
   else if (seen.trailing) say(`the last ${seen.trailing > 1 ? `${seen.trailing} frames of its sheet are` : 'frame of its sheet is'} empty, and Kiln plays every frame: the sprite is gone for that long.`);
-  if (!additive && seen.corners === 'black') say('its picture has a black background and this layer covers what is behind it, so black squares show. Let the layer add light, or bring the picture in again with black see-through.');
+  if (!additive && seen.corners === 'black') say('its picture has a black background and this layer covers, so black squares show. Let the layer add light, or bring the picture in again with black see-through.');
   else if (additive && seen.corners === 'white') say('its picture has a white background and this layer adds light, so white squares show. Bring the picture in again with white see-through.');
   else if (!additive && seen.solid) say('its picture has no see-through places, so every sprite is a square.');
 }

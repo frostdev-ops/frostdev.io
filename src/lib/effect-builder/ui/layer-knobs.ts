@@ -173,7 +173,7 @@ function layerPanel(studio: Studio, pictures: Pictures, { shelf, unfolded }: Way
 
   // ---- the rest
   const more = fold('More', 'blend, roll, delay, frames',
-    bind(pick({ label: 'Drawn as', tip: 'Light adds to what is behind it. Matter covers it', choices: [{ value: 'additive', label: 'light' }, { value: 'alpha', label: 'matter' }], change: (v) => (edit({ blend: v as Layer['blend'] }, 'blend'), done()) }), () => layer().blend ?? 'alpha'),
+    bind(pick({ label: 'Drawn as', tip: 'Light brightens, matter covers. The game doesn’t sort sprites: it mixes those that overlap, near or far, and a big one lies over all small ones', choices: [{ value: 'additive', label: 'light' }, { value: 'alpha', label: 'matter' }], change: (v) => (edit({ blend: v as Layer['blend'] }, 'blend'), done()) }), () => layer().blend ?? 'alpha'),
     bind(toggle({ label: 'Lit by the sun', tip: 'It gets dark at night. For dust, stone and leaves', change: (on) => (edit({ lit: on || undefined }, 'lit'), done()) }), () => layer().lit ?? false),
     bind(toggle({ label: 'Repeat', tip: 'The layer runs until it is stopped', change: (on) => (edit(on ? { loop: true, duration: layer().duration ?? 1 } : { loop: undefined }, 'loop'), done()) }), () => layer().loop ?? false),
     one({ label: 'Delay', tip: 'Seconds until the layer begins', min: 0, max: 5, most: 60, step: 0.01, unit: 's', scale: 'fine' }, () => layer().delay ?? 0, (v) => ({ delay: v || undefined })),

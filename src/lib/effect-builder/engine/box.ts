@@ -1,4 +1,5 @@
-// Which part of the picture somebody takes up, so that no more than that is drawn again when they move, and what of the ground lies in such a part.
+// Which part of the picture somebody takes up, so that no more than that is drawn again when they move, what of the ground lies in such a part, and how
+// much of the picture a sprite fills.
 import type { Body } from './figure.ts';
 import type { Tile } from './land.ts';
 import type { Frame } from './rig.ts';
@@ -18,6 +19,19 @@ export function reaches(body: Body, { position, joints, weights }: Skin): Float3
     far[joints[i]] = Math.max(far[joints[i]], Math.hypot(position[v] - x, position[v + 1] - y, position[v + 2] - z));
   }
   return far;
+}
+/** How much of the picture, from 0 to 1, a ball takes up along one direction: c its middle beside the line of sight that way, z ahead, and it lies all in front.
+    lens: how far the picture reaches that way (cot of half the angle it takes in). */
+function span(c: number, z: number, r: number, lens: number): number {
+  const t = Math.sqrt(c * c + z * z - r * r), on = (side: number): number => Math.min(Math.max(side * lens * 0.5 + 0.5, 0), 1);
+  return on((t * c + r * z) / (t * z - r * c)) - on((t * c - r * z) / (t * z + r * c));
+}
+/** Whether a sprite counts as large, as the game tells them apart: a ball round it, as wide as its longest side, fills a quarter of the picture or more
+    both ways. So a long thin one can be large too. x, y, z: its middle as seen from the eye (right, up, ahead), meters. */
+export function large(x: number, y: number, z: number, longest: number, lensX: number, lensY: number): boolean {
+  const r = Math.SQRT1_2 * longest;
+  // at the eye it could fill anything
+  return z < r + 0.1 || (span(x, z, r, lensX) >= 0.25 && span(y, z, r, lensY) >= 0.25);
 }
 /** Balls round the joints as they stand. Each point of the skin lies between those of its joints. far: there is no skin yet */
 export const held = (joints: readonly Frame[], far?: Float32Array): Ball[] => joints.map(([x, y, z, at], k) => [...at, (far?.[k] ?? 0) * Math.max(long(x), long(y), long(z))]);
