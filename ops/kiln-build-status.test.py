@@ -21,10 +21,10 @@ class Engine(unittest.TestCase):
             self.addCleanup(setattr, kbs, name, getattr(kbs, name))
             setattr(kbs, name, value)
 
-    def run_dir(self, name='release-0123abcd-1', target='release:' + V, events=(), state=None, t=T, **request):
+    def run_dir(self, name='release-0123abcd-1', target='release', events=(), state=None, t=T, version=V, **request):
         d = os.path.join(self.tmp.name, name)
         os.makedirs(d)
-        files = {'request.json': {'target': target, 't': t, **request}, 'state.json': state or {'home': 'hz9'},
+        files = {'request.json': {'target': target, 't': t, **({'version': version} if version is not None else {}), **request}, 'state.json': state or {'home': 'hz9'},
                  'plan.json': {'version': V, 'began': iso(t), 'forecast_s': 1000,
                                'steps': [{'step': s, 'kind': k, 'est_s': e, 'why': 'SECRET why'} for s, k, e in STEPS]}}
         for n, doc in files.items():
@@ -77,10 +77,12 @@ class Engine(unittest.TestCase):
         self.assertEqual((doc['state'], doc['elapsedSeconds']), ('stopped', 60))
 
     def test_only_a_real_release_counts(self):
-        self.run_dir('release-0123abcd-1', target='release')
+        self.run_dir('release-0123abcd-1', version=None)
         self.run_dir('release-0123abcd-2', cold=True)
         self.run_dir('release-0123abcd-3', ahead=True)
-        self.run_dir('release-0123abcd-4', target='release:../../x')
+        self.run_dir('release-0123abcd-4', version='../../x')
+        self.run_dir('release-0123abcd-6', target='release-gate')
+        self.run_dir('release-0123abcd-7', version=33)
         self.assertIsNone(kbs.engine_run())
         self.assertEqual(kbs.status(T)['state'], 'idle')
         self.run_dir('release-0123abcd-5', t=T + 1)

@@ -4,7 +4,7 @@
 Reads the newest release run's log on this PC (the "== stage (Ns)" lines tools/release/release.sh writes; for a build on a
 rented machine the copy tools/release/remote-build.sh keeps in work/remote/build.log), compares it with the last finished
 run for timing, and writes one small JSON file that the page polls. A release that Kiln's build engine makes (tools/run
-pipe run release:VERSION) has no such log: its plan and journal are read instead (engine_status).
+pipe run release --for VERSION) has no such log: its plan and journal are read instead (engine_status).
   https://frostdev.io/kiln/updates/build/status.json   (served from /opt/frostdev-downloads/kiln/updates/build/)
 Only stage names, times and the version go out: never a path, a commit, a host or a log line.
   ops/kiln-build-status.py            loop, upload every few seconds
@@ -579,8 +579,8 @@ def _busy(spans):
     return int(total)
 
 def engine_run():
-    """The folder of the newest run that builds a real release (release:VERSION). A test release, one built ahead or the
-    proof from nothing is nobody's release."""
+    """The folder of the newest run that builds a real release: its request names the version (--for). A test release, one
+    built ahead or the proof from nothing is nobody's release."""
     try:
         dirs = sorted((e for e in os.scandir(PIPE_RUNS) if e.name.startswith('release-') and e.is_dir()),
                       key=lambda e: e.stat().st_mtime, reverse=True)
@@ -589,11 +589,11 @@ def engine_run():
     best = None
     for e in dirs[:40]:
         r = _json(os.path.join(e.path, 'request.json'))
-        target = str(r.get('target', ''))
-        if target.startswith('release:') and VERSION.fullmatch(target[8:]) and not r.get('cold') and not r.get('ahead'):
+        version = r.get('version')
+        if r.get('target') == 'release' and isinstance(version, str) and VERSION.fullmatch(version) and not r.get('cold') and not r.get('ahead'):
             began = _num(r.get('t'), 0)
             if best is None or began > best[0]:
-                best = (began, e.path, target[8:])
+                best = (began, e.path, version)
     return best
 
 def engine_status(d, version, began, now, live):
