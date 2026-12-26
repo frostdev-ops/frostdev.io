@@ -1,8 +1,391 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 36,
+  "count": 37,
   "releases": {
+    "dev-33-36": {
+      "version": "0.2.0-dev.33.36",
+      "id": "dev-33-36",
+      "short": "dev.33.36",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-26",
+      "title": "Large mods start sooner, body parts from mods",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods, with bug fixes only. Mod API 0.2.79, unchanged.",
+      "apiVersion": "0.2.79",
+      "apiUnchanged": true,
+      "changeCount": 20,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "If your mod cancels the Join CharacterLookChanging of a look that arrives late,",
+        "A saved look that Kiln can't read is never written over",
+        "Ui.Crafting.AddTab with no recipes, then AddSubcategoryTo",
+        "Player.SteamId now comes from the player's own connection, also when several people join at o…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.36",
+      "lead": [
+        "A patch for Kiln, the framework for Enshrouded mods, with bug fixes only. Mod API 0.2.79, unchanged.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "starting-the-game",
+          "kind": "other",
+          "title": "Starting the game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "The game should no longer end at the start when Ultimate ASI Loader is in the game folder",
+                  "body": "If a DLL from another loader does end it, `kiln.log` and the launcher now name that DLL."
+                },
+                {
+                  "lead": "With large mods, the game and a server should start much sooner",
+                  "body": "Kiln now reads each mod package far fewer times and checks its files on several processor cores."
+                },
+                {
+                  "lead": "Pressing Play with large mods installed",
+                  "body": "should be much faster, too: the launcher now reads each mod once instead of several times. It still checks every file."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "your-characters",
+          "kind": "other",
+          "title": "Your characters",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A character's look from a mod",
+                  "body": "should no longer get lost when a mod refuses or changes it while the character loads, or when Kiln can't read it."
+                },
+                {
+                  "lead": "A mod that makes a character's arms, legs or body longer or shorter",
+                  "body": "should now really show it. Until now the lengths were saved but never drawn."
+                },
+                {
+                  "lead": "Body parts that a mod adds in places of their own,",
+                  "body": "such as a tail, should now show up on your character, and the pieces of the body that the mod hides under them should be hidden. The character in the inventory keeps its normal body."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "menus-and-keys",
+          "kind": "other",
+          "title": "Menus and keys",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "In a crafting tab that a mod adds,",
+                  "body": "the first heading should now show its own name instead of \"Unassorted\". The same goes for the crafting menu of a mod's own station."
+                },
+                {
+                  "lead": "Key bindings page",
+                  "body": "the text about shared keys now says to change a key in the list. It used to tell you to pick one in a box that can't be clicked."
+                },
+                {
+                  "lead": "Keys that belong to mods",
+                  "body": "should no longer stop working after you close a Kiln window while typing in it."
+                },
+                {
+                  "lead": "Creative menu: taking *Skill Point",
+                  "body": "* should now give you skill points to spend. Until now nothing came of it. It also works with a full backpack, and the menu tells you when the game has no more to give. The list no longer shows 77 entries of the game that aren't items, such as eye colours."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "controllers",
+          "kind": "other",
+          "title": "Controllers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A wired DualSense",
+                  "body": "a mod's rumble longer than about five seconds should now play to its end, and the game's own haptics should keep working after it. Thanks to zetsubou-io, who found and measured both."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pictures-and-shapes-in-the-world",
+          "kind": "other",
+          "title": "Pictures and shapes in the world",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Pictures, panels and shapes that a mod places in the world",
+                  "body": "should no longer trail behind when you turn or move."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servers",
+          "kind": "other",
+          "title": "Servers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Players should no longer get another player's Steam ID",
+                  "body": "After a connection that Steam had accepted but that never got into the game, each player who joined got the ID of the one before, until the server was restarted. Kiln's admin check was right, but bans, permission groups and mods that go by Steam ID could take the wrong player."
+                },
+                {
+                  "lead": "A dedicated server with ShroudForge mods",
+                  "body": "should no longer end with code 1 now and then when it is stopped."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "creatures",
+          "kind": "other",
+          "title": "Creatures",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A creature that a mod takes over in the middle of a fight",
+                  "body": "should be able to turn again."
+                },
+                {
+                  "body": "**Pets** should no longer be put on tar, lava or deadly fog when there is safe ground close by."
+                },
+                {
+                  "lead": "Getting off a mod's creature that lies or flies tilted",
+                  "body": "should no longer put you into the ground for a moment."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "your-worlds",
+          "kind": "other",
+          "title": "Your worlds",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Kiln should no longer warn about missing content",
+                  "body": "for things a mod never saves in your world."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "on-a-server-you-joined",
+          "kind": "other",
+          "title": "On a server you joined",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Steering your glider with the movement keys,",
+                  "body": "where a mod turns that on, should now work smoothly, without your own game pulling the nose back."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mod-authors",
+          "kind": "authors",
+          "title": "Mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "If your mod cancels the `Join` `CharacterLookChanging` of a look that arrives late,",
+                  "body": "the look only doesn't show. It stays saved, and the next join offers it again. A look set before the character is known is joined with the saved one, and the saved one wins."
+                },
+                {
+                  "lead": "A saved look that Kiln can't read is never written over",
+                  "body": "`kiln.log` says so once. If a later change has to be saved, the old text is first kept beside it as `look-unreadable`."
+                },
+                {
+                  "lead": "`Ui.Crafting.AddTab` with no recipes, then `AddSubcategoryTo`",
+                  "body": "every list should now be headed with its own label. If you gave the tab a list of its own to get around that, you no longer need it, and it still works."
+                },
+                {
+                  "body": "**`Player.SteamId`** now comes from the player's own connection, also when several people join at once, and a player who leaves should keep theirs in the event instead of 0. What your mod saved under a wrong ID stays there (kiln#465)."
+                },
+                {
+                  "lead": "`PlayerRules.GlideSteer`",
+                  "body": "a joined player's own game should now steer the glider too, not only the server."
+                },
+                {
+                  "lead": "ShroudForge mods",
+                  "body": "once the game starts closing Steam, `runtime.network` answers as unavailable."
+                },
+                {
+                  "lead": "`kiln.creature_control`",
+                  "body": "once an input lease is `Active` and no action runs, the body should get back the `CanMove` and `CanRotate` that its AI had taken, as far as the creature's features allow. Wildlife gets `CanRotate`. `ai_switch` or `AiEnabled = false` alone still doesn't hand over movement: take a lease for that."
+                },
+                {
+                  "lead": "Body lengths, bone clips and bone turns",
+                  "body": "(`BodyProportions` and the bone layer) should now reach a player's own bones. `kiln.log` says once that lengths are drawn, or why they can't be."
+                },
+                {
+                  "lead": "`bodyPlaces`, `bodyParts` with a `place`, and `bodyRegions`",
+                  "body": "should now draw. Kiln had left them off on every game build. If the game refuses a call, `kiln.log` names it. The character in the inventory and `Ui.CreateEntityPreview` show the body without the parts, and without what the parts hide."
+                },
+                {
+                  "body": "**Templates defined with `DoNotSave`** are no longer written into the world's record of missing content before Kiln knows that they are never saved. If the world is saved before Kiln knows, they are written, and taken out again later."
+                },
+                {
+                  "body": "**`Render.Camera`, `RenderFrameEvent.Camera` and `Render.WorldToScreen`** now give the camera of the frame being drawn, with camera shake and the real field of view. Before, they were one frame behind."
+                },
+                {
+                  "lead": "A surface placed at the crosshair's point on rough stone",
+                  "body": "can be partly covered, because the game's own ray meets the flat wall behind the relief. Raise `SurfacePass.DepthBias` to about `0.15f`; the docs explain it."
+                },
+                {
+                  "lead": "Players pulled back in their own world",
+                  "body": "once a minute at most, `kiln.log` says how often the player was moved by more than 0.25 m, how far at most, and which handler took longest in the step before. By the game's own code, a single server step over about 67 ms can pull the player back, so keep handlers short."
+                },
+                {
+                  "lead": "`FlightVelocity.Attitude`",
+                  "body": "a body now keeps its nose and roll for 0.1 s after its last order (at least one whole step) before Kiln levels it. At the end of a ride the orders of one step are lost, and Kiln used to tip the body, and a rider seated away from its feet, in that step. If your mod leans the body further there to make up for it, take that out."
+                },
+                {
+                  "lead": "`Items.Give` and `GiveOrDrop` with `Token_SkillPoint`",
+                  "body": "should now give a player skill points through `Progression.GiveSkillPoints`. The item itself does nothing in any inventory. A chest is refused, and it is never dropped."
+                },
+                {
+                  "lead": "Things that work now without asking you for anything",
+                  "body": "Kiln had held these back on current game builds:",
+                  "children": [
+                    {
+                      "body": "the rules for how many altars count for a base (`rules.base_count`, `rules.altar_classes.uncounted`);"
+                    },
+                    {
+                      "body": "`NativeTaming.PlaceBait` on a server and in a hosted world (still experimental, `KILNX002`);"
+                    },
+                    {
+                      "body": "`Queries.CheckBodyPlacement` with `FullClearance`: free ground is now a `Candidate` with the reason `RegisteredCollidersOnly`. A body that appears in the same step isn't seen, so ask again a step later if that matters;"
+                    },
+                    {
+                      "body": "the `hit` rules of Shrouded Engine Tweaks mods;"
+                    },
+                    {
+                      "body": "32 Gate fields and actions of `localPlayer`, `inventoryState`, `itemState`, `playerState` and `creatureState.relations`."
+                    },
+                    {
+                      "body": "the registry fields `abilities.costs[]` for `stamina`, `fuel`, `fuelCharges` and `specialAbility`, `movement.slope.steepFloor` and `perks.damage.healing`."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Registry fields that this version of the game never reads",
+                  "body": "are now taken instead of refused, and `kiln.log` says once for each that nothing will come of it: `movement.slide.*`, `perks.damage.wood`, `stone`, `metal` and `explosion`, `items.fuel.burnTime`, `difficultyUi.durability` and `worldRefreshTime`, and `fog.height.*` at the start (while the game runs, fog height works as before)."
+                },
+                {
+                  "lead": "Start times",
+                  "body": "`kiln.log` gets a `start:` line for each part of a start that takes over two seconds. The same checks of your packages apply as before."
+                },
+                {
+                  "lead": "DLLs under `[late]` in `chain.ini`",
+                  "body": "now start before Kiln reads the mods' files ahead, and `kiln.log` names each one before it starts."
+                },
+                {
+                  "body": "**`kiln.log`** now says how many mods bring quests or NPCs of their own. The line is left out when there are none."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "the saved look that a mod refuses or changes while the character loads"
+                },
+                {
+                  "body": "the headings of a mod's crafting tab, and of the menu of a mod's own station"
+                },
+                {
+                  "body": "the start beside Ultimate ASI Loader with a real game on Windows (the start itself was tried on Windows, without the game's own window)"
+                },
+                {
+                  "body": "the shorter start on a real PC, and the launcher's faster Play with large mods (both measured on rented machines)"
+                },
+                {
+                  "body": "a character's changed body lengths"
+                },
+                {
+                  "body": "body parts in places of their own, and hidden pieces of the body"
+                },
+                {
+                  "body": "mod keys after a Kiln window closed while typing"
+                },
+                {
+                  "body": "pets beside tar, lava and deadly fog"
+                },
+                {
+                  "body": "pictures and shapes in the world while you turn or move"
+                },
+                {
+                  "body": "turning a creature that a mod took over in the middle of a fight"
+                },
+                {
+                  "body": "glider steering in a joined world"
+                },
+                {
+                  "body": "skill points taken from the creative menu"
+                },
+                {
+                  "body": "the longer rumble and the haptics on a real DualSense"
+                },
+                {
+                  "body": "players' Steam IDs after a dropped connection (tried with the lines of a real server's log)"
+                },
+                {
+                  "body": "getting off a tilted creature in a real game (measured on servers without the repair)"
+                },
+                {
+                  "body": "everything in the list of things Kiln had held back"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-35": {
       "version": "0.2.0-dev.33.35",
       "id": "dev-33-35",

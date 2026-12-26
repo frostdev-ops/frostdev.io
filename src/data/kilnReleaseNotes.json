@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.35",
-  "latestId": "dev-33-35",
-  "totalCount": 164,
+  "latestVersion": "0.2.0-dev.33.36",
+  "latestId": "dev-33-36",
+  "totalCount": 165,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 36,
-      "latest": "0.2.0-dev.33.35",
-      "latestId": "dev-33-35",
-      "latestDate": "2026-12-25",
+      "count": 37,
+      "latest": "0.2.0-dev.33.36",
+      "latestId": "dev-33-36",
+      "latestDate": "2026-12-26",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.36",
+      "id": "dev-33-36",
+      "short": "dev.33.36",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-26",
+      "title": "Large mods start sooner, body parts from mods",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods, with bug fixes only. Mod API 0.2.79, unchanged.",
+      "apiVersion": "0.2.79",
+      "apiUnchanged": true,
+      "changeCount": 20,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "If your mod cancels the Join CharacterLookChanging of a look that arrives late,",
+        "A saved look that Kiln can't read is never written over",
+        "Ui.Crafting.AddTab with no recipes, then AddSubcategoryTo",
+        "Player.SteamId now comes from the player's own connection, also when several people join at o…"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.36"
+    },
     {
       "version": "0.2.0-dev.33.35",
       "id": "dev-33-35",
