@@ -3,7 +3,7 @@ title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
 status: "works"
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
 **A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
@@ -34,6 +34,9 @@ The policy is separate for client and server, in `kiln/kiln.json`:
 Since 0.2.0-dev.32.8, the launcher warns and backs up before starts where Kiln's mods are or may be off:
 **Vanilla**, **Without mods**, an unverified build under `verified-only`, and a start that may ask the question.
 
+This is on by default. **Back up saves before Play when mods change** under **Settings**, **Game & Kiln**, **Games**
+switches it off (since 0.2.0-dev.33.2). With it off, **Play** makes no copy of your saves, so keep a backup of your own.
+
 The copy holds your saves **and Kiln's own records of each world**. On the **Saves** page, press **Backups** at the top to jump to the list and look for
 **before a start without mods** or **before an unverified start**. If the backup fails, the game does not start.
 The oldest recovery backup marked as a start without mods is kept until you delete it. Kiln copies the saves;
@@ -46,6 +49,15 @@ game folder. In the **Backups** box on the **Saves** page it shows as **before a
 a later Steam start of that version has no backup before the question. Kiln keeps the newest 3, and skips a copy
 bigger than 4 GiB or one that would leave less than 2 GiB free (kiln.log says so). For a modded world, keep its mods
 on, or wait for a Kiln update that verifies the game version.
+
+**A copy when a mod is missing** (since 0.2.0-dev.33.23). When a world was saved with chests or other placed things
+from a mod that this start does not have (removed, switched off, failed, or one of its blocks refused), Kiln copies the
+world before its first save. To bring them back, install the mod again and restore that copy from the **Backups** list
+(the **Saves** page, or a server's **Backups** page). `kiln.log` and **Doctor** name the missing mod and where the copy
+is. Tested with Kiln's own tests only, not yet on a live server or in a hosted world.
+
+**Items in chests** (since 0.2.0-dev.33.30). Items from a mod you switched off should now stay in the chests of worlds
+you host. They show as "[Missing: ...]" and come back when you switch the mod on again. Not yet seen in a real game.
 
 A start with **Without mods** also puts the game's clean data files back first, when Kiln or ShroudForge can prove that
 their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, not your saves, and it is not a backup. See
@@ -91,3 +103,6 @@ not know still copies the world to `kiln/backups/new-build/` in the server folde
 
 Stop the server before restoring. On its **Backups** page choose the copy marked **before mods off**. The launcher checks
 the files, backs up what it replaces, and restores the save and Kiln records together. Start with mods again.
+
+A restore of a server backup works completely or changes nothing (since 0.2.0-dev.33.29). What it replaces is kept in a
+`before-restore` folder, which you can also restore from the **Backups** list (since 0.2.0-dev.33.31).

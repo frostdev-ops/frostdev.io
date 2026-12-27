@@ -485,7 +485,8 @@ not verified when the build policy is verified-only, and **No** at the unverifie
 added, drops them as the world loads, and saves without them: about 30 seconds later they are gone (a mod's chests and
 what is in them, for one). So the launcher backs up first. Before every such start from the launcher (since
 0.2.0-dev.32.8) it copies your saves and Kiln's own records of each world (**Saves**, **Backups**, labelled "before a
-start without mods"). If that backup fails, the launcher does not start the game and says why. The oldest such backup is
+start without mods"). If that backup fails, the launcher does not start the game and says why. (If you switched off
+**Back up saves before Play when mods change** under **Settings**, **Game & Kiln**, **Games**, **Play** makes no copy.) The oldest such backup is
 kept until you delete it. A **No** answered in the game itself, after a start from Steam's Play button, cannot back up
 first, and the question says so. To keep a modded world, answer Yes (or Continue in the launcher), or wait for the Kiln
 update that verifies the new game version.
