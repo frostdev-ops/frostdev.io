@@ -121,7 +121,7 @@ public sealed class PlayerTests
         var mod = kiln.Load<MyMod.MyModMod>();
         kiln.Step();
         Assert.True(mod.IsLoaded, mod.Error ?? kiln.DumpLogs());
-        kiln.Players.Join("Ada");
+        kiln.Players.Join("Test player");
         kiln.Step();
         kiln.Run(() =>
         {

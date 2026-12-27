@@ -110,7 +110,8 @@ scrolls and mods share this room. The room for debuffs stays at 16. Where Kiln c
 stays, and a server owner keeps the game's limit with `"expandedRoom": false` in `kiln/config/content.json`.
 
 ```csharp
-BuffSlotBudgetResult room = Content.Buffs.GetSlotBudget(player);   // capability gamedata.buff_slot_budget
+if (!Capabilities.Is("gamedata.buff_slot_budget")) return;
+BuffSlotBudgetResult room = Content.Buffs.GetSlotBudget(player);
 if (room.Ok) Log.Info($"{room.Used} of {room.Capacity} effects in use");
 ```
 
