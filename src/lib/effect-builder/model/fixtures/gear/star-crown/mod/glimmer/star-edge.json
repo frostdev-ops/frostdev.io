@@ -1,0 +1,7 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"star-edge": ["blue-edge on=head up=0.1 motion=blue-edge-motion"]},
+  "motions": {"blue-edge-motion": {"size": [{"at": 0, "to": 1}, {"at": 1, "to": 1.4}]}},
+  "effects": {"blue-edge": {"seconds": 0, "where": "aura", "steady": true}},
+  "gear": {"star-crown": "star-edge"}
+}

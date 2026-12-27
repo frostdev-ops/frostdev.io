@@ -39,7 +39,7 @@ const both = (s: Shape): Shape => (x, y, z) => s(abs(x), y, z);
 
 /** A color in linear light. */
 type Paint = (x: number, y: number, z: number) => V3;
-interface Piece { shape: Shape; color: Paint; lo: V3; hi: V3; cell: number; bones: readonly number[]; mirrored?: true }
+interface Piece { shape: Shape; color: Paint; lo: V3; hi: V3; cell: number; bones: readonly number[]; mirrored?: true | 'left' }
 
 export interface Skin {
   position: Float32Array<ArrayBuffer>;
@@ -96,7 +96,7 @@ function* grow(piece: Piece, body: Body, out: Growing): Generator<void> {
     const next = body.parent.findIndex((p, c) => p === k && !(body === person && (c === SHOULDER || c === LEG))), from = body.rest[k];
     return [k, from, next >= 0 ? body.rest[next] : plus(from, ENDS_AT.get(body)?.[k] ?? minus(from, body.rest[body.parent[k]]))];
   });
-  const sides = piece.mirrored ? [1, -1] : [1];
+  const sides = piece.mirrored === 'left' ? [-1] : piece.mirrored ? [1, -1] : [1];
   for (let n = 0; n < at.length; n++) {
     const s = shape(...at[n]);
     if (abs(s) < cell) at[n] = minus(at[n], times(slope(at[n]), s));
@@ -106,7 +106,7 @@ function* grow(piece: Piece, body: Body, out: Growing): Generator<void> {
     const strong = near.map((x) => exp((near[0][0] - x[0]) / 0.018)), all = strong.reduce((a, b) => a + b, 0), weights = [0, 1, 2, 3].map((k) => Math.floor(((strong[k] ?? 0) / all) * 255));
     weights[0] += 255 - weights.reduce((a, b) => a + b, 0);
     for (const side of sides) {
-      const o = first + n + (side < 0 ? at.length : 0);
+      const o = first + n + (side < 0 && piece.mirrored === true ? at.length : 0);
       for (let c = 0; c < 3; c++) {
         out.position[o * 3 + c] = c ? p[c] : p[0] * side;
         out.normal[o * 3 + c] = c ? normal[c] : normal[0] * side;
@@ -128,8 +128,8 @@ function* grow(piece: Piece, body: Body, out: Growing): Generator<void> {
       const q = [find(0, 0), find(1, 0), find(1, 1), find(0, 1)];
       if (min(...q) < 0) continue;
       const [a, b, d, f] = here < 0 ? q : [q[0], q[3], q[2], q[1]];
-      out.index.push(first + a, first + b, first + d, first + a, first + d, first + f);
-      if (piece.mirrored) { const o = first + at.length; out.index.push(o + a, o + d, o + b, o + a, o + f, o + d); }
+      if (piece.mirrored !== 'left') out.index.push(first + a, first + b, first + d, first + a, first + d, first + f);
+      if (piece.mirrored) { const o = piece.mirrored === true ? first + at.length : first; out.index.push(o + a, o + d, o + b, o + a, o + f, o + d); }
     }
   }
   yield;
@@ -142,7 +142,7 @@ const ONE: V3 = [1, 1, 1], mixed = (a: V3, b: V3, t: number): V3 => between(a, b
 const inside = (k: number, s: Shape, x: number, y: number, z: number): number => unit(0.5 - s(x, y, z) / k);
 const plain = (color: V3): Paint => () => color;
 
-function* personPieces(): Generator<Piece> {
+function* personPieces(grip: number): Generator<Piece> {
   const r = person.rest, arm = r[ARM], elbow = r[FOREARM], wrist = r[WRIST], hip = r[LEG], knee = r[SHIN], foot = r[FOOT], toe = r[TOE], [d, palm] = armAxes(1), down = (p: V3, z: number): V3 => [p[0], p[1], p[2] - z];
   const skin: V3 = [0.48, 0.335, 0.245], hair: V3 = [0.066, 0.045, 0.032], cloth: V3 = [0.19, 0.208, 0.232], leather: V3 = [0.105, 0.072, 0.048];
   const skull = join(0.045, egg([0, 1.7, 0.006], [0.074, 0.098, 0.094]), egg([0, 1.64, 0.038], [0.053, 0.06, 0.058]), egg([0, 1.602, 0.078], [0.021, 0.015, 0.018]), both(egg([0.045, 1.668, 0.056], [0.02, 0.016, 0.024])));
@@ -185,7 +185,22 @@ function* personPieces(): Generator<Piece> {
   const at = (x: number, y: number, z: number): V3 => plus(plus(plus(wrist, [0, 0, x]), times(d, y)), times(palm, z));
   const fingers = [0.066, 0.075, 0.07, 0.054].map((l, k) => { const x = 0.0285 - 0.0187 * k, b = at(x * 1.1, 0.086 + l * 0.52, 0.008); return join(0.004, stick(at(x, 0.086, 0.001), b, 0.0092, 0.0082), stick(b, at(x * 1.12, 0.086 + l * 0.93, 0.024), 0.0082, 0.0068)); });
   const thumb = join(0.008, stick(at(0.022, 0.018, 0.004), at(0.05, 0.05, 0.014), 0.014, 0.0105), stick(at(0.05, 0.05, 0.014), at(0.06, 0.082, 0.022), 0.0102, 0.008));
-  yield { shape: join(0.009, brick(at(0, 0.05, 0), [[0, 0, 1], d, palm], [0.026, 0.034, 0.003], 0.0125), stick(at(0, -0.055, 0), at(0, 0.022, 0), 0.025, 0.024), ...fingers, thumb), color: plain(skin), lo: [0.45, 0.8, -0.09], hi: [0.72, 1.08, 0.09], cell: 0.0064, bones: [FOREARM, WRIST], mirrored: true };
+  // The handle runs through y 0.075, z 0.03 in these axes. Curl the four fingers past it and bring the thumb round the other side.
+  const curled = fingers.map((_, k) => {
+    const x = 0.0285 - 0.0187 * k, a = at(x, 0.076, 0.001), b = at(x, 0.103, 0.018), c = at(x, 0.098, 0.047), e = at(x, 0.072, 0.058);
+    return join(0.003, stick(a, b, 0.011, 0.01), stick(b, c, 0.01, 0.009), stick(c, e, 0.009, 0.008));
+  });
+  const bent = join(0.007, stick(at(0.026, 0.019, 0.004), at(0.043, 0.048, 0.044), 0.016, 0.012), stick(at(0.043, 0.048, 0.044), at(0.016, 0.076, 0.067), 0.012, 0.009));
+  function hand(closed: boolean, mirrored?: Piece['mirrored']): Piece {
+    const base = brick(at(0, closed ? 0.043 : 0.05, 0), [[0, 0, 1], d, palm], [0.026, closed ? 0.032 : 0.034, 0.003], 0.0125);
+    const shape = join(closed ? 0.007 : 0.009, base, stick(at(0, -0.055, 0), at(0, 0.022, 0), 0.025, 0.024), ...(closed ? curled : fingers), closed ? bent : thumb);
+    return { shape, color: plain(skin), lo: [0.45, 0.8, -0.09], hi: [0.72, 1.08, 0.09], cell: closed ? 0.0036 : 0.0064, bones: [FOREARM, WRIST], mirrored };
+  }
+  if (!grip || grip === 3) yield hand(!!grip, true);
+  else {
+    yield hand(grip === 1);
+    yield hand(grip === 2, 'left');
+  }
   const shaft = join(0.02, stick(down(between(knee, foot, 0.4), 0.012), plus(foot, [0, 0.02, 0]), 0.07, 0.05), stick(down(between(knee, foot, 0.36), 0.012), down(between(knee, foot, 0.42), 0.012), 0.074, 0.074));
   const shoe = join(0.045, shaft, egg(plus(foot, [0, -0.045, -0.022]), [0.042, 0.05, 0.052]), stick(plus(foot, [0.002, -0.032, 0.03]), plus(toe, [0.002, 0.024, 0.03]), 0.046, 0.037), egg(plus(toe, [0.002, 0.012, 0.045]), [0.045, 0.036, 0.062]));
   yield { shape: above(0.01, shoe, [0, 0, 0], [0, 1, 0]), color: (_, y) => times(leather, y < 0.016 ? 0.45 : 1), lo: [0, -0.02, -0.14], hi: [0.22, 0.42, 0.24], cell: 0.013, bones: [SHIN, FOOT, TOE], mirrored: true };
@@ -210,8 +225,8 @@ function* animalPieces(): Generator<Piece> {
 }
 
 /** The skin of a figure. It takes a moment, so it is made in slices: go on until it is done. */
-export function* skinOf(body: Body): Generator<void, Skin> {
+export function* skinOf(body: Body, grip = 0): Generator<void, Skin> {
   const out: Growing = { position: [], normal: [], color: [], joints: [], weights: [], index: [] };
-  for (const piece of body === person ? personPieces() : animalPieces()) yield* grow(piece, body, out);
+  for (const piece of body === person ? personPieces(grip) : animalPieces()) yield* grow(piece, body, out);
   return { position: new Float32Array(out.position), normal: new Float32Array(out.normal), color: new Uint8Array(out.color), joints: new Uint8Array(out.joints), weights: new Uint8Array(out.weights), index: new Uint32Array(out.index) };
 }

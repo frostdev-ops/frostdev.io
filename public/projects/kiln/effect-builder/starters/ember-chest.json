@@ -1,0 +1,27 @@
+{
+  "format": 3,
+  "name": "Ember Chest",
+  "steps": [
+    {"id": "s1", "use": "ember-chest", "tint": null, "size": 1, "speed": 1, "brightness": 1, "count": 1, "at": 0, "for": null, "in": 0, "out": 0, "up": 0.014, "ahead": -0.027, "side": 0, "yaw": 0, "pitch": 0, "spin": 0, "along": null, "fly": null, "arc": 0, "on": "chest"}
+  ],
+  "own": {
+    "ember-chest": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {"rate": 10, "maxCount": 4, "lifetime": 0.2, "speed": 0, "size": 0.25, "roll": 164, "alpha": [0, 0.93, 0], "color": "#ff6318", "intensity": 4.12, "emissive": 1, "blend": "additive", "texture": "vfx/cracks.png", "sampler": "clamp", "faceCamera": false, "mesh": "quad"},
+          {"rate": 10, "maxCount": 4, "lifetime": 0.2, "speed": 0, "size": 0.25, "roll": 164, "alpha": [0, 0.93, 0], "color": "#ff6318", "intensity": 4.12, "emissive": 1, "blend": "additive", "texture": "vfx/cracks.png", "sampler": "clamp", "faceCamera": false, "mesh": "quad"},
+          {"rate": 10, "maxCount": 4, "lifetime": 0.2, "speed": 0, "size": 0.217, "alpha": [0, 0.83, 0], "color": "#ff530d", "intensity": 3.91, "emissive": 1, "blend": "additive", "texture": "vfx/cracks.png", "sampler": "clamp", "faceCamera": false, "mesh": "quad", "roll": 71},
+          {"rate": 10, "maxCount": 4, "lifetime": 0.2, "speed": 0, "size": 0.217, "alpha": [0, 0.83, 0], "color": "#ff530d", "intensity": 3.91, "emissive": 1, "blend": "additive", "texture": "vfx/cracks.png", "sampler": "clamp", "faceCamera": false, "mesh": "quad", "roll": 71},
+          {"rate": 54, "maxCount": 24, "lifetime": [0.28, 0.406], "speed": 0, "shape": {"box": [0.467, 0.029, 0.168]}, "size": [0.045, 0.119, 0.143], "alpha": [0, 0.56, 0.41, 0], "color": ["#ff8416", "#ff4009", "#872614"], "intensity": 2.59, "emissive": 1, "blend": "additive", "texture": "vfx/wisp.png", "sampler": "clamp", "flipbook": {"columns": 8, "rows": 8}, "roll": [-40, 40]},
+          {"rate": 57, "maxCount": 40, "lifetime": [0.329, 0.667], "speed": 0, "shape": {"box": [0.462, 0.055, 0.211]}, "size": [0.028, 0.019, 0.007], "alpha": [0.53, 1, 0.79, 0], "color": ["#ffdc65", "#ff760b", "#ff2906"], "intensity": 5.2, "emissive": 1, "blend": "additive", "texture": "vfx/glow.png", "sampler": "clamp"}
+        ],
+        "light": {"color": "#ff6311", "radius": 0.73, "brightness": 0.37, "fadeIn": 0.2, "fadeOut": 0.3}
+      },
+      "names": ["Chest cracks", "Back cracks", "Lower chest cracks", "Lower back cracks", "Shoulder heat", "Rising sparks"],
+      "keys": [{"stay": 1, "place": [{"at": 0, "to": [0, 0.078, 0.138]}]}, {"stay": 1, "place": [{"at": 0, "to": [0, 0.078, -0.127]}]}, {"stay": 1, "place": [{"at": 0, "to": [0, -0.063, 0.118]}]}, {"stay": 1, "place": [{"at": 0, "to": [0, -0.063, -0.11]}]}, {"stay": 0.53, "place": [{"at": 0, "to": [0, 0.211, 0]}], "rise": 0.178}, {"stay": 0.34, "place": [{"at": 0, "to": [0, 0.214, 0]}], "rise": 0.45}]
+    }
+  }
+}

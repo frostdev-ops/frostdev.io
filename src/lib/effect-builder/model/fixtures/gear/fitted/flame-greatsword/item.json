@@ -1,0 +1,1 @@
+{"item": "flame-greatsword", "kind": "weapon", "vfx": {"name": "flame-blade", "offset": [0, 0.8804, 0]}, "why": "This should work with Kiln alone.", "csharp": ""}

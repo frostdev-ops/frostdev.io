@@ -1,0 +1,26 @@
+{
+  "format": 3,
+  "name": "Frost Blade",
+  "steps": [
+    {"id": "s1", "use": "frost-blade", "tint": null, "size": 1, "speed": 1, "brightness": 1, "count": 1, "at": 0, "for": null, "in": 0, "out": 0, "up": 0.56, "ahead": 0, "side": 0, "yaw": 0, "pitch": 0, "spin": 0, "along": null, "fly": null, "arc": 0, "on": "weapon"}
+  ],
+  "own": {
+    "frost-blade": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {"rate": 15.854, "maxCount": 14, "lifetime": 0.82, "speed": 0, "shape": {"box": [0.01, 0.013, 0.008]}, "size": [0.075, 0.096, 0.106, 0.109], "alpha": [0.52, 0.74, 0.75, 0.69, 0.58, 0], "color": ["#2b87eb", "#47caff", "#d0ffff"], "intensity": 1.97, "emissive": 1, "blend": "alpha", "texture": "vfx/cloud.png", "sampler": "clamp", "roll": [-85, 85]},
+          {"rate": 15.854, "maxCount": 14, "lifetime": 0.82, "speed": 0, "shape": {"box": [0.01, 0.013, 0.008]}, "size": [0.075, 0.096, 0.106, 0.109], "alpha": [0.52, 0.74, 0.75, 0.69, 0.58, 0], "color": ["#2b87eb", "#47caff", "#d0ffff"], "intensity": 1.97, "emissive": 1, "blend": "alpha", "texture": "vfx/cloud.png", "sampler": "clamp", "roll": [-85, 85]},
+          {"rate": 17, "maxCount": 17, "lifetime": 0.9, "shape": {"box": [0.067, 0.018, 0.078]}, "size": [0.035, 0.054, 0.083, 0.117, 0.148, 0.159], "alpha": [0.31, 0.87, 0.91, 0.94, 0.88, 0.72, 0], "color": ["#257ab7", "#7de3ff", "#c5ffff"], "intensity": 1.86, "emissive": 1, "blend": "alpha", "texture": "vfx/spike.png", "sampler": "clamp", "roll": [156, 196], "speed": 0},
+          {"rate": 16, "maxCount": 11, "lifetime": [0.36, 0.606], "shape": {"box": [0.059, 0.69, 0.079]}, "size": [0.113, 0.246, 0.297], "alpha": [0.13, 0.57, 0.43, 0], "color": ["#a2e9fa", "#67a8de", "#73a9dc"], "intensity": 1.38, "emissive": 1, "blend": "alpha", "texture": "vfx/wisp.png", "flipbook": {"columns": 8, "rows": 8}, "sampler": "clamp", "roll": [-180, 180], "speed": 0},
+          {"rate": 13, "maxCount": 9, "lifetime": [0.34, 0.61], "speed": [0.1, 0.39], "shape": {"box": [0.12, 0.72, 0.06]}, "size": [0.047, 0.061, 0.017], "alpha": [0, 1, 1, 0.72, 0], "color": "#86dfff", "intensity": 2.6, "emissive": 1, "blend": "alpha", "texture": "vfx/crystal.png", "flipbook": {"columns": 8, "rows": 8}, "sampler": "clamp", "roll": [-180, 180], "spread": "sphere", "gravity": -1.63},
+          {"rate": 18, "maxCount": 10, "lifetime": [0.22, 0.47], "speed": [0.19, 0.43], "shape": {"box": [0.12, 0.73, 0.12]}, "size": [0.018, 0.083, 0.017], "alpha": [0.25, 1, 0.75, 0], "color": "#b8fdff", "intensity": 4, "emissive": 1, "blend": "additive", "texture": "vfx/sparkle.png", "sampler": "clamp", "spread": "sphere", "roll": [-25, 25]}
+        ]
+      },
+      "names": ["Rime on the front", "Rime on the back", "Growing ice", "Cold breath", "Falling chips", "Snow stars"],
+      "keys": [{"stay": 1, "place": [{"at": 0, "to": [-0.039, -0.399, 0.038]}, {"at": 1, "to": [-0.019, 0.402, 0.028]}]}, {"stay": 1, "place": [{"at": 0, "to": [0.039, -0.399, -0.038]}, {"at": 1, "to": [0.019, 0.402, -0.028]}]}, {"stay": 0.95, "place": [{"at": 0, "to": [0, -0.37, 0.023]}, {"at": 1, "to": [0, 0.408, 0.023]}], "rise": -0.083}, {"stay": 0.14, "rise": -0.41}, null, null]
+    }
+  }
+}

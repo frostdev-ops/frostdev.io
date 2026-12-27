@@ -1,6 +1,7 @@
 // Words in, words out: the library's text for a play, as its Words.cs and Catalog.cs read it and its gallery writes it.
 // What comes one after the other (">") becomes times, so that every step of the project has a time of its own.
-import type { Library, Project, Step } from '../types.ts';
+import type { Library, On, Project, Step } from '../types.ts';
+import { isPart } from './gear.ts';
 import type { Problem } from './block.ts';
 import { effectNamed, isLine, METRES, sequenceNamed, tintOf, tintWord } from './library.ts';
 import { addStep, effectOf, newProject, ownOf, type StepChange } from './project.ts';
@@ -9,6 +10,7 @@ import { num, same } from './values.ts';
 /** A step as somebody wrote it: only what was said. */
 export interface Said {
   name: string;
+  on?: On;
   tint?: string;
   /** the color a sequence gave it; it holds until a tint is asked for */
   own?: string;
@@ -30,7 +32,7 @@ export interface Said {
   fly?: number;
   arc?: number;
 }
-type Numbered = Exclude<keyof Said, 'name' | 'tint' | 'own'>;
+type Numbered = Exclude<keyof Said, 'name' | 'tint' | 'own' | 'on'>;
 
 const ANY = -Infinity;
 /** word -> [the least it can be, what it wants] */
@@ -81,7 +83,10 @@ function readStep(library: Library, line: string, problems: Problem[]): Said | n
     const word = (cut < 0 ? part : part.slice(0, cut)).toLowerCase();
     const value = cut < 0 ? '' : part.slice(cut + 1);
     const wrong = (why: string) => warn(problems, `"${short(`${said.name} ${part}`)}": ${why}`);
-    if (word === 'tint') {
+    if (word === 'on') {
+      if (isPart(value)) said.on = value;
+      else wrong('choose a part such as on=weapon or on=head.');
+    } else if (word === 'tint') {
       const tint = tintOf(library, value);
       if (tint) said.tint = tint;
       else wrong(`there is no color "${short(value)}". Write one like #40a0ff, or a name such as frost, holy or shadow.`);
@@ -97,7 +102,7 @@ function readStep(library: Library, line: string, problems: Problem[]): Said | n
     } else if (word === 'slot' || word === 'radius') wrong(`this page cannot show "${word}", so it is left out.`);
     else if (word === 'motion') wrong('a line of text cannot bring its keyframes along, so it is left out. Open the project file instead.');
     else if (MEANT.has(word)) wrong(`there is no "${word}". Write ${MEANT.get(word)}= instead.`);
-    else wrong(`there is no "${short(word)}". There are tint, ${Object.keys(NUMBERS).join(', ')}.`);
+    else wrong(`there is no "${short(word)}". There are on, tint, ${Object.keys(NUMBERS).join(', ')}.`);
   }
   return said;
 }
@@ -125,6 +130,7 @@ function inside(step: Said, outer: Said): Said {
   const scaled = (v?: number) => (v === undefined ? undefined : v * (outer.size ?? 1));
   return defined({
     name: step.name,
+    on: step.on ?? outer.on,
     own: step.own,
     tint: step.tint ?? outer.tint,
     size: times(step.size, outer.size),
@@ -157,6 +163,7 @@ function lasts(library: Library, step: Said, clock = 1): number {
 }
 
 const crosses = (library: Library, s: Said): boolean => {
+  if (s.on) return false;
   const info = effectNamed(library, s.name);
   return s.fly !== undefined || (info !== undefined && isLine(info.where));
 };
@@ -173,11 +180,11 @@ export function readSteps(library: Library, text: string, problems: Problem[], k
   // the words of the only effect before the first ">" hold for the whole text; its times are its own when something comes after it
   let play: Said = { name: '' };
   if (groups[0].length === 1 && !(added && groups.length === 1)) {
-    const { name, at, for: lifetime, in: fadeIn, out, along, fly, arc, ...look } = groups[0][0];
+    const { name, at, for: lifetime, in: fadeIn, out, along, fly, arc, on, ...look } = groups[0][0];
     const timing = { at, for: lifetime, in: fadeIn, out };
     const alone = groups.length === 1;
     play = defined({ ...look, ...(alone ? timing : {}), name: '' });
-    groups[0] = [defined({ name, along, fly, arc, ...(alone ? {} : timing) })];
+    groups[0] = [defined({ name, along, fly, arc, on, ...(alone ? {} : timing) })];
   }
 
   const expanded = groups.map((group) =>
@@ -202,7 +209,13 @@ export function readSteps(library: Library, text: string, problems: Problem[], k
     for (const step of group) {
       const s = { ...step };
       if (start || s.at !== undefined) s.at = start + (s.at ?? 0);
-      if (arrived && s.along === undefined && !crosses(library, s)) s.along = 1;
+      if (s.on && (s.along !== undefined || s.fly !== undefined || s.arc)) {
+        warn(problems, `"${s.name}" stays on the item, so its flight and place on the way are left out.`);
+        delete s.along;
+        delete s.fly;
+        delete s.arc;
+      }
+      if (!s.on && arrived && s.along === undefined && !crosses(library, s)) s.along = 1;
       let long = lasts(library, s, play.speed ?? 1);
       if (long === Infinity && g < expanded.length - 1) {
         warn(problems, `"${s.name}" runs until it is stopped, so nothing can come after it. It gets 2 seconds here (for=2000).`);
@@ -241,7 +254,7 @@ function closeTo(library: Library, name: string): string {
 export function changeOf(said: Said): StepChange {
   const { name: _, tint, own, ...rest } = said;
   // a height that is said is from the feet, also 0. In a step, 0 stands for none.
-  return { ...rest, ...(said.up === 0 ? { up: 0.01 } : {}), ...(tint || own ? { tint: tint ?? own } : {}) };
+  return { ...rest, ...(said.up === 0 && !said.on ? { up: 0.01 } : {}), ...(tint || own ? { tint: tint ?? own } : {}) };
 }
 
 /** A C# string literal's text. */
@@ -301,6 +314,7 @@ export function libraryName(library: Library, project: Project, use: string): st
 /** The words that differ from the effect as it was made, in the gallery's order. */
 export function stepWords(library: Library, name: string, step: Step): string {
   const out = [name];
+  if (step.on) out.push(`on=${step.on}`);
   if (step.tint) out.push(`tint=${tintWord(library, step.tint)}`);
   for (const k of ['size', 'speed', 'brightness', 'count'] as const) if (num(step[k]) !== '1') out.push(`${k}=${num(step[k])}`);
   for (const k of ['up', 'ahead', 'side'] as const) if (num(step[k]) !== '0') out.push(`${k}=${num(step[k])}`);

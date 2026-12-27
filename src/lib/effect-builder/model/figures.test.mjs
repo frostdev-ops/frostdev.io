@@ -6,12 +6,13 @@ import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { around, held, joined, reaches, seenIn } from '../engine/box.ts';
 import { Crew } from '../engine/crew.ts';
-import { Somebody } from '../engine/figure.ts';
+import { ARM, FOREARM, left, mount, Somebody, WRIST } from '../engine/figure.ts';
+import { inside, turnOf } from '../engine/rig.ts';
 import { groundNet } from '../engine/land.ts';
 import { known, partOf, placeAt } from '../engine/rules.ts';
 import { skinOf } from '../engine/skin.ts';
-import { axes, dot, minus } from '../engine/turn.ts';
-import { listOf } from './figures.ts';
+import { axes, dot, inverse, join, minus, turned } from '../engine/turn.ts';
+import { clipsOf, listOf } from './figures.ts';
 import * as moves from './moves.ts';
 import { readProject } from './share.ts';
 import { BODY_ROWS, SOCKETS, usualStage } from './staging.ts';
@@ -36,11 +37,37 @@ test('a figure stands as it does in Glimmer for desktop', () => {
         most = Math.max(most, off(got[k][3], at));
         joints++;
       }
-      assert.deepEqual(SOCKETS.filter((s) => one.socket(s, got)), sockets.map(([s]) => s).sort((a, b) => SOCKETS.indexOf(a) - SOCKETS.indexOf(b)));
-      for (const [s, at] of sockets) near(one.socket(s, got), at, 1e-3, `actor ${n} at ${ms} ms, ${s}`);
+      // Older desktop fixtures already contain the joint positions for the six new places.
+      const expected = new Map(sockets);
+      if (expected.has('right_hand') && !expected.has('hips')) {
+        for (const [s, j] of Object.entries({ hips: 1, right_knee: 11, left_knee: 19, right_foot: 12, left_foot: 20 })) expected.set(s, said[j]);
+        expected.set('left_arm', expected.get('left_hand'));
+      }
+      assert.deepEqual(SOCKETS.filter((s) => one.socket(s, got)), [...expected.keys()].sort((a, b) => SOCKETS.indexOf(a) - SOCKETS.indexOf(b)));
+      for (const [s, at] of expected) near(one.socket(s, got), at, 1e-3, `actor ${n} at ${ms} ms, ${s}`);
     }
   }
   if (more) console.log(`# ${joints} joints, the furthest one is ${most} m away`);
+});
+
+test('a shield stays in front of the left arm without changing the sword hand', () => {
+  const socket = mount('left_arm', true);
+  for (const clip of clipsOf('plain:person')) {
+    const actor = { model: 'plain:person', stance: 'plain:ready', scale: 1, moves: [moves.movement(clip.id, 10000)], holds: [['right_hand', 'plain:sword']] };
+    const free = new Somebody(actor, 'caster', 0);
+    const guard = new Somebody({ ...actor, holds: [...actor.holds, ['left_arm', 'plain:shield']] }, 'caster', 0);
+    for (let k = 0; k <= Math.ceil(clip.seconds * 60); k++) {
+      const ms = 10000 + k * 1000 / 60, pose = guard.joints(ms);
+      assert.deepEqual(pose[WRIST], free.joints(ms)[WRIST]);
+      const wrist = pose[socket.joint], grip = inside(wrist, socket.at);
+      const back = inverse(join(turnOf(wrist[0], wrist[1], wrist[2]), socket.turn));
+      // The wood starts 72 mm from the grip. Leave room for the flesh around each bone.
+      for (const [bone, radius] of [[ARM, 0.078], [FOREARM, 0.054], [WRIST, 0.034]]) {
+        const [x, y, z] = turned(back, minus(pose[left(bone)][3], grip));
+        assert.ok(Math.hypot(y, z) > 0.32 + radius || x + 0.072 > radius, `${clip.id} tick ${k}, bone ${bone}: ${x},${y},${z}`);
+      }
+    }
+  }
 });
 
 test('its movements lie on the time line as they do there', () => {

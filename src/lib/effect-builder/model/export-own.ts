@@ -6,7 +6,7 @@ import { bake, type Baked } from './bake.ts';
 import { lengthOf, LIMITS, safePath, tidyNumbers, type Problem } from './block.ts';
 import { blockFile, inline } from './format.ts';
 import { fromBase64 } from './import-picture.ts';
-import { keysModule, keysShader, KEYS_TEMPLATE } from './keys.ts';
+import { keyedLayer, keysModule, KEYS_TEMPLATE, templateOf } from './keys.ts';
 import { bodyHeight, crosses, given, isFlying, kilnNeeded, METRES, reachOf } from './library.ts';
 import { countAtStart, motionField, motionHelpers, moves } from './motion-code.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
@@ -93,14 +93,14 @@ function apart(made: Made[], somebody: boolean): string | null {
   return null;
 }
 
-const later = (layer: Layer, ms: number): Layer => (ms ? { ...layer, delay: round((layer.delay ?? 0) + ms / 1000) } : layer);
+export const later = (layer: Layer, ms: number): Layer => (ms ? { ...layer, delay: round((layer.delay ?? 0) + ms / 1000) } : layer);
 const farthest = (effects: Effect[]) => {
   const all = effects.flatMap((e) => (e.cullDistance === undefined ? [] : [Array.isArray(e.cullDistance) ? e.cullDistance : [(e.cullDistance * 2) / 3, e.cullDistance]]));
   return all.length ? (all.reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])]) as [number, number]) : undefined;
 };
 
 /** The steps as effects, one each, without those that show nothing. */
-function baked(steps: Prepared[], problems: Problem[]): Made[] {
+export function baked(steps: Prepared[], problems: Problem[]): Made[] {
   const made: Made[] = [];
   for (const step of steps) {
     const { block, parameters, layers } = bakedStep(step);
@@ -146,14 +146,15 @@ export function keyedModules(library: Library, effects: { name: string; block: E
       const name = freeName(cleanName(`${effect.name}-${effect.layers![i].name}`, effect.name), names);
       names.push(name);
       const path = `shaders/build/${name}.spv`;
-      layer.shader = keysShader(path, layer);
-      taken.push({ path, from: KEYS_TEMPLATE, bytes: Object.hasOwn(library.files, KEYS_TEMPLATE) ? library.files[KEYS_TEMPLATE].bytes : 0, keys });
+      const from = templateOf(keys);
+      effect.block.particles![i] = keyedLayer(layer, path, keys);
+      taken.push({ path, from, bytes: library.files[from]?.bytes ?? 0, keys });
     }
   }
 }
 
 /** One effect of them all where that can be, or one each, with their names. */
-function make(shown: Made[], slug: string, somebody: boolean) {
+export function make(shown: Made[], slug: string, somebody: boolean) {
   let made = shown;
   let combined = false;
   let why = 'It is one effect, because there is one step.';
@@ -411,7 +412,7 @@ export function filesOf(library: Library, project: Project, effects: Effect[], m
     }
   }
   // the source of the keyed modules, as of the others
-  if (made.length) add(KEYS_TEMPLATE.replace('/build/', '/').replace(/\.spv$/, '.hlsl'), undefined, false);
+  for (const { from } of made) add(from.replace('/build/', '/').replace(/\.spv$/, '.hlsl'), undefined, false);
   files.push(...made);
   return { files, missing };
 }
@@ -420,6 +421,7 @@ export function filesOf(library: Library, project: Project, effects: Effect[], m
 export const NO_MODULE = 'This page has no keyframe module yet, so layers with keyframes are exported without their motion.';
 
 export function exportOwn(library: Library, project: Project, options: { modId?: string } = {}): OwnExport | null {
+  if (project.steps.some((s) => !s.off && s.on)) return null;
   const modId = modIdOf(options.modId);
   const { steps: all, problems } = prepare(library, project);
   // what shows nothing has no say in where the rest stands

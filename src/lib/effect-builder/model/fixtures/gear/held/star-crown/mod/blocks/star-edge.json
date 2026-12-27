@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/frostdev-ops/kiln/main/schema/kiln-blocks.schema.json",
+  "format": 1,
+  // Star Edge: made with Glimmer, played with GlimmerFX.
+  "vfx": {
+    "blue-edge": {
+      "particles": [
+        {"rate": 432.0988, "maxCount": 42, "duration": 1, "loop": true, "lifetime": 0.075, "speed": 0, "shape": {"ring": 0.14}, "size": [0.075, 0.14, 0.045], "color": "#319aff", "intensity": 3, "alpha": [0.75, 0.5, 0], "blend": "additive", "texture": "vfx/glow.png",
+          "shader": {"file": "shaders/build/blue-edge-Ice.spv", "constants": [0, 0, 0.8, 0]}},
+        {"rate": 34.5679, "maxCount": 21, "duration": 1, "loop": true, "lifetime": [0.12, 0.39], "speed": 0, "shape": {"ring": 0.14}, "size": [0.028, 0.017, 0], "color": "#8adcff", "intensity": 6, "blend": "additive", "texture": "vfx/glow.png",
+          "shader": {"file": "shaders/build/blue-edge-Sparks.spv", "constants": [0, 0, 0.6, 0.4]}}
+      ]
+    }
+  }
+}

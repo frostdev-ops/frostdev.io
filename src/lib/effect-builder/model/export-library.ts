@@ -51,6 +51,7 @@ export interface LibraryFiles {
 
 /** The first version of the library that plays somebody's own effects and keyframes. */
 export const OWN_VERSION = '0.1.1';
+export const GEAR_RANGE = '^0.1.2';
 /** Kiln's build does not copy this folder into a mod by itself (the library's FxFile.CopyLine). */
 export const COPY_LINE = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
 const atLeast = (version: string, least: string): string => (version.localeCompare(least, undefined, { numeric: true }) < 0 ? least : version);
@@ -201,7 +202,8 @@ function entryOf(library: Library, step: Prepared): Record<string, unknown> {
     own effects, into blocks of the mod. */
 function withFile(library: Library, project: Project, mod: string): LibraryExport {
   const { steps: all, problems } = prepare(library, project);
-  const version = atLeast(library.version, OWN_VERSION), range = ownRange(version);
+  const gear = all.some((s) => s.step.on);
+  const version = atLeast(library.version, gear ? GEAR_RANGE.slice(1) : OWN_VERSION), range = gear ? GEAR_RANGE : ownRange(version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
   const names = all.map((s) => libraryName(library, project, s.step.use));
@@ -240,7 +242,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   });
 
   const placed = parts.map((p) => ({ where: p.where, step: p.step })), reach = reachOf(placed), to = given(placed);
-  const many = parts.length > 1, lone = !many && differsAlone(parts[0].where, parts[0].step, all[0].seconds);
+  const many = parts.length > 1, lone = gear || (!many && differsAlone(parts[0].where, parts[0].step, all[0].seconds));
   // as toLines does it: a line has no place on the way, and at the start a step has no need to say it
   const line = many && parts.some((p) => p.step.fly !== null || isLine(p.where));
   const steps = parts.map((p) => {
@@ -252,7 +254,7 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   const mine = (name: string): string => `${mod}:${name}`, bare = (name: string): string => name;
   const words = (p: (typeof steps)[number], i: number, id: (name: string) => string) =>
     stepWords(library, p.own ? id(p.name) : p.name, timed(p.step, p.where, parts[i].step)) +
-    (many && p.where === 'bolt' && parts[i].step.along === null && p.step.fly === null ? ' fly=20' : '') + (p.motion ? ` motion=${id(p.motion)}` : '');
+    (many && !p.step.on && p.where === 'bolt' && parts[i].step.along === null && p.step.fly === null ? ' fly=20' : '') + (p.motion ? ` motion=${id(p.motion)}` : '');
 
   const slug = slugOf(project.name);
   const sequence = freeName(slug, [...Object.keys(entries), ...theirs]);
@@ -328,7 +330,7 @@ ${block ? `The license of ${library.name} is in LICENSE-${cleanName(library.name
     contract.code = [];
     contract.note = 'This text is longer than the 4096 bytes a contract call takes. Use C# with the DLL.';
   }
-  const blockWay = own.size
+  const blockWay = gear ? none('Choose the item export to put the effect on gear.') : own.size
     ? none('A block file plays your own effect without the library: export it "on its own".')
     : many
       ? none('A block file plays one effect and cannot wait, so it cannot hold a sequence. Use one of the others, or export it "on its own".')
@@ -347,7 +349,7 @@ export async function zipLibrary(files: LibraryFiles, load: Load): Promise<{ nam
 }
 
 export function exportLibrary(library: Library, project: Project, modId = 'my-mod'): LibraryExport {
-  if (project.steps.some((s) => !s.off && (s.keys || (ownOf(project, s.use) && libraryName(library, project, s.use) === null)))) return withFile(library, project, modIdOf(modId));
+  if (project.steps.some((s) => !s.off && (s.on || s.keys || (ownOf(project, s.use) && libraryName(library, project, s.use) === null)))) return withFile(library, project, modIdOf(modId));
   const { steps: named, problems } = toLines(library, project);
   const placed = named.map((step) => ({ where: effectNamed(library, step.use)!.where, step })), reach = reachOf(placed), to = given(placed);
   // where all stand at one end, that is the one place there is

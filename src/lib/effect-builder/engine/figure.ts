@@ -3,7 +3,7 @@
 import type { Actor, Socket } from '../types.ts';
 import { clipsOf, idleOf, listOf, figureNamed } from '../model/figures.ts';
 import { ANIMAL, PERSON, type End } from '../model/staging.ts';
-import { blank, inside, part, placed, poseAt, takes, whole, wayOf, type Book, type Clip, type Frame, type Joint, type Skeleton } from './rig.ts';
+import { blank, inside, part, placed, poseAt, takes, turnOf, whole, wayOf, type Book, type Clip, type Frame, type Joint, type Skeleton } from './rig.ts';
 import { spansOf } from '../model/moves.ts';
 import { between, clamp, cross, dot, inverse, join, long, minus, plus, STILL, times, turned, type Q, type V3 } from './turn.ts';
 
@@ -49,7 +49,18 @@ const palmOf = (side: number): V3 => { const [d, p] = armAxes(side); return plus
 person.sockets = {
   feet: [0, [0, 0, 0]], chest: [CHEST, minus([0, 1.27, 0.02], rest[CHEST])], head: [HEAD, minus([0, 1.69, 0.015], rest[HEAD])], mouth: [HEAD, minus([0, 1.632, 0.115], rest[HEAD])],
   right_hand: [WRIST, palmOf(1)], left_hand: [left(WRIST), palmOf(-1)], back: [CHEST, minus([0, 1.3, -0.15], rest[CHEST])],
+  hips: [HIPS, [0, 0, 0]], left_arm: [left(WRIST), palmOf(-1)],
+  right_knee: [SHIN, [0, 0, 0]], left_knee: [left(SHIN), [0, 0, 0]], right_foot: [FOOT, [0, 0, 0]], left_foot: [left(FOOT), [0, 0, 0]],
 };
+
+/** In the plain skeleton all the body axes already agree at rest. Held models have their own axes, as in plain.rs. */
+export function mount(which: Socket, held: boolean): { joint: number; at: V3; turn: Q } {
+  const [joint, at] = person.sockets[which === 'back' ? 'chest' : which]!;
+  if (which === 'back') return { joint, at: plus(at, [0, 0, -0.18]), turn: STILL };
+  if (!held) return { joint, at, turn: STILL };
+  const [ahead] = armAxes(which === 'right_hand' ? 1 : -1), up: V3 = [0, 0, 1];
+  return { joint, at, turn: turnOf(cross(up, ahead), up, ahead) };
+}
 
 // ---- the animal ------------------------------------------------------------------------------------------------------------------
 export const FRONT: V3[] = [[0.085, 0.72, 0.3], [0.092, 0.5, 0.24], [0.092, 0.27, 0.29], [0.092, 0.05, 0.29]];
@@ -126,6 +137,20 @@ function pose(p: Puppet, to: Joint[]): void {
   }
   for (let k = 1; k < rest.length; k++) { const back = inverse(q[parent[k]]); to[k] = { turn: whole(join(back, q[k])), place: turned(back, minus(at[k], at[parent[k]])), scale: [1, 1, 1] }; }
 }
+/** After mixing, the free hand can be palm up or down. Keep the shield in front of the arm as the chest turns. */
+function guard(pose: Joint[]): void {
+  const a = left(ARM), b = left(FOREARM), c = left(WRIST);
+  const reach = turned(pose[a].turn, plus(pose[b].place, turned(pose[b].turn, pose[c].place)));
+  const lift = clamp((reach[1] + 0.33) * 3, 0, 1), ahead = clamp(reach[2] * 2, 0, 1);
+  const wrist: V3 = [-0.12 + 0.15 * lift, -0.3 + 0.26 * lift, 0.26 + 0.15 * ahead];
+  const at: V3[] = [], q: Q[] = [];
+  at[a] = [0, 0, 0];
+  limb([a, b, c], wrist, [-0.5, -1, -0.6], [0, 0, -1], at, q);
+  const hand = join(turn(0, -40 + 24 * lift, 0), takes(armAxes(-1), [[1, 0, 0], [0, 0, -1]]));
+  pose[a].turn = q[a];
+  pose[b].turn = join(inverse(q[a]), q[b]);
+  pose[c].turn = join(inverse(q[b]), hand);
+}
 let standing: Joint[] | null = null;
 /** The difference to standing still, as a movement that is added holds it. */
 function overStanding(p: Puppet, to: Joint[]): void {
@@ -154,6 +179,30 @@ const SWING: Keys = (() => {
 })();
 const AFTER: Puppet = { ...STAND, hips: [0, -0.07, -0.05], lean: [turn(6, 0, 0), turn(12, 4, 0), turn(10, 0, 0)] };
 const HIT: Keys = [[0, STAND], [0.09, STRUCK], [0.16, STRUCK], [0.42, AFTER], [0.8, STAND]];
+const READY: Puppet = {
+  ...STAND, palms: [[0.42, 1.13, 0.3], [-0.4, 1.12, 0.29]], fingers: [[0.15, -0.5, 1], [-0.15, -0.5, 1]],
+  out: [[-1, 0, 0], [1, 0, 0]], elbows: [[0.6, -1, -0.5], [-0.6, -1, -0.5]],
+};
+const BLOCK: Keys = (() => {
+  const guard: Puppet = { ...READY, hips: [-0.03, -0.09, 0.04], lean: [turn(2, 9, 0), turn(6, 21, 0), turn(-8, -30, 0)],
+    palms: [[0.41, 1.04, -0.13], [-0.11, 1.34, 0.48]], fingers: [[0.1, -0.5, 1], [0.95, -0.1, 0.24]], out: [[-1, 0, 0], [0, 0, -1]], feet: [[0.18, 0.085, -0.18], [-0.16, 0.085, 0.16]] };
+  return [[0, READY], [0.3, guard], [0.85, guard], [1.3, READY]];
+})();
+const DRAW: Keys = (() => {
+  const aim: Puppet = { ...READY, lean: [turn(0, 17, 0), turn(0, 32, 0), turn(0, -48, 0)], palms: [[0.02, 1.45, 0.41], [-0.02, 1.45, 0.62]],
+    fingers: [[-0.4, 0, 1], [0, 0, 1]], elbows: [[1, -0.15, 0], [-1, -0.3, 0]] };
+  const pull: Puppet = { ...aim, palms: [[0.13, 1.49, 0.07], [-0.05, 1.49, 0.7]], elbows: [[0.8, 0.3, -0.7], [-1, -0.2, 0]] };
+  const shot: Puppet = { ...pull, palms: [[0.24, 1.49, -0.09], [-0.08, 1.5, 0.68]] };
+  return [[0, READY], [0.34, aim], [0.75, pull], [0.89, pull], [0.98, shot], [1.6, READY]];
+})();
+const CHOP: Keys = (() => {
+  const raise: Puppet = { ...READY, hips: [0, -0.03, -0.04], palms: [[-0.1, 1.73, 0.05], [-0.17, 1.9, -0.1]],
+    fingers: [[-0.1, 0.7, 0.8], [-0.15, 0.7, 0.8]], elbows: [[1, 0, 0.2], [-1, 0, 0.2]] };
+  const hit: Puppet = { ...READY, hips: [0, -0.12, 0.13], lean: [turn(7, 0, 0), turn(15, 0, 0), turn(-13, 0, 0)],
+    palms: [[0.01, 1.04, 0.46], [-0.03, 0.99, 0.68]], fingers: [[0.1, -1, -0.25], [-0.15, -1, -0.25]], feet: [[0.14, 0.085, -0.2], [-0.14, 0.085, 0.18]] };
+  const over: Puppet = { ...mix(raise, hit, 0.5), palms: [[-0.03, 1.51, 0.46], [-0.08, 1.67, 0.6]], fingers: [[0, -0.8, 1], [0, -0.8, 1]] };
+  return [[0, READY], [0.5, raise], [0.57, raise], [0.68, over], [0.8, hit], [0.99, hit], [1.55, READY]];
+})();
 // curled up low, and once over about the hips
 const TUCK: Puppet = { ...STAND, hips: [0, -0.36, 0], lean: [turn(20, 0, 0), turn(46, 0, 0), turn(38, 0, 0)], palms: [[0.17, 0.5, 0.34], [-0.17, 0.5, 0.34]], feet: [[0.12, 0.14, 0.06], [-0.12, 0.14, 0.06]] };
 const ROLL: Keys = [[0, STAND], [0.18, TUCK], [0.8, TUCK], [1, STAND]];
@@ -174,10 +223,14 @@ const alive = (p: Puppet, wave: Wave): Puppet => ({
 });
 type Sample = (seconds: number, to: Joint[], wave: Wave) => void;
 const SAMPLES: Record<string, Sample> = {
+  'plain:ready': (_, to, wave) => pose(alive(READY, wave), to),
   'plain:hold': (_, to, wave) => pose(alive(HOLD, wave), to),
   'plain:stand': (_, to, wave) => pose(alive(STAND, wave), to),
   'plain:cast': (t, to) => pose(keyed(CAST, t), to),
   'plain:swing': (t, to) => pose(keyed(SWING, t), to),
+  'plain:block': (t, to) => pose(keyed(BLOCK, t), to),
+  'plain:chop': (t, to) => pose(keyed(CHOP, t), to),
+  'plain:draw': (t, to) => pose(keyed(DRAW, t), to),
   'plain:hit': (t, to) => pose(keyed(HIT, t), to),
   'plain:roll': (t, to) => {
     pose(keyed(ROLL, t), to);
@@ -243,7 +296,8 @@ export class Somebody {
     this.actor = there ? actor : { model: PERSON, holds: [], scale: actor.scale };
     this.body = this.model === ANIMAL ? animal : person;
     this.idle = idleOf(this.model, end);
-    this.book = { list: listOf(this.actor), clip: (id) => (this.book.list(id) ? CLIPS.get(id) : undefined) };
+    const list = listOf(this.actor);
+    this.book = { list, clip: (id) => (list(id) ? CLIPS.get(id) : undefined) };
     this.spans = spansOf(this.actor.moves ?? [], this.book.list);
     this.way = wayOf(this.actor, this.book, this.spans);
     [this.z, this.face, this.scale] = [z, end === 'caster' ? 1 : -1, clamp(actor.scale, 0.01, 100)];
@@ -255,7 +309,11 @@ export class Somebody {
     const s = this.scale, f = this.face * s;
     return [[f, 0, 0], [0, s, 0], [0, 0, f], [0, 0, this.z + this.gone(ms)]];
   }
-  joints(ms: number): Frame[] { return placed(this.body, poseAt(this.body, this.actor, this.idle, this.book, ms, this.spans), this.place(ms)); }
+  joints(ms: number): Frame[] {
+    const pose = poseAt(this.body, this.actor, this.idle, this.book, ms, this.spans);
+    if (this.model === PERSON && this.actor.holds.some(([where]) => where === 'left_arm')) guard(pose);
+    return placed(this.body, pose, this.place(ms));
+  }
   /** Where a place of the body is. null: it has none such, as an animal has no hand. */
   socket(which: Socket, joints: readonly Frame[]): V3 | null { const s = this.body.sockets[which]; return s ? inside(joints[s[0]], s[1]) : null; }
 }

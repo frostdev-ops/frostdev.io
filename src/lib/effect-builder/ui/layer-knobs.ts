@@ -2,6 +2,7 @@
 // behind one step. And those of the effect's light.
 import type { Knob, Layer, Range } from '../types.ts';
 import { renameLayer } from '../model/project.ts';
+import { riseOf } from '../model/keys.ts';
 import { round } from '../model/values.ts';
 import { motionOf } from './borrow.ts';
 import { curveEditor } from './controls/curve.ts';
@@ -97,7 +98,24 @@ function layerPanel(studio: Studio, pictures: Pictures, { shelf, unfolded }: Way
   const tiles = h('div', { class: 'eb-two-tiles' },
     h('button', { type: 'button', class: 'eb-tile', 'data-tip': 'Take another picture', on: { click: () => shelf('pictures') } }, see, h('span', { class: 'eb-tile-name' }, h('span', {}, saw, h('small', {}, 'picture')), icon('next'))),
     h('button', { type: 'button', class: 'eb-tile', 'data-tip': motion?.about ?? 'Take another motion', on: { click: () => shelf('motions') } }, h('span', { class: 'eb-tile-see' }, motionPicture(studio.data, motion ?? null)), h('span', { class: 'eb-tile-name' }, h('span', {}, moves, h('small', {}, 'motion')), icon('next'))));
-  also(() => void (moves.textContent = studio.rows[at]?.keys ? 'Your keyframes' : (motion?.name ?? (first.shader ? 'unknown' : 'Fly and fall'))));
+  const carried = () => studio.rows[at]?.keys;
+  also(() => void (moves.textContent = carried()?.stay ? 'Stays on it' : carried() ? 'Your keyframes' : (motion?.name ?? (first.shader ? 'unknown' : 'Fly and fall'))));
+  const stay = bind(slider({ label: 'Stays on it', tip: 'How much of its life each sprite moves with the effect before it breaks away', min: 0, max: 100, step: 1, unit: '%', done,
+    change(v) {
+      const it = studio.keying.subject;
+      if (!it) return;
+      const keys = carried(), rise = keys?.stay ? keys.rise : keys?.rise ?? riseOf(layer());
+      studio.keying.say(it, { stay: v / 100, rise: v ? rise : undefined }, 'stay');
+    },
+  }), () => (carried()?.stay ?? 0) * 100);
+  const rise = bind(slider({ label: 'Rises', tip: 'Meters per second straight up, even if the item points down', min: -8, max: 8, step: 0.01, unit: 'm/s', done,
+    change(v) {
+      const it = studio.keying.subject;
+      if (it) studio.keying.say(it, { rise: v }, 'rise');
+    },
+  }), () => carried()?.rise ?? 0);
+  const whyHeld = h('p', { class: 'eb-why' }, 'It moves with the item now. Use Rises or keyframes.');
+  const holding = part(null, stay, rise, whyHeld);
 
   const one = (o: Omit<SliderOptions, 'change' | 'done'>, value: () => number, change: (v: number) => Partial<Layer>, key = o.label) => bind(slider({ ...o, change: (v) => edit(change(v), key), done }), value);
   const two = (o: Omit<SliderOptions, 'change' | 'done' | 'good' | 'only' | 'usual'>, value: () => [number, number], change: (r: Range) => Partial<Layer>) => bind(rangeSlider({ ...o, change: (a, b) => edit(change(range(a, b)), o.label), done }), value);
@@ -167,24 +185,32 @@ function layerPanel(studio: Studio, pictures: Pictures, { shelf, unfolded }: Way
       angle,
       one({ label: 'Gravity', tip: 'How fast it falls more and more. Below 0 it rises', min: -10, max: 25, least: -100, most: 100, step: 0.1 }, () => layer().gravity ?? 0, (v) => ({ gravity: v || undefined })),
       one({ label: 'Air drag', tip: 'How fast the air stops it', min: 0, max: 10, most: 100, step: 0.1, scale: 'fine' }, () => layer().drag ?? 0, (v) => ({ drag: v || undefined })),
-      one({ label: 'Starts within', tip: 'Sprites start somewhere in a ball this large', min: 0, max: 5, most: 100, step: 0.01, unit: 'm', scale: 'fine' }, () => layer().spawnRadius ?? 0, (v) => ({ spawnRadius: v || undefined })),
     ];
   }
 
   // ---- the rest
+  const stretch = one({ label: 'Stretched', tip: 'How long it is pulled along its way, for each meter a second', min: 0, max: 0.5, most: 100, step: 0.001, scale: 'fine' }, () => (layer().align === 'velocity' ? (layer().stretch ?? 0) : 0), (v) => (motion?.needs?.align === 'velocity' || v ? { align: 'velocity', stretch: v } : { align: undefined, stretch: undefined }));
+  also(() => {
+    holding.hidden = !!layer().shader;
+    const held = !!carried()?.stay;
+    rise.hidden = !held && !carried()?.rise;
+    whyHeld.hidden = !held;
+    own.hidden = stretch.hidden = held;
+  });
   const more = fold('More', 'blend, roll, delay, frames',
+    first.shader ? null : one({ label: 'Starts within', tip: 'Sprites start somewhere in a ball this large', min: 0, max: 5, most: 100, step: 0.01, unit: 'm', scale: 'fine' }, () => layer().spawnRadius ?? 0, (v) => ({ spawnRadius: v || undefined })),
     bind(pick({ label: 'Drawn as', tip: 'Light brightens, matter covers. The game doesn’t sort sprites: it mixes those that overlap, near or far, and a big one lies over all small ones', choices: [{ value: 'additive', label: 'light' }, { value: 'alpha', label: 'matter' }], change: (v) => (edit({ blend: v as Layer['blend'] }, 'blend'), done()) }), () => layer().blend ?? 'alpha'),
     bind(toggle({ label: 'Lit by the sun', tip: 'It gets dark at night. For dust, stone and leaves', change: (on) => (edit({ lit: on || undefined }, 'lit'), done()) }), () => layer().lit ?? false),
     bind(toggle({ label: 'Repeat', tip: 'The layer runs until it is stopped', change: (on) => (edit(on ? { loop: true, duration: layer().duration ?? 1 } : { loop: undefined }, 'loop'), done()) }), () => layer().loop ?? false),
     one({ label: 'Delay', tip: 'Seconds until the layer begins', min: 0, max: 5, most: 60, step: 0.01, unit: 's', scale: 'fine' }, () => layer().delay ?? 0, (v) => ({ delay: v || undefined })),
     two({ label: 'Roll', tip: 'How it is turned at its birth', min: -180, max: 180, least: -3600, most: 3600, step: 5, unit: '°' }, () => pair(layer().roll, 0), (roll) => ({ roll: roll === 0 ? undefined : roll })),
     two({ label: 'Spins', tip: 'How fast it turns', min: -360, max: 360, least: -3600, most: 3600, step: 5, unit: '°/s' }, () => pair(layer().spin, 0), (spin) => ({ spin: spin === 0 ? undefined : spin })),
-    one({ label: 'Stretched', tip: 'How long it is pulled along its way, for each meter a second', min: 0, max: 0.5, most: 100, step: 0.001, scale: 'fine' }, () => (layer().align === 'velocity' ? (layer().stretch ?? 0) : 0), (v) => (motion?.needs?.align === 'velocity' || v ? { align: 'velocity', stretch: v } : { align: undefined, stretch: undefined })),
+    stretch,
     one({ label: 'Soft edge', tip: 'How softly it goes into the ground', min: 0, max: 3, most: 100, step: 0.05, unit: 'm', scale: 'fine' }, () => layer().depthFade ?? 0, (v) => ({ depthFade: v || undefined })),
     first.flipbook ? one({ label: 'Film speed', tip: 'Pictures a second. 0: the film runs once over its life', min: 0, max: 60, most: 1000, step: 1 }, () => layer().flipbook?.fps ?? 0, (v) => { const { fps: _, ...book } = layer().flipbook!; return { flipbook: v ? { ...book, fps: v } : book }; }) : null,
     one({ label: 'At most', tip: 'The most sprites of this layer at once', min: 1, max: 1000, most: 4096, step: 1, scale: 'fine' }, () => layer().maxCount ?? 256, (v) => ({ maxCount: Math.round(v) })),
     flags.length ? h('div', { class: 'eb-flags' }, flags) : null);
-  return { nodes: [recordingLine(studio, all), whose(studio), head, hint, tiles, moment, much, looks, keysPart(studio, all, unfolded), own, more], refresh };
+  return { nodes: [recordingLine(studio, all), whose(studio), head, hint, tiles, holding, moment, much, looks, keysPart(studio, all, unfolded), own, more], refresh };
 }
 
 function lightPanel(studio: Studio): Panel {

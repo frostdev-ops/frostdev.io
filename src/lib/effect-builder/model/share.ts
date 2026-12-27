@@ -132,7 +132,7 @@ export function canStay(project: Project, library: Library, path: string): boole
 /** Makes a project of whatever was read. */
 export function readProject(library: Library, value: unknown): Read {
   if (!isObject(value) || value.format === undefined) return refused('This is not a project of the Effect Builder.');
-  if (value.format !== 1 && value.format !== 2) return refused('This project was made by a newer Effect Builder.');
+  if (value.format !== 1 && value.format !== 2 && value.format !== 3) return refused('This project was made by a newer Effect Builder.');
   const problems: Problem[] = [];
   const warn = (message: string) => void (problems.length < 100 && problems.push({ level: 'warn', message }));
   let project = newProject(typeof value.name === 'string' ? value.name.slice(0, 200) : undefined);
@@ -212,7 +212,10 @@ export function readProject(library: Library, value: unknown): Read {
     let id = typeof one.id === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(one.id) && !ids.has(one.id) ? one.id : '';
     for (let i = 1; !id; i++) if (!ids.has(`s${i}`)) id = `s${i}`;
     ids.add(id);
-    project.steps.push(makeStep(id, use, one));
+    const step = makeStep(id, use, one);
+    if (one.on != null && !step.on) warn(`"${use}" names an unknown part, so it sits where it usually does.`);
+    if (step.on && (one.along != null || one.fly != null || one.arc)) warn(`"${use}" stays on the item, so its flight and place on the way are left out.`);
+    project.steps.push(step);
   }
   if (project.steps.length > LIMITS.plays) warn(`The library plays ${LIMITS.plays} effects at once at most.`);
   const stage = readStage(value.stage, problems);

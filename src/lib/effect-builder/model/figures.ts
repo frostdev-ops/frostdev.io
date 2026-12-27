@@ -51,6 +51,10 @@ const CLIPS: readonly ClipEntry[] = [
   clip('channel', 'Hold the hands ahead', 1.2, 'cast channel loop hold', added),
   clip('release', 'Let go', 0.6, 'cast channel end', { ...once, ...added, marks: [{ at: 0.2, name: 'Release' }] }),
   clip('flinch', 'Flinch', 0.45, 'hurt hit', { ...once, ...added, marks: [{ at: 0.08, name: 'Hit' }] }),
+  clip('ready', 'Weapon ready', 4, 'weapon stance'),
+  clip('draw', 'Draw and shoot', 1.6, 'bow attack', { ...once, marks: [{ at: 0.89, name: 'Release' }] }),
+  clip('block', 'Raise the shield', 1.3, 'shield block', once),
+  clip('chop', 'Overhead chop', 1.55, 'two-handed axe attack', { ...once, marks: [{ at: 0.76, name: 'Hit' }] }),
 ];
 const byId = (id: string): ClipEntry => CLIPS.find((c) => c.id === id)!;
 export const FIGURES: readonly Figure[] = [

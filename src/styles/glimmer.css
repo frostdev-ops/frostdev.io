@@ -611,6 +611,37 @@
     text-wrap: pretty;
   }
 
+  /* ---- weapons and armor: the twelve looks ------------------------------------------------------------------------------------------------ */
+  .gl-looks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(14px, 1.6vw, 22px);
+    margin: 0 0 clamp(30px, 4vw, 48px);
+    padding: 0;
+    list-style: none;
+  }
+  .gl-looks img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #4a3d36;
+    border-radius: 10px;
+    background: #141110;
+  }
+  .gl-looks span {
+    display: block;
+    margin-top: 8px;
+    color: #fff3dc;
+    font-weight: 600;
+  }
+  .gl-note {
+    max-width: 78ch;
+    margin-top: clamp(22px, 3vw, 34px);
+    line-height: 1.62;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
   /* ---- from an effect to a mod: the same bars as a cast ---------------------------------------------------------------------------------- */
   .gl-way {
     display: grid;
@@ -720,6 +751,9 @@
     line-height: 1.5;
     width: fit-content;
   }
+  .gl-agent blockquote + blockquote {
+    margin-top: -6px;
+  }
   .gl-lines {
     display: grid;
     gap: 14px;
@@ -808,6 +842,9 @@
     }
   }
   @media (max-width: 900px) {
+    .gl-looks {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .gl-sides,
     .gl-export,
     .gl-agent,
@@ -879,6 +916,9 @@
       position: static;
       width: auto;
       margin-top: 8px;
+    }
+    .gl-looks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .gl-way {
       grid-template-columns: minmax(0, 1fr);

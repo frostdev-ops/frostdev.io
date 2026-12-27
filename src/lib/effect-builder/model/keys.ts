@@ -14,7 +14,7 @@ export const LAYER_TRACKS = ['place', 'roll', 'size', 'alpha', 'color'] as const
 /** The least and the most of a time and of every value. place: metres each way; turn and roll: degrees; the rest are factors, vary a share. */
 export const KEY_RANGE = {
   at: { step: [0, 600000], layer: [0, 1] }, place: [-64, 64], turn: [-3600, 3600], roll: [-3600, 3600],
-  size: [0, 16], alpha: [0, 16], brightness: [0, 16], count: [0, 16], vary: [0, 1],
+  size: [0, 16], alpha: [0, 16], brightness: [0, 16], count: [0, 16], vary: [0, 1], stay: [0, 1], rise: [-8, 8],
 } as const;
 
 /** A time as it is kept: whole milliseconds in a step, ten thousandths of a life in a layer. No two keys of a track share one. */
@@ -76,6 +76,9 @@ export function checkLayerKeys(value: unknown): LayerKeys | undefined {
   });
   const vary = number(KEY_RANGE.vary)(value.vary);
   if (vary) out.vary = vary;
+  const stay = number(KEY_RANGE.stay)(value.stay), rise = number(KEY_RANGE.rise)(value.rise);
+  if (stay) out.stay = stay;
+  if (rise) out.rise = rise;
   if (!Object.keys(out).length) return undefined;
   if (value.curved === true) out.curved = true;
   if (value.around === true) out.around = true;
@@ -168,6 +171,29 @@ export function stepAt(keys: StepKeys, ms: number): StepNow {
 // ---- the module ---------------------------------------------------------------------------------------------------------
 /** The template among the library's files. A mod gets a copy of it for every keyed layer, with the keys written into it. */
 export const KEYS_TEMPLATE = 'shaders/build/motion-keys.spv';
+export const HOLD_TEMPLATE = 'shaders/build/motion-hold.spv';
+export const templateOf = (keys: LayerKeys) => keys.stay || keys.rise ? HOLD_TEMPLATE : KEYS_TEMPLATE;
+const mean = (n: number | [number, number]) => typeof n === 'number' ? n : (n[0] + n[1]) / 2;
+/** The average upward speed over one life, before drag. */
+export function riseOf(layer: Layer): number {
+  const speed = mean(layer.speed ?? 0), spread = layer.spread ?? 'up';
+  const up = typeof spread === 'object' ? speed * (1 + Math.cos(spread.cone * Math.PI / 180)) / 2 : spread === 'up' ? speed : 0;
+  return round(clamp(up + ((layer.acceleration?.[1] ?? 0) - (layer.gravity ?? 0)) * mean(layer.lifetime ?? 1) / 2, -8, 8));
+}
+/** A layer meant to fly off, or one with its own shader, keeps doing what it does. */
+export function stayOn(layer: Layer, keys?: LayerKeys | null): LayerKeys | undefined {
+  if (keys?.stay || layer.shader || layer.align === 'velocity' || mean(layer.speed ?? 0) > 1) return keys ?? undefined;
+  const rise = keys?.rise ?? riseOf(layer);
+  return { ...keys, stay: 0.6, ...(rise ? { rise } : {}) };
+}
+/** Applied only to the built layer. The project keeps the author's numbers for when they let go. */
+export function keyedLayer(layer: Layer, file: string, keys: LayerKeys): Layer {
+  if (!keys.stay && !keys.rise) return { ...layer, shader: keysShader(file, layer) };
+  const shader = { file, constants: [layer.burst ?? 0, 0, keys.stay ?? 0, keys.rise ?? 0] };
+  if (!keys.stay) return { ...layer, shader };
+  const { spread, gravity, acceleration, drag, align, stretch, ...rest } = layer;
+  return { ...rest, speed: 0, shader };
+}
 /** What the layer says in the block to use such a copy. The first number is the burst's count, which "around" shares the circle by. The second makes
     its sprites look along their keyframed way (looksAlong). */
 export function keysShader(file: string, layer: Layer): NonNullable<Layer['shader']> {
@@ -241,7 +267,7 @@ export function keysModule(template: Uint8Array, keys: LayerKeys): Uint8Array {
   return out;
 }
 /** The keys that are in such a copy. undefined: it is another module. */
-export function readModule(template: Uint8Array, module: Uint8Array): LayerKeys | undefined {
+export function readModule(template: Uint8Array, module: Uint8Array, hold?: number[]): LayerKeys | undefined {
   if (module.length !== template.length) return undefined;
   const places = placesOf(template), rest = new Uint8Array(module), view = new DataView(rest.buffer);
   const table = places.map((byte) => { const v = view.getFloat32(byte, true); rest.set(template.subarray(byte, byte + 4), byte); return v; });
@@ -266,5 +292,5 @@ export function readModule(template: Uint8Array, module: Uint8Array): LayerKeys 
     alpha: track([1], ([x]) => n(x)),
     color: track([1, 1, 1], (c) => hexFromLinear(c as Rgb)),
   };
-  return checkLayerKeys({ ...tracks, curved: table[0] !== 0, around: table[1] !== 0, vary: n(table[2]) });
+  return checkLayerKeys({ ...tracks, curved: table[0] !== 0, around: table[1] !== 0, vary: n(table[2]), stay: hold?.[2], rise: hold?.[3] });
 }

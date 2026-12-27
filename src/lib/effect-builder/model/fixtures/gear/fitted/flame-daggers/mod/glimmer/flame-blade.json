@@ -1,0 +1,6 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"flame-blade-2": ["flame-blade on=weapon up=0.24"]},
+  "effects": {"flame-blade": {"seconds": 0, "where": "aura"}},
+  "gear": {"flame-daggers": "flame-blade-2"}
+}

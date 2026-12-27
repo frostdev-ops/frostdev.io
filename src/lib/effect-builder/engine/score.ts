@@ -6,6 +6,7 @@ import type { Sprites, Hooks, LightNow, Saved } from './sim.ts';
 import { Play, TICK } from './sim.ts';
 import { SHADERS } from '../shaders/index.ts';
 import { keysHooks } from './keys.ts';
+import { HOLD_TEMPLATE } from '../model/keys.ts';
 import { KS, type LayerNumbers } from './numbers.ts';
 import { fades, lifeOf, moves, placeAt, wordsAt, type Part } from './rules.ts';
 
@@ -17,7 +18,7 @@ export async function learn(layers: LayerNumbers[]): Promise<void> {
   const files = new Set(layers.map((l) => l.shader).filter((f): f is string => f !== null && f in SHADERS && !modules.has(f)));
   await Promise.all([...files].map(async (f) => { modules.set(f, (await SHADERS[f]()).motions); }));
 }
-export const hooksOf = (l: LayerNumbers): Hooks | null => (l.keys ? keysHooks(l.keys) : l.shader ? modules.get(l.shader)?.[Math.floor(l.sprite.f32[KS.user])] ?? null : null);
+export const hooksOf = (l: LayerNumbers): Hooks | null => (l.keys ? keysHooks(l.keys, l.shader === HOLD_TEMPLATE) : l.shader ? modules.get(l.shader)?.[Math.floor(l.sprite.f32[KS.user])] ?? null : null);
 
 const seedOf = (text: string): number => {
   let h = 0x811c9dc5;
@@ -176,8 +177,8 @@ export class Score {
     out.count = 0;
     this.table.length = 0;
     const lights: LightNow[] = [];
-    for (const [id, s] of this.slots) {
-      if (!s.now || (step !== null && step !== id)) continue;
+    for (const s of this.slots.values()) {
+      if (!s.now || (step !== null && step !== s.part.step.id)) continue;
       s.now.draw(out, camera, this.table.length, step === null ? null : layer);
       this.table.push(...s.now.numbers);
       const l = step !== null && layer !== null ? null : s.now.light();

@@ -1,0 +1,26 @@
+{
+  "format": 3,
+  "name": "Holy Blade",
+  "steps": [
+    {"id": "s1", "use": "holy-blade", "tint": null, "size": 1, "speed": 1, "brightness": 1, "count": 1, "at": 0, "for": null, "in": 0, "out": 0, "up": 0.54, "ahead": 0, "side": 0, "yaw": 0, "pitch": 0, "spin": 0, "along": null, "fly": null, "arc": 0, "on": "weapon"}
+  ],
+  "own": {
+    "holy-blade": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {"rate": 22, "maxCount": 22, "lifetime": 0.955, "speed": 0, "shape": {"box": [0.01, 0.013, 0.008]}, "size": [0.135, 0.162, 0.163, 0.186, 0.16], "alpha": [0.57, 0.79, 0.77, 0.74, 0.77, 0.64, 0], "color": ["#f69508", "#ffbc2c", "#ffefaf"], "intensity": 1.92, "emissive": 1, "blend": "additive", "texture": "vfx/glow.png", "sampler": "clamp", "roll": [-45, 45]},
+          {"rate": 22, "maxCount": 22, "lifetime": 0.955, "speed": 0, "shape": {"box": [0.01, 0.013, 0.008]}, "size": [0.135, 0.162, 0.163, 0.186, 0.16], "alpha": [0.57, 0.79, 0.77, 0.74, 0.77, 0.64, 0], "color": ["#f69508", "#ffbc2c", "#ffefaf"], "intensity": 1.92, "emissive": 1, "blend": "additive", "texture": "vfx/glow.png", "sampler": "clamp", "roll": [-45, 45]},
+          {"rate": 3.659, "maxCount": 4, "lifetime": 0.82, "speed": 0, "shape": {"box": [0.01, 0.013, 0.008]}, "size": [0.123, 0.229, 0.167], "alpha": [0, 0.72, 0], "color": "#ffdc66", "intensity": 2.21, "emissive": 1, "blend": "additive", "texture": "vfx/flare.png", "sampler": "clamp"},
+          {"rate": 13, "maxCount": 7, "lifetime": [0.25, 0.46], "shape": {"box": [0.154, 0.608, 0.11]}, "size": [0.032, 0.117, 0.095, 0.02], "alpha": [0.11, 0.96, 0.58, 0], "color": ["#fff4ac", "#fffddd", "#ffd234"], "intensity": 3.8, "emissive": 1, "blend": "additive", "texture": "vfx/sparkle.png", "sampler": "clamp", "spin": [-14, 14], "speed": 0},
+          {"rate": 6, "maxCount": 8, "lifetime": [0.73, 1.04], "speed": [0.18, 0.44], "shape": {"box": [0.12, 0.65, 0.05]}, "size": [0.116, 0.202, 0.176, 0.135], "alpha": [0, 0.95, 0.93, 0.63, 0], "color": ["#fffdfa", "#fffbd7", "#f9ad2e"], "intensity": 1.63, "emissive": 1, "blend": "alpha", "texture": "vfx/feather.png", "flipbook": {"columns": 4, "rows": 4}, "sampler": "clamp", "roll": [-180, 180], "spin": [-61, 61], "spread": "sphere", "gravity": -0.66},
+          {"rate": 20, "maxCount": 12, "lifetime": [0.32, 0.52], "speed": [0.13, 0.49], "shape": {"box": [0.059, 0.73, 0.037]}, "size": [0.014, 0.018, 0.005], "alpha": [0.7, 1, 0.79, 0], "color": "#ffe054", "intensity": 4.9, "emissive": 1, "blend": "additive", "texture": "vfx/glow.png", "sampler": "clamp", "spread": "sphere", "gravity": 0.41}
+        ]
+      },
+      "names": ["Gold on the front", "Gold on the back", "Quiet shine at the guard", "Sun crosses", "White feathers", "Fine dust"],
+      "keys": [{"stay": 0.95, "place": [{"at": 0, "to": [-0.016, -0.421, 0.035]}, {"at": 1, "to": [-0.01, 0.404, 0.024]}]}, {"stay": 0.95, "place": [{"at": 0, "to": [0.016, -0.421, -0.035]}, {"at": 1, "to": [0.01, 0.404, -0.024]}]}, {"stay": 1, "place": [{"at": 0, "to": [0, -0.423, -0.047]}, {"at": 1, "to": [0, -0.423, -0.047]}]}, {"stay": 0.38, "rise": 0.039, "place": [{"at": 0, "to": [0, 0.02, 0]}, {"at": 1, "to": [0, 0.155, 0]}]}, null, null]
+    }
+  }
+}

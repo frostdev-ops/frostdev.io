@@ -4,11 +4,12 @@ import type { Actor, CreateStage, Library, OwnPicture, Project, Setup, Spot, Sta
 import { decodePicture } from '../model/import-picture.ts';
 import { valueAt } from '../model/keys.ts';
 import { given } from '../model/library.ts';
+import { dressed, socketsOf, weaponOf, WEAPONS } from '../model/gear.ts';
 import { listOf } from '../model/figures.ts';
 import { endOf } from '../model/moves.ts';
 import { ENDS, stageOf, type End } from '../model/staging.ts';
 import { Camera } from './camera.ts';
-import { Crew } from './crew.ts';
+import { carriedTick, Crew } from './crew.ts';
 import { animal } from './figure.ts';
 import { GLOW } from './numbers.ts';
 import { Picture, type View } from './picture.ts';
@@ -40,6 +41,7 @@ class Theatre implements Stage {
   private readonly waiting: { texture: Texture; ready: () => void }[] = [];
 
   private parts: Part[] = [];
+  private followed: string | null = null;
   private setup: Setup = stageOf({ format: 1, name: '', steps: [], own: {} });
   private readonly crew = new Crew(this.setup);
   /** an effect goes to somebody, so somebody has to be there */
@@ -116,7 +118,7 @@ class Theatre implements Stage {
   // ---- what is shown ----
   async show(project: Project, origin = 0, whole = project): Promise<void> {
     const mine = ++this.shown, partsOf = (from: Project): Part[] => from.steps.filter((s) => !s.off).map((s) => partOf(s, from, this.library)).filter((p): p is Part => p !== null);
-    const all = partsOf(project), setup = stageOf(project);
+    const all = partsOf(project), setup = dressed(project);
     // who goes along with whom is a matter of the whole project: so its exports decide it
     const goes = given(whole === project ? all : partsOf(whole)), playing = within(all, project, this.library);
     const layers = playing.flatMap((p) => p.layers.map((i) => p.numbers.layers[i])), wanted = new Set(layers.map((l) => l.texture).filter((t): t is string => t !== null && t !== GLOW));
@@ -127,15 +129,24 @@ class Theatre implements Stage {
     this.crew.set(setup, origin * 1000);
     this.setup = setup;
     this.picture.set(setup);
-    const parts = this.crew.give(playing, goes);
+    const parts = within(this.crew.give(playing, goes), project, this.library);
     this.busy = Math.max(...ENDS.map((end) => { const a = setup[end]; return a ? endOf(a, listOf(a)) - origin * 1000 : 0; }));
     // what the two do belongs to the whole of it, not to one step
     this.acted = whole === project ? this.busy : 0;
     const same = !others && parts.length === this.parts.length && parts.every((p, i) => p.id === this.parts[i].id && p.effect === this.parts[i].effect);
     this.parts = parts;
+    if (this.followed && !parts.some((p) => p.id === this.followed && p.carrier)) {
+      this.followed = parts.find((p) => p.carrier)?.id ?? null;
+      if (!this.followed) this.camera.touched = false;
+    }
     this.score.set(parts);
     const lasts = lengthOf(parts), { second } = castOf(parts);
     this.long = Math.max(parts.length ? lasts.seconds : 0.5, this.acted / 1000);
+    const stance = setup.caster?.stance;
+    if (stance && setup.caster && parts.some((p) => p.carrier)) {
+      const attack = listOf(setup.caster)(stance);
+      if (attack && !attack.loops) this.long = Math.ceil(this.long / attack.seconds) * attack.seconds;
+    }
     // loops run on instead of beginning again; not under somebody who does something
     this.steady = lasts.steady && this.acted <= 0;
     this.second = second;
@@ -226,6 +237,7 @@ class Theatre implements Stage {
     return this.camera.looking();
   }
   from(view: Looking): void {
+    this.followed = null;
     this.camera.look(view);
     this.fresh = false;
   }
@@ -244,12 +256,42 @@ class Theatre implements Stage {
   }
   frame(step?: string): void {
     const part = this.parts.find((p) => p.id === step);
+    this.followed = part?.carrier ? part.id : null;
+    if (part?.carrier) {
+      this.lookAtItem(part, true);
+      return;
+    }
     // one effect fills the picture, seen from where one looks now
     if (part) {
       const { az, el } = this.camera.side;
       this.camera.frame(boxOf(part).map(([x, y, z]) => [x, Math.max(y, 0), z]), az, el, false);
       this.camera.touched = true;
     } else this.aim(false);
+  }
+  /** The marker and the camera use the very pose the sprites were given, including a start between ticks. */
+  private age(part: Part): number {
+    if (!part.carrier) return Math.max(this.tick / RATE - part.step.at / 1000, 0);
+    return Math.max(0, (carriedTick(this.tick) - Math.ceil(part.step.at * RATE / 1000 - 1e-6)) / RATE);
+  }
+  private lookAtItem(part: Part, start: boolean): void {
+    const age = this.age(part);
+    const frame = part.carrier!(age), pair = this.parts.find((p) => p.id === part.id + ':left')?.carrier?.(age);
+    const item = weaponOf(this.setup.caster), on = part.step.on;
+    const tip = on === 'weapon' ? WEAPONS[item].tip : 0;
+    const middle = item === 'bow' ? 0 : item === 'staff' ? tip * 0.16 : tip * 0.45;
+    const center = (f: typeof frame) => plus(f.position, turned(f.rotation, [0, middle * f.scale, 0]));
+    const at = pair ? times(plus(center(frame), center(pair)), 0.5) : center(frame);
+    const size = pair ? (on === 'feet' || on === 'knees' ? 0.95 : 1.4)
+      : tip ? (item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.56)
+      : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
+    // Leave room above the tip for the stage controls on a short screen.
+    if (this.canvas.clientHeight < 300) at[1] += 0.12 * size * frame.scale;
+    if (start) {
+      const left = on === 'offhand' || on?.startsWith('left') || (on === 'weapon' && socketsOf(on, this.setup.caster)[0] === 'left_hand');
+      const behind = on === 'back' || (on === 'chest' && part.step.ahead < 0);
+      const yaw = pair ? 180 : behind ? -25 : on === 'offhand' ? 119 : left ? (item === 'bow' ? 128 : 138) : -165;
+      this.camera.look({ at, yaw, pitch: 10, distance: size * frame.scale * 1.55 / Math.min(1, this.camera.aspect), fov: 40 });
+    } else this.camera.follow(at);
   }
   /** Everybody's place on the way they go, in the picture whole. */
   private people(): V3[] {
@@ -277,7 +319,7 @@ class Theatre implements Stage {
     if (!part || !w || !h) return null;
     const view = this.camera.view(), [right, up, ahead] = axes(view.turn), k = h / 2 / Math.tan((view.fov * Math.PI) / 360);
     return {
-      part, view, at: placeAt(part, Math.max(this.tick / RATE - part.step.at / 1000, 0)).position,
+      part, view, at: placeAt(part, this.age(part)).position,
       project: (p) => { const d = minus(p, view.eye), z = dot(d, ahead); return z > 0.05 ? [w / 2 + (dot(d, right) / z) * k, h / 2 - (dot(d, up) / z) * k] : null; },
     };
   }
@@ -291,7 +333,7 @@ class Theatre implements Stage {
   }
   drag(step: string, x: number, y: number, upright = false): { side: number; up: number; ahead: number } | null {
     const f = this.find(step), by = f && this.pointed(f.view, f.at, x, y, upright);
-    return f && by ? moved(f.part, by, upright, Math.max(this.tick / RATE - f.part.step.at / 1000, 0)) : null;
+    return f && by ? moved(f.part, by, upright, this.age(f.part)) : null;
   }
   /** How far a point of the picture has to go to be under the pointer: along the ground at its height, or only up and down. */
   private pointed(view: View, from: V3, x: number, y: number, upright: boolean): V3 | null {
@@ -309,7 +351,7 @@ class Theatre implements Stage {
   /** A step's way, or that of a sprite of one of its layers born at the effect's place: the points in the world at a time of the keys, and where
       the keys are. */
   private course(part: Part, layer: number | null): { keys: { at: number; to: Spot }[]; at: (t: number) => V3; world: (to: Spot, at: number) => V3; local: (by: V3, at: number) => V3 } | null {
-    const now = Math.max(this.tick / RATE - part.step.at / 1000, 0);
+    const now = this.age(part);
     if (layer === null) {
       const own = part.step.keys;
       if (!own?.place) return null;
@@ -406,8 +448,10 @@ class Theatre implements Stage {
     const began = performance.now(), { behind, work } = this.score.to(this.tick, this.behind ? 14 : 8), simulated = performance.now();
     this.behind = behind;
     const moving = this.camera.step(since || 1 / RATE);
+    const follow = this.followed && this.parts.find((p) => p.id === this.followed);
+    if (follow && !behind) this.lookAtItem(follow, false);
     if (this.round) this.camera.round(since * 7);
-    this.stand(now);
+    if (!behind || !this.parts.some((p) => p.carrier)) this.stand(now);
     this.paint(!behind);
     this.painted = true;
     // where a picture takes long anyway there are few of them, so each does more
@@ -442,8 +486,12 @@ class Theatre implements Stage {
   /** Everybody as they stand at this moment. */
   private stand(now: number): void {
     // breathing needs no more than thirty poses a second, and for each one a part of the land is drawn anew
-    const exact = (this.tick * 1000) / RATE, quiet = exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
-    const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => (trying?.end === end ? { body: trying.who.body, joints: trying.who.joints(trying.still ?? (now - trying.since) % trying.round) } : { body: who.body, joints }));
+    const worn = this.parts.some((p) => p.carrier);
+    const exact = (worn ? carriedTick(this.tick) : this.tick) * 1000 / RATE, quiet = !worn && exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
+    const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => {
+      const holds = this.setup[end]?.holds;
+      return trying?.end === end ? { body: trying.who.body, joints: trying.who.joints(trying.still ?? (now - trying.since) % trying.round), holds } : { body: who.body, joints, holds };
+    });
     this.picture.stand(all);
   }
   private lights: ReturnType<Score['collect']> = [];

@@ -1,0 +1,354 @@
+{
+ "format": 3,
+ "name": "Flame Blade",
+ "steps": [
+  {
+   "id": "s1",
+   "use": "flame-blade",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 0,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0.8804,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "weapon"
+  }
+ ],
+ "own": {
+  "flame-blade": {
+   "from": null,
+   "where": "aura",
+   "fire": false,
+   "block": {
+    "particles": [
+     {
+      "rate": 23,
+      "maxCount": 16,
+      "lifetime": 0.65,
+      "shape": {
+       "box": [
+        0.018,
+        0.0201,
+        0.009
+       ]
+      },
+      "size": [
+       0.108,
+       0.159,
+       0.177,
+       0.196,
+       0.22
+      ],
+      "alpha": [
+       0.42,
+       0.92,
+       0.84,
+       0.79,
+       0.72,
+       0
+      ],
+      "color": [
+       "#ff5410",
+       "#ffac3c",
+       "#ff7714",
+       "#ff2b03"
+      ],
+      "intensity": 2.72,
+      "emissive": 1,
+      "blend": "alpha",
+      "texture": "vfx/flame.png",
+      "sampler": "clamp",
+      "speed": 0,
+      "flipbook": {
+       "columns": 8,
+       "rows": 8
+      },
+      "roll": [
+       -22,
+       22
+      ]
+     },
+     {
+      "rate": 23,
+      "maxCount": 16,
+      "lifetime": 0.65,
+      "shape": {
+       "box": [
+        0.018,
+        0.0201,
+        0.009
+       ]
+      },
+      "size": [
+       0.108,
+       0.159,
+       0.177,
+       0.196,
+       0.22
+      ],
+      "alpha": [
+       0.42,
+       0.92,
+       0.84,
+       0.79,
+       0.72,
+       0
+      ],
+      "color": [
+       "#ff5410",
+       "#ffac3c",
+       "#ff7714",
+       "#ff2b03"
+      ],
+      "intensity": 2.72,
+      "emissive": 1,
+      "blend": "alpha",
+      "texture": "vfx/flame.png",
+      "sampler": "clamp",
+      "speed": 0,
+      "flipbook": {
+       "columns": 8,
+       "rows": 8
+      },
+      "roll": [
+       -22,
+       22
+      ]
+     },
+     {
+      "rate": 82.0602,
+      "maxCount": 27,
+      "lifetime": [
+       0.223,
+       0.295
+      ],
+      "shape": {
+       "box": [
+        0.052,
+        1.1807,
+        0.084
+       ]
+      },
+      "size": [
+       0.12,
+       0.246,
+       0.292,
+       0.21
+      ],
+      "alpha": [
+       0.35,
+       0.92,
+       0.81,
+       0
+      ],
+      "color": "#fff5de",
+      "intensity": 3.28,
+      "emissive": 1,
+      "blend": "alpha",
+      "texture": "vfx/fire.png",
+      "flipbook": {
+       "columns": 8,
+       "rows": 8
+      },
+      "sampler": "clamp",
+      "roll": [
+       -27,
+       27
+      ],
+      "speed": 0
+     },
+     {
+      "rate": 242.8313,
+      "maxCount": 39,
+      "lifetime": [
+       0.102,
+       0.152
+      ],
+      "shape": {
+       "box": [
+        0.03,
+        0.484,
+        0.063
+       ]
+      },
+      "size": [
+       0.09,
+       0.242,
+       0.379,
+       0.4
+      ],
+      "alpha": [
+       0,
+       0.102,
+       0.142,
+       0.099,
+       0
+      ],
+      "color": [
+       "#ffc867",
+       "#ff9209",
+       "#ff5b0b",
+       "#c81209"
+      ],
+      "intensity": 2.08,
+      "emissive": 1,
+      "blend": "additive",
+      "texture": "vfx/cloud.png",
+      "sampler": "clamp",
+      "roll": [
+       -180,
+       180
+      ],
+      "speed": 0
+     },
+     {
+      "rate": 45.2169,
+      "maxCount": 25,
+      "lifetime": [
+       0.31,
+       0.522
+      ],
+      "speed": [
+       0.19,
+       0.79
+      ],
+      "shape": {
+       "box": [
+        0.059,
+        1.189,
+        0.037
+       ]
+      },
+      "size": [
+       0.022,
+       0.016,
+       0.011,
+       0.003
+      ],
+      "alpha": [
+       0.8,
+       1,
+       0.83,
+       0
+      ],
+      "color": [
+       "#ffeb96",
+       "#ff970c",
+       "#ff3408"
+      ],
+      "intensity": 6,
+      "emissive": 1,
+      "blend": "additive",
+      "texture": "vfx/glow.png",
+      "sampler": "clamp",
+      "align": "velocity",
+      "stretch": 0.037,
+      "spread": "sphere",
+      "gravity": 1.25,
+      "drag": 0.5
+     }
+    ]
+   },
+   "names": [
+    "Fire-on-the-front",
+    "Fire-on-the-back",
+    "Tongues-of-fire",
+    "Amber-wake",
+    "Flying-embers"
+   ],
+   "keys": [
+    {
+     "place": [
+      {
+       "at": 0,
+       "to": [
+        0,
+        -0.685,
+        0.032
+       ]
+      },
+      {
+       "at": 1,
+       "to": [
+        0,
+        0.6163,
+        0.032
+       ]
+      }
+     ],
+     "stay": 0.96
+    },
+    {
+     "place": [
+      {
+       "at": 0,
+       "to": [
+        0,
+        -0.685,
+        -0.032
+       ]
+      },
+      {
+       "at": 1,
+       "to": [
+        0,
+        0.6163,
+        -0.032
+       ]
+      }
+     ],
+     "stay": 0.96
+    },
+    {
+     "place": [
+      {
+       "at": 0,
+       "to": [
+        0,
+        -0.0268,
+        0
+       ]
+      },
+      {
+       "at": 1,
+       "to": [
+        0,
+        0.0971,
+        0
+       ]
+      }
+     ],
+     "stay": 0.79,
+     "rise": 0.157
+    },
+    {
+     "place": [
+      {
+       "at": 0,
+       "to": [
+        0,
+        0.2395,
+        0
+       ]
+      }
+     ],
+     "stay": 0.22,
+     "rise": 0.21
+    },
+    null
+   ]
+  }
+ }
+}

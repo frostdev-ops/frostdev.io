@@ -1,8 +1,9 @@
 // The document and how it changes. A change gives a new project and leaves the old one as it was, so that undo is a list.
 import type { Effect, Layer, LayerKeys, Library, Light, OwnEffect, OwnPicture, Project, Step, StepKeys, Where } from '../types.ts';
 import { PICTURE_LIMITS } from './import-picture.ts';
-import { checkLayerKeys, checkStepKeys } from './keys.ts';
+import { checkLayerKeys, checkStepKeys, stayOn } from './keys.ts';
 import { effectNamed } from './library.ts';
+import { isPart } from './gear.ts';
 import { cleanName, freeName, titleOf } from './names.ts';
 import { clamp, clone, parseHex, round, toHex } from './values.ts';
 
@@ -28,6 +29,11 @@ export function makeStep(id: string, use: string, change: Record<string, unknown
   }
   const tint = parseHex(change.tint);
   step.tint = tint ? toHex(tint) : null;
+  if (isPart(change.on)) {
+    step.on = change.on;
+    step.along = step.fly = null;
+    step.arc = 0;
+  }
   const keys = checkStepKeys(change.keys);
   if (keys) step.keys = keys;
   if (change.off === true) step.off = true;
@@ -130,7 +136,14 @@ export function openStep(project: Project, library: Library, id: string): { proj
   const step = project.steps.find((s) => s.id === id);
   if (!step || ownOf(project, step.use) || !effectNamed(library, step.use)) return { project, name: step?.use ?? '' };
   const opened = openEffect(project, library, step.use);
-  return { project: updateStep(opened.project, id, { use: opened.name }), name: opened.name };
+  const copy = step.on ? carry(opened.project, opened.name) : opened.project;
+  return { project: updateStep(copy, id, { use: opened.name }), name: opened.name };
+}
+
+/** New layers and copies on an item move with it. Never change an existing library effect. */
+export function carry(project: Project, name: string): Project {
+  if (!ownOf(project, name)?.block.particles?.length) return project;
+  return changeLayers(project, name, (rows) => rows.map((r) => ({ ...r, keys: stayOn(r.layer, r.keys) })));
 }
 
 /** The layer a new effect starts with: a small burst of glowing points. It has no motion of the library, so it needs none of its numbers. */
@@ -191,7 +204,8 @@ function changeLayers(project: Project, name: string, change: (rows: Row[]) => R
 const free = (rows: Row[], name: string): string => freeName(name, rows.map((r) => r.name));
 
 export function addLayer(project: Project, name: string, layer: Layer, index = Infinity, called = 'layer'): Project {
-  return changeLayers(project, name, (rows) => rows.toSpliced(clamp(index, 0, rows.length), 0, { layer: clone(layer), name: free(rows, cleanName(called, 'layer')), on: true }));
+  const keys = project.steps.some((s) => s.use === name && s.on) ? stayOn(layer) : undefined;
+  return changeLayers(project, name, (rows) => rows.toSpliced(clamp(index, 0, rows.length), 0, { layer: clone(layer), name: free(rows, cleanName(called, 'layer')), on: true, keys }));
 }
 export function copyLayer(project: Project, name: string, index: number): Project {
   return changeLayers(project, name, (rows) => (rows[index] ? rows.toSpliced(index + 1, 0, { ...rows[index], layer: clone(rows[index].layer), name: free(rows, rows[index].name) }) : rows));
@@ -245,7 +259,10 @@ export function takeLayers(project: Project, library: Library, from: string, ind
   const source = effectOf(project, library, from);
   if (!source || !ownOf(project, into)) return project;
   const rows = layersOf(source).filter((_, i) => indices === null || indices.includes(i));
-  let next = changeLayers(project, into, (have) => rows.reduce((all, r) => [...all, { ...r, layer: clone(r.layer), name: free(all, r.name) }], have));
+  const held = project.steps.some((s) => s.use === into && s.on);
+  let next = changeLayers(project, into, (have) => rows.reduce((all, r) => [...all, {
+    ...r, layer: clone(r.layer), name: free(all, r.name), keys: held ? stayOn(r.layer, r.keys) : r.keys,
+  }], have));
   if (indices === null && source.block.light && !ownOf(next, into)!.block.light) next = setLight(next, into, source.block.light);
   return next;
 }
@@ -256,12 +273,13 @@ export const pngBytes = (picture: OwnPicture): number => Math.floor((picture.png
 export const pictureOf = (project: Project, path: string | undefined): OwnPicture | undefined =>
   path !== undefined && project.pictures && Object.hasOwn(project.pictures, path) ? project.pictures[path] : undefined;
 
-/** The project with the format its content needs: 2 with pictures or keyframes, else 1, so that an older page still opens it. */
+/** Use the oldest format that can show everything in it. */
 export function formed(project: Project): Project {
   const { pictures, ...rest } = project;
   const has = !!pictures && Object.keys(pictures).length > 0;
   const keyed = project.steps.some((s) => s.keys) || Object.values(project.own).some((o) => o.keys?.some(Boolean));
-  const format = has || keyed ? 2 : 1;
+  const held = project.steps.some((s) => s.on) || Object.values(project.own).some((o) => o.keys?.some((k) => k?.stay || k?.rise));
+  const format = held ? 3 : has || keyed ? 2 : 1;
   if (format === project.format && has === (pictures !== undefined)) return project;
   return has ? { ...rest, format, pictures } : { ...rest, format };
 }

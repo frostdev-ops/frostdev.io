@@ -357,8 +357,8 @@ test('numbers are written into the layers as Kiln would apply them', () => {
 });
 
 test('the switches that are written into layers are the ones the shaders read', needsLibrary, async () => {
-  // the keyframe module takes no tint switches: it multiplies whatever color the layer has
-  const files = Object.keys(library.files).filter((f) => f.endsWith('.spv') && f !== m.KEYS_TEMPLATE);
+  // Neither keyframe template takes tint switches. Both multiply whatever color the layer has.
+  const files = Object.keys(library.files).filter((f) => f.endsWith('.spv') && f !== m.KEYS_TEMPLATE && f !== m.HOLD_TEMPLATE);
   assert.deepEqual(files.sort(), Object.keys(m.SHADER_FLAGS).sort());
   for (const spv of files) {
     const source = strFromU8(await load(spv.replace('build/', '').replace('.spv', '.hlsl')));
