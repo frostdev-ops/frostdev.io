@@ -2,7 +2,7 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
@@ -18,6 +18,9 @@ For a walkthrough with one small download, try [Your first mod in 5 minutes](/ki
   Debian 12, Arch.
 - The **Kiln Launcher** ([download](/kiln/download)): AppImage or .deb on Linux, an installer on Windows. It includes the Kiln runtime.
 
+There is no Mac download. A contributor tried Kiln's in-game overlay under CrossOver on a Mac, and it works there since
+0.2.0-dev.33.29; the game itself needs patched graphics libraries for that.
+
 Any Windows user name and game folder name works, including Cyrillic, Chinese and accented letters. That was tested
 under Wine with such paths, not on a Windows PC.
 
@@ -26,8 +29,9 @@ under Wine with such paths, not on a Windows PC.
 1. Open the launcher. It finds Enshrouded in your Steam libraries by itself; if it doesn't, use **Add a folder**.
 2. Press **Install** on the Play page and confirm.
 3. Drop a mod's archive (zip, 7z or rar), a `.kiln` file, a folder or a DLL anywhere on the launcher window, or choose
-   it with **Add mods**. It shows up in the list on Play, switched on; **Undo** takes it out again. A rar needs a tool
+   it with **Add** on Play. It shows up in the list on Play, switched on; **Undo** takes it out again. A rar needs a tool
    that is already on your PC (unrar, 7-Zip, bsdtar or Windows' tar); without one the launcher says to extract it first.
+   A mod can be up to 4 GB, as a `.zip` or an unpacked folder (since 0.2.0-dev.33.39).
 4. Press **Play**. The launcher shows what the start is doing until the game's main menu
    ([When you press Play](#when-you-press-play)).
 
@@ -37,8 +41,9 @@ Play is one list of every mod you added, for every loader, and the mods you put 
 own icon is its on/off switch where Kiln can switch it: an icon that is on glows softly, one that is off is greyed out
 with a small struck-through mark. Each row also has a menu (the three dots, or a right click) with the mod's settings,
 its versions, its folder and **Remove**. Removing is one click, unless you switch on **Type a mod's name to remove it**
-in Settings. There is no profile to set up: Kiln keeps your mods in one profile, **My mods**, by itself. Saved sets of
-mods are in Settings ([Profiles and mods](/kiln/wiki/profiles)).
+under **Settings**, **Mods & profiles**. There is no profile to set up: Kiln keeps your mods in one profile,
+**My mods**, by itself. Saved sets of mods are under **Settings**, **Mods & profiles**, **Profiles**
+([Profiles and mods](/kiln/wiki/profiles)).
 
 **All on** and **All off** are in the list's **…** menu, not beside the other buttons, so one stray click no longer
 switches everything. After a bulk change, **Undo** shows on the strip under the list for 20 seconds. The same menu
@@ -62,7 +67,7 @@ again."), instead of quietly starting without your mods.
 ### Mods as one `.kiln` file
 
 Since 0.2.0-dev.32.23 an author can ship a mod as a single `.kiln` file. Add it like any mod: double-click it, drop it on
-the launcher, or pick it with **Add mods**. It goes into your list, switched on, with its name, version and icon read from
+the launcher, or pick it with **Add** on Play. It goes into your list, switched on, with its name, version and icon read from
 the file. Updating a `.kiln` keeps your settings and the mod's saved data.
 
 - **A folder with the same id wins.** If you also have that mod as a folder, Kiln uses the folder, and the list on Play
@@ -86,14 +91,19 @@ Since 0.2.0-dev.32.3, each successful game start through the launcher sends one 
 update channel: no account, identifier, mod list, game or server name. It does not delay the start, and refused starts
 and dedicated servers do not send it. The site keeps daily totals, not addresses. See [Privacy](/kiln/privacy).
 
-**Language and look** (0.2.0-dev.29.16). The launcher's **Settings**, **Language** picks the launcher's language
+**Language and look** (0.2.0-dev.29.16). **Settings**, **General**, **Language** picks the launcher's language
 (System by default) and Kiln's language in the game (the game's by default): English, Simplified Chinese and nine more
-([Kiln in your language](/kiln/wiki/languages)). **Settings** also has Kiln's in-game look
-([Kiln in the game](/kiln/wiki/in-game)) and, since 0.2.0-dev.29.18, a **Graphics** card for Kiln's frame cap, DLSS
+([Kiln in your language](/kiln/wiki/languages)). **Settings**, **Game & Kiln** has Kiln's in-game look
+([Kiln in the game](/kiln/wiki/in-game)). Since 0.2.0-dev.29.18, **Settings**, **Graphics** has Kiln's frame cap, DLSS
 settings, readout and the upscaler behind the game's FSR 3 ([Graphics](/kiln/wiki/in-game#graphics)).
 
+**Pages of the launcher.** The header shows the pages you use most. **Tools** has the others, such as Profiles, Runtime,
+Conflicts and Community. To keep one in the header, switch it on under **Settings**, **General**, **Tabs at the top**.
+The launcher's own look is under **Settings**, **General**, **Look**: Hearth Dusk (the default since 0.2.0-dev.33.12)
+or Classic Hearth.
+
 **The launcher's icon** (0.2.0-dev.29.16). The Linux AppImage adds its own app-menu entry and icons in your home folder,
-so taskbars and docks (GNOME, Hyprland and others) show Kiln's icon; **Settings**, **Appearance**, **Kiln Launcher in
+so taskbars and docks (GNOME, Hyprland and others) show Kiln's icon; **Settings**, **General**, **Kiln Launcher in
 the app menu** removes them. On a Steam Deck that entry also puts Kiln in Steam's "Add a Non-Steam Game" list. On
 Windows the launcher and its pinned shortcut share one taskbar button.
 
@@ -123,7 +133,7 @@ Kiln's ([EMF mods](/kiln/wiki/emf-mods#when-emf-itself-is-installed)).
 
 New in 0.2.0-dev.29.17. The launcher can play a copy of Enshrouded that no Steam library knows: an older build you keep
 for mods, a copy on another drive, a backup of the game folder. Add it on Play (**Add** under the game folder) or in
-**Settings**, **Games**. Such a folder starts directly: Kiln runs its `enshrouded.exe` itself (on Linux under umu-run,
+**Settings**, **Game & Kiln**, **Games**. Such a folder starts directly: Kiln runs its `enshrouded.exe` itself (on Linux under umu-run,
 Proton or Wine, which you can pick), with the same profile, save backup, start progress, crash reports and support
 report as Steam's copy.
 
@@ -153,8 +163,13 @@ Some mods make their models, animations or sounds from your own game's files (a 
 you go on using the PC (a running game pauses it). If you press **Play** before it is done, **Play** finishes the rest
 first and starts the game after. You don't need Kiln's source.
 
+While it works, the mod's row on Play says **Cooking**, and the task list shows **Cooking mods in the background**.
+Several mods cook at once (since 0.2.0-dev.33.30), and it also waits while Steam updates the game. A mod is cooked
+again when you update it, when the game updates, when it needs a newer Kiln or when cooked files are missing. A new Kiln
+alone does not cook your mods again.
+
 - **Cook again** in a mod's menu repeats it (Y on the mod in the Steam Deck's
-  **Mods** screen).
+  **Mods** screen). For a mod that is already cooked, the launcher asks first.
 - **Cancel** stops a cook, and a cook that hangs is stopped. A mod that could not be cooked runs on the files it has.
 - **Python.** On Windows the launcher brings its own (python.org's embeddable Python, in the launcher's folder):
   nothing is installed and a Python you have is not touched. On Linux it uses the system's `python3`, 3.10 or newer;
@@ -222,15 +237,15 @@ the game can still tell you what matters. Both are in **Settings**, **General**.
 - **Keep running in the tray when closed** is off until you turn it on. Then closing the window hides the launcher, and
   the tray icon offers **Open Kiln Launcher**, **Play**, **Check for updates** and **Quit**. Closing the window quits the
   launcher when this is off.
-- **Desktop notices** are on by default, and only show while the launcher is out of sight. They say when a Kiln or mod
+- **Desktop notifications** are on by default, and only show while the launcher is out of sight. They say when a Kiln or mod
   update is ready, when mods did not start, and when the game updated to a version Kiln has not verified. Each event
   shows once, and a click brings the launcher forward.
 - The Steam Deck's Game Mode has neither. On GNOME the tray needs the AppIndicator extension.
 
 ## On Linux (Proton)
 
-GE-Proton 11-11 and newer load Kiln with no launch options, and so do some recent Valve Proton builds (seen with Proton
-Experimental 11.0-20261027b). Older builds need this in Steam's launch options:
+GE-Proton 11-11 and newer, and Valve's Proton 11, load Kiln with no launch options (Proton 11.0-3 was tried on a Steam
+Deck). Older builds need this in Steam's launch options:
 
 ```
 WINEDLLOVERRIDES="dinput8=n,b" %command%
@@ -243,7 +258,8 @@ Steam's settings. Since 0.2.0-dev.32.21 a Steam Deck no longer gets a false "no 
 launcher now reads which Proton Steam uses for Enshrouded (the game's own choice, or Steam's default for all games).
 With GE-Proton 11-11 or newer, Play and the Deck's Help no longer ask for the launch option. Older and unknown Proton
 builds keep the advice, and if a start really runs without Kiln (**No Kiln**), the launch option is offered again as
-the fix, whatever the Proton.
+the fix, whatever the Proton. Valve's Proton 11 gets no banner either, nor does a PC where Kiln already loaded under
+Proton on the last start.
 
 **With Ultimate ASI Loader chained** next to Kiln, Wine also needs `xinput9_1_0` set to native, builtin:
 `WINEDLLOVERRIDES="dinput8,xinput9_1_0=n,b" %command%`. Since 0.2.0-dev.29 the launcher's launch option names it and says
@@ -266,7 +282,7 @@ game can wait forever for its window under Xwayland. This is the game, not Kiln:
 
 On some Linux machines (one report: NVIDIA, X11) the launcher's window stayed black. Since 0.2.0-dev.25 the launcher
 notices when its page has not come up 15 seconds after the window opened, starts again without the GPU, and keeps doing
-so at later starts; **Settings**, **Appearance**, **Draw the launcher without the GPU** turns it off again. To start that
+so at later starts; **Settings**, **Advanced**, **Draw the launcher without the GPU** turns it off again. To start that
 way at once:
 
 ```
@@ -288,13 +304,13 @@ Since 0.2.0-dev.29.18:
 - **WebKit's sandbox, your choice.** In a normal start WebKit doesn't use its sandbox for the launcher, so this changes
   nothing for most players. Where it would use it and it can't start (WebKit would then end the launcher at once), a
   message before the window offers "Turn the sandbox off and start" (where the launcher can), "Start anyway" or
-  "Quit", and names the proper fix. The launcher never turns the sandbox off by itself. **Settings**, **Appearance**,
+  "Quit", and names the proper fix. The launcher never turns the sandbox off by itself. **Settings**, **Advanced**,
   **WebKit's sandbox** turns it off or back on for the next start; `--no-webkit-sandbox` or `--webkit-sandbox` do it for
   one start.
 - **"Draw the launcher without the GPU" works at the start again.** Since 0.2.0-dev.29 the launcher didn't read that
   setting when it started, so one that had fallen back to drawing without the GPU drew with it again each time. If the
   setting is on for you (you turned it on, or the launcher did after a black window), the launcher now draws without the
-  GPU at every start. Turn it off in **Settings**, **Appearance** to draw with the GPU again.
+  GPU at every start. Turn it off in **Settings**, **Advanced** to draw with the GPU again.
 
 **The launcher draws with the GPU's compositing again** (0.2.0-dev.29.19). Up to 0.2.0-dev.29.18 the Linux launcher
 always turned WebKit's DMA-BUF renderer off, against a start-up error seen on GNOME with NVIDIA cards ("Gdk Error 71").
@@ -303,7 +319,7 @@ smooth in large windows, with a way back by itself:
 
 - If a start with it ends early, the next start goes without it, says so in `launcher.log`, and remembers it.
 - If the window stays empty, the launcher tries again without the DMA-BUF renderer first, then without the GPU.
-- Turning **Settings**, **Appearance**, **Draw the launcher without the GPU** off tries the default again.
+- Turning **Settings**, **Advanced**, **Draw the launcher without the GPU** off tries the default again.
 - `--no-dmabuf` or `KILN_LAUNCHER_DMABUF=off` starts once without it. `launcher.log` and the support report say what
   was chosen and why.
 
@@ -335,7 +351,7 @@ which shows **Vanilla**. On a Steam Deck, Home shows a **Kiln is not loading** b
 
 ## Kiln's Discord in the launcher
 
-New in 0.2.0-dev.29.18, all of it optional. A **Community** page (after Servers) and, on the Steam Deck, a **Community**
+New in 0.2.0-dev.29.18, all of it optional. A **Community** page (under **Tools**) and, on the Steam Deck, a **Community**
 tab (between Editor and Help) bring the [Kiln Discord](https://discord.gg/7pjr8SMTfU) into the launcher.
 
 - **Send to Kiln support** writes the support post for you from a [support report](/kiln/wiki/debugging#save-a-support-report).
@@ -369,10 +385,9 @@ tab (between Editor and Help) bring the [Kiln Discord](https://discord.gg/7pjr8S
   and a test build's checklist shows on the page once the build has one.
 
 Nothing is sent until you press a button on a screen that shows what goes. Opening the page loads only Kiln's news and
-the list of known problems. **Settings**, **Launcher**, **Show the Community page** hides the page, the tab and every
-"Send to Kiln support", and the launcher then does nothing with Discord. What is sent and kept is on the page ("What is
-sent and kept") and at [frostdev.io/kiln/privacy](/kiln/privacy). Not yet used with the live service on the Kiln
-Discord.
+the list of known problems. **Settings**, **Updates & online**, **Show the Community page** hides the page, the tab and
+every "Send to Kiln support", and the launcher then does nothing with Discord. What is sent and kept is on the page
+("What is sent and kept") and at [frostdev.io/kiln/privacy](/kiln/privacy).
 
 ## Antivirus (Windows)
 
@@ -406,6 +421,17 @@ What to do:
 You can also report the file to your antivirus's maker as a false positive. The receipt, `kiln\.install.json` in the
 game folder, lists every file Kiln installed with its SHA-256 checksum. Not yet run on a Windows PC.
 
+## When Windows blocks Kiln
+
+- **"Windows blocked Kiln's dinput8.dll (Prefer System32)"** (since 0.2.0-dev.32.34). Windows loaded its own file
+  instead of Kiln's, so the game starts without mods. Close Enshrouded, quit Steam completely (**Steam**, **Exit**),
+  start Steam again from the Start menu and press **Play**. If it comes back, open Windows Security, **App & browser
+  control**, **Exploit protection**, **Program settings**, and look at `enshrouded.exe`. If the banner says the launcher
+  has this setting too, close the Kiln Launcher and open it again. This check has not been run in a live game yet.
+- **"Run as administrator" or a compatibility mode** on Enshrouded, ShroudForge or the launcher can stop Kiln from
+  loading, or keep ShroudForge's windows from opening (error 740). **Doctor** finds these settings (since
+  0.2.0-dev.33.17). For your own account, **Fix** clears them after you say yes, and you can undo it.
+
 ## Mods from Nexus Mods
 
 The official launcher ships with Nexus integration disabled, as every one since dev.20 did. There is no **Catalog**,
@@ -419,7 +445,7 @@ It cleans up what dev.19 left behind:
 - A personal Nexus API key stored by dev.19 is deleted when the launcher starts, without being shown.
 
 1. Open [Nexus Mods](https://www.nexusmods.com/enshrouded/mods) in your browser and use **Manual Download** on the mod's file page.
-2. Drop the downloaded archive (zip, 7z or rar) on the launcher, or choose it with **Add mods**. Check its requirements
+2. Drop the downloaded archive (zip, 7z or rar) on the launcher, or choose it with **Add** on Play. Check its requirements
    and include the matching dependencies. A rar needs a tool already on your PC; without one, extract it and import the
    mod folder. A password-protected or split archive has to be extracted first too.
 3. To update a mod, download the new archive and add it the same way. Check the result line before playing. A mod's
@@ -448,7 +474,8 @@ in the manifest for Kiln's check. Players of this build download and import that
 | Vanilla | nothing, as if Kiln weren't installed. It warns first |
 | Without mods | Kiln, no mods, on the game's clean data (below) |
 
-To play with another set of mods, load that profile in Settings, Profiles. There is no "play a profile once".
+To play with another set of mods, load that profile: press its name in the profile buttons on **Play**, or use
+**Settings**, **Mods & profiles**, **Profiles**. There is no "play a profile once".
 
 Four starts load no mods, and each says so plainly before it starts: **Vanilla**, **Without mods**, a game version Kiln has
 not verified when the build policy is verified-only, and **No** at the unverified-version question
@@ -505,7 +532,7 @@ one. Then start with mods.
 
 Since **0.2.0-dev.32.30**, the **Saves** page also supports **archived worlds and characters** (including
 **Archive & free slot** after verifying checksums) and **per-profile isolated saves** (`Worlds & characters` under
-**Settings > Profiles**): see [Starts and backups](/kiln/wiki/backups#archived-worlds-and-characters) and
+**Settings > Mods & profiles > Profiles**): see [Starts and backups](/kiln/wiki/backups#archived-worlds-and-characters) and
 [Profiles and mods](/kiln/wiki/profiles#profiles).
 
 The editor's rules:
@@ -559,4 +586,5 @@ asks:
 
 Kiln also leaves single features off on a game build where it has not measured them, and names each one in kiln.log with
 the reason. After the update of 2026-12-01, terraforming tool checks and tool wear on a hosting client stay off on the
-updated clients (builds 27054636, 27063612 and 27093864).
+updated clients (builds 27054636, 27063612 and 27093864). Since 0.2.0-dev.33.18 tool wear works again on the newer game
+client 27410447. That is checked against the game's code, not yet in a running game.
