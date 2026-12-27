@@ -3,7 +3,7 @@ title: "ECS world programs"
 nav: "World programs"
 description: "Declare scheduler access before boot and bind a C# worker callback, run a program in a player's client world, or wrap the game's own programs."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.20.** `EcsPrograms` and `kiln.world` v2 require the dev.20 runtime and MDK or newer. Since
@@ -42,7 +42,9 @@ The file is strict JSON: no comments, trailing commas or duplicate keys, at most
 before 0.2.0-dev.29). Kiln and all mods together may register 64 world programs (32 before); the last 8 are kept for
 Kiln's own services and loaders. `World.GetProgramBudget()` reads what is left of Kiln's slots and of the world's own
 table of 896, and kiln.log names who holds each slot. Kiln's creatures service holds 13 of the 64 for the programs that mark
-creature changes for sending (0.2.0-dev.32.24), so count on what `GetProgramBudget()` says, not on 64. Changing
+creature changes for sending (0.2.0-dev.32.24), so count on what `GetProgramBudget()` says, not on 64. EMF mods share
+the same 64: since 0.2.0-dev.33.24 their game events use one program for up to 24 kinds of event, and a program that no
+longer fits is refused by name in kiln.log. Changing
 declarations needs a server restart. Dispose on the tick thread. Unload/disposal drains the callback and leaves an inert scheduler entry; a hot reload
 may bind the same declaration again.
 
@@ -70,7 +72,9 @@ combinations and access beyond the engine's limits are refused. Do not guess a s
 Writes mark the game's replication/save tracking. That is not visual proof that a joined player saw a particular
 change. A context or component span lasts only for its callback. Never call tick-thread game services, block, or keep a
 component pointer from a worker callback. Post ordinary service work through `Context.Scheduler.Post`, rechecking the
-world and the owning mod lifetime when it runs.
+world and the owning mod lifetime when it runs. `Queries.EntitiesInSphere`, `EntitiesInBox` and
+`EntitiesInSphereWith` inside a program still answer, and warn once since 0.2.0-dev.33.39: other programs can move things
+while they read.
 
 These boot declarations do not turn `OnLoad` into early boot or make old callback handles usable after reload.
 
@@ -163,6 +167,9 @@ declaration.
 - **Threads.** Handlers can run on the game's worker threads as soon as a player is in the server world: tick-thread
   APIs throw inside them, use `slice.Post`. Each stage has 1 ms per slice, and ten slices in a row over it turn the stage
   off; a throw turns off that stage only.
+- **When it starts.** A wrap made while a world runs starts a few milliseconds later and reads `Pending` until then
+  (since 0.2.0-dev.33.24). While player carry for riding is on (the default), Kiln holds the one `Replace` of the
+  server's `teleport` program.
 - **Client world.** In a game client, `new WrapOptions { World = WorldKind.Client }` wraps the client world's programs
   (`systems.wraps.client`).
 - **Prediction storage** (0.2.0-dev.29.18, mod API 0.2.10, `systems.wraps.prediction`, on where `systems.wraps.client`
