@@ -490,15 +490,15 @@ Four starts load no mods, and each says so plainly before it starts: **Vanilla**
 not verified when the build policy is verified-only, and **No** at the unverified-version question
 ([below](#a-game-version-kiln-has-not-verified)).
 
-**A modded world loses what mods added when it is loaded without them.** The game has no block, prop or item that a mod
-added, drops them as the world loads, and saves without them: about 30 seconds later they are gone (a mod's chests and
-what is in them, for one). So the launcher backs up first. Before every such start from the launcher (since
-0.2.0-dev.32.8) it copies your saves and Kiln's own records of each world (**Saves**, **Backups**, labelled "before a
-start without mods"). If that backup fails, the launcher does not start the game and says why. (If you switched off
-**Back up saves before Play when mods change** under **Settings**, **Game & Kiln**, **Games**, **Play** makes no copy.) The oldest such backup is
-kept until you delete it. A **No** answered in the game itself, after a start from Steam's Play button, cannot back up
-first, and the question says so. To keep a modded world, answer Yes (or Continue in the launcher), or wait for the Kiln
-update that verifies the new game version.
+**Saving a modded world without its mods can permanently remove blocks, chests and their contents.** Make a backup
+before you play. Since 0.2.0-dev.32.8 the launcher normally backs up your saves and Kiln's world records before these
+starts. If the backup fails, it stops the launch. You can turn off **Back up saves before Play when mods change** under
+**Settings**, **Game & Kiln**, **Games**.
+
+When you start from Steam, Kiln can still try to copy saves before the first start of a new game version. If you
+answer **No** in the game, Kiln can also copy worlds with mod content before they load. Check
+[Starts and backups](/kiln/wiki/backups#your-game-launcher-backups) for the limits. If you are unsure, leave the
+world closed until you can load its mods again.
 
 **Without mods puts the game's clean data back first** (since 0.2.0-dev.32.24). Some mods (EML mods, ShroudForge's
 startup mods) change the game's data files when you start with them, and a start without mods used to run on that changed
@@ -535,8 +535,8 @@ can't be saved, `kiln.log` says how many were left out. A world that already won
 ask on the Kiln Discord and we'll help.
 
 **To get a world's Kiln content back** after a start without mods: close the game and don't load that world again.
-In the launcher, open **Saves**, **Backups**, pick the newest backup from before that start ("before a start without
-mods") and press **Restore**. Your saves as they are now are backed up first, so a restore can be undone. A restore puts
+In the launcher, open **Saves**, **Backups**, pick the newest backup from before the damage and press
+**Restore**. Your saves as they are now are backed up first, so a restore can be undone. A restore puts
 back the save files and Kiln's world records. If Steam Cloud asks which copy to keep at the next start, pick the local
 one. Then start with mods.
 
