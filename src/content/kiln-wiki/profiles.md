@@ -3,7 +3,7 @@ title: "Profiles and mods"
 nav: "Profiles and mods"
 description: "Every mod in one list on Play, saved sets of mods as profiles in Settings, the mods in your game folder, the library, single-file .kiln mods, update notices, rolling back an update, and mod settings in the launcher or in game."
 status: "works"
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
 ## Profiles
@@ -16,7 +16,7 @@ loaded again, and a mod you drop goes into it.
 <!-- shot: launcher-profiles | Settings, Profiles: the saved profiles with Load, and "Copy this profile..." -->
 
 A profile is a saved set of mods and their switches. For several sets (one for a server, one for a solo run), open
-**Settings**, **Profiles**:
+**Settings**, **Mods & profiles**, **Profiles**:
 
 | Action | Does |
 |---|---|
@@ -42,8 +42,11 @@ To change this later, open the profile's `···` menu and choose **Worlds & cha
 **Use own saves for ...** on the **Saves** page changes the profile that is loaded now, so load the copy before you use it there.
 
 Each profile shows how many mods it has (of every kind) and the server it is for. A [server's modpack](/kiln/wiki/modpacks)
-makes a profile named **Server: &lt;name&gt;**, listed here too. When a profile other than **My mods** is loaded, Play
-names it in one small link at the top ("Profile: Ember run"), which opens Settings, Profiles.
+makes a profile named **Server: &lt;name&gt;**, listed here too.
+
+**On Play** (since 0.2.0-dev.33.12), the default look has a row of profile buttons: press one to load that profile. Kiln
+asks first when this also changes which worlds are used. With the classic look, a profile other than **My mods** is
+named in a small link at the top ("Profile: Ember run"), which opens the profiles in **Settings**.
 
 **A mod dropped while no profile is loaded** asks which profile to add it to; **New profile…** there makes an empty
 one under the name you give, and the message after it has **Load it**.
@@ -52,11 +55,11 @@ A broken profile file means **no mods at all**, with the reason in the log. Kiln
 0.2.0-dev.32.21 **Play** also checks the profile before it starts the game: if it can't load the one you picked, the game
 does not start, and Play tells you why, instead of quietly starting without your mods.
 
-Want profiles one click away? **Settings**, **General**, **Tabs at the top** can show a **Profiles** tab in the launcher's top bar
-(since 0.2.0-dev.33.10, off by default).
+Want the profiles page one click away? **Tools** has **Profiles**, and **Settings**, **General**, **Tabs at the top** can
+show it as a tab in the launcher's top bar (since 0.2.0-dev.33.10, off by default).
 
-The launcher no longer has a profile picker on Play, a profile's Mods, Native, EMF, Engines, Configs
-and Saves tabs, or a **Library** page. Where those went:
+The launcher no longer has a profile's Mods, Native, EMF, Engines, Configs and Saves tabs, or a **Library** page. Where
+those went:
 
 | Was | Now |
 |---|---|
@@ -65,7 +68,7 @@ and Saves tabs, or a **Library** page. Where those went:
 | **Engines** tab | **Engines**, from the list on Play |
 | **Configs** tab | **Configs** in a mod's menu, or next to **Load order** |
 | **Saves** tab | the **Saves** page |
-| **Play a profile once** | gone. Load the other profile in Settings, Profiles. **Just once** on Play still has **Vanilla** and **Without mods** |
+| **Play a profile once** | gone. Load the other profile first. **Just once** on Play still has **Vanilla** and **Without mods** |
 
 ## The list on Play
 
@@ -109,8 +112,9 @@ for any Steam update to finish first. If the file disappears again, check your a
   native DLL mod: [below](#replace-dll)), **Open folder**, **Remove &lt;version&gt;** (one of several versions) and
   **Remove**.
 - **Above the list:** **Filter** and **Kind** (with more than six rows), the **…** menu, **Notes**, **Load
-  order**, **Engines** and **Add mods** (`.kiln`, zip, 7z, rar and DLL files, and folders). Dropping a file anywhere on the window adds a mod
-  too, switched on. Settings' **Switch new mods on** (on by default) decides that; switched off, new mods are added off.
+  order**, **Engines** and **Add** (`.kiln`, zip, 7z, rar and DLL files, and folders). Dropping a file anywhere on the window adds a mod
+  too, switched on. **Switch new mods on** under **Settings**, **Mods & profiles** (on by default) decides that; switched
+  off, new mods are added off.
   Since 0.2.0-dev.29.18 a newer file of a mod you have says "Updated Night Owl: 1.2.0 → 1.3.0" instead of "Added", on the
   desktop and on the Deck.
 - **Play waits while a profile is being applied** (0.2.0-dev.29.18). Loading a profile, adding a mod, installing a
@@ -185,7 +189,7 @@ file changed: the mod rewrites it itself, which is safe"): click **Use the chang
 ### Mod updates
 
 New in 0.2.0-dev.28. The launcher can tell you when a mod has a newer version: press **Check for updates** above your
-mods, or switch on **Check for mod updates once a day** in Settings, Launcher (off by default). A mod with a newer
+mods, or switch on **Check for mod updates once a day** under **Settings**, **Mods & profiles** (off by default). A mod with a newer
 version shows **Update 1.1.0** in its row; **New upload** means the same version was published again as another file.
 
 - **A notice is only a link** to the mod's page. Nothing is downloaded, installed or switched for you, and the version
@@ -195,6 +199,8 @@ version shows **Update 1.1.0** in its row; **New upload** means the same version
   it never guesses from a name. A mod with neither shows "No update source".
 - **What a check sends:** for a GitHub source, a request for the repository's public release list, with no account and
   nothing about you, your PC or your other mods. A check never downloads a mod.
+- **A mod that moved on GitHub** (since 0.2.0-dev.33.40). When an author renames the repository or moves it to another
+  owner, the check still finds it.
 - "Update unknown" and "Update check is stale" mean the check could not tell; they never mean up to date.
 
 Mod authors: `kiln updates check` runs the same check from a terminal ([The kiln command](/kiln/wiki/cli)).
@@ -211,9 +217,9 @@ settings files that mod had written into its folder in the game. That works for 
 - **A setting you change after a roll back stays yours:** Kiln only puts back a settings file that is still as it was
   before the roll back.
 - **Roll back twice.** The version you rolled back from is kept now, so you can go back to it the same way.
-- **How many.** Settings, Launcher, **Earlier versions to keep**: 1 by default, up to 5 per mod and profile, 0 keeps
-  none. Kiln doesn't keep a version when your disk would get too full; the update says so and goes on. Settings,
-  **Library** lists every kept version with its size; **Clean up** never removes one.
+- **How many.** **Settings**, **Mods & profiles**, **Earlier versions to keep**: 1 by default, up to 5 per mod and
+  profile, 0 keeps none. Kiln doesn't keep a version when your disk would get too full; the update says so and goes on.
+  The library part of the same page lists every kept version with its size; **Clean up** never removes one.
 - **If the launcher or the PC stops** in the middle of an update or a roll back, the next start finishes or undoes what
   it can still verify. If it can't, it keeps the recovery files and says what needs attention. A real power cut has not
   been tested, only the order in which things are written. A mod whose folder you placed by hand is never taken over.
@@ -288,13 +294,14 @@ Since 0.2.0-dev.29.18:
   permissions changes), and the next profile update fixes copies placed before.
 
 **Notes about mod folders.** Since 0.2.0-dev.26 the launcher tells you once about a folder it leaves alone, files it
-kept and its notes on your mods, not at every change to your mods. **Notes** above the list shows them again. In
-Settings, **Show notes about mod folders** turns them off; the one notice that still comes is the first about a
+kept and its notes on your mods, not at every change to your mods. **Notes** above the list shows them again.
+**Show notes about mod folders** under **Settings**, **Mods & profiles** turns them off; the one notice that still comes is the first about a
 folder that may still run a mod you switched off. A long notice shows its first lines and **Show all**.
 
 ## Drop-in folders
 
-A profile's **Folders and notes** (Settings, Profiles; also on the **Load order** view) has one switch per kind of folder:
+A profile's **Folders and notes** (**Settings**, **Mods & profiles**, **Profiles**; also on the **Load order** view) has one
+switch per kind of folder:
 
 | Switch | Folder |
 |---|---|
@@ -322,12 +329,12 @@ no switch: `shrouded_engine_tweaks/mods` always loads. Ember's mods are found bu
 ## The library
 
 The library is where Kiln keeps every mod's files, by version. You don't open it to add a mod: drop the mod's archive
-(zip, 7z or rar), folder or DLL on the launcher window, or choose it with **Add mods** above the list on Play. The
+(zip, 7z or rar), folder or DLL on the launcher window, or choose it with **Add** above the list on Play. The
 launcher identifies it (Kiln, DLL, EMF or [another framework](/kiln/wiki/other-mods)) and adds it to the list, switched
 on. What it accepts, and how mods with capitals in their id or a loader DLL in the package are handled:
 [Adding mods in the launcher](/kiln/wiki/other-mods#adding-mods-in-the-launcher). Mods are listed by their player-facing names, with ids in details or on hover.
 
-**Settings**, **Library** shows how many mods and versions it holds, its size on disk and its folder (**Open**).
+**Settings**, **Mods & profiles** shows how many mods and versions it holds, its size on disk and its folder (**Open**).
 
 - **A `.kiln` mod** is kept in the Library exactly as it came, with a copy of its manifest and icon beside it so the list,
   its versions, **Use &lt;version&gt;** and **Roll back** work as for any mod. Updating a package keeps the mod's settings
@@ -337,10 +344,11 @@ on. What it accepts, and how mods with capitals in their id or a loader DLL in t
   correctly on Dev Drives (ReFS), and no longer blocks renaming a mod's data folder while it checks it.
 
 - **Remove** is in a mod's menu on Play. The mod leaves your list, then its versions leave the library. It is one click
-  with a plain confirmation; to type the mod's name first, switch on **Type a mod's name to remove it** in Settings.
+  with a plain confirmation; to type the mod's name first, switch on **Type a mod's name to remove it** under
+  **Settings**, **Mods & profiles**.
   Another profile that lists the mod is named in the confirmation, and shows it as missing afterwards. **Remove
   &lt;version&gt;** removes one of several versions.
-- **Clean up** (Settings, Library) removes every version no profile and no game uses, after a typed confirmation. It never
+- **Clean up** (**Settings**, **Mods & profiles**) removes every version no profile and no game uses, after a typed confirmation. It never
   lists a version the game's loaded profile uses.
 - **While Enshrouded runs**, removing is refused: "Close Enshrouded first: the game may be reading this mod". Force doesn't
   change that. A running server blocks removal only when its profile points into the library. (New in dev.21.)
@@ -348,8 +356,8 @@ on. What it accepts, and how mods with capitals in their id or a loader DLL in t
 ### The data folder
 
 Everything Kiln keeps lives in one data folder: the library, runtimes, modpacks, profiles and backups. It starts as
-`%LOCALAPPDATA%\Kiln` on Windows and `~/.local/share/kiln` on Linux. Since 0.2.0-dev.26 you can move it: **Settings**, **Library**,
-**Data folder**, **Change**, then pick a folder or a drive (a drive root such as `D:\` becomes `D:\Kiln`).
+`%LOCALAPPDATA%\Kiln` on Windows and `~/.local/share/kiln` on Linux. Since 0.2.0-dev.26 you can move it: **Settings**,
+**Mods & profiles**, **Data folder**, **Change**, then pick a folder or a drive (a drive root such as `D:\` becomes `D:\Kiln`).
 
 - Kiln copies everything, checks the copy, switches to it and only then removes the old folder. A move that fails or that
   you cancel changes nothing.
@@ -363,7 +371,7 @@ backups elsewhere before the first move.
 
 ## Without a profile
 
-With **No profile** (Settings, Profiles), Kiln loads the drop-in folders `kiln/mods`, `kiln/native`, `kiln/plugins` and
+With **No profile** (**Settings**, **Mods & profiles**, **Profiles**), Kiln loads the drop-in folders `kiln/mods`, `kiln/native`, `kiln/plugins` and
 `emf/mods`, and the other frameworks' own folders ([where they are](/kiln/wiki/other-mods#where-the-mods-go)). Play then
 says "No profile is loaded: the mods in the game folder load as they are.", and the switches stay off until you load a
 profile. With a profile, each folder is read when its [switch](#drop-in-folders) is on. An empty `.disabled` file in a
