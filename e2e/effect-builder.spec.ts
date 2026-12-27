@@ -1671,8 +1671,8 @@ test('a weapon starter swings, spreads and goes straight into a mod @every', asy
   await started(page);
   await expect(page.locator('.eb-no-stage')).toHaveCount(0);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('For a weapon or armor').click();
-  const pick = page.getByRole('dialog', { name: 'For a weapon or armor' });
+  await button('For weapons, armor, gliders').click();
+  const pick = page.getByRole('dialog', { name: 'For weapons, armor, gliders' });
   await expect(pick.getByRole('link')).toHaveAttribute('href', '/kiln/glimmer');
   await page.screenshot({ path: info.outputPath('starters.png') });
   await button('Flame Blade').click();
@@ -1735,7 +1735,7 @@ test('a helmet starter can be edited and exported with a finger @phone', async (
   const errors = await open(page);
   await started(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('For a weapon or armor').tap();
+  await button('For weapons, armor, gliders').tap();
   await page.getByRole('combobox', { name: 'What is it?' }).selectOption('helmet');
   await page.screenshot({ scale: 'css', path: info.outputPath('picker.png') });
   await button('Frost Crown').tap();
@@ -1771,7 +1771,7 @@ test('a helmet starter can be edited and exported with a finger @phone', async (
   expect(data.sequences[data.gear['ember-helm']][0]).toContain('on=head');
   await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
   await button('Effects').tap();
-  await button('For a weapon or armor').tap();
+  await button('For weapons, armor, gliders').tap();
   await page.getByRole('combobox', { name: 'What is it?' }).selectOption('daggers');
   await expect(page.getByLabel('Plain model', { exact: true })).toHaveValue('daggers');
   await button('Frost Blade').tap();
@@ -1792,8 +1792,8 @@ test('moments on a game piece keep its name or ID from the picker to the zip @ev
   const errors = await open(page);
   await started(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('For a weapon or armor').click();
-  const picker = page.getByRole('dialog', { name: 'For a weapon or armor' });
+  await button('For weapons, armor, gliders').click();
+  const picker = page.getByRole('dialog', { name: 'For weapons, armor, gliders' });
   await picker.getByLabel('What is it?').selectOption('helmet');
   await picker.getByLabel('Item source').selectOption('game');
   await picker.getByLabel('Name or ID').fill('Example Hood');
@@ -1824,7 +1824,7 @@ test('moments on a glider follow the wing and export independent clocks @every',
   await expect(page.locator('.eb-no-stage')).toHaveCount(0);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const field = (name: string) => page.getByLabel(name, { exact: true });
-  await button('For a weapon or armor').click();
+  await button('For weapons, armor, gliders').click();
   await page.getByRole('combobox', { name: 'What is it?' }).selectOption('glider');
   await button('Feathers while I glide').click();
   await expect(field('Sits on')).toHaveValue('back');
@@ -1892,7 +1892,7 @@ test('moments for a whole set and a custom type fit the inspector and tabs @phon
   const phone = info.project.name === 'phone';
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const field = (name: string) => page.getByLabel(name, { exact: true });
-  await button('For a weapon or armor').click();
+  await button('For weapons, armor, gliders').click();
   await page.getByRole('combobox', { name: 'What is it?' }).selectOption('set');
   await button('Ember Chest').click();
   await field('Plays').selectOption('when');

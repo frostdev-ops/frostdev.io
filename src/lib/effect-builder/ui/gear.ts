@@ -24,7 +24,7 @@ export const options = (labels: Record<string, string>) => Object.entries(labels
 export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: string; desktop: string | null }, ready: () => void) {
   const kind = h('select', { 'aria-label': 'What is it?' }, options(ITEM_TYPES)), model = h('select', { 'aria-label': 'Plain model' });
   const list = h('div', { class: 'eb-starters' }), error = h('p', { class: 'eb-why', role: 'alert' });
-  const title = 'For a weapon or armor';
+  const title = 'For weapons, armor, gliders';
   let target = newTarget();
   const fields = h('div', { class: 'eb-gear-fields eb-target' });
   const panel = sheet(root, title, 'eb-gear-sheet', h('div', { class: 'eb-gear-in' },
@@ -38,6 +38,7 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
   async function start(name: string) {
     const mine = ++ticket, item = model.value as Item, type = kind.value as GearType;
     const on = type === 'glider' ? 'back' : wear[groupOf(type)];
+    if (target.item.game) target.kind = type;
     const { sky, ground } = stageOf(studio.project);
     if (type === 'glider') {
       const glide = addStep(newProject('Feathers'), 'aura-feathers', { on, moment: { while: 'gliding' } });
