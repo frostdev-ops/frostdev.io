@@ -42,13 +42,14 @@ from **Overview**. **Import** adds a server folder you already have.
 | Page | What you do |
 |---|---|
 | Overview | state, players, uptime; the server's folder; update the game, install or update Kiln |
-| Settings | name, slots, port, difficulty, user groups, passwords, bans (while stopped) |
-| Mods | the server's mods next to your Library: drag in and out, switch on or off, right-click, match a profile ([below](#the-mods-page)). Mods for [other frameworks](/kiln/wiki/other-mods) go into the folders they're read from |
-| Configs | mod settings, edited offline |
+| Console | live output, Kiln commands; tabs for log files, tick stats and crashes |
+| Players | who is on, [server characters](/kiln/wiki/server-characters), permissions, combat |
+| World | map, zones, spawn, creatures and world rules |
+| Mods | the server's mods next to your Library: drag in and out, switch on or off, right-click, match a profile ([below](#the-mods-page)). Mods for [other frameworks](/kiln/wiki/other-mods) go into the folders they're read from. Tabs: **Configs** (mod settings, edited offline), content, items, game data and **Modpack** (build and publish the mods players need) |
 | Backups | make and restore while stopped; [starts without Kiln's mods back up first](/kiln/wiki/backups#dedicated-servers-backups-before-mods-are-off) |
-| Console | live output, Kiln commands, log files |
-| Modpack | build and publish the mods players need |
-| Admin | live tools: [Admin pages](/kiln/wiki/admin-pages) |
+| Settings | name, slots, port, difficulty, user groups, passwords, bans (while stopped) |
+
+The live tools on these pages are described in [Admin pages](/kiln/wiki/admin-pages).
 
 Stopping saves first. A Steam server won't stop from the launcher while players are online.
 

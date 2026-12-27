@@ -3,12 +3,60 @@ title: "Server characters"
 nav: "Server characters"
 description: "Give everyone a fresh start on your Enshrouded server and let them keep what they earn there."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 **Enshrouded 1.0.2.5** uses dedicated server build 27410843. If everyone gets “Server characters are unavailable” and the startup log says “Unknown character parser result format”, update Kiln on the server to 0.2.0-dev.33.7 or later and restart it. Keep the same profile, key and progress settings. Switching off Server Characters lets players bring their local characters instead.
 
+**Choose the starting profile before you turn it on.** The first join after that makes the server's copy of a character, and the profile decides what goes into it. The built-in `fresh` starts every character at level 1 with empty bags, also for people who have played on your server for months. If your server already has players, use the next setup.
+
+## Your server already has players: keep what they have
+
+1. Stop the server and back up its world and Kiln data.
+2. Save this file as `kiln/config/character-profiles/keep-everything.json`. Write out all ten parts: a part you leave out follows `fresh` and is reset.
+
+```json
+{
+  "name": "keep-everything",
+  "displayName": "Keep everything",
+  "revision": 1,
+  "parts": {
+    "quests": "keep",
+    "knowledge": "keep",
+    "level": "keep",
+    "skills": "keep",
+    "inventory": "keep",
+    "equipment": "keep",
+    "buffs": "keep",
+    "appearance": "keep",
+    "spawn": "keep",
+    "modData": "keep"
+  }
+}
+```
+
+3. Put this in `kiln/config/server-characters.json`:
+
+```json
+{
+  "enabled": true,
+  "profile": { "default": "keep-everything" },
+  "key": "character",
+  "mode": "persist"
+}
+```
+
+4. Start the server and check `kiln/logs/kiln.log` for `server-characters: enabled`. At a player's first join the log says `server-characters: created`, with `keep-everything`, the character's level and `Applied` behind each part.
+
+At that first join the server takes the character as the player brings it, and from then on plays its own copy. Leave `mode` on `persist`: with `everyJoin` it would take the player's own file again at each join.
+
+`keep` cannot bring over what Kiln mods had stored for this character on this server before (progress of a mod's quests, values that belong to the world, items in a mod's extra storage, data a mod keeps on one item). The explored map stays on the player's PC. A character that was never saved is refused, and so is one with a skill the server doesn't have or with more skill points spent than the server grants. If your mods store such things, try one character on a copy of the server first.
+
+**Already started with `fresh` by mistake?** The players' own characters were not changed. Set up `keep-everything` as above, restart, and run `chars delete <player>` for each affected player while they are offline. What they did with that character since then is deleted with it. `fresh` also put their respawn point back to the start of the world.
+
 ## Turn it on with fresh
+
+This is for a new server or a new season: everyone begins at level 1.
 
 1. Stop the [dedicated server](/kiln/wiki/dedicated-servers) and back up the world and its Kiln data.
 2. In the launcher, open your server and choose **Players → Server characters**. Turn on **Use server characters**, choose **fresh** and **Keep progress between visits**, then select **Save settings**.
