@@ -15,12 +15,13 @@ const LINUX = 'Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, a curren
 const art = '/kiln/glimmer';
 const support = 'https://discord.com/channels/1568454645683195976/1570878082993365042';
 const title = 'Glimmer · A workshop for Enshrouded magic effects by Frostdev';
-const description = 'Glimmer is a desktop app for Windows and Linux. Put magic effects on a time line, watch a figure cast them and export the spell for your Enshrouded mod.';
+const description = 'Glimmer is a desktop app for Windows and Linux. Make magic effects for spells, weapons and armor, watch a figure use them and export them for your Enshrouded mod.';
 
 const reasons = [
   ['More room for large effects', 'It draws straight on your graphics card, with no browser in between. That leaves more of your PC for spells with many layers.'],
   ['The game’s own figures', 'With Enshrouded installed you see your character, your weapons, the enemies and their real animations. Glimmer only reads the game’s files, and it sends nothing to anyone.'],
   ['Real casts', 'Take a staff’s own start, hold and release from the game and lay your effects under it. Pull the hold longer and the release moves along.'],
+  ['Your own models', 'Drop in a sword or a helmet as a .glb file, or open your mod and pick one of its items. Glimmer puts the effect on it and, if you like, straight into the mod.'],
   ['Your AI agent works with you', 'Claude Code, Codex, Cursor or Claude Desktop build in the same window. You watch, change things and undo what you don’t like.'],
   ['It works offline', 'No account. Your projects are files in your own folders, and an export can go straight into your mod’s folder.'],
 ];
@@ -39,6 +40,22 @@ const pictures = [
   { name: 'agent', title: 'Your agent at the same window',
     text: 'Ask for an effect in your own words. What the agent changes glows in its color. You can hold it, write to it or undo all of it.',
     alt: 'An agent named Claude has made two changes. They are listed in a card over the stage, and the rows and fields it changed have a blue outline.' },
+];
+
+// the twelve looks an item can start from, with the pictures in public/kiln/glimmer/gear
+const looks = [
+  ['flame-blade', 'Flame Blade', 'Flames trail behind a sword in mid swing.'],
+  ['frost-blade', 'Frost Blade', 'Icicles and cold mist cling to a raised sword.'],
+  ['storm-blade', 'Storm Blade', 'Blue lightning runs along a sword from guard to tip.'],
+  ['venom-blade', 'Venom Blade', 'A wet green film covers a sword and drips.'],
+  ['holy-blade', 'Holy Blade', 'A sword with a golden edge, small stars and falling feathers.'],
+  ['shadow-blade', 'Shadow Blade', 'Black and purple smoke streams from a sword.'],
+  ['arcane-staff', 'Arcane Staff', 'A ring of purple runes around a turquoise star turns at the head of a staff.'],
+  ['radiant-shield', 'Radiant Shield', 'Golden runes run round the rim of a wooden shield.'],
+  ['ember-chest', 'Ember Chest', 'Glowing cracks spread over the back of a tunic, sparks rise from the shoulders.'],
+  ['frost-crown', 'Frost Crown', 'Tall icicles stand around a helmet like a crown.'],
+  ['storm-gloves', 'Storm Gloves', 'Small lightning bolts jump around both hands.'],
+  ['wind-boots', 'Wind Boots', 'Pale green wind with a few leaves circles both boots.'],
 ];
 
 const claudeCode = 'claude mcp add --scope user glimmer -- "/path/to/Glimmer/glimmer" mcp';
@@ -138,6 +155,36 @@ const reading = [
       </div>
     </section>
 
+    <section class="kh-wrap kp-section kp-section-ruled" id="gear" aria-labelledby="gear-title">
+      <div class="kp-section-head">
+        <h2 id="gear-title">For weapons and armor, too</h2>
+        <p>Choose <strong>For a weapon or armor</strong> in Glimmer or in the <a href="/kiln/effect-builder">Effect Builder</a> and start from one of twelve looks. The effect follows the item through every swing, and all of it is yours to change.</p>
+      </div>
+      <ul class="gl-looks">
+        {looks.map(([file, name, alt]) => (
+          <li>
+            <img src={`${art}/gear/${file}.webp`} width="640" height="448" loading="lazy" decoding="async" alt={alt} />
+            <span>{name}</span>
+          </li>
+        ))}
+      </ul>
+      <ol class="gl-way">
+        <li>
+          <h3>Pick the item</h3>
+          <p>Take a plain sword, shield or helmet. In the app you can also use your own model, an item from your mod or one from the game.</p>
+        </li>
+        <li>
+          <h3>Swing it</h3>
+          <p>See how the flames follow the blade. <strong>Stays on it</strong> sets how long they hold on before they drift off.</p>
+        </li>
+        <li>
+          <h3>Take it into your mod</h3>
+          <p>The app shows you what it is going to change and writes it into your mod when you agree. You can undo that. Or export the files and add them yourself.</p>
+        </li>
+      </ol>
+      <p class="gl-note">One effect on a weapon in the right hand, such as a sword or a staff, usually needs nothing but Kiln. For bows, shields, daggers, two-handed axes and hammers, and for armor, your players also need the GlimmerFX library, version 0.1.2 or newer.</p>
+    </section>
+
     <section class="kh-wrap kp-section kp-section-ruled" aria-labelledby="mod-title">
       <div class="kp-section-head">
         <h2 id="mod-title">From an effect to your mod</h2>
@@ -180,6 +227,7 @@ const reading = [
           <h2 id="agent-title">Let your agent build with you</h2>
           <p>Tell your agent once where Glimmer is. From then on it opens the app by itself when you ask for an effect. Start with something like:</p>
           <blockquote>Make me a portal of ice in Glimmer.</blockquote>
+          <blockquote>Put fire on the sword in my mod.</blockquote>
           <p>Put in the folder where you unpacked Glimmer. On Windows the program is <code>glimmer.exe</code>. In the app, the plug in the top bar has these lines with the right path, ready to copy.</p>
           <p>Glimmer only lets in agents on your own computer, and the switch “Agents may come in” shuts them out. What your agent passes on to its own service is up to the agent.</p>
         </div>
@@ -214,7 +262,7 @@ const reading = [
         <div>
           <h3>Glimmer is new</h3>
           <p>Expect a rough edge here and there.</p>
-          <p>Effects with your own pictures or with keyframes are not proven in the game yet. Try yours there before you publish it.</p>
+          <p>Effects with your own pictures, with keyframes or on weapons and armor are not proven in the game yet. Try yours there before you publish it.</p>
         </div>
         <div>
           <h3>If Windows asks first</h3>
