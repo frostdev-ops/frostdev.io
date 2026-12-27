@@ -169,7 +169,7 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
         codeBlock('In every .csproj, add this to an ItemGroup to include the files', PROJECT_FILES, true),
         h('p', {}, 'The gear entry should play the effect without code.'),
         codeBlock(out.file!.path, out.file!.text),
-        codeBlock(out.range === MOMENTS_RANGE ? 'If your mod loads the file in C#' : 'To register it by hand, leave out gear and use', out.csharp),
+        out.range !== MOMENTS_RANGE && codeBlock('To register it by hand, leave out gear and use', out.csharp),
       ],
       out.blocks && codeBlock(out.blocks.path, out.blocks.text),
       brought(out.taken),

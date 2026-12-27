@@ -108,10 +108,10 @@ test('phrases describe the item, the change and the actual percentage', () => {
 });
 
 test('game names, internal names and IDs give the same keys as the desktop', needsLibrary, () => {
-  for (const exact of ['1234567890', '0x499602D2', 'Armor_T0_Example_Chest', 'game:Example Coat', '']) {
+  for (const exact of ['1234567890', '0x499602D2', '0X499602D2', 'Armor_T0_Example_Chest', 'game:Example Coat', 'other-mod:coat', '']) {
     assert.equal(m.gameKey('  ' + exact + ' '), exact);
   }
-  for (const title of ['Example Coat', 'Example', 'Example_2 Coat', '0x', '0x123Z']) assert.equal(m.gameKey(title), 'game:' + title);
+  for (const title of ['Example Coat', 'Example', 'Example_2 Coat', '0x', '0x123Z', 'Coat: Example', ':coat']) assert.equal(m.gameKey(title), 'game:' + title);
   const project = m.addStep(m.newProject('Coat'), 'hit-spark', { on: 'chest' }).project;
   const game = m.exportGear(library, project, m.gameKey('Example Coat'), 'chest', { game: 'Example Coat' });
   assert.equal(game.range, '^0.1.3');

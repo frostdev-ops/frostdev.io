@@ -12,6 +12,7 @@ import { round, same } from './values.ts';
 
 export const GEAR_TYPES = { ...ITEM_TYPES, weapon: 'Right-hand weapon', daggers: 'Dagger or paired daggers' };
 export const COPY_FILES = 'Copy the files into your mod, beside kiln.mod.json or your project file (.csproj).';
+const NEXT_STEP = "Next, install your mod and GlimmerFX on the server and on each player's PC. Start the server and use the item. If nothing shows, the server's log says why. As an admin, type /fx worn to see the names and IDs of what you wear.";
 export const PROJECT_FILES = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
 export const projectDependency = (id: string, range = GEAR_RANGE) => `<KilnDependency Include="${id}" Version="${range}" />`;
 
@@ -72,10 +73,10 @@ function oneBlock(library: Library, project: Project, kind: GearType): Made | st
   return made.length === 1 ? made[0] : why;
 }
 
-/** The page has no game catalog. Leave exact keys alone and mark a name as the one players see. */
+/** The page has no game catalog. Leave exact keys and the item of another mod alone, and mark a name as the one players see. */
 export function gameKey(text: string): string {
   const s = text.trim();
-  return !s || s.startsWith('game:') || /^(?:\d+|0x[\da-fA-F]+)$/.test(s) || (s.includes('_') && !/\s/.test(s)) ? s : 'game:' + s;
+  return !s || s.startsWith('game:') || /^(?:\d+|0[xX][\da-fA-F]+|[a-z\d-]+:\S+)$/.test(s) || (s.includes('_') && !/\s/.test(s)) ? s : 'game:' + s;
 }
 
 /** The files in a mod and the lines the author adds. Keep these texts in step with glimmer-doc/gear.rs. */
@@ -132,8 +133,7 @@ In kiln.mod.json add "${library.id}": "${range}" under dependencies. If your mod
 ${projectDependency(library.id, range)}
 Every project file also needs this line in an ItemGroup, so that the build takes the files along:
 ${PROJECT_FILES}
-The gear entry should play the effect without code.${newer ? '' : ' To register it by hand instead, omit gear and use'}
-${csharp}
+The gear entry should play the effect without code.${newer ? '\n' + NEXT_STEP : ' To register it by hand instead, omit gear and use\n' + csharp}
 `;
   return { slug, range, blocks, file, taken, vfx: null, why: made, csharp, readme };
 }
