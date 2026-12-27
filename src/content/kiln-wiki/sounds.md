@@ -3,7 +3,7 @@ title: "Sounds, music and voice"
 nav: "Sounds and voice"
 description: "New and replaced sounds, music, voice-over and narration from your own audio files."
 status: "works"
-updated: "2026-11-07"
+updated: "2026-12-27"
 ---
 
 A mod can add sounds and **cues** (what the game and code play: UI sounds, 3D sounds, loops, ambience, music), replace the game's
@@ -115,6 +115,36 @@ Voiceover.Narrate(VoiceoverId.Named(Context, "intro"));
 
 Calls work from any thread. Server code calls the same methods, and Kiln relays them to Kiln players nearby. A mod's sounds stop when
 it unloads.
+
+## A loop on a creature, and the game's own sounds
+
+Since 0.2.0-dev.33.28 `Sound.PlayLoopOn(cue, creature)` on the server is heard by every Kiln player who comes near, also
+later, and `Sound.SetPitch` changes a sound's pitch while it plays. On a client, `Audio.OnGameSound` hears every sound the
+game is about to start (footsteps, hits, music) and may change its volume.
+
+```csharp
+// server, tick thread
+SoundHandle wind = Sound.PlayLoopOn(SoundId.Named(Context, "wind"), creature, volume: 0.8f, radius: 80);
+```
+
+## Room for your own music, and layers
+
+Since 0.2.0-dev.33.37 (mod API 0.2.80) a mod can turn the game's music down for a while, start several sounds in the same
+moment and load a sound before it is needed. Nobody has listened to these in a running game yet.
+
+```csharp
+// client
+using var quiet = Audio.HoldGameMusic(0, TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(1),
+    timeout: TimeSpan.FromMinutes(5), reason: "boss fight");   // disposing gives the music back
+var ready = Audio.Preload(SoundId.Named(Context, "boss"));    // keep it until you start the sound
+SoundGroup group = Audio.PlayGroup(
+[
+    new SoundLayer { Cue = SoundId.Named(Context, "boss"), Scene = SoundScene.Music },
+    new SoundLayer { Cue = SoundId.Named(Context, "drums"), Entity = boss },
+]);
+```
+
+`Audio.HoldGameMusicFor(player, ...)` asks for the same from the server.
 
 ## Voice languages
 

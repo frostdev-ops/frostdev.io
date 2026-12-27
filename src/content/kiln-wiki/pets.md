@@ -3,7 +3,7 @@ title: "Pets: owned creatures that follow you"
 nav: "Pets"
 description: "Give a player a pet that follows, fights, goes down and is revived: how to define one, what Kiln keeps for you, what your mod decides, and what players see."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **Since 0.2.0-dev.32 (mod API 0.2.33).**
@@ -81,6 +81,22 @@ when allowed and retires it on going down. Without Brain mode, Kiln's follower r
 
 Patch #2 adds **Pipsqueak**, a piglet, to the game content pet and taming mods can use. Kiln provides the framework,
 not a pet mod that automatically gives it to you.
+
+## A creature in the world as the pet (since 0.2.0-dev.33.28)
+
+A creature the player meets can stay where it is and become theirs: the same creature, with no second body.
+`Pets.Adopt` with `KeepBody` does it for a new pet. `Pets.SummonInto` puts a pet you already have into such a creature.
+`Pets.SetFree` is the way back: the body stays in the world as a wild creature and the record is released.
+`Pets.SetMaxHealth(owner, petId, 450, PetRequest.New())` gives one pet its own maximum health.
+
+```csharp
+if (!Capabilities.Is(Pets.RecordsCapability) || !Capabilities.Is(Pets.SummonCapability)) return;
+var owner = PlayerRef.Of(player);
+PetResult r = await Pets.Adopt(owner, "my-mod:horse", EntityRef.Of(horse), PetRequest.New(), new PetAdoptOptions { KeepBody = true });
+if (!r.Ok) return;                                             // nothing changed: the horse is as it was
+r = await Pets.SetFree(owner, r.Pet!.Id, PetRequest.New());    // later: it is wild again
+if (!r.Ok) Log.Info($"not set free: {r.Reason}");
+```
 
 ## Give, summon, order, revive
 

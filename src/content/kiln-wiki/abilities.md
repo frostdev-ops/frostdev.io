@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -26,6 +26,9 @@ Abilities.Register(new AbilityDefinition
 ```
 
 <!-- shot: fire-nova | Fire Nova: a ring of explosions on G -->
+
+Since mod API 0.2.71, `Texts` on an `AbilityDefinition` gives the name and description in other languages (see
+[Texts in other languages](https://frostdev.io/kiln/api/modding/blocks.html#texts-in-other-languages)).
 
 Register it in a `side: both` mod. Players remap keys in the Kiln menu. `/cast <id>` and `ChatCommand` work for everyone.
 `Abilities.Cast(actor, id)` casts from code, for players, creatures or NPCs. Kiln checks the cooldown, cast lock, target and
@@ -66,7 +69,8 @@ removal. `BuffsOf` lists the buffs on any entity. The game keeps buffs on the se
 list.
 
 `PlaySequence` plays the game's actions (a swing, an emote) on a player, NPC or creature. A cast played this way shows its
-animation but doesn't fire the spell.
+animation but doesn't fire the spell. `Abilities.HarvestSequenceOf(item)` (0.2.0-dev.33.2) gives the swing a tool plays
+when it harvests, or null for an item with none.
 
 `Abilities.RenewBuff(target, buffId, duration, source)` (0.2.0-dev.31.34) sets a buff's time left to `duration` from now with
 no gap: it stays on, and so do its effects. **`Abilities.ApplyBuffWithItem(target, buffGuid, itemId, duration, source)`**
@@ -74,6 +78,45 @@ no gap: it stays on, and so do its effects. **`Abilities.ApplyBuffWithItem(targe
 duration uses the item's, a positive one replaces it). It neither uses nor consumes an inventory item, and `Ok` means the
 request went out, not that the buff stuck: the game still checks faction, slots and type. Server, tick thread; capability
 `abilities.buff_item`.
+
+### Animations of your own
+
+A mod can give a player a pose or a sequence state with its own clip. Declare it in `assets/player-states.json`, or in
+`OnBoot`, then ask for the pose while you need it. The server and every player need the mod (`"boot": true`,
+`"side": "both"`, `"clients": "mod"`).
+
+```csharp
+public override void OnBoot(BootContext boot)
+{
+    var state = PlayerAnimStates.DefinePose(boot, "saddle", "mounted-loop");   // a clip of your cook
+    if (state.Status == PlayerAnimStateStatus.Refused) throw new InvalidOperationException(state.Reason);
+}
+
+// later, on the server tick
+AnimationRequest pose = PlayerAnimStates.RequestPose(player, "saddle", priority: 10);
+// when it ends: if (pose.Lease is { } lease) ActorAnimations.Release(lease);
+```
+
+How to make the clips, weapon swings of your own, and states for villagers and creatures:
+[Animations](https://frostdev.io/kiln/api/modding/animations.html#player-states-states-of-your-own-in-the-players-graph).
+For a clip over some of the player's bones only, or bones of your own, see
+[Character bones](https://frostdev.io/kiln/api/modding/character-bones.html).
+
+### Room for effects, and saved effects
+
+Since 0.2.0-dev.33.38 (mod API 0.2.81) a player can have 128 effects at the same time instead of 16. Gear, food, potions,
+scrolls and mods share this room. The room for debuffs stays at 16. Where Kiln can't enlarge it, the game's own limit
+stays, and a server owner keeps the game's limit with `"expandedRoom": false` in `kiln/config/content.json`.
+
+```csharp
+BuffSlotBudgetResult room = Content.Buffs.GetSlotBudget(player);   // capability gamedata.buff_slot_budget
+if (room.Ok) Log.Info($"{room.Used} of {room.Capacity} effects in use");
+```
+
+The game saves only its own list of effect types with a character. Since 0.2.0-dev.33.39 an effect or cooldown that your
+mod's definition marks `isSaved: true` should stay on the character, with its remaining time; the game's own limits for a
+saved character still count (16 good effects, 16 bad ones and 4 meals). Other effects of your mod are gone after a player
+leaves, so give them again when the player joins.
 
 ### Buff immunity, cleanses and buff events
 
@@ -121,6 +164,9 @@ Server, tick thread; capabilities `abilities.buffs` and `abilities.buff_list`. R
 If Shroud Fatigue arrives through a source that bypasses immunity, Kiln removes it a step later.
 
 ### Harvesting
+
+A creature, or nobody, can strike too: `Harvesting.HitWith(entity, hit)` (mod API 0.2.77), and with `HarvestDrops.None`
+the plant falls without giving wood or stone. It was tried on a test server and has not been seen in a player's game yet.
 
 `Harvesting.Hit(entity, player)` (0.2.0-dev.32.17, mod API 0.2.45, capability `abilities.harvest`) gives one plant, bush, tree,
 rock or ore vein a harvesting hit credited to a player, so the game makes its own drops: the node's yield, the player's skill
