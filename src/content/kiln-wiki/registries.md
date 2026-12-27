@@ -204,7 +204,7 @@ if (context.EntryPoint == RegistryEntryPoint.GameStart)
 ## A drop table of your own, for a custom crop
 
 New in 0.2.0-dev.32.25 (mod API 0.2.49, capability `registry.drops.add`, experimental `KILNX031`; asked for in
-[kiln#198](https://github.com/frostdev-ops/kiln/issues/198)). `Drops.AddLike(id, like, configure)` adds a **copy of a game
+[kiln#198](https://github.com/Kiln-Team/kiln/issues/198)). `Drops.AddLike(id, like, configure)` adds a **copy of a game
 drop table under your mod's id**, at GameStart. The game's table never changes: the copy starts with its stacks, and you edit
 them like any table's (counts, chances, weights, appended stacks), in `configure` or in a later stage.
 

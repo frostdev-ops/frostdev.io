@@ -190,7 +190,7 @@ In `kiln_client.h`, service `kiln.client` v1. The members are appended to `KilnC
 `KILN_ERR_UNAVAILABLE`, `KILN_CLIENT_ERR_BUILDING_STALE` (201), `KILN_CLIENT_ERR_BUILDING_BUSY` (200).
 
 The full reference, with every field rule and the order of refusals, is `docs/kiln/services/client-building-input.md`
-in Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln).
+in Kiln's repository on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## Tested
 

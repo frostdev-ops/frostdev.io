@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const GITHUB_RELEASES = 'https://github.com/frostdev-ops/kiln/releases/tag/';
+export const GITHUB_RELEASES = 'https://github.com/Kiln-Team/kiln/releases/tag/';
 const SITE_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEFAULT_INDEX_OUT = join(SITE_ROOT, 'src/data/kilnReleaseNotes.json');
 const DEFAULT_SERIES_DIR = join(SITE_ROOT, 'src/data/kiln-release-notes');

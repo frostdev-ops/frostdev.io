@@ -1,5 +1,5 @@
 // Kiln's public repository. Link the repository itself, never a file in it: its docs paths move and its planning files aren't public.
-export const kilnSource = 'https://github.com/frostdev-ops/kiln';
+export const kilnSource = 'https://github.com/Kiln-Team/kiln';
 
 // The Kiln wiki's sections and page order. Each slug is a Markdown file in src/content/kiln-wiki/; the wiki pages
 // fail the build when a file is missing here or a slug has no file, so the two lists cannot drift.

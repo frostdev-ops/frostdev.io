@@ -209,7 +209,7 @@ one; `steam_close` answers `KILN_OK` for it and closes nothing. `steam_open` ans
 random handle could be drawn.
 
 The full reference, with the order of refusals for each member, is `docs/kiln/services/net-steam-messages.md` in
-Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln).
+Kiln's repository on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## Tested
 

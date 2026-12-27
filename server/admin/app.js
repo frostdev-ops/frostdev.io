@@ -182,7 +182,7 @@
     const link = (text, href) => el('a', { href, rel: href.startsWith('http') ? 'noopener noreferrer' : null, text });
     const row = (name, detail, ...links) => el('li', { class: 'ok' }, el('span', { class: 'icon', text: '❄', 'aria-hidden': 'true' }), el('span', {}, el('span', { text: name }), el('small', { text: ` — ${detail}` })), el('span', { class: 'links' }, ...links));
     return el('ul', { class: 'checks' },
-      row('Kiln', ghKiln ? `${fmt(ghKiln.stars || 0)} star${ghKiln.stars === 1 ? '' : 's'} · ${fmt(ghKiln.openIssues || 0)} open issues and PRs` : 'mod framework for Enshrouded', link('Page', '/kiln'), link('Nexus', 'https://www.nexusmods.com/enshrouded/mods/301'), link('GitHub', 'https://github.com/frostdev-ops/kiln')),
+      row('Kiln', ghKiln ? `${fmt(ghKiln.stars || 0)} star${ghKiln.stars === 1 ? '' : 's'} · ${fmt(ghKiln.openIssues || 0)} open issues and PRs` : 'mod framework for Enshrouded', link('Page', '/kiln'), link('Nexus', 'https://www.nexusmods.com/enshrouded/mods/301'), link('GitHub', 'https://github.com/Kiln-Team/kiln')),
       ...(full ? [
         row('Glaze', ghGlaze ? `${fmt(ghGlaze.stars || 0)} star${ghGlaze.stars === 1 ? '' : 's'} · ${fmt(ghGlaze.openIssues || 0)} open issues and PRs` : 'for Blackboard, Canvas and Moodle', link('Page', '/glaze'), link('Gallery', '/glaze/looks'), link('GitHub', 'https://github.com/frostdev-ops/glaze')),
         row('Rimeward', 'the signed-in app at frostdev.io', link('Admin', '/admin/users'), link('Page', '/rimeward')),

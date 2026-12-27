@@ -118,7 +118,7 @@ private string Fly(CommandContext c)
 
 List `Permissions` in `KilnServices`. In [unit tests](/kiln/wiki/testing) the rules are Kiln's real ones. The full
 reference is in Kiln's repository, `docs/kiln/permissions.md` and `docs/kiln/commands.md`, on
-[GitHub](https://github.com/frostdev-ops/kiln).
+[GitHub](https://github.com/Kiln-Team/kiln).
 
 **Not on Kiln yet:** EMF's `player_permissions` (the game's own rights of a player, EMF 0.6.13) answers EMF's "not
 available" on Kiln, so an EMF mod that asks it (Villager Jobs) falls back to EMF's own admins.

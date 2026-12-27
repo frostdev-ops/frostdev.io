@@ -284,7 +284,7 @@ marked failed with a crash report, and the game carries on. DLL mods never unloa
 **One DLL for Kiln and for Ultimate ASI Loader** (0.2.0-dev.29.17). Kiln hands its API only to a DLL it loaded itself.
 A mod that should also run without Kiln ships a `native.json`, so Kiln loads it, and keeps its ASI entry for a PC where
 Kiln isn't installed; one of the two starts the mod. Kiln's docs on
-[GitHub](https://github.com/frostdev-ops/kiln) have the pattern, with a C example. When a package carries both forms of one mod, the launcher places only the Kiln
+[GitHub](https://github.com/Kiln-Team/kiln) have the pattern, with a C example. When a package carries both forms of one mod, the launcher places only the Kiln
 native mod and says so.
 
 The official launcher has no Nexus Catalog, account sign-in or Mod Manager Download handler.

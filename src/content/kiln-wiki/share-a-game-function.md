@@ -71,7 +71,7 @@ share two numbers. For a simple notification with no request and reply, consider
 
 ## Find the real function
 
-Open the [Kiln sources](https://github.com/frostdev-ops/kiln) at `v0.2.0-dev.33.16`.
+Open the [Kiln sources](https://github.com/Kiln-Team/kiln) at `v0.2.0-dev.33.16`.
 Start with `docs/re/time.md`. Follow `server_update_daytime` to
 `DaytimeUpdate(daytime, ecsNow)`. It reads the game time and converts it to the time of day.
 

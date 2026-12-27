@@ -60,7 +60,7 @@ test('relative links rewrite sibling release notes, map wiki docs, and avoid bro
     '[Dedicated servers](../dedicated-servers.md),',
     '[queries.md](../services/queries.md),',
     '[timing diagnostics](../architecture.md),',
-    'and [PR #322](https://github.com/frostdev-ops/kiln/pull/322).',
+    'and [PR #322](https://github.com/Kiln-Team/kiln/pull/322).',
     'Keep `[literal](../foo.md)` inside code.',
   ].join(' ');
 
@@ -69,7 +69,7 @@ test('relative links rewrite sibling release notes, map wiki docs, and avoid bro
   assert.match(out, /\[Dedicated servers\]\(\/kiln\/wiki\/dedicated-servers\)/);
   assert.match(out, /`queries\.md`/);
   assert.match(out, /timing diagnostics,/);
-  assert.match(out, /\[PR #322\]\(https:\/\/github\.com\/frostdev-ops\/kiln\/pull\/322\)/);
+  assert.match(out, /\[PR #322\]\(https:\/\/github\.com\/Kiln-Team\/kiln\/pull\/322\)/);
   assert.match(out, /`\[literal\]\(\.\.\/foo\.md\)`/);
   assert.doesNotMatch(out.replace(/`[^`]+`/g, ''), /\(\.\.\//);
 });
@@ -87,10 +87,10 @@ test('committed release notes link only wiki pages that exist, including 33.24 t
 
 test('splitBullet extracts bold lead-ins and linked PR/issue tags cleanly', () => {
   const linked = splitBullet(
-    '**One mod entry for paired settings companions ([#317](https://github.com/frostdev-ops/kiln/issues/317)).** Gameplay mods now group cleanly.',
+    '**One mod entry for paired settings companions ([#317](https://github.com/Kiln-Team/kiln/issues/317)).** Gameplay mods now group cleanly.',
   );
   assert.equal(linked.lead, 'One mod entry for paired settings companions');
-  assert.deepEqual(linked.tags, [{ label: '#317', href: 'https://github.com/frostdev-ops/kiln/issues/317' }]);
+  assert.deepEqual(linked.tags, [{ label: '#317', href: 'https://github.com/Kiln-Team/kiln/issues/317' }]);
   assert.equal(linked.body, 'Gameplay mods now group cleanly.');
 
   const bare = splitBullet('**Two-way skill bridges (#323).** Works across respecs.');
@@ -110,7 +110,7 @@ test('parseReleaseNotesMarkdown parses sections, subheadings, nested lists, code
     '',
     '## Players and server admins',
     '',
-    '- **Faster saves ([#401](https://github.com/frostdev-ops/kiln/issues/401)).** Keeps worlds safe.',
+    '- **Faster saves ([#401](https://github.com/Kiln-Team/kiln/issues/401)).** Keeps worlds safe.',
     '  - Handles nested bullets cleanly.',
     '',
     '## Mod authors',

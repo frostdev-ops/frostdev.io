@@ -230,7 +230,7 @@ Rules:
 - Order: `KilnHookOrder` takes a priority, `before` and `after` (comma-separated owner names, for example `kiln.chat`).
   With `flags = KILN_HOOK_NEWEST_FIRST`, flagged links at one priority run newest first.
 
-The full contract is in Kiln's repository, `docs/kiln/services/hooks.md`, on [GitHub](https://github.com/frostdev-ops/kiln).
+The full contract is in Kiln's repository, `docs/kiln/services/hooks.md`, on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## The hook map
 

@@ -97,4 +97,4 @@ Since 0.2.0-dev.29.15 a window can draw the game's own icon of an item, and sinc
 If a window looks wrong, send `kiln/logs/kiln.log`.
 
 The full guide is in Kiln's repository, `docs/kiln/ui.md` ("Looks and themes"), on
-[GitHub](https://github.com/frostdev-ops/kiln).
+[GitHub](https://github.com/Kiln-Team/kiln).

@@ -113,7 +113,7 @@ EMF 0.6.19 (API v47) added `find_wall_ex` and `spawn_facing`; EMF 0.6.20 (v48) a
 function slots, only fields. Kiln serves the whole table, so the mods built with those SDKs start (Lua 1.40 to 1.43,
 Night Raids 1.3.0, Beastmaster 1.19.0), and `"emf": 49` in a `mod.json` loads.
 
-The [EMF parity guide](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/emf-parity.md)
+The [EMF parity guide](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/emf-parity.md)
 lists differences for individual functions. Support grew over several releases.
 
 - before 0.2.0-dev.31: chat lines, `world_to_screen` and hit observers (`on_hit`, since 0.2.0-dev.30.3);

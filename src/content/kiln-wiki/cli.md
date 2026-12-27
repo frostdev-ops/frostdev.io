@@ -90,7 +90,7 @@ Review the versions and warnings before repeating the command with `--confirm` a
 Changed inputs require a new review. `kiln library verify` checks the installed selection.
 
 These commands work in the named workspace and leave the active launcher profile alone. Check who supplied
-the files before you approve them. See the [worked example](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/modding/library-install.md)
+the files before you approve them. See the [worked example](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/modding/library-install.md)
 and [building and enabling the example](/kiln/wiki/community-libraries#try-the-shop-example).
 
 ## For scripts and agents

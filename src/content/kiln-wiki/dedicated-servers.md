@@ -21,7 +21,7 @@ For a Steam server on your PC, [Your first modded server](/kiln/wiki/first-modde
 | Docker, Compose, Unraid or Portainer | the container image (`registry.frostdev.io/kiln/server:latest`) | `docker compose up -d` ([Docker server](/kiln/wiki/docker-server)) |
 
 Downloads: the [download page](/kiln/download) has the server pack, `kilnctl`, the runtime zip and the systemd units,
-each with its size and SHA-256. They are also on every [Kiln release on GitHub](https://github.com/frostdev-ops/kiln/releases),
+each with its size and SHA-256. They are also on every [Kiln release on GitHub](https://github.com/Kiln-Team/kiln/releases),
 and the optional files on [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301?tab=files). On Nexus the server pack
 is the optional file **Kiln server pack**; kilnctl is in **Kiln runtime (manual install)**.
 
@@ -240,7 +240,7 @@ holding until the next restart.
 **NoClip is off until you allow it.** `/noclip` lets an admin fly through the ground and walls; set
 `"allowNoClip": true` in `kiln/config/rules.json` to allow it (edits apply within a second). See
 [NoClip](/kiln/wiki/player-rules#noclip). On a player's own game the config folder is often another one:
-[Where Kiln keeps your files](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md).
+[Where Kiln keeps your files](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/files.md).
 
 ## Mods on the server
 

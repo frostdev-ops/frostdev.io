@@ -303,7 +303,7 @@ test('a custom note: kept by a database from before notes, written in front of i
 test('run() applies HQ decisions cleanly on NEW, QUEUED owner picks, IDEA, OWNER PICKS, LATER, and PARKED entries and refuses RELEASED / IN PROGRESS', async (t) => {
   const modernList = `# Kiln request list
 
-## [NEW · 12-09 4:00 AM ET · GitHub frostdev-ops/kiln#236 (tester)] Full skill-tree control
+## [NEW · 12-09 4:00 AM ET · GitHub Kiln-Team/kiln#236 (tester)] Full skill-tree control
 - Waiting on owner pick.
 
 ## [QUEUED · owner picks · 12-08 9:09 PM ET] Launcher GitHub update check
@@ -351,7 +351,7 @@ test('run() applies HQ decisions cleanly on NEW, QUEUED owner picks, IDEA, OWNER
 
   const written = readFileSync(f.file, 'utf8');
   assert.equal(written.split('\n').length, modernList.split('\n').length);
-  assert.match(written, /^## \[OWNER GO via HQ 12-09 12:10 pm\] \[was: NEW · 12-09 4:00 AM ET · GitHub frostdev-ops\/kiln#236 \(tester\)\] Full skill-tree control$/m);
+  assert.match(written, /^## \[OWNER GO via HQ 12-09 12:10 pm\] \[was: NEW · 12-09 4:00 AM ET · GitHub Kiln-Team\/kiln#236 \(tester\)\] Full skill-tree control$/m);
   assert.match(written, /^## \[LATER via HQ 12-09 12:10 pm\] \[was: QUEUED · owner picks · 12-08 9:09 PM ET\] Launcher GitHub update check$/m);
   assert.match(written, /^## \[DECLINED via HQ 12-09 12:10 pm\] \[was: IDEA 12-06 4:57 PM · Mod Alpha \(Nexus 400\) · owner picks\] Cross-base linking$/m);
   assert.match(written, /^## \[OWNER NOTE via HQ 12-09 12:10 pm: do material behaviour first\] \[OWNER PICKS · idea · after the pause\] 12-04 ~10:15 pm: Fluid options$/m);

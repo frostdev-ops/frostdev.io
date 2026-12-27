@@ -20,15 +20,15 @@ what to look at first, and a comment there or a pull request is all it takes:
 
 | Language | Tag | Review issue |
 |---|---|---|
-| Deutsch (German) | `de` | [#90](https://github.com/frostdev-ops/kiln/issues/90) |
-| Русский (Russian) | `ru` | [#91](https://github.com/frostdev-ops/kiln/issues/91) |
-| Français (French) | `fr` | [#92](https://github.com/frostdev-ops/kiln/issues/92) |
-| Español (Spanish) | `es` | [#93](https://github.com/frostdev-ops/kiln/issues/93) |
-| Português (Brasil) (Brazilian Portuguese) | `pt-BR` | [#94](https://github.com/frostdev-ops/kiln/issues/94) |
-| 日本語 (Japanese) | `ja` | [#95](https://github.com/frostdev-ops/kiln/issues/95) |
-| Polski (Polish) | `pl` | [#96](https://github.com/frostdev-ops/kiln/issues/96) |
-| Italiano (Italian) | `it` | [#97](https://github.com/frostdev-ops/kiln/issues/97) |
-| 한국어 (Korean) | `ko` | [#98](https://github.com/frostdev-ops/kiln/issues/98) |
+| Deutsch (German) | `de` | [#90](https://github.com/Kiln-Team/kiln/issues/90) |
+| Русский (Russian) | `ru` | [#91](https://github.com/Kiln-Team/kiln/issues/91) |
+| Français (French) | `fr` | [#92](https://github.com/Kiln-Team/kiln/issues/92) |
+| Español (Spanish) | `es` | [#93](https://github.com/Kiln-Team/kiln/issues/93) |
+| Português (Brasil) (Brazilian Portuguese) | `pt-BR` | [#94](https://github.com/Kiln-Team/kiln/issues/94) |
+| 日本語 (Japanese) | `ja` | [#95](https://github.com/Kiln-Team/kiln/issues/95) |
+| Polski (Polish) | `pl` | [#96](https://github.com/Kiln-Team/kiln/issues/96) |
+| Italiano (Italian) | `it` | [#97](https://github.com/Kiln-Team/kiln/issues/97) |
+| 한국어 (Korean) | `ko` | [#98](https://github.com/Kiln-Team/kiln/issues/98) |
 
 You choose them as Simplified Chinese, below. Russian and Polish plurals read right in the game since 0.2.0-dev.29.19.
 
@@ -72,7 +72,7 @@ game's fonts now, for Kiln's texts and a mod's.
 | The launcher | `launcher/src/i18n/en.json` | `launcher/src/i18n/<language>.json` |
 | Kiln in the game | `runtime/locales/en.json` | `runtime/locales/<language>.json` |
 
-Both are in Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln). Name the file by its language tag:
+Both are in Kiln's repository on [GitHub](https://github.com/Kiln-Team/kiln). Name the file by its language tag:
 `zh-CN.json`, `zh-TW.json`, `de.json`, `pt-BR.json`. A main language (`de.json`) serves all its regions; a regional
 file wins for its region.
 
@@ -150,4 +150,4 @@ if (Content.TextAvailable)                       // false on a dedicated server
 - Native plugins get `text` and `text_info` in `kiln_content.h`.
 
 The translators' guides are in Kiln's repository, `docs/kiln/translating.md` and `docs/kiln/translating-game.md`, on
-[GitHub](https://github.com/frostdev-ops/kiln).
+[GitHub](https://github.com/Kiln-Team/kiln).

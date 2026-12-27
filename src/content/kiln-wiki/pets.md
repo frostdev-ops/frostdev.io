@@ -174,7 +174,7 @@ otherwise it still follows by catching up to its owner on safe ground. Kiln ship
 measured and for bodies three or more creatures share (most walking enemies at their normal size). Since 0.2.0-dev.33.27 a profile
 measured on an older game version still counts while the body is the same; before, pets could stay put and then jump to their owner
 after a game update. A creature of your own needs a profile of your own, made in a lab with a Kiln source checkout on Linux
-(`tools/pets-clearance/calibrate.sh`, [the guide](https://github.com/frostdev-ops/kiln)); a body wider than 2 m or taller than 3 m
+(`tools/pets-clearance/calibrate.sh`, [the guide](https://github.com/Kiln-Team/kiln)); a body wider than 2 m or taller than 3 m
 cannot get one.
 
 ## The owner's bar
@@ -194,4 +194,4 @@ it per pet (`PetHudPolicy`), a player can hide it on their own game (`PetsClient
   through logout, and pets that cross worlds.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/pets.md` (a walkthrough first, then the reference) and `docs/kiln/services/pets.md`
-(the contract, every event and every reason), on [GitHub](https://github.com/frostdev-ops/kiln). The API reference chips under the title open the service reference. Related: [Taming](/kiln/wiki/taming), [Creatures](/kiln/wiki/creatures), [Multiplayer](/kiln/wiki/multiplayer).
+(the contract, every event and every reason), on [GitHub](https://github.com/Kiln-Team/kiln). The API reference chips under the title open the service reference. Related: [Taming](/kiln/wiki/taming), [Creatures](/kiln/wiki/creatures), [Multiplayer](/kiln/wiki/multiplayer).

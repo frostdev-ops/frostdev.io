@@ -189,7 +189,7 @@ their own. `EquipResult` says what moved where, or why not; `EquipOptions.DryRun
 both.
 
 By default, `Items.Equip` with a slot of a [player storage](/kiln/wiki/player-storage) moves the stack into the backpack
-first and equips it there, without moving it back ([kiln#186](https://github.com/frostdev-ops/kiln/issues/186)).
+first and equips it there, without moving it back ([kiln#186](https://github.com/Kiln-Team/kiln/issues/186)).
 Since **0.2.0-dev.32.30** (mod API **0.2.51**, check `Items.InPlaceEquipsAvailable`), pass
 `new EquipOptions { InPlace = true }` to select `Generic`-kind items (`Arrow`, `Spell`, `FishingBait`, `RangedWeapon`)
 directly inside an owned player-storage cell or Generic player cell without touching the backpack (`Items.Unequip`
@@ -354,7 +354,7 @@ CostReceipt back = await ItemCosts.Refund(receipt, Guid.NewGuid());          // 
 - A receipt is **Committed**, **Refused** (nothing changed, with a reason) or **Uncertain** (a fault inside the game's change:
   whether it was paid is not known; it is never refunded).
 - Not promised: atomicity with anything else. A pet record or your own data is another store and is saved on its own.
-- A walkthrough (a blessing that costs three twigs, refunded if it fails) is `docs/kiln/modding/item-costs.md` in Kiln's repository, on [GitHub](https://github.com/frostdev-ops/kiln).
+- A walkthrough (a blessing that costs three twigs, refunded if it fails) is `docs/kiln/modding/item-costs.md` in Kiln's repository, on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## With shroudlink and with players
 

@@ -52,7 +52,7 @@ Schema additions include items 0.1.9 (gliders and altar slots), balance 0.1.4 (g
 not every value applies live or reaches a joined client.
 
 Entry operations depend on the registry: some support GameStart clones, others only field edits. A mod's own buffs
-and abilities can also be clones or blocks; its skill nodes come from `skills/*.json`. Each registry has a page in Kiln's repository (`docs/kiln/modding/registries/`, on [GitHub](https://github.com/frostdev-ops/kiln)) with
+and abilities can also be clones or blocks; its skill nodes come from `skills/*.json`. Each registry has a page in Kiln's repository (`docs/kiln/modding/registries/`, on [GitHub](https://github.com/Kiln-Team/kiln)) with
 every field, its range, when it applies and what a joined client sees; the generated API reference has the C# types.
 
 <!-- shot: conflicts-registry | The launcher's Conflicts view with a creatures edit and its writer -->

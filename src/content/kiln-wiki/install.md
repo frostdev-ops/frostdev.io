@@ -7,7 +7,7 @@ updated: "2026-12-27"
 
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
 > or [.deb](/kiln/download/deb). The [download page](/kiln/download) has every other file, with sizes and SHA-256 checksums.
-> Also on [GitHub](https://github.com/frostdev-ops/kiln/releases) and [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301).
+> Also on [GitHub](https://github.com/Kiln-Team/kiln/releases) and [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301).
 
 For a walkthrough with one small download, try [Your first mod in 5 minutes](/kiln/wiki/quick-start).
 
@@ -353,7 +353,7 @@ which shows **Vanilla**. On a Steam Deck, Home shows a **Kiln is not loading** b
 1. Close the game.
 2. Set the launch option above in Enshrouded's Properties in Steam (the banner has it to copy), then start again from
    the launcher.
-3. Still **No Kiln**, or the option is already set? Report it on [GitHub](https://github.com/frostdev-ops/kiln) or
+3. Still **No Kiln**, or the option is already set? Report it on [GitHub](https://github.com/Kiln-Team/kiln) or
    [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301) with these files: `kiln/logs/proxy.log` from the game
    folder (if it's missing, Steam never loaded Kiln), `kiln/logs/kiln.log`, and `~/.local/share/kiln/logs/launcher.log`.
    Add your Proton version, and whether you were in Game Mode or Desktop Mode.

@@ -93,4 +93,4 @@ with SDR and HDR screens, and costs nothing while no effect plays.
 them off by itself with one kiln.log line, `screen: off, the game carries on: ...`.
 
 The sample `ScreenEffects` shows both ways. The full reference is in Kiln's repository,
-`docs/kiln/modding/screen-effects.md` and `docs/kiln/services/screen.md`, on [GitHub](https://github.com/frostdev-ops/kiln).
+`docs/kiln/modding/screen-effects.md` and `docs/kiln/services/screen.md`, on [GitHub](https://github.com/Kiln-Team/kiln).

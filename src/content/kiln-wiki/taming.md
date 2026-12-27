@@ -148,6 +148,6 @@ without the game's steps, see [a creature in the world as the pet](/kiln/wiki/pe
   farm animal ([Pets](/kiln/wiki/pets)). The creature you tame can be any of the ones you list.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/taming.md` (a walkthrough first) and `docs/kiln/services/taming.md` (the contract),
-on [GitHub](https://github.com/frostdev-ops/kiln). The complete example is `TamingSample` there (`/tame begin`, `/tame step`, `/tame feed`, `/tame retry`).
+on [GitHub](https://github.com/Kiln-Team/kiln). The complete example is `TamingSample` there (`/tame begin`, `/tame step`, `/tame feed`, `/tame retry`).
 The API reference chips under the title open the service reference.
 Related: [Pets](/kiln/wiki/pets), [Creatures](/kiln/wiki/creatures), [Inventory transfers](/kiln/wiki/inventory#exact-costs-and-receipts).

@@ -233,7 +233,7 @@ yet.** Since 0.2.0-dev.32 the groundwork ships as tools only: a tile codec, a ch
 byte for byte, and a qualification pack for a lab server. None of it is a mod API, and the baked-terrain capability stays off. A
 dedicated lab server reads a Kiln-written tile back cell for cell; **no game client has shown one**: holes, the old horizon, seams across
 levels of detail, collision and a joined or hosted client are still to be checked. For ground a mod can change today, use an
-overlay above. `docs/kiln/modding/terrain-tiles.md` in Kiln's repository ([GitHub](https://github.com/frostdev-ops/kiln)) has a walkthrough for an overlay and the tools.
+overlay above. `docs/kiln/modding/terrain-tiles.md` in Kiln's repository ([GitHub](https://github.com/Kiln-Team/kiln)) has a walkthrough for an overlay and the tools.
 
 ## Bigger edits
 

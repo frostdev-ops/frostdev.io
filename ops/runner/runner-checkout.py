@@ -12,7 +12,7 @@ def checkout(ref, home=pathlib.Path('/home/runner')):
     subprocess.run(['git', 'check-ref-format', ref], check=True)
     repo = home / 'kiln'
     subprocess.run(['git', 'init', str(repo)], check=True)
-    subprocess.run(['git', '-C', str(repo), 'fetch', '--depth=1', 'https://github.com/frostdev-ops/kiln', ref], check=True)
+    subprocess.run(['git', '-C', str(repo), 'fetch', '--depth=1', 'https://github.com/Kiln-Team/kiln', ref], check=True)
     subprocess.run(['git', '-C', str(repo), 'checkout', '--detach', 'FETCH_HEAD'], check=True)
     subprocess.run(['git', '-C', str(repo), 'submodule', 'update', '--init', '--recursive', '--depth=1'], check=True)
 

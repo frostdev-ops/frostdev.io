@@ -161,7 +161,7 @@ leaves that player's range. Capability `net.entity_hold`.
 Your own small values on entities, rather than messages, are [replication sidecars](/kiln/wiki/replication#a-sidecar-your-own-value-on-an-entity).
 
 The wire format, the lab tests and every detail of the hold are in Kiln's repository, `docs/kiln/network.md`, on
-[GitHub](https://github.com/frostdev-ops/kiln).
+[GitHub](https://github.com/Kiln-Team/kiln).
 
 ## Tested
 

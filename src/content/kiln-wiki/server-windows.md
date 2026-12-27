@@ -194,4 +194,4 @@ If the window isn't listed, check the player's switches at the top of the Server
 > loads and offers its window. Nobody opened it from a game for this page.
 
 Every type is in the API reference: start at [`ServerUi`](/kiln/api/api/Kiln.ServerUi.html). The full design, including how secrets are
-sealed, is `docs/kiln/services/server-ui.md` in [Kiln's repository](https://github.com/frostdev-ops/kiln).
+sealed, is `docs/kiln/services/server-ui.md` in [Kiln's repository](https://github.com/Kiln-Team/kiln).

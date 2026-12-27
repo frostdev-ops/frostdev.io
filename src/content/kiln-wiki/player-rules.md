@@ -56,7 +56,7 @@ in the server's `rules.json` switches it off for every player. `/creative` tells
 - **Off until the server allows it.** Set `"allowNoClip": true` in the server's `kiln/config/rules.json`. For a world you
   host it's your own `rules.json`: with a launcher profile loaded, the one in the profile's config folder, not in the
   game folder's `kiln/config`
-  ([Where Kiln keeps your files](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md)).
+  ([Where Kiln keeps your files](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/files.md)).
   It needs the Admin level or the permission node `kiln.command.noclip`. Since
   0.2.0-dev.29 NoClip reads that file itself and follows your edits, also in a world where no mod has applied rules yet
   (a Friends Only or Offline world with only a NoClip key mod, for one); before, it could say "rules.json does not allow
@@ -217,7 +217,7 @@ without.
 
 ## Server limits
 
-`rules.json` in the server's Kiln config folder ([which folder that is](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md))
+`rules.json` in the server's Kiln config folder ([which folder that is](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/files.md))
 caps what any mod may give: `allowFlyAnywhere`, `allowBuildOutsideBases`,
 `allowInvulnerable`, `allowIgnoreBasePermissions` (off by default), `minBuildCost`, `maxDigDamage`, `maxGlideSpeed`,
 `allowGlideSteer` (on by default), `maxGlideSteerAngle` (0 to 85 degrees), `allowNoClip` (off by default) and more. Edits apply within a second. Since 0.2.0-dev.29 a rules mod switches on the game's building hooks only when one of its rule sets keeps builds

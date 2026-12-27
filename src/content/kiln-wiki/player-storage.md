@@ -11,7 +11,7 @@ updated: "2026-12-27"
 A mod can give every player a storage of its own: a quiver, a spellbook, a satchel. It is not the backpack. The game's
 backpack screen never shows it, crafting does not use it, and it travels with the character through Kiln's character
 save. When the mod is off, what it holds waits under the same key. Thanks to **Fuzen777** for
-[#128](https://github.com/frostdev-ops/kiln/issues/128).
+[#128](https://github.com/Kiln-Team/kiln/issues/128).
 
 ## Register one
 
@@ -101,7 +101,7 @@ Log.Info(_ammo.ToString());   // "... shown", or why not here (a dedicated serve
   storage's.
 - On the server it takes the player's pick of a row (checked: the storage is theirs, the item is in it and is ammunition,
   at most 4 picks a second).
-- **Default pick vs. `Activate` vs. `InPlace`** ([#186](https://github.com/frostdev-ops/kiln/issues/186)): by default, picking a
+- **Default pick vs. `Activate` vs. `InPlace`** ([#186](https://github.com/Kiln-Team/kiln/issues/186)): by default, picking a
   row moves the stack out of the storage into the backpack and selects it there (nothing moves it back).
   `PlayerStorageAmmoOptions { Activate = true }` uses `PlayerStorage.Activate(player, index)` instead: it moves the stack
   into the backpack, equips it, then returns the stack it last activated for that slot if the remembered backpack cell
