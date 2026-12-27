@@ -127,9 +127,9 @@ with a reason.
 
 ## A minimap on the HUD
 
-Since 0.2.0-dev.33.3 `Map.DrawCanvas` draws the game's own map into a box on the HUD. Set `Shape = MapCanvasShape.Round`
-for a circle (since 0.2.0-dev.33.17, experimental `KILNX002`; its edge is stepped, so draw a ring over it).
+Since 0.2.0-dev.33.3 `Map.DrawCanvas` draws the game's own map into a box on the HUD.
 `Map.LimitPan(bounds)` keeps the big map from scrolling past an area.
+Since 0.2.0-dev.33.17 you can set `Shape = MapCanvasShape.Round` for a circle (experimental `KILNX002`). Draw a ring over its stepped edge.
 
 ```csharp
 // client: a 280 by 280 minimap, 600 metres across, centred on a position
