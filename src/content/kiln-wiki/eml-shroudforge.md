@@ -3,7 +3,7 @@ title: "EML and ShroudForge mods"
 nav: "EML and ShroudForge"
 description: "Kiln runs EML data mods and ShroudForge's Lua mods unchanged, with no extra loader and no Wine settings."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 EML (the Enshrouded Mod Loader) and ShroudForge are the frameworks with the most Enshrouded mods. Both come with Kiln
@@ -187,8 +187,8 @@ Measured on a lab server under Wine, with 7.5 GiB of real server data.
 
 ## The live settings file
 
-In the launcher, **Mods > More > Settings** shows the `config.txt` or `config.ini` an EML, XHL or ShroudForge mod
-actually reads. It may be in the game folder, not your Library: Kiln keeps a copy you or the mod changed, and a folder
+In the launcher, open a mod's menu on **Play** (the three dots, or a right click) and choose **Settings**. It shows the
+`config.txt` or `config.ini` an EML, XHL or ShroudForge mod actually reads. It may be in the game folder, not your Library: Kiln keeps a copy you or the mod changed, and a folder
 you installed by hand wins over Kiln's managed copy. The card shows where the file is and which values differ from
 the package's default.
 
@@ -226,15 +226,15 @@ ShroudForge installed for them. This is what broke steering with W and S on the 
 Flight; that steering was seen working in a real game (Linux, Proton). With ShroudForge mods on, Kiln's **Mods** entry
 is in the game's main menu again (also seen in a real game). In 0.2.0-dev.26 that entry was missing in every start in
 which Kiln ran ShroudForge; 0.2.0-dev.27 brings it back, with Kiln's ShroudForge and with **Use my installed
-ShroudForge**. Kiln brings ShroudForge 1.8.2 (since 0.2.0-dev.32.8; Kiln's changes are kept).
+ShroudForge**. Kiln brings ShroudForge 1.8.5 (since 0.2.0-dev.33.17; Kiln's changes are kept).
 
 On a game build the bundled ShroudForge has no profile for, Kiln does not start it. `kiln.log` and the launcher's
 ShroudForge card explain why. With no ShroudForge startup mod on, it does not rewrite the game's data after an update.
 If an earlier version left empty `enshrouded_056.dat` to `enshrouded_063.dat`, they can be deleted or left in place;
 Steam's **Verify integrity of game files** restores the other files.
 
-**Known limits:** mods that ask for a minimum ShroudForge version are still refused by the bundled ShroudForge.
-The launcher does not list ShroudForge modpack folders yet.
+**Known limits:** a mod that asks for a newer ShroudForge than the one Kiln brings (1.8.5) is refused. The launcher
+does not list ShroudForge modpack folders yet.
 
 `kiln/state/shroudforge.json` records `startupPass`: `ran`, `reused`, `none` or `unknown`, with `startupPassAt`.
 `unknown` means Kiln cannot read the final pass record, not that the pass succeeded.
@@ -343,9 +343,10 @@ If ShroudForge is installed already, keep it.
 
 - Installing Kiln asks before it takes over ShroudForge's `dinput8.dll`. ShroudForge's other files, its folder, your
   mods and settings stay.
-- To run your installed ShroudForge instead of Kiln's copy: in the launcher, **Settings > Kiln > ShroudForge mods >
-  Use my installed ShroudForge**, then restart the game. If your copy is missing or broken, Kiln uses its own and says so
-  in the log.
+- To run your installed ShroudForge instead of Kiln's copy: in the launcher, **Settings > Game & Kiln >
+  ShroudForge**, choose **My installed ShroudForge**, then restart the game. If your copy is missing or broken, Kiln
+  uses its own and says so in the log. This works with ShroudForge up to 1.8.4. With 1.8.5 or newer in the game folder,
+  Kiln runs its own ShroudForge 1.8.5 instead.
 - Kiln's copy updates with Kiln. Your own copy doesn't update itself at game start while Kiln runs it. Run ShroudForge's
   updater with the game closed. If it puts its own `dinput8.dll` back, reinstall Kiln from the launcher; your mods stay.
 - If ShroudForge starts by itself next to Kiln (through its own `dbghelp.dll`), Kiln lets it and starts nothing twice.

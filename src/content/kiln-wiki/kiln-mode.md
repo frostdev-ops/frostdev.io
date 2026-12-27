@@ -3,7 +3,7 @@ title: "Kiln mode for ShroudForge mods"
 nav: "Kiln mode"
 description: "Kiln can run ShroudForge mods on its own interpreter. New in 0.2.0-dev.30.2 and off by default: how to turn it on, what works, what doesn't yet, and what a mod author can see."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.30.2.** Kiln mode is off by default and stays off unless you choose it.
@@ -17,11 +17,11 @@ For how players install ShroudForge mods and how Kiln runs them by default, see
 
 ## Turn it on
 
-1. In the launcher, open **Settings** and choose **Kiln's interpreter** on the **ShroudForge** card.
+1. In the launcher, open **Settings > Game & Kiln** and choose **Kiln's interpreter** under **ShroudForge**.
 2. Start the game through Kiln. The choice is per game and applies from the next start; the card shows what the last
    start used.
 
-To go back, choose **Kiln's bundled ShroudForge** on the same card. Your mods, their settings and your own mod folders
+To go back, choose **Kiln's bundled ShroudForge** in the same place. Your mods, their settings and your own mod folders
 stay as they were.
 
 If something looks wrong in kiln mode, switch back and tell us on GitHub or Discord with `kiln/logs/kiln.log` and
