@@ -73,7 +73,8 @@ screen. It is in the service `Vfx` too.
 ```csharp
 NightLight.Hold(0.25f);                                        // server: a dark night for everyone
 NightLight.HoldFor(player, NightLightOptions.Of(0f));          // near black for one player
-NightLight.Release();                                          // back to the game's night
+NightLight.ReleaseFor(player);                                 // end the hold for that player
+NightLight.Release();                                          // end this mod's hold for everyone
 ClientNightLight.Hold(0.25f);                                  // client: this screen only
 ```
 

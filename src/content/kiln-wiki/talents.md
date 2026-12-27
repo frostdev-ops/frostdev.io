@@ -84,7 +84,7 @@ tree instead if the save holds Kiln nodes.
 A node with `"entry": true` (since 0.2.0-dev.32.37) starts your own section: a player with enough points can learn it
 first. Nodes linked to it make up the section. Since 0.2.0-dev.33.4 a section uses none of the game's few free node
 slots, and it can link to the game's own nodes. Since 0.2.0-dev.33.9 such a link works in both directions (not checked
-in a real game when it came out). Update the server and the players together.
+in a real game). Update the server and the players together.
 
 ```csharp
 var start = new GameNodeDefinition
