@@ -3,7 +3,7 @@ title: "UI kit for mods"
 nav: "UI kit"
 description: "Build a mod window from the same book-and-inspector layout, tiles, rows, item slots, badges and controller controls as Kiln's own pages."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** `UiKit` in Kiln.Ui gives your mod the pieces Kiln's own menu pages use.
@@ -97,6 +97,10 @@ var s = k.LastStepper;       // its rectangle, for what goes beside it
 500 below 10,000, then 5,000). `Text` replaces the amount on the plate ("1.2k"), `PlateWidth` sets its least width, `Disabled`
 dims both buttons. `k.StepperWidth(text, options)` is its width before you draw it. `UiStepper.Next`, `CanStep` and `RoundStep`
 are the same arithmetic for a key of your own.
+
+Since 0.2.0-dev.33.17 `ui.RepeatButton("+")` presses again while it is held (mouse, Space, or A on a controller), for your
+own − and + buttons. `Repeat` in `UiWidgetOptions` does the same for an `ActionButton`, and `NudgeButtons` adds − and +
+buttons at the ends of a `ValueSlider`.
 
 ### Sliders on a log scale, and when to send
 
