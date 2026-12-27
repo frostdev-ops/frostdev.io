@@ -55,7 +55,8 @@ On your own creature with `hitShapes`, `HitShapeName` and `HitShapeDamageFactor`
 
 Since 0.2.0-dev.33.23 (mod API 0.2.71) `Combat.DamageOfKind` deals the game's own hit of one kind, not Kiln's true
 damage. The target's resistance applies, and its armour where the game armours that kind (not poison or lightning).
-Players see the game's damage number, and kill credit and hit events work.
+The game should show the damage number and handle kill credit and hit events as usual. Kiln's tests checked
+the calculation offline. The result against an armoured target has not been checked in a real game.
 
 ```csharp
 HitResult hit = await Combat.DamageOfKind(target, 40, DamageType.Fire, attacker,
@@ -72,7 +73,8 @@ A spell's or a weapon's own item damage can't take a share. See
 
 Since 0.2.0-dev.33.23 `Players.IsDowned(player)` says whether a player is down, and `Players.Revive` stands them up with the
 game's own revive. `PlayerDownedEvent`, `PlayerRevivedEvent` and `PlayerGaveUpEvent` report it. In a block, the effect
-`"revives": { "health": 0.5 }` revives the downed players it reaches.
+`"revives": { "health": 0.5 }` should revive the downed players it reaches. A revive from a mod has not been checked
+in a real game yet.
 
 ```csharp
 if (Players.IsDowned(friend))

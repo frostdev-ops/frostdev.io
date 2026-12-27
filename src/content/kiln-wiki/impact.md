@@ -121,8 +121,8 @@ Capability `types.impact_names`.
 
 ## How many programs fit
 
-Since 0.2.0-dev.33.40 the spells and buffs of mods no longer share the game's 2,047 places for Impact programs with
-those of all other mods. There is nothing to change in a mod. Where Kiln cannot make the list longer, `kiln.log` says
+Since 0.2.0-dev.33.40 Kiln can expand the game's list of 2,047 Impact programs when mods add spells or buffs.
+This has not been checked in a real game on a player's own PC. There is nothing to change in a mod. Where Kiln cannot make the list longer, `kiln.log` says
 once in a world how many programs were left out and whose, and Kiln Doctor names it too. A program registered when the
 list is full may start one server step later.
 

@@ -163,8 +163,9 @@ for each (`ui.screen_rows.FlameAltar`, `ui.screen_rows.AltarUpgrade`). The sampl
 only). `Ui.GameHints.Set(id, new GameHint(label) { Key / Pad / Binding, Screens, When })` adds an entry, with the key cap or
 controller glyph of the player's device, to the bar at the foot of the game's menu screens; the entry only shows a key, so
 act on it with a `KeyBinding`. `Ui.GameCompass.Set(id, new GameCompassMark(position) { ... })` draws a star, diamond, dot or
-your own image on the play HUD's compass. Since 0.2.0-dev.33.40 the key cap of a hint comes from your binding, for keyboard
-and controller. A hint with no key for the device in use shows its label without a cap.
+your own image on the play HUD's compass. Since 0.2.0-dev.33.40 the hint should show the key or controller button
+the player chose for your binding. If there is no key, it should show just the label. This has not been checked
+on a player's screen yet.
 
 ## The game's own HUD
 

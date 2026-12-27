@@ -106,7 +106,8 @@ complete before admission timed out", so update both sides.
 
 ## network.json
 
-`kiln/config/network.json` on the server. `Network.ReloadConfig()`, or the admin pages, read it again.
+Use `kiln/config/network.json` on the server for the server settings. `Network.ReloadConfig()` or the admin pages
+read them again. Set `receiveStore` in the player's copy of that file before starting the game.
 
 | Key | Default | Means |
 |---|---|---|
@@ -151,7 +152,7 @@ leaves that player's range. Capability `net.entity_hold`.
 - One frame carries up to 8000 bytes; Kiln splits bigger messages and puts them together again, up to
   `maxMessageBytes`. A channel can set a smaller limit.
 - At most 16 half-received messages per player; an unfinished one is dropped after 15 s.
-- A channel name over 128 bytes or a version over 64 works only inside that game; kiln.log says so.
+- With a name over 128 bytes or a version over 64 bytes in UTF-8, a channel stays local. Check `kiln.log` for the warning.
 - Kiln pings Ready peers every 10 s (`NetPeer.RoundTrip`).
 - Nothing throws when the transport is missing: channels open, sends return false and peer lists are empty.
   `Network.Kick` needs the capability `players.kick`.

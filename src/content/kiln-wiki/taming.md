@@ -126,7 +126,7 @@ farm animal. Kiln changes none of that. A mod can:
 
 The game does not save **who** tamed an animal. Kiln reports the player whose petting it observed as
 `NativeTamedEvent.TamedBy`, or null when it saw none; adoption remains the mod's rule. Since 0.2.0-dev.33.36
-`NativeTaming.PlaceBait(creature)` can put the animal's favourite bait down again on a server and in a hosted world.
+`NativeTaming.PlaceBait(creature)` should put the animal's favourite bait down again on a server and in a hosted world.
 Both it and driving a petting step from a mod are experimental (`KILNX002`). To win a creature over where it stands,
 without the game's steps, see [a creature in the world as the pet](/kiln/wiki/pets#a-creature-in-the-world-as-the-pet-since-020-dev3328).
 
