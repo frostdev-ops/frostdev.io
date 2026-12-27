@@ -3,7 +3,7 @@ title: "Visual overrides and transmog"
 nav: "Visuals"
 description: "Override armour, shields, weapons and gliders on players, layer overrides across mods by priority, and render local try-on previews in UiCharacterPreview."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. Native checks and Kiln's lab test mod pass.
@@ -89,6 +89,36 @@ Visuals.ClearAllLocalPreview();
 Local previews always take precedence on the local client over synced server overrides regardless of `Priority`, are never sent to the server or shown to other players, and clear automatically when the mod unloads, disconnects, or changes client world.
 
 `UiCharacterPreview` (from [Game UI](/kiln/wiki/game-ui#questions-and-the-games-entity-screens)) resolves synced visual overrides and local try-on previews automatically, and pairs with `UiCharacterPreview.Rotation` for interactive turntable previews.
+
+## A glow on the held weapon
+
+Since 0.2.0-dev.33.10 a server mod can put a lasting glow of any colour on the weapon in somebody's hand. Only that one
+weapon glows. Players without Kiln see the weapon as usual. See
+[Held weapon glow](https://frostdev.io/kiln/api/modding/held-weapon-glow.html).
+
+```csharp
+if (Visuals.HeldGlowAvailable)
+    Visuals.SetHeldGlow(player, new WeaponGlow(new Color(80, 180, 255), Intensity: 1.5f));
+// later: Visuals.ClearHeldGlow(player);
+```
+
+To tint or glow a creature, or give it another model, see
+[Creatures](/kiln/wiki/creatures#change-how-a-living-creature-looks).
+
+## The player's body (experimental)
+
+The slots above swap what the game draws. A mod can also change the character itself (`KILNX037`, opt in with
+`<NoWarn>$(NoWarn);KILNX037</NoWarn>`). Mod API 0.2.79 (0.2.0-dev.33.34) added parts in places of your own, hidden
+pieces of the game's body and bones of your own with clips; heights, mod looks and creator tabs are older. These should
+draw, and nobody has seen the new body features in a real game yet. Start at
+[The player's body](https://frostdev.io/kiln/api/modding/player-body.html).
+
+```csharp
+// Server. "my-mod:fin" is a bodyParts block with "place": "back" in blocks/*.json.
+BodyPlaces.Set(player, "my-mod:back", "my-mod:fin");
+CharacterBody.Set(player, BodyShape.Uniform(1.1f));       // ten percent taller and wider
+CharacterBones.Play(player, "fin-up");                    // a boneClips clip
+```
 
 ## Multiplayer and vanilla clients
 
