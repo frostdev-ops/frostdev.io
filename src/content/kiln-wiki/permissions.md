@@ -2,7 +2,7 @@
 title: "Permissions"
 description: "Who may run which command and use which mod feature: permission nodes, groups, the server's user groups and permissions.json, for admins and for mods."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-27"
 ---
 
 Kiln has one permission system for every mod, like Forge's PermissionAPI with LuckPerms-style groups. A mod names
@@ -27,7 +27,8 @@ So on a fresh server the game's own admin group is already Kiln's admin, and Kil
 
 Kiln writes the file with defaults and comments the first time something asks for a permission, and reads it again
 about a second after you save it (or after `enshrouded_server.json` changes), without a restart. A broken file keeps
-the rules it had and says so in kiln.log.
+the rules it had and says so in kiln.log. Since 0.2.0-dev.33.37, when Kiln changes the file while it has a mistake in
+it, your version is kept beside it as `permissions.json.broken`.
 
 ```jsonc
 {
