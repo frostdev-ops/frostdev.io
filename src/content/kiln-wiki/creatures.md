@@ -68,7 +68,9 @@ CreatureVariants.AddSpawnRule(new CreatureSpawnRule(
     "Enemy_Vukah_Melee", "frost_vukah", Chance: 0.2, NightOnly: true));
 ```
 
-A spawn rule turns some of the game's spawns into your variant.
+A spawn rule turns some of the game's spawns into your variant. A creature spawned with
+`new CreatureSpawnOptions { DespawnOnUnload = true }` goes when your mod unloads (since 0.2.0-dev.33.24 also for a mod
+that only spawns).
 Players without Kiln see the base creature with the new level, size, faction and behaviour. For its own permanent name,
 base it on a [template clone](/kiln/wiki/game-data) and set `"clients": "kiln"`.
 
