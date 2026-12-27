@@ -65,6 +65,9 @@ export interface Part {
   spots: Spots;
   /** the same so many seconds after its start, for what goes along with somebody (crew.ts) */
   going: ((t: number) => Spots) | null;
+  /** The moving frame of a worn item, in the same clock as going. */
+  carrier?: (t: number) => Place;
+  mirror?: boolean;
 }
 
 export interface Known {
@@ -113,12 +116,12 @@ export function partOf(step: Step, project: Project, lib: Known): Part | null {
   const up = made?.up ?? { aura: 1, orb: 1, hit: 1.05, bolt: 1.05, beam: 1.15, cone: 1.15 }[where as string] ?? 0;
   const { id, at, off: _, ...rest } = step;
   return {
-    id, step, effect: step.use, where, numbers, loops, ends: last, flight, pitch: made?.pitch ?? 0, metres: made?.metres ?? 2, box: made?.box ?? null,
+    id, step, effect: step.use, where, numbers, loops, ends: last, flight, pitch: step.on ? 0 : made?.pitch ?? 0, metres: made?.metres ?? 2, box: made?.box ?? null,
     key: JSON.stringify([rest, own ? [textOf(block), own.where, own.fire, own.off, own.keys] : null]),
-    line: where === 'beam',
+    line: !step.on && where === 'beam',
     steady: isSteady(made?.name ?? null, layers.map((i) => numbers.layers[i])),
     fire: own?.fire ?? made!.fire,
-    up: where === 'cast' && (!made || made.up === 1.3) ? null : up,
+    up: step.on ? 0 : where === 'cast' && (!made || made.up === 1.3) ? null : up,
     layers,
     layerKeys,
     stop: Math.min(itself, flight !== null || step.for !== null ? last : Infinity),
@@ -148,7 +151,7 @@ export interface Cast {
 }
 export function castOf(parts: Part[]): Cast {
   const reaches = parts.some((p) => p.line || p.flight !== null || (p.step.along ?? 0) > 0);
-  const body = reaches || !parts.length || parts.some((p) => ON_BODY.has(p.where) && !(p.where === 'orb' && p.up !== null && p.up < 1.5));
+  const body = reaches || !parts.length || parts.some((p) => p.step.on || (ON_BODY.has(p.where) && !(p.where === 'orb' && p.up !== null && p.up < 1.5)));
   const wide = Math.max(0, ...parts.map((p) => p.metres * p.step.size));
   return { first: body ? [0, 0, 0] : [clamp(wide * 0.5 + 0.5, 1, 6), 0, 0.4], second: reaches };
 }
@@ -167,6 +170,7 @@ const path = (p: Part, s: Spots, t: number): V3 => plus(between(s.hand, s.farChe
 const keysAt = (p: Part, t: number): ReturnType<typeof stepAt> | null => (p.step.keys ? stepAt(p.step.keys, t * 1000 * clamp(p.step.speed, SLOWEST, LIMIT.factor)) : null);
 /** The turn in which a step's side, up and ahead (and the place of its keys) are meant, t seconds after its start. */
 export function frameOf(p: Part, t = 0): Q {
+  if (p.carrier) return p.carrier(t).rotation;
   const { hand, farChest } = spotsOf(p, t);
   return lined(p) ? towards(minus(farChest, hand)) : (p.step.along ?? 0) >= 1 ? BACK : STILL;
 }
@@ -174,6 +178,13 @@ export function frameOf(p: Part, t = 0): Q {
 /** Where it is and how it is turned, t seconds after its start (Show.Place). */
 export function placeAt(p: Part, t: number): Place {
   const s = p.step, k = keysAt(p, t), at = spotsOf(p, t), shift: V3 = k ? plus([s.side, s.up, s.ahead], k.place) : [s.side, s.up, s.ahead], round = s.spin * t;
+  if (s.on) {
+    const frame = p.carrier?.(t), sign = p.mirror ? -1 : 1;
+    shift[0] *= sign;
+    const own = degrees(sign * (s.yaw + (k?.turn[0] ?? 0) + round), p.pitch + s.pitch + (k?.turn[1] ?? 0));
+    return frame ? { position: plus(frame.position, turned(frame.rotation, shift)), rotation: join(frame.rotation, own), scale: 1 }
+      : { position: shift, rotation: own, scale: 1 };
+  }
   const way = minus(at.farChest, at.hand), ahead = towards(way);
   if (p.flight !== null) {
     const u = clamp(t / Math.max(p.flight, TINY), 0, 1), here = path(p, at, u), next = u < 0.995 ? minus(path(p, at, u + 0.005), here) : minus(here, path(p, at, u - 0.005));
@@ -190,13 +201,16 @@ export function placeAt(p: Part, t: number): Place {
 /** The words side, up and ahead that bring a step from where it is t seconds after its start to a place so many metres from there: along the ground, or upright. */
 export function moved(p: Part, by: V3, upright: boolean, t = 0): { side: number; up: number; ahead: number } {
   const s = p.step, cm = (x: number): number => Math.round(x * 100) / 100 + 0, d = turned(inverse(frameOf(p, t)), by);
+  if (p.carrier) {
+    return { side: cm(s.side + d[0]), up: cm(s.up + d[1]), ahead: cm(s.ahead + d[2]) };
+  }
   if (!upright) return { side: cm(s.side + d[0]), up: s.up, ahead: cm(s.ahead + d[2]) };
   if (lined(p)) return { side: s.side, up: cm(s.up + d[1]), ahead: s.ahead };
   // a height that is said is from the feet and takes what is cast out of the hand; none at all is no height of 0
   const cast = s.up === 0 && p.up === null, hand = toHand(spotsOf(p, t), (s.along ?? 0) >= 1), up = cm((s.up || (p.up ?? hand[1])) + by[1]) || 0.01;
   return { side: cast ? cm(s.side + hand[0]) : s.side, up, ahead: cast ? cm(s.ahead + hand[2]) : s.ahead };
 }
-export const moves = (p: Part): boolean => p.going !== null || p.flight !== null || p.step.spin !== 0 || !!(p.step.keys?.place || p.step.keys?.turn);
+export const moves = (p: Part): boolean => !!p.carrier || p.going !== null || p.flight !== null || p.step.spin !== 0 || !!(p.step.keys?.place || p.step.keys?.turn);
 export const fades = (p: Part): boolean => p.step.in > 0 || p.step.out > 0 || !!(p.step.keys?.size || p.step.keys?.brightness || p.step.keys?.count || p.step.keys?.tint);
 
 /** What Kiln is told, t seconds after its start (Show.Shade). */

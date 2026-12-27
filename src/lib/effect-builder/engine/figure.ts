@@ -3,7 +3,7 @@
 import type { Actor, Socket } from '../types.ts';
 import { clipsOf, idleOf, listOf, figureNamed } from '../model/figures.ts';
 import { ANIMAL, PERSON, type End } from '../model/staging.ts';
-import { blank, inside, part, placed, poseAt, takes, whole, wayOf, type Book, type Clip, type Frame, type Joint, type Skeleton } from './rig.ts';
+import { blank, inside, part, placed, poseAt, takes, turnOf, whole, wayOf, type Book, type Clip, type Frame, type Joint, type Skeleton } from './rig.ts';
 import { spansOf } from '../model/moves.ts';
 import { between, clamp, cross, dot, inverse, join, long, minus, plus, STILL, times, turned, type Q, type V3 } from './turn.ts';
 
@@ -49,7 +49,18 @@ const palmOf = (side: number): V3 => { const [d, p] = armAxes(side); return plus
 person.sockets = {
   feet: [0, [0, 0, 0]], chest: [CHEST, minus([0, 1.27, 0.02], rest[CHEST])], head: [HEAD, minus([0, 1.69, 0.015], rest[HEAD])], mouth: [HEAD, minus([0, 1.632, 0.115], rest[HEAD])],
   right_hand: [WRIST, palmOf(1)], left_hand: [left(WRIST), palmOf(-1)], back: [CHEST, minus([0, 1.3, -0.15], rest[CHEST])],
+  hips: [HIPS, [0, 0, 0]], left_arm: [left(WRIST), palmOf(-1)],
+  right_knee: [SHIN, [0, 0, 0]], left_knee: [left(SHIN), [0, 0, 0]], right_foot: [FOOT, [0, 0, 0]], left_foot: [left(FOOT), [0, 0, 0]],
 };
+
+/** In the plain skeleton all the body axes already agree at rest. Held models have their own axes, as in plain.rs. */
+export function mount(which: Socket, held: boolean): { joint: number; at: V3; turn: Q } {
+  const [joint, at] = person.sockets[which === 'back' ? 'chest' : which]!;
+  if (which === 'back') return { joint, at: plus(at, [0, 0, -0.18]), turn: STILL };
+  if (!held) return { joint, at, turn: STILL };
+  const [ahead] = armAxes(which === 'right_hand' ? 1 : -1), up: V3 = [0, 0, 1];
+  return { joint, at, turn: turnOf(cross(up, ahead), up, ahead) };
+}
 
 // ---- the animal ------------------------------------------------------------------------------------------------------------------
 export const FRONT: V3[] = [[0.085, 0.72, 0.3], [0.092, 0.5, 0.24], [0.092, 0.27, 0.29], [0.092, 0.05, 0.29]];

@@ -14,8 +14,9 @@ import { DRAW, GLOW, KS, type LayerNumbers } from './numbers.ts';
 import { inside, type Frame } from './rig.ts';
 import { DRAWN, type LightNow, type Sprites } from './sim.ts';
 import { skinOf, type Skin } from './skin.ts';
+import { itemSkin } from './items.ts';
 import { axes, type Q, type V3 } from './turn.ts';
-import type { Ground, Setup, Sky } from '../types.ts';
+import type { Actor, Ground, Setup, Sky } from '../types.ts';
 
 /** Where the picture is taken from. fov: up and down, degrees. */
 export interface View {
@@ -39,8 +40,16 @@ const SKIES: Record<Sky, Light> = {
 };
 const GROUND: Record<Ground, number> = { grass: 0, stone: 1, grid: 2, none: 3 };
 /** Somebody in the picture: whose skin, and where every joint is. */
-export interface Standing { body: Body; joints: readonly Frame[] }
-interface Person { skin: Mesh<BufferGeometry, RawShaderMaterial>; shade: Mesh<BufferGeometry, RawShaderMaterial> }
+export interface Standing { body: Body; joints: readonly Frame[]; holds?: Actor['holds'] }
+type Surface = Mesh<BufferGeometry, RawShaderMaterial>;
+interface Person { skin: Surface; shade: Surface; gear?: { key: string; mesh: Surface; far: Float32Array } }
+
+function surface({ position, normal, color, joints, weights, index }: Skin): BufferGeometry {
+  const g = new BufferGeometry();
+  for (const [name, data, size, whole] of [['position', position, 3, false], ['normal', normal, 3, false], ['tone', color, 3, true], ['joint', joints, 4, false], ['weight', weights, 4, true]] as const) g.setAttribute(name, new BufferAttribute(data, size, whole));
+  g.setIndex(new BufferAttribute(index, 1));
+  return g;
+}
 const NEAR = 0.1, LEVELS = 6, FILM = 720, MOST_PIXELS = 3.7e6, ROW = 256;
 /** How many times over the sprites may cover the whole picture. The library's fullest effects do it 20 times, and some hundred when somebody stands in
     them. A graphics chip that gets much more is taken away from the page. */
@@ -216,7 +225,7 @@ export class Picture {
   }
   /** Who stands there, and how. */
   stand(all: readonly Standing[]): void {
-    this.now = all.map(({ body, joints }, i) => {
+    this.now = all.map(({ body, joints, holds }, i) => {
       const p = (this.persons[i] ??= this.person()), geometry = this.skins.get(body) ?? skinOf(body), rows = p.skin.material.uniforms.bones.value as Float32Array;
       if (!this.skins.has(body)) this.skins.set(body, geometry);
       p.skin.visible = geometry instanceof BufferGeometry;
@@ -231,11 +240,33 @@ export class Picture {
         : [ball(9, 0.09), ball(12, 0.09), ball(15, 0.09), ball(18, 0.09), ball(3, 0.26), ball(1, 0.24), ball(4, 0.2), [...inside(joints[2], [0, 0, 0.1]), 0.26 * wide]];
       (p.shade.material.uniforms.balls.value as Float32Array).set(balls.flat());
       const [x, , z] = balls[7], round = held(joints, this.far.get(body));
+      const key = holds?.length && body === person ? JSON.stringify(holds) : '';
+      if (p.gear && key !== p.gear.key) {
+        this.land.remove(p.gear.mesh);
+        p.gear.mesh.geometry.dispose();
+        delete p.gear;
+      }
+      if (key && !p.gear) {
+        const skin = itemSkin(holds!), mesh = new Mesh(surface(skin), p.skin.material);
+        mesh.matrixAutoUpdate = mesh.frustumCulled = false;
+        this.land.add(mesh);
+        p.gear = { key, mesh, far: reaches(body, skin) };
+      }
+      if (p.gear) {
+        p.gear.mesh.visible = p.skin.visible;
+        round.push(...held(joints, p.gear.far).filter((b) => b[3]));
+      }
       // the shade under them reaches this far
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) round.push([x + a * glsl.SHADE, 0.012, z + b * glsl.SHADE, 0.01]);
-      return { pose: `${geometry instanceof BufferGeometry} ${rows.join()}`, balls: round };
+      return { pose: `${geometry instanceof BufferGeometry} ${rows.join()}${key}`, balls: round };
     });
-    this.persons.forEach((p, i) => { p.shade.visible = i < all.length && this.look.ground !== 'none'; if (i >= all.length) p.skin.visible = false; });
+    this.persons.forEach((p, i) => {
+      p.shade.visible = i < all.length && this.look.ground !== 'none';
+      if (i >= all.length) {
+        p.skin.visible = false;
+        if (p.gear) p.gear.mesh.visible = false;
+      }
+    });
   }
   private person(): Person {
     const make = (vertexShader: string, fragmentShader: string, own: Record<string, IUniform>, more: object, geometry: BufferGeometry): Mesh<BufferGeometry, RawShaderMaterial> => {
@@ -255,10 +286,7 @@ export class Picture {
       if (skin instanceof BufferGeometry) continue;
       for (let step = skin.next(); ; step = skin.next()) {
         if (step.done) {
-          const g = new BufferGeometry(), { position, normal, color, joints, weights, index } = step.value;
-          for (const [name, data, size, whole] of [['position', position, 3, false], ['normal', normal, 3, false], ['tone', color, 3, true], ['joint', joints, 4, false], ['weight', weights, 4, true]] as const) g.setAttribute(name, new BufferAttribute(data, size, whole));
-          g.setIndex(new BufferAttribute(index, 1));
-          this.skins.set(body, g);
+          this.skins.set(body, surface(step.value));
           this.far.set(body, reaches(body, step.value));
           return true;
         }

@@ -36,8 +36,14 @@ test('a figure stands as it does in Glimmer for desktop', () => {
         most = Math.max(most, off(got[k][3], at));
         joints++;
       }
-      assert.deepEqual(SOCKETS.filter((s) => one.socket(s, got)), sockets.map(([s]) => s).sort((a, b) => SOCKETS.indexOf(a) - SOCKETS.indexOf(b)));
-      for (const [s, at] of sockets) near(one.socket(s, got), at, 1e-3, `actor ${n} at ${ms} ms, ${s}`);
+      // Older desktop fixtures already contain the joint positions for the six new places.
+      const expected = new Map(sockets);
+      if (expected.has('right_hand') && !expected.has('hips')) {
+        for (const [s, j] of Object.entries({ hips: 1, right_knee: 11, left_knee: 19, right_foot: 12, left_foot: 20 })) expected.set(s, said[j]);
+        expected.set('left_arm', expected.get('left_hand'));
+      }
+      assert.deepEqual(SOCKETS.filter((s) => one.socket(s, got)), [...expected.keys()].sort((a, b) => SOCKETS.indexOf(a) - SOCKETS.indexOf(b)));
+      for (const [s, at] of expected) near(one.socket(s, got), at, 1e-3, `actor ${n} at ${ms} ms, ${s}`);
     }
   }
   if (more) console.log(`# ${joints} joints, the furthest one is ${most} m away`);

@@ -4,6 +4,7 @@ import type { Actor, CreateStage, Library, OwnPicture, Project, Setup, Spot, Sta
 import { decodePicture } from '../model/import-picture.ts';
 import { valueAt } from '../model/keys.ts';
 import { given } from '../model/library.ts';
+import { dressed } from '../model/gear.ts';
 import { listOf } from '../model/figures.ts';
 import { endOf } from '../model/moves.ts';
 import { ENDS, stageOf, type End } from '../model/staging.ts';
@@ -116,7 +117,7 @@ class Theatre implements Stage {
   // ---- what is shown ----
   async show(project: Project, origin = 0, whole = project): Promise<void> {
     const mine = ++this.shown, partsOf = (from: Project): Part[] => from.steps.filter((s) => !s.off).map((s) => partOf(s, from, this.library)).filter((p): p is Part => p !== null);
-    const all = partsOf(project), setup = stageOf(project);
+    const all = partsOf(project), setup = dressed(project);
     // who goes along with whom is a matter of the whole project: so its exports decide it
     const goes = given(whole === project ? all : partsOf(whole)), playing = within(all, project, this.library);
     const layers = playing.flatMap((p) => p.layers.map((i) => p.numbers.layers[i])), wanted = new Set(layers.map((l) => l.texture).filter((t): t is string => t !== null && t !== GLOW));
@@ -127,7 +128,7 @@ class Theatre implements Stage {
     this.crew.set(setup, origin * 1000);
     this.setup = setup;
     this.picture.set(setup);
-    const parts = this.crew.give(playing, goes);
+    const parts = within(this.crew.give(playing, goes), project, this.library);
     this.busy = Math.max(...ENDS.map((end) => { const a = setup[end]; return a ? endOf(a, listOf(a)) - origin * 1000 : 0; }));
     // what the two do belongs to the whole of it, not to one step
     this.acted = whole === project ? this.busy : 0;
@@ -442,8 +443,13 @@ class Theatre implements Stage {
   /** Everybody as they stand at this moment. */
   private stand(now: number): void {
     // breathing needs no more than thirty poses a second, and for each one a part of the land is drawn anew
-    const exact = (this.tick * 1000) / RATE, quiet = exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
-    const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => (trying?.end === end ? { body: trying.who.body, joints: trying.who.joints(trying.still ?? (now - trying.since) % trying.round) } : { body: who.body, joints }));
+    const worn = this.parts.some((p) => p.carrier);
+    // Tick n contains the births of tick n-1. Keep the blade and the sparks on the same pose.
+    const exact = Math.max(0, this.tick - (worn ? 1 : 0)) * 1000 / RATE, quiet = !worn && exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
+    const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => {
+      const holds = this.setup[end]?.holds;
+      return trying?.end === end ? { body: trying.who.body, joints: trying.who.joints(trying.still ?? (now - trying.since) % trying.round), holds } : { body: who.body, joints, holds };
+    });
     this.picture.stand(all);
   }
   private lights: ReturnType<Score['collect']> = [];

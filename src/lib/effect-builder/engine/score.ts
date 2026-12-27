@@ -176,8 +176,8 @@ export class Score {
     out.count = 0;
     this.table.length = 0;
     const lights: LightNow[] = [];
-    for (const [id, s] of this.slots) {
-      if (!s.now || (step !== null && step !== id)) continue;
+    for (const s of this.slots.values()) {
+      if (!s.now || (step !== null && step !== s.part.step.id)) continue;
       s.now.draw(out, camera, this.table.length, step === null ? null : layer);
       this.table.push(...s.now.numbers);
       const l = step !== null && layer !== null ? null : s.now.light();

@@ -3,10 +3,11 @@
 import type { Actor, Setup } from '../types.ts';
 import type { Given } from '../model/library.ts';
 import { actorOf, ENDS, PERSON, type End } from '../model/staging.ts';
-import { Somebody } from './figure.ts';
+import { mount, Somebody } from './figure.ts';
+import { socketsOf } from '../model/gear.ts';
 import { BEHIND, inHand, lined, placeAt, spotsAt, type Part, type Spots } from './rules.ts';
-import type { Frame } from './rig.ts';
-import { degrees, minus, plus, turned, type V3 } from './turn.ts';
+import { inside, turnOf, type Frame } from './rig.ts';
+import { degrees, join, minus, plus, times, turned, type V3 } from './turn.ts';
 
 const RATE = 60;
 /** Ten minutes of a hand: with more than that known it begins anew. */
@@ -21,6 +22,7 @@ export class Crew {
   private said: Both<string> = { caster: '', target: '' };
   private hands: Both<Map<number, V3>> = both(() => new Map());
   private places = new Map<number, Spots>();
+  private poses = new Map<number, Frame[]>();
   private setup!: Setup;
   /** ms of the time line at which what is shown begins */
   private origin = 0;
@@ -40,7 +42,10 @@ export class Crew {
       const actor: Actor | null = setup[end] ?? (end === 'target' ? actorOf(PERSON) : null);
       this.who[end] = actor && new Somebody(actor, end, this.stands(end));
     }
-    if (other) this.places = new Map();
+    if (other) {
+      this.places = new Map();
+      this.poses = new Map();
+    }
     return other;
   }
   private stands(end: End): number { return end === 'caster' ? 0 : this.setup.distance + BEHIND; }
@@ -87,7 +92,26 @@ export class Crew {
       the ground, goes along. given "place": the play stays where it began, whoever goes away from it. */
   give(parts: readonly Part[], given: Given): Part[] {
     const { caster, target } = this.who, goes = !!(caster?.goes || target?.goes), start = goes && given === 'place' ? this.spots(0) : null;
-    return parts.map((p) => {
+    return parts.flatMap((p) => {
+      if (p.step.on && caster) {
+        const { poses, origin } = this, { on, at } = p.step, from = Math.ceil(at * RATE / 1000 - 1e-6);
+        return socketsOf(on, this.setup.caster).map((socket, i) => {
+          const part = mount(socket, on === 'weapon' || on === 'offhand');
+          const carrier = (t: number) => {
+            const tick = from + Math.floor(Math.max(t, 0) * RATE + 1e-6);
+            let pose = poses.get(tick);
+            if (!pose) {
+              // All layers and both hands use the same sample. Keep a short window for seeking.
+              if (poses.size >= 240) poses.clear();
+              poses.set(tick, pose = caster.joints(origin + tick * 1000 / RATE));
+            }
+            const frame = pose[part.joint], axis = (k: 0 | 1 | 2) => times(frame[k], 1 / caster.scale);
+            const rotation = join(turnOf(axis(0), axis(1), axis(2)), part.turn);
+            return { position: inside(frame, part.at), rotation, scale: caster.scale };
+          };
+          return { ...p, id: i ? p.id + ':left' : p.id, mirror: !!i, key: `${p.key} ${socket} ${at} ${this.said.caster}`, carrier };
+        });
+      }
       const { at } = p.step, spots = start ?? this.spots(at), here: Part = { ...p, spots }, end: End = (p.step.along ?? 0) >= 1 ? 'target' : 'caster';
       const held = !start && this.setup.on_joints && inHand(p) && !!this.who[end]?.body.sockets.right_hand, going = held || (goes && !start) ? this.going(here, held ? end : null) : null;
       // (only what changes the play: another stance is no matter of a ring on the ground)
