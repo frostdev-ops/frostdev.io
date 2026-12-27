@@ -1,10 +1,10 @@
 ---
 title: "Your first modded server"
 description: "Add Kiln to Steam's dedicated server on your PC, load one mod and check that a friend has joined your world."
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
-A dedicated server runs the world separately from your game. You'll use Steam's server on your PC and the [Wood Logs mod from the quick start](/kiln/wiki/quick-start#get-one-mod). On the launcher's **Play** page, use **Add mods** to put that ZIP in your Library if you haven't already.
+A dedicated server runs the world separately from your game. You'll use Steam's server on your PC and the [Wood Logs mod from the quick start](/kiln/wiki/quick-start#get-one-mod). On the launcher's **Play** page, use **Add** to put that ZIP in your Library if you haven't already.
 
 ## Find your server
 
