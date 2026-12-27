@@ -15,6 +15,7 @@ import { inside, type Frame } from './rig.ts';
 import { DRAWN, type LightNow, type Sprites } from './sim.ts';
 import { skinOf, type Skin } from './skin.ts';
 import { itemSkin } from './items.ts';
+import { plainItem, WEAPONS } from '../model/gear.ts';
 import { axes, type Q, type V3 } from './turn.ts';
 import type { Actor, Ground, Setup, Sky } from '../types.ts';
 
@@ -116,9 +117,9 @@ export class Picture {
   private readonly tiles: readonly Tile[];
   private readonly persons: Person[] = [];
   /** the skins of the figures that were asked for, and those that are still being made */
-  private readonly skins = new Map<Body, BufferGeometry | Generator<void, Skin>>();
+  private readonly skins = new Map<Body | number, BufferGeometry | Generator<void, Skin>>();
   /** how far each joint of a figure carries its skin */
-  private readonly far = new Map<Body, Float32Array>();
+  private readonly far = new Map<Body | number, Float32Array>();
   /** who stands there now, in words and in balls that hold all of them, and who did in the land as it was drawn last */
   private now: Placed[] = [];
   private before: Placed[] = [];
@@ -226,10 +227,20 @@ export class Picture {
   /** Who stands there, and how. */
   stand(all: readonly Standing[]): void {
     this.now = all.map(({ body, joints, holds }, i) => {
-      const p = (this.persons[i] ??= this.person()), geometry = this.skins.get(body) ?? skinOf(body), rows = p.skin.material.uniforms.bones.value as Float32Array;
-      if (!this.skins.has(body)) this.skins.set(body, geometry);
-      p.skin.visible = geometry instanceof BufferGeometry;
-      if (geometry instanceof BufferGeometry) p.skin.geometry = geometry;
+      // Only four hands to keep, however many different weapons the person tries.
+      let grip = 0;
+      if (body === person && holds) for (const [where, id] of holds) {
+        const item = plainItem(id);
+        if (item === 'shield' || (item && Object.hasOwn(WEAPONS, item))) grip |= where === 'right_hand' ? 1 : 2;
+      }
+      const shape = grip || body;
+      const p = (this.persons[i] ??= this.person()), geometry = this.skins.get(shape) ?? skinOf(body, grip), rows = p.skin.material.uniforms.bones.value as Float32Array;
+      if (!this.skins.has(shape)) this.skins.set(shape, geometry);
+      // Keep the body on stage while its fingers close around a new handle.
+      const ready = geometry instanceof BufferGeometry ? shape : body;
+      const shown = this.skins.get(ready);
+      p.skin.visible = shown instanceof BufferGeometry;
+      if (shown instanceof BufferGeometry) p.skin.geometry = shown;
       joints.forEach(([x, y, z, at], k) => {
         // from where the joint is at rest to where it is now
         const [a, b, c] = body.rest[k];
@@ -239,7 +250,7 @@ export class Picture {
       const balls = body === person ? [ball(FOOT, 0.13), ball(left(FOOT), 0.13), ball(13, 0.09), ball(left(13), 0.09), ball(SHIN, 0.14), ball(left(SHIN), 0.14), ball(3, 0.24), ball(HIPS, 0.24)]
         : [ball(9, 0.09), ball(12, 0.09), ball(15, 0.09), ball(18, 0.09), ball(3, 0.26), ball(1, 0.24), ball(4, 0.2), [...inside(joints[2], [0, 0, 0.1]), 0.26 * wide]];
       (p.shade.material.uniforms.balls.value as Float32Array).set(balls.flat());
-      const [x, , z] = balls[7], round = held(joints, this.far.get(body));
+      const [x, , z] = balls[7], round = held(joints, this.far.get(ready));
       const key = holds?.length && body === person ? JSON.stringify(holds) : '';
       if (p.gear && key !== p.gear.key) {
         this.land.remove(p.gear.mesh);
@@ -253,12 +264,12 @@ export class Picture {
         p.gear = { key, mesh, far: reaches(body, skin) };
       }
       if (p.gear) {
-        p.gear.mesh.visible = p.skin.visible;
+        p.gear.mesh.visible = true;
         round.push(...held(joints, p.gear.far).filter((b) => b[3]));
       }
       // the shade under them reaches this far
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) round.push([x + a * glsl.SHADE, 0.012, z + b * glsl.SHADE, 0.01]);
-      return { pose: `${geometry instanceof BufferGeometry} ${rows.join()}${key}`, balls: round };
+      return { pose: `${p.skin.visible && p.skin.geometry.id} ${rows.join()}${key}`, balls: round };
     });
     this.persons.forEach((p, i) => {
       p.shade.visible = i < all.length && this.look.ground !== 'none';
@@ -287,7 +298,7 @@ export class Picture {
       for (let step = skin.next(); ; step = skin.next()) {
         if (step.done) {
           this.skins.set(body, surface(step.value));
-          this.far.set(body, reaches(body, step.value));
+          this.far.set(body, reaches(typeof body === 'number' ? person : body, step.value));
           return true;
         }
         if (performance.now() > until) return true;
