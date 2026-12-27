@@ -2,7 +2,7 @@
 title: "The dev kit"
 description: "Kiln.Sdk, project templates, the kiln command, a linter, analyzers, a VS Code extension, a debugger and game-id constants."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 | Part | For |
@@ -23,7 +23,7 @@ is the local package "feed"; pass it to `kiln new` with `--feed <folder>` or set
 
 ## Kiln.Sdk
 
-Use the full version from your MDK pack. The `0.2.0-dev.33.7` SDK defaults to mod API `0.2.63`.
+Use the full version from your MDK pack. The `0.2.0-dev.33.40` SDK defaults to mod API `0.2.81`.
 Local packs have their own version. The template sets the API version in your mod manifest.
 To work on an older Kiln, set `KilnApiVersion` to the lowest API your code needs: `UiKit` needs `0.2.37` (0.2.0-dev.32.9),
 its stepper, item picker and window keys `0.2.48` (0.2.0-dev.32.24), map layers, drop-table copies and spell combat
@@ -32,7 +32,7 @@ preview `0.2.49` (0.2.0-dev.32.25), and `Kiln.Visuals`, `UiCharacterPreview.Rota
 (0.2.0-dev.32.30). Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.33.7">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.40">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
@@ -54,7 +54,7 @@ mod. Without a `kiln.mod.json`, the build writes one from the properties; with o
 | `KilnServices` | the services you use, and `Testing`. Since 0.2.0-dev.29.15 `Stations` gives [Stations and Bases](/kiln/wiki/stations) alone, without `Blocks`' side and clients defaults, so players without Kiln can still join |
 | `KilnServer` | your test server's folder |
 | `KilnTestsAutoRun` | run tests at server start and after reloads |
-| `KilnModFolders` | data folders to ship; default `content;assets;skills;quests;blocks;icons;impact;audio;vfx;models` |
+| `KilnModFolders` | data folders to ship; default `content;assets;skills;quests;blocks;icons;impact;audio;vfx;models;registries`. With the default, compiled shaders and `textures/**/*.png` ship too, and what your JSON names from any folder ([packages](/kiln/wiki/packages#make-one)) |
 | `KilnAnalyzers`, `KilnGameIds` | [analyzers](/kiln/wiki/lint), [game-id constants](/kiln/wiki/catalogs) |
 | `KilnBake` | bake what the code defines into the mod at build ([below](#definitions-baked-at-build)); on by default with `Quests`, `Skills`, `Blocks` or `Vfx` |
 | `KilnBoot` | `true` or `required`: the mod has [boot content](/kiln/wiki/onboot), and `"boot"` goes into its `kiln.mod.json` |
@@ -74,7 +74,9 @@ turns it off.
 
 - Statuses, effects, items, spells and talent blocks aren't baked yet (the build prints "not baked" for them), so most
   [blocks](/kiln/wiki/blocks) mods still get those from the second start, unless a boot mod stages them in
-  [OnBoot](/kiln/wiki/onboot) (0.2.0-dev.28, dedicated servers).
+  [OnBoot](/kiln/wiki/onboot) (0.2.0-dev.28 on dedicated servers, 0.2.0-dev.29 in a player's game too).
+- Since 0.2.0-dev.33.40 the build says in one line which `blocks/*.json` are made when the game starts. There is nothing
+  to repair.
 - When a baked file and the code differ, the baked file wins at every start until you build again; kiln.log warns.
 - **A boot mod** (0.2.0-dev.28): its `OnBoot` runs first in the bake, as a start runs it. When it throws, or a
   definition it stages would not lower, the build fails (`KILN032`). What `OnBoot` stages isn't baked: it is in the game
