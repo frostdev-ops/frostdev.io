@@ -462,10 +462,11 @@ and can be restored like any backup.
 ### The network receive budget (0.2.0-dev.32.9)
 
 The game handles every waiting incoming packet before it sends anything, so an overloaded server could stop sending for
-good: its packet pool stayed full until a restart. On the two server builds Kiln measured it on (27054986 and
-26430253), Kiln now ends that step after 512 packets or 25 ms, so acks and world updates go out. It does not empty a pool
-that is already full: kiln.log then warns "the game's network session looks stuck", and a restart is still the way out.
-`tick-stats.jsonl` has a `net` section with the packet pool use and the game's network error counts.
+good: its packet pool stayed full until a restart. Kiln supports a receive budget on dedicated server builds 26430253,
+27054986, 27094742, 27235125 and 27410843. Check the `net: session watch` line in `kiln.log` for `receive budget on`.
+When on, the budget ends a receive step after 512 packets or 25 ms so the server can send replies and world updates.
+It cannot empty a pool that is already full. If the log says "the game's network session looks stuck", restart the
+server. The `net` section in `tick-stats.jsonl` shows packet pool use and network errors.
 
 ### Busy servers with big modpacks (0.2.0-dev.32.24)
 

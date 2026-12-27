@@ -134,8 +134,9 @@ at most 64 KiB, with one request per two seconds per player. The server filters 
 
 ## Receive budget on dedicated servers
 
-Since 32.9, server builds 27054986 and 26430253 end one receive step after 512 packets or 25 ms so sending gets a
-turn. This does not empty an already-full pool. If kiln.log says **the game's network session looks stuck**, restart
+Since 0.2.0-dev.32.9 Kiln can end one receive step after 512 packets or 25 ms so sending gets a turn. See
+[Dedicated servers](/kiln/wiki/dedicated-servers#the-network-receive-budget-020-dev329) for the supported builds
+and how to check whether the budget is on. This does not empty an already-full pool. If kiln.log says **the game's network session looks stuck**, restart
 the server. `tick-stats.jsonl` has a `net` section for pool use and network errors. The budget has not been observed
 during a real stall with players connected.
 
