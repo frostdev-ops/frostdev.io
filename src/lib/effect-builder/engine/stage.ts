@@ -5,7 +5,7 @@ import { decodePicture } from '../model/import-picture.ts';
 import { valueAt } from '../model/keys.ts';
 import { given } from '../model/library.ts';
 import { dressed, socketsOf, weaponOf, WEAPONS } from '../model/gear.ts';
-import { listOf, TRIALS } from '../model/figures.ts';
+import { listOf } from '../model/figures.ts';
 import { endOf } from '../model/moves.ts';
 import { ENDS, stageOf, type End } from '../model/staging.ts';
 import { Camera } from './camera.ts';
@@ -144,7 +144,7 @@ class Theatre implements Stage {
     this.long = Math.max(parts.length ? lasts.seconds : 0.5, this.acted / 1000);
     const stance = setup.caster?.stance;
     if (stance && setup.caster && parts.some((p) => p.carrier)) {
-      const attack = listOf(setup.caster)(stance) ?? TRIALS.find((c) => c.id === stance);
+      const attack = listOf(setup.caster)(stance);
       if (attack && !attack.loops) this.long = Math.ceil(this.long / attack.seconds) * attack.seconds;
     }
     // loops run on instead of beginning again; not under somebody who does something
@@ -268,18 +268,28 @@ class Theatre implements Stage {
       this.camera.touched = true;
     } else this.aim(false);
   }
+  /** The marker and the camera use the very pose the sprites were given, including a start between ticks. */
+  private age(part: Part): number {
+    if (!part.carrier) return Math.max(this.tick / RATE - part.step.at / 1000, 0);
+    return Math.max(0, (carriedTick(this.tick) - Math.ceil(part.step.at * RATE / 1000 - 1e-6)) / RATE);
+  }
   private lookAtItem(part: Part, start: boolean): void {
-    const age = Math.max(0, (carriedTick(this.tick) - Math.ceil(part.step.at * RATE / 1000 - 1e-6)) / RATE);
+    const age = this.age(part);
     const frame = part.carrier!(age), pair = this.parts.find((p) => p.id === part.id + ':left')?.carrier?.(age);
     const item = weaponOf(this.setup.caster), on = part.step.on;
     const tip = on === 'weapon' ? WEAPONS[item].tip : 0;
     const middle = item === 'bow' ? 0 : item === 'staff' ? tip * 0.16 : tip * 0.45;
     const center = (f: typeof frame) => plus(f.position, turned(f.rotation, [0, middle * f.scale, 0]));
     const at = pair ? times(plus(center(frame), center(pair)), 0.5) : center(frame);
+    const size = pair ? (on === 'feet' || on === 'knees' ? 0.95 : 1.4)
+      : tip ? (item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.56)
+      : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
+    // Leave room above the tip for the stage controls on a short screen.
+    if (this.canvas.clientHeight < 300) at[1] += 0.12 * size * frame.scale;
     if (start) {
-      const size = pair ? on === 'feet' || on === 'knees' ? 0.95 : 1.4 : tip ? item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.56 : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
       const left = on === 'offhand' || on?.startsWith('left') || (on === 'weapon' && socketsOf(on, this.setup.caster)[0] === 'left_hand');
-      const yaw = pair ? 180 : on === 'back' ? 15 : on === 'offhand' ? 132 : left ? 165 : -165;
+      const behind = on === 'back' || (on === 'chest' && part.step.ahead < 0);
+      const yaw = pair ? 180 : behind ? -25 : on === 'offhand' ? 119 : left ? (item === 'bow' ? 128 : 138) : -165;
       this.camera.look({ at, yaw, pitch: 10, distance: size * frame.scale * 1.55 / Math.min(1, this.camera.aspect), fov: 40 });
     } else this.camera.follow(at);
   }
@@ -309,7 +319,7 @@ class Theatre implements Stage {
     if (!part || !w || !h) return null;
     const view = this.camera.view(), [right, up, ahead] = axes(view.turn), k = h / 2 / Math.tan((view.fov * Math.PI) / 360);
     return {
-      part, view, at: placeAt(part, Math.max(this.tick / RATE - part.step.at / 1000, 0)).position,
+      part, view, at: placeAt(part, this.age(part)).position,
       project: (p) => { const d = minus(p, view.eye), z = dot(d, ahead); return z > 0.05 ? [w / 2 + (dot(d, right) / z) * k, h / 2 - (dot(d, up) / z) * k] : null; },
     };
   }
@@ -323,7 +333,7 @@ class Theatre implements Stage {
   }
   drag(step: string, x: number, y: number, upright = false): { side: number; up: number; ahead: number } | null {
     const f = this.find(step), by = f && this.pointed(f.view, f.at, x, y, upright);
-    return f && by ? moved(f.part, by, upright, Math.max(this.tick / RATE - f.part.step.at / 1000, 0)) : null;
+    return f && by ? moved(f.part, by, upright, this.age(f.part)) : null;
   }
   /** How far a point of the picture has to go to be under the pointer: along the ground at its height, or only up and down. */
   private pointed(view: View, from: V3, x: number, y: number, upright: boolean): V3 | null {
@@ -341,7 +351,7 @@ class Theatre implements Stage {
   /** A step's way, or that of a sprite of one of its layers born at the effect's place: the points in the world at a time of the keys, and where
       the keys are. */
   private course(part: Part, layer: number | null): { keys: { at: number; to: Spot }[]; at: (t: number) => V3; world: (to: Spot, at: number) => V3; local: (by: V3, at: number) => V3 } | null {
-    const now = Math.max(this.tick / RATE - part.step.at / 1000, 0);
+    const now = this.age(part);
     if (layer === null) {
       const own = part.step.keys;
       if (!own?.place) return null;

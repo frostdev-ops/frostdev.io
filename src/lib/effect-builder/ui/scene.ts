@@ -4,7 +4,7 @@ import type { Library, Project } from '../types.ts';
 import { effectNamed } from '../model/library.ts';
 import { effectOf, openStep } from '../model/project.ts';
 import { ENDS, withActor } from '../model/staging.ts';
-import { dressed, socketsOf, weaponOf } from '../model/gear.ts';
+import { dressed, weaponOf } from '../model/gear.ts';
 import { flightOf, spanOf, stepGlow } from './light.ts';
 import type { Studio } from './state.ts';
 
@@ -28,7 +28,9 @@ export function sceneOf(studio: Studio): Scene {
   if (preview) return { key: `look ${preview.name}`, project: lookedAt(project, preview.project), step: null, layer: null, origin: 0, rows: 0, pace: 1 };
   if (studio.swing) {
     const stage = dressed(project), caster = stage.caster!, weapon = weaponOf(caster);
-    const stance = weapon === 'staff' ? 'plain:cast' : weapon === 'bow' ? 'plain:draw' : socketsOf('weapon', caster)[0] === 'left_hand' || step?.on === 'offhand' ? 'plain:left-swing' : 'plain:swing';
+    const on = step?.on ?? project.steps.find((s) => s.on)?.on;
+    const stance = on === 'offhand' ? 'plain:block' : on !== 'weapon' ? 'plain:walk'
+      : weapon === 'staff' ? 'plain:cast' : weapon === 'bow' ? 'plain:draw' : weapon === 'heavy' ? 'plain:chop' : 'plain:swing';
     project = { ...project, stage: { ...stage, caster: { ...caster, model: 'plain:person', stance, moves: [] } } };
   }
   if (!step || !opened) return { key: 'all', project, step: step && alone === 'step' ? step.id : null, layer: null, origin: 0, rows: 0, pace: 1 };

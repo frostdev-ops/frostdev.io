@@ -1,7 +1,7 @@
 // The page's own figures: their joints, and how they move. The same person and animal as in Glimmer for desktop (glimmer-render, plain.rs), number by
 // number: a project looks the same in both. Their skins are in engine/skin.ts.
 import type { Actor, Socket } from '../types.ts';
-import { clipsOf, idleOf, listOf, figureNamed, TRIALS } from '../model/figures.ts';
+import { clipsOf, idleOf, listOf, figureNamed } from '../model/figures.ts';
 import { ANIMAL, PERSON, type End } from '../model/staging.ts';
 import { blank, inside, part, placed, poseAt, takes, turnOf, whole, wayOf, type Book, type Clip, type Frame, type Joint, type Skeleton } from './rig.ts';
 import { spansOf } from '../model/moves.ts';
@@ -165,17 +165,29 @@ const SWING: Keys = (() => {
 })();
 const AFTER: Puppet = { ...STAND, hips: [0, -0.07, -0.05], lean: [turn(6, 0, 0), turn(12, 4, 0), turn(10, 0, 0)] };
 const HIT: Keys = [[0, STAND], [0.09, STRUCK], [0.16, STRUCK], [0.42, AFTER], [0.8, STAND]];
-const LEFT_SWING: Keys = SWING.map(([time, p]) => {
-  const mirror = ([x, y, z]: V3): V3 => [-x, y, z];
-  const pair = ([r, l]: Two): Two => [mirror(l), mirror(r)];
-  return [time, { hips: mirror(p.hips), lean: p.lean.map(([x, y, z, w]) => [x, -y, -z, w]) as Puppet['lean'],
-    palms: pair(p.palms), fingers: pair(p.fingers), out: pair(p.out), elbows: pair(p.elbows), feet: pair(p.feet), toes: [-p.toes[1], -p.toes[0]] }];
-});
+const READY: Puppet = {
+  ...STAND, palms: [[0.42, 1.13, 0.3], [-0.4, 1.12, 0.29]], fingers: [[0.15, -0.5, 1], [-0.15, -0.5, 1]],
+  out: [[-1, 0, 0], [1, 0, 0]], elbows: [[0.6, -1, -0.5], [-0.6, -1, -0.5]],
+};
+const BLOCK: Keys = (() => {
+  const guard: Puppet = { ...READY, hips: [-0.03, -0.09, 0.04], lean: [turn(2, 9, 0), turn(6, 21, 0), turn(-8, -30, 0)],
+    palms: [[0.41, 1.04, -0.13], [-0.11, 1.34, 0.48]], fingers: [[0.1, -0.5, 1], [0.95, -0.1, 0.24]], out: [[-1, 0, 0], [0, 0, -1]], feet: [[0.18, 0.085, -0.18], [-0.16, 0.085, 0.16]] };
+  return [[0, READY], [0.3, guard], [0.85, guard], [1.3, READY]];
+})();
 const DRAW: Keys = (() => {
-  const aim: Puppet = { ...STAND, lean: [turn(0, 15, 0), turn(0, 28, 0), turn(0, -37, 0)], elbows: [[1, 0, -1], [-1, -0.5, 0]],
-    palms: [[0.01, 1.42, 0.34], [-0.07, 1.42, 0.61]], fingers: [[-1, 0, 0], [0, 0, 1]], out: [[0, -1, 0], [1, 0, 0]] };
-  const pull: Puppet = { ...aim, palms: [[0.12, 1.51, 0.1], [-0.08, 1.48, 0.72]] };
-  return [[0, STAND], [0.42, aim], [0.87, pull], [1, pull], [1.12, aim], [1.6, STAND]];
+  const aim: Puppet = { ...READY, lean: [turn(0, 17, 0), turn(0, 32, 0), turn(0, -48, 0)], palms: [[0.02, 1.45, 0.41], [-0.02, 1.45, 0.62]],
+    fingers: [[-0.4, 0, 1], [0, 0, 1]], elbows: [[1, -0.15, 0], [-1, -0.3, 0]] };
+  const pull: Puppet = { ...aim, palms: [[0.13, 1.49, 0.07], [-0.05, 1.49, 0.7]], elbows: [[0.8, 0.3, -0.7], [-1, -0.2, 0]] };
+  const shot: Puppet = { ...pull, palms: [[0.24, 1.49, -0.09], [-0.08, 1.5, 0.68]] };
+  return [[0, READY], [0.34, aim], [0.75, pull], [0.89, pull], [0.98, shot], [1.6, READY]];
+})();
+const CHOP: Keys = (() => {
+  const raise: Puppet = { ...READY, hips: [0, -0.03, -0.04], palms: [[-0.1, 1.73, 0.05], [-0.17, 1.9, -0.1]],
+    fingers: [[-0.1, 0.7, 0.8], [-0.15, 0.7, 0.8]], elbows: [[1, 0, 0.2], [-1, 0, 0.2]] };
+  const hit: Puppet = { ...READY, hips: [0, -0.12, 0.13], lean: [turn(7, 0, 0), turn(15, 0, 0), turn(-13, 0, 0)],
+    palms: [[0.01, 1.04, 0.46], [-0.03, 0.99, 0.68]], fingers: [[0.1, -1, -0.25], [-0.15, -1, -0.25]], feet: [[0.14, 0.085, -0.2], [-0.14, 0.085, 0.18]] };
+  const over: Puppet = { ...mix(raise, hit, 0.5), palms: [[-0.03, 1.51, 0.46], [-0.08, 1.67, 0.6]], fingers: [[0, -0.8, 1], [0, -0.8, 1]] };
+  return [[0, READY], [0.5, raise], [0.57, raise], [0.68, over], [0.8, hit], [0.99, hit], [1.55, READY]];
 })();
 // curled up low, and once over about the hips
 const TUCK: Puppet = { ...STAND, hips: [0, -0.36, 0], lean: [turn(20, 0, 0), turn(46, 0, 0), turn(38, 0, 0)], palms: [[0.17, 0.5, 0.34], [-0.17, 0.5, 0.34]], feet: [[0.12, 0.14, 0.06], [-0.12, 0.14, 0.06]] };
@@ -197,15 +209,13 @@ const alive = (p: Puppet, wave: Wave): Puppet => ({
 });
 type Sample = (seconds: number, to: Joint[], wave: Wave) => void;
 const SAMPLES: Record<string, Sample> = {
-  'plain:ready': (_, to, wave) => pose(alive({
-    ...STAND, palms: [[0.42, 1.13, 0.3], [-0.4, 1.12, 0.29]], fingers: [[0.15, -0.5, 1], [-0.15, -0.5, 1]],
-    out: [[-1, 0, 0], [1, 0, 0]], elbows: [[0.6, -1, -0.5], [-0.6, -1, -0.5]],
-  }, wave), to),
+  'plain:ready': (_, to, wave) => pose(alive(READY, wave), to),
   'plain:hold': (_, to, wave) => pose(alive(HOLD, wave), to),
   'plain:stand': (_, to, wave) => pose(alive(STAND, wave), to),
   'plain:cast': (t, to) => pose(keyed(CAST, t), to),
   'plain:swing': (t, to) => pose(keyed(SWING, t), to),
-  'plain:left-swing': (t, to) => pose(keyed(LEFT_SWING, t), to),
+  'plain:block': (t, to) => pose(keyed(BLOCK, t), to),
+  'plain:chop': (t, to) => pose(keyed(CHOP, t), to),
   'plain:draw': (t, to) => pose(keyed(DRAW, t), to),
   'plain:hit': (t, to) => pose(keyed(HIT, t), to),
   'plain:roll': (t, to) => {
@@ -244,7 +254,7 @@ const SAMPLES: Record<string, Sample> = {
     to[6].turn = turn(3 * wave(2, 0), 13 * wave(3, 0.1), 0);
   },
 };
-const CLIPS = new Map([PERSON, ANIMAL].flatMap(clipsOf).concat(TRIALS).filter((e) => SAMPLES[e.id]).map((e): [string, Clip] => [e.id, {
+const CLIPS = new Map([PERSON, ANIMAL].flatMap(clipsOf).filter((e) => SAMPLES[e.id]).map((e): [string, Clip] => [e.id, {
   added: e.row === 'over',
   sample: (t, to) => SAMPLES[e.id](t, to, (rounds, shift) => Math.sin(((t / e.seconds) * rounds + shift) * 2 * Math.PI)),
   ahead: (t) => { const u = clamp((t / e.seconds - 0.1) / 0.75, 0, 1); return (e.ahead ?? 0) * u * u * (3 - 2 * u); },
@@ -272,8 +282,8 @@ export class Somebody {
     this.actor = there ? actor : { model: PERSON, holds: [], scale: actor.scale };
     this.body = this.model === ANIMAL ? animal : person;
     this.idle = idleOf(this.model, end);
-    const list = listOf(this.actor), trial = this.model === PERSON && TRIALS.find((e) => e.id === this.actor.stance);
-    this.book = { list: trial ? (id) => trial.id === id ? trial : list(id) : list, clip: (id) => (this.book.list(id) ? CLIPS.get(id) : undefined) };
+    const list = listOf(this.actor);
+    this.book = { list, clip: (id) => (list(id) ? CLIPS.get(id) : undefined) };
     this.spans = spansOf(this.actor.moves ?? [], this.book.list);
     this.way = wayOf(this.actor, this.book, this.spans);
     [this.z, this.face, this.scale] = [z, end === 'caster' ? 1 : -1, clamp(actor.scale, 0.01, 100)];

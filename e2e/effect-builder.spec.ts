@@ -1674,6 +1674,16 @@ test('a weapon starter swings, spreads and goes straight into a mod @every', asy
   await expect(knob(page, 'Rises')).toBeVisible();
   await page.screenshot({ path: info.outputPath('hold.png') });
   await page.locator('.eb-back').click();
+  // Trying another movement plays the effect with it, then returns to the same paused pose.
+  const time = await page.locator('.eb-clock b').textContent();
+  await button('Movement for the caster').click();
+  const roll = listOfMoves(page).getByRole('button', { name: /^Add Roll ahead/ });
+  await roll.hover();
+  await expect(page.locator('.eb-go')).toHaveAttribute('aria-label', 'Pause');
+  await expect.poll(() => page.locator('.eb-clock b').textContent()).not.toBe(time);
+  await button('Close the list').click();
+  await expect(page.locator('.eb-go')).toHaveAttribute('aria-label', 'Play');
+  await expect(page.locator('.eb-clock b')).toHaveText(time!);
   await button('Export').click();
   const sheet = page.getByRole('dialog', { name: 'Take it into your mod' });
   await expect(sheet.getByLabel('Item type')).toHaveValue('weapon');
@@ -1725,5 +1735,10 @@ test('a helmet starter can be edited and exported with a finger @phone', async (
   await button('Spread along it').tap();
   await page.screenshot({ scale: 'css', path: info.outputPath('daggers.png') });
   expect(await misplaced(page, '.eb-panes, .eb-gear')).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await button('Look at it').tap();
+  const tabs = await page.locator('.eb-panes').boundingBox();
+  expect(tabs!.y + tabs!.height).toBeLessThanOrEqual(568);
+  await page.screenshot({ scale: 'css', path: info.outputPath('narrow.png') });
   expect(errors).toEqual([]);
 });

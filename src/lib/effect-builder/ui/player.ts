@@ -1,6 +1,7 @@
 // Plays what the studio is about: brings changes to the stage, keeps the moment when one goes deeper or looks at something, and holds back
 // what flashes fast until somebody says yes.
-import type { Stage } from '../types.ts';
+import type { Actor, Stage } from '../types.ts';
+import { withStage } from '../model/staging.ts';
 import { flashesFast } from './flash.ts';
 import { spanOf } from './light.ts';
 import { actedUntil } from './quiet-stage.ts';
@@ -16,6 +17,7 @@ export interface Player {
   bind(stage: Stage, real: boolean): void;
   toggle(): void;
   focus(id: string): void;
+  attempt: Stage['attempt'];
   /** a second of the rows */
   seek(seconds: number): void;
   by(seconds: number): void;
@@ -35,6 +37,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   /** fast flashes are fine for this visit */
   let allowed = false;
   let before: { at: number; wants: boolean } | null = null;
+  let trying: Actor | null = null;
   let trial: { back: number; from: number; until: number } | null = null;
   let turn = 0;
   /** done when the stage knows the project of now */
@@ -74,14 +77,19 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   }
   function show(): void {
     if (!stage) return void (scene = sceneOf(studio));
-    const next = sceneOf(studio), moment = projectTime(), other = next.key !== scene.key;
+    const next = sceneOf(studio), moment = projectTime();
+    if (trying) {
+      next.key = 'look movement';
+      next.project = withStage(next.project, { caster: trying });
+    }
+    const other = next.key !== scene.key;
     if (other && next.key.startsWith('look') && !before) before = { at: trial ? trial.back : moment, wants };
     scene = next;
     shown = stage.show(next.project, next.origin, next.whole).catch(() => {});
     stage.solo(next.step, next.layer);
     if (other) {
       trial = null;
-      if (studio.preview) {
+      if (studio.preview || trying) {
         wants = !o.still;
         goTo(o.still ? bestMoment(library, next.project) : 0);
       } else {
@@ -96,7 +104,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   }
   const spanEnd = () => (studio.step ? spanOf(library, studio.project, studio.step).ends - studio.step.at / 1000 : Infinity);
 
-  studio.on('project', show);
+  studio.on('project', () => { trying = null; show(); });
   studio.on('preview', show);
   studio.on('rest', () => {
     trial = null;
@@ -129,6 +137,13 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   const it: Player = {
     get stage() { return real ? stage : null; },
     get length() { return rowLength(); },
+    attempt(end, actor) {
+      // A movement tried from the list has to drive the emitter as well as the figure.
+      if (end === 'caster' && (trying || (actor && studio.project.steps.some((s) => s.on)))) {
+        trying = actor;
+        show();
+      } else stage?.attempt(end, actor);
+    },
     focus(id) {
       const current = shown;
       void current.then(() => current === shown && stage?.frame(id));

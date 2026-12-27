@@ -119,6 +119,7 @@ export class Acting {
   /** Changes with the same key, one after the other, are one step back. */
   set(change: Partial<Setup>, key: string | null = null): void { this.#studio.change(withStage(this.#studio.project, change), key && `stage:${key}`); }
   change(end: End, edit: (actor: Actor) => Actor | null, key: string | null = null): void {
+    if (end === 'caster') this.#studio.swing = false;
     const { project } = this.#studio, there = this.actor(end) ? project : withStage(project, { [end]: actorOf(PERSON) });
     this.#studio.change(withActor(there, end, edit), key && `${end}:${key}`);
   }

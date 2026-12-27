@@ -12,8 +12,8 @@ import { sheet } from './sheet.ts';
 import type { Studio } from './state.ts';
 
 const blades = ['Flame Blade', 'Frost Blade', 'Storm Blade', 'Venom Blade', 'Holy Blade', 'Shadow Blade'];
-const starters = { weapon: [...blades, 'Arcane Staff'], shield: ['Radiant Shield'], helmet: ['Frost Crown'], chest: ['Ember Chest'], gloves: ['Storm Gloves'], legs: ['Starlight'], boots: ['Wind Boots'] };
-const colors = ['#ff8845', '#75dbff', '#959aff', '#9fdf57', '#ffe58d', '#c593ff', '#f68ada', '#ffc86b', '#94e8ff', '#ff7743', '#80aaff', '#b8dcff', '#82f1ca'];
+const starters = { weapon: [...blades, 'Arcane Staff'], shield: ['Radiant Shield'], helmet: ['Frost Crown'], chest: ['Ember Chest'], gloves: ['Storm Gloves'], legs: ['Flame'], boots: ['Wind Boots'] };
+const colors = ['#ff8845', '#75dbff', '#959aff', '#9fdf57', '#ffe58d', '#c593ff', '#f68ada', '#ffc86b', '#94e8ff', '#ff7743', '#80aaff', '#ff8845', '#82f1ca'];
 const names = [...new Set(Object.values(starters).flat())];
 const weapons = { sword: 'Sword', dagger: 'Dagger', axe: 'Axe', staff: 'Staff' };
 
@@ -33,14 +33,14 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
     const mine = ++ticket, item = model.value as Item, on = wear[groupOf(kind.value as GearType)];
     error.textContent = 'Loading…';
     try {
-      const path = name === 'Starlight' ? 'star-edge' : name.toLowerCase().replaceAll(' ', '-');
+      const path = name === 'Flame' ? 'flame-blade' : name.toLowerCase().replaceAll(' ', '-');
       const answer = await fetch(`${place.assets}/starters/${path}.json`);
       if (!answer.ok) throw new Error();
       const { project } = readProject(studio.library, await answer.json());
       if (!project?.steps.length) throw new Error();
       if (mine !== ticket || !panel.node.open) return;
       let next = fitStarter(project, item, on);
-      if (name === 'Starlight') {
+      if (name === 'Flame') {
         const [first] = next.steps;
         next = spread({ ...next, name, steps: [first], own: { [first.use]: next.own[first.use] } }, studio.library, first.id);
       }

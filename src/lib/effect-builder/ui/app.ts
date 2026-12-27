@@ -115,7 +115,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   let paneBefore: Pane = 'time';
   const drops = { time: () => line, stage: view.node, drop: add };
   const list = moveList(studio, {
-    attempt: (end, actor) => play.stage?.attempt(end, actor),
+    attempt: (end, actor) => play.attempt(end, actor),
     pull: pulling(root, drops),
     put(at) {
       if (at === null) return;

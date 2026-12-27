@@ -131,7 +131,7 @@ test('spread copies only the chosen step and a second press preserves the densit
 });
 
 test('new steps and whole sequences sit where the last one sat, and swinging leaves the project alone', needsLibrary, () => {
-  for (const [item, stance] of [['sword', 'swing'], ['staff', 'cast'], ['bow', 'draw'], ['heavy', 'left-swing']]) {
+  for (const [item, stance] of [['sword', 'swing'], ['staff', 'cast'], ['bow', 'draw'], ['heavy', 'chop']]) {
     const { p } = play('weapon', item);
     const studio = new Studio({ library }, p), file = m.toFile(p);
     studio.swing = true;
@@ -294,7 +294,7 @@ test('the held module travels with the zip and restores its keys on opening', ne
 test('all starters open, save and export with their own pictures and motion', needsLibrary, async () => {
   const starters = path.join(importedAt, 'starters');
   const names = fs.readdirSync(starters).filter((f) => f.endsWith('.json'));
-  assert.ok(names.length >= 13);
+  assert.equal(names.length, 12);
   for (const name of names) {
     const { project, problems } = m.fromFile(library, fs.readFileSync(path.join(starters, name), 'utf8'));
     assert.deepEqual(problems, [], name);
@@ -310,7 +310,9 @@ test('all starters open, save and export with their own pictures and motion', ne
     if (project.name === 'Flame Blade') {
       const pair = m.fitStarter(project, 'daggers', 'weapon');
       assert.ok(Math.abs(pair.steps[0].up - project.steps[0].up * 0.35 / 0.94) < 0.0001);
-      assert.ok(pair.own['flame-blade'].block.particles[0].shape.box[1] < 0.35);
+      for (const [i, layer] of project.own[project.steps[0].use].block.particles.entries()) {
+        if (layer.shape?.box) assert.ok(Math.abs(pair.own[pair.steps[0].use].block.particles[i].shape.box[1] - layer.shape.box[1] * 0.35 / 0.94) < 0.0001);
+      }
       assert.equal(m.toFile(project), saved);
     }
   }
