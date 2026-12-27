@@ -161,7 +161,8 @@ export function keysHooks(T: Float32Array, hold = false): Hooks {
       const up = c === 1 ? rise : 0;
       const loose = f(f(S[o + c] - f(S[o + VELOCITY + c] * dt)) + f(up * step));
       const held = f(f(C[C_ORIGIN + c] + f(A[c] * C[C_SCALE])) + f(up * S[o + AGE]));
-      S[o + c] = keep >= 1 ? loose : mix(held, loose, keep);
+      // The module uses FMix here. The key tracks above round each operation separately.
+      S[o + c] = keep >= 1 ? loose : f(held * (1 - keep) + loose * keep);
     }
     return true;
   };

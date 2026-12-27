@@ -15,6 +15,7 @@ import { Sprites } from '../engine/sim.ts';
 import { inside } from '../engine/rig.ts';
 import { degrees, plus, STILL, turned } from '../engine/turn.ts';
 import { itemSkin } from '../engine/items.ts';
+import { keysHooks } from '../engine/keys.ts';
 
 const close = (a, b) => assert.ok(a.every((x, i) => Math.abs(x - b[i]) < 0.00001), `${a} vs ${b}`);
 const play = (on, item = 'sword', change = {}) => {
@@ -209,6 +210,18 @@ test('stay and rise use the same launch rules as Glimmer and restore the project
   assert.deepEqual(m.layerKeysOf(next, 'my-effect', 0), { stay: 1, rise: -8 });
   assert.deepEqual(m.fromFile(library, m.toFile(next)).project, next);
   assert.deepEqual(set(next, { stay: 0 }), p);
+});
+
+test('the blend at release rounds once as in the built motion-hold module', () => {
+  // A frame partway through release from the shader comparison, with a nontrivial rotation and scale.
+  const state = new Float32Array([39.75610733, -43.77695847, -21.0401516, 0.51322782, -2.1625936, -1.81478941, -1.0033654, 1.6901902, 0, 0, 0]);
+  const context = new Float32Array(32);
+  context.set([0.05639338866, -36.79727936, 55.79967117, -6.37337685, 0.496142894, -0.350291997, 0.436349094, -0.663880408, 2.089194298]);
+  context.set([3.12171125, 1], 19);
+  context.set([0.0743363723, 0.757795513], 25);
+  const [, travel] = keysHooks(m.keysTable({}), true);
+  travel(state, 0, new Int32Array(1), 0, context, 0);
+  assert.deepEqual([...state.slice(0, 3)], [-3.9253039360046387, 13.135842323303223, -11.338940620422363]);
 });
 
 test('the three sprites of motion-hold match the reference through their release over 60 ticks', needsLibrary, () => {
