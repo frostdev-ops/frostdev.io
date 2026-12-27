@@ -163,9 +163,10 @@ and `items.client_moves`. Credit to GreeneyeDS's Quick Deposit and Find for the 
 ## Give an item
 
 ```csharp
+if (!Items.Available) return;
 ItemsResult given = await Items.Give(player, "Token_SkillPoint", 2);
 if (given.Status == ItemsStatus.Unavailable) Log.Info("the game's items are not read yet: try again");
-else if (!given.Ok) Log.Warn(given.Reason);
+else if (!given.Ok) Log.Warn(given.Reason ?? "could not give skill points");
 ```
 
 - A give by name answers `Unavailable` while the game's items are not read yet: in the first seconds of a server's world,

@@ -93,6 +93,9 @@ Since 0.2.0-dev.33.28 (experimental, `KILNX038`) a follow profile can move with 
 player's game works it out in every frame, so one `Camera.Set` is enough for a whole flight.
 
 ```csharp
+using System.Numerics;
+
+if (!Capabilities.Is("camera.server") || !Capabilities.Is("camera.remote")) return;
 var air = new CameraProfile(flyer, Distance: 8, OffsetLocal: Vector3.Zero, OffsetWorldY: 2,
     Collision: CameraCollisionPolicy.Closer)
 {
@@ -100,7 +103,8 @@ var air = new CameraProfile(flyer, Distance: 8, OffsetLocal: Vector3.Zero, Offse
     Lead = new CameraLead { Seconds = 0.12f, MostMetres = 4 },
     Tilt = new CameraTilt { DegreesPerTurnRate = 4f / 90, MostDegrees = 5 },
 };
-await Camera.Set(rider, new CameraOverride(Profile: air, Duration: TimeSpan.FromSeconds(120)));
+var result = await Camera.Set(rider, new CameraOverride(Profile: air, Duration: TimeSpan.FromSeconds(120)));
+if (!result.Ok) Log.Warn(result.Reason ?? "camera request refused");
 ```
 
 `Camera.Kick` pushes the view once, for a wing beat or a hit. A player whose Kiln is older sees the profile without

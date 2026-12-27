@@ -180,8 +180,10 @@ Since 0.2.0-dev.33.3 (server) a villager can also walk to a point and keep its o
 from range:
 
 ```csharp
-VillagerWalk walk = v.WalkTo(point);        // walks there on the game's paths; await walk.Completion
-VillagerCombat.ClearTarget(v);              // forget the current target (since 0.2.0-dev.33.2)
+if (!Capabilities.Is("villagers.walk") || !Capabilities.Is("villagers.combat")) return;
+var cleared = VillagerCombat.ClearTarget(v);    // forget the current target (since 0.2.0-dev.33.2)
+if (!cleared.Ok) { Log.Warn(cleared.Reason); return; }
+VillagerWalk walk = v.WalkTo(point);           // await walk.Completion to wait for arrival
 ```
 
 `VillagerFightOptions.Range` gives a fighting villager the game's archer or caster behaviour and the distance it keeps,

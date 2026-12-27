@@ -86,8 +86,10 @@ public sealed class MyConfig
     public int MaxHomes { get; set; } = 3;
 }
 
-_config = Config.Register<MyConfig>();     // kiln/config/my-mod.json
-var homes = _config.Value.MaxHomes;        // always current
+private ModConfig<MyConfig> _config = null!;
+
+public override void OnLoad() => _config = Config.Register<MyConfig>();   // kiln/config/my-mod.json
+private int Homes => _config.Value.MaxHomes;                              // always current
 ```
 
 Kiln writes a commented file, keeps the player's values, fixes bad ones and reloads on change. `[RequiresRestart]` applies
@@ -132,7 +134,8 @@ A command that takes a password, a PIN or another secret should say so, so that 
 in their chat history or chat log (0.2.0-dev.32.24, mod API 0.2.48):
 
 ```csharp
-Commands.Register("login", ctx => Accounts.Login(ctx.Source.Player, ctx.Arg(0)), usage: "<password>").Sensitive();
+public override void OnLoad() =>
+    Commands.Register("login", ctx => Accounts.Login(ctx.Source.Player, ctx.Arg(0)), usage: "<password>").Sensitive();
 
 [Command("vault open", Sensitive = true)]       // on a RegisterAll command: the whole command
 public string Open(int pin) => Vaults.Open(pin);
@@ -145,6 +148,7 @@ without Kiln, knows only its built-in list (`/login`, `/password`, `/register`, 
 ## Saved data
 
 ```csharp
+if (!Capabilities.Is("kiln.saves")) return;
 var ledger = WorldData.Get<Ledger>("ledger");             // saved with the world
 var wallet = PlayerData.Get<Wallet>(steamId, "wallet");   // per player, online or not
 EntityData.Set(chest, "owner", new Owner { Name = name }); // follows one entity
@@ -235,6 +239,7 @@ Since 0.2.0-dev.27 every service answers the same way (mod API 0.2.2):
 if (!Capabilities.Is("items.equip")) return "not on this server";
 EquipResult r = await Items.Equip(player, from);
 if (!r.Ok) return $"not equipped: {r.Reason}";
+return "equipped";
 ```
 
 `KilnUnavailableException` is still a `NotSupportedException`, so an existing `catch` keeps working. Capability rows
@@ -262,15 +267,16 @@ A mod built for mod API 0.2.33 or later is Gate generation 1; `"gate": 1` in the
 ## Weather
 
 ```csharp
-WeatherResult w = await Time.SetWeather("rain", TimeSpan.FromMinutes(10));   // no duration: until ReleaseWeather
-await Time.ReleaseWeather();
+if (!Time.WeatherChoiceAvailable) return;
+WeatherResult w = await Time.SetWeather("rain", TimeSpan.FromMinutes(10));
+if (!w.Ok) Log.Warn(w.Reason ?? "weather change refused");
 ```
 
 New in 0.2.0-dev.27 (service Time). `Time.SetWeather` starts a weather phenomenon by its name, on every weather layer
 that has one of that name, or on one layer; `"none"` is a clear sky. The game runs the change, with its fades, and tells
 every player's game. `Time.WeatherPhenomena` lists the names, `Time.Weather` the layers, and `WeatherChangedEvent`
 reports every change, the game's own rolls too (`ByKiln` tells them apart). Capability `time.weather_choose`. A hold
-doesn't outlast a server restart. The sample `SkyControl` uses it.
+without a duration lasts until you call `Time.ReleaseWeather()` or the server restarts. The sample `SkyControl` uses it.
 
 Since 0.2.0-dev.33.34 a mod can also ask how windy it is at one place: `Time.KilnWindAt(position)` in the server world,
 on the tick thread (capability `time.wind`). It returns a `KilnWind?` with a `Strength` from 0 to 1, a word for it and a

@@ -84,9 +84,10 @@ tree instead if the save holds Kiln nodes.
 A node with `"entry": true` (since 0.2.0-dev.32.37) starts your own section: a player with enough points can learn it
 first. Nodes linked to it make up the section. Since 0.2.0-dev.33.4 a section uses none of the game's few free node
 slots, and it can link to the game's own nodes. Since 0.2.0-dev.33.9 such a link should go both ways. This has
-not been checked in a real game. Update the server and the players together.
+not been checked in a real game. Update the server and the players together. Add `Skills` to `KilnServices`.
 
 ```csharp
+if (!Capabilities.Is("kiln.skills")) return;
 var start = new GameNodeDefinition
 {
     Guid = new Guid("0b9f6f5e-2d4f-4a43-9a43-6d3f2f8e1a01"), Name = "sb_start", Entry = true,
@@ -104,7 +105,8 @@ GameTree.DefineJson("""
     """);
 
 // glide the open SKILLS page to the section (client)
-SkillTreeCanvas.CenterOn(start.Id);
+var moved = SkillTreeCanvas.CenterOn(start.Id);
+if (!moved.Ok) Log.Warn(moved.Reason ?? "could not move the skill tree");
 ```
 
 - **Colour.** `color` on a node sets its glow and the tint of its card. On an entry or a root it colours the whole

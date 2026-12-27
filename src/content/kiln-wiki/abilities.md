@@ -93,8 +93,9 @@ public override void OnBoot(BootContext boot)
 }
 
 // later, on the server tick
-AnimationRequest pose = PlayerAnimStates.RequestPose(player, "saddle", priority: 10);
-// when it ends: if (pose.Lease is { } lease) ActorAnimations.Release(lease);
+private AnimationRequest Mount(EntityId player) =>
+    PlayerAnimStates.RequestPose(player, "saddle", priority: 10);
+// Keep the result. When the ride ends, call ActorAnimations.Release for its lease, if any.
 ```
 
 How to make the clips, weapon swings of your own, and states for villagers and creatures:
@@ -311,6 +312,7 @@ Use it rather than `ApplyBuff` for food: 148 foods and drinks share 16 buff type
 
 Since 0.2.0-dev.33.23 a mod can read the list the game shows for the item in hand (arrows for a bow, spells for a staff,
 bait for a rod), pick from it, and refuse a player's pick on the server. Reading and picking run on the player's own game.
+The list and selection by item have been checked in tests only.
 
 ```csharp
 if (GameInput.Ammo.Known && GameInput.Ammo.Contains(fireball))

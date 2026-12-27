@@ -59,6 +59,7 @@ The game should show the damage number and handle kill credit and hit events as 
 the calculation offline. The result against an armoured target has not been checked in a real game.
 
 ```csharp
+if (!Capabilities.Is("kiln.combat")) return;
 HitResult hit = await Combat.DamageOfKind(target, 40, DamageType.Fire, attacker,
     new DamageOptions { Blockable = true });      // Blockable and BlockFrom: since 0.2.0-dev.33.31
 if (hit.Blocked) Log.Info("they blocked it");
@@ -77,7 +78,7 @@ game's own revive. `PlayerDownedEvent`, `PlayerRevivedEvent` and `PlayerGaveUpEv
 in a real game yet.
 
 ```csharp
-if (Players.IsDowned(friend))
+if (Capabilities.Is(Players.ReviveCapability) && Players.IsDowned(friend))
 {
     PlayerReviveResult r = await Players.Revive(friend, 0.5f, reviver: helper);   // half health
     if (!r.Ok) Log.Info(r.Reason ?? "not revived");

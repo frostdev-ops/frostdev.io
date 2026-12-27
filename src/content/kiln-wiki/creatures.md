@@ -103,7 +103,8 @@ says from how many metres away the server sends it to players. Nobody has seen t
 ```csharp
 // Server, tick thread. "guard" is a hit shape with that name in your body.
 CreatureHitShapes.SetEnabled(elk, "guard", true);
-float seenFrom = Creatures.Of(elk).VisibilityRange;   // metres
+if (Capabilities.Is("world.relevance_range"))
+    Log.Info($"Visible from {Creatures.Of(elk).VisibilityRange} metres");
 ```
 
 ## Change how a living creature looks
