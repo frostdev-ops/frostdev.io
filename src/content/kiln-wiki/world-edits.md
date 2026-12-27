@@ -2,7 +2,7 @@
 title: "World edits"
 description: "Dig, build, flatten and paint terrain, place props, paste schematics, lay terrain overlays, and ask the world about ground, sight and paths. Players without Kiln see it all."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Kiln uses the game's own building and terraforming, so every player sees the edits. It adds the areas it edits to the save, so
@@ -149,6 +149,7 @@ New in 0.2.0-dev.28 (service Queries). Read-only questions, on the server's tick
 | `Queries.GroundBelow(from, maxDown)` | the first voxel surface below a point (a roof counts) |
 | `Queries.VoxelLineOfSight(from, to)` | whether voxels stand between two entities |
 | `Queries.EntitiesInSphere(center, radius)`, `EntitiesInBox(center, halfExtents)` | the entities whose origin is inside, nearest first |
+| `Queries.EntitiesInSphereWith(component, center, radius)` | only those that have a component, without reading all the others (0.2.0-dev.33.37) |
 
 - **Three answers, never two.** A ray answers a hit, a miss (the whole segment was read and is clear) or "unknown"
   (`Ok` false: the terrain there is not loaded, for example). It never reports open space it could not read; "not
