@@ -1728,10 +1728,16 @@ test('a helmet starter can be edited and exported with a finger @phone', async (
   await sheet.getByLabel('Item name').fill('ember-helm');
   await expect(sheet).toContainText('^0.1.2');
   await page.screenshot({ scale: 'css', path: info.outputPath('gear.png') });
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
   for (const line of projectLines) {
-    await sheet.locator('.eb-code').filter({ hasText: line }).getByRole('button', { name: 'Copy' }).tap();
+    const block = sheet.locator('.eb-code').filter({ hasText: line });
+    await block.getByRole('button', { name: 'Copy' }).tap();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(line);
+    expect(await block.locator('pre, button, .eb-code-cap').evaluateAll((nodes) => nodes.every((n) => n.scrollWidth <= n.clientWidth))).toBe(true);
   }
+  await page.screenshot({ scale: 'css', path: info.outputPath('project-narrow.png') });
+  await page.setViewportSize(size);
   await page.screenshot({ scale: 'css', path: info.outputPath('project-file.png') });
   const { files } = await saved(page, button('Download the zip'));
   for (const line of projectLines) expect(strFromU8(files['README.txt'])).toContain(line);

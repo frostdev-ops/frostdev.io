@@ -157,8 +157,8 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
         codeBlock('In the item’s block', `"visual": ${inline({ vfx: out.vfx })}`),
       ] : [
         codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${GEAR_RANGE}"`),
-        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id)),
-        codeBlock('In every .csproj, add this to an ItemGroup to include the files', PROJECT_FILES),
+        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id), true),
+        codeBlock('In every .csproj, add this to an ItemGroup to include the files', PROJECT_FILES, true),
         h('p', {}, 'The gear entry should play the effect without code.'),
         codeBlock(out.file!.path, out.file!.text),
         codeBlock('To register it by hand, leave out gear and use', out.csharp),

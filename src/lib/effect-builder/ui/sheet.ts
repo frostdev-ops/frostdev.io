@@ -67,7 +67,7 @@ export function copyButton(text: () => string, label = 'Copy'): HTMLButtonElemen
 
 const COLOR = /#[0-9a-f]{6}\b/i;
 /** Code with its strings, words and colors told apart. A color has a dot of itself. */
-export function codeBlock(title: string, code: string): HTMLElement {
+export function codeBlock(title: string, code: string, wrap = false): HTMLElement {
   const parts = code.split(/(\/\/[^\n]*|"(?:[^"\\\n]|\\.)*")/g).map((part): Child => {
     if (part.startsWith('//')) return h('span', { class: 'eb-c-note' }, part);
     if (!part.startsWith('"')) return part;
@@ -78,7 +78,7 @@ export function codeBlock(title: string, code: string): HTMLElement {
       return color === bit ? [dot, h('span', { class: 'eb-c-value' }, bit)] : bit;
     }));
   });
-  return h('div', { class: 'eb-code' }, h('div', { class: 'eb-code-cap' }, h('span', {}, title), copyButton(() => code)), h('pre', { tabindex: 0, 'aria-label': title }, h('code', {}, parts)));
+  return h('div', { class: 'eb-code' }, h('div', { class: 'eb-code-cap' }, h('span', {}, title), copyButton(() => code)), h('pre', { class: wrap ? 'eb-wrap' : undefined, tabindex: 0, 'aria-label': title }, h('code', {}, parts)));
 }
 
 export function download(name: string, data: Blob | Uint8Array | string, type = 'application/octet-stream'): void {
