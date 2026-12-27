@@ -1,9 +1,9 @@
 ---
 title: "Blast and grapple: explosions and the Grounding Hook"
 nav: "Blast and grapple"
-description: "Two choices a mod can now make: whether guarding can block one explosion (ExplosionSpec.Blockable), and which actors the Grounding Hook may pull (GrappleTargets.Subscribe)."
+description: "Choose whether guarding can block one explosion, which actors the Grounding Hook may pull, and give the hook a point of your own to pull towards."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.33.3 (mod API 0.2.61).** Both passed Kiln's tests, and the hook's selector was checked on both
@@ -16,7 +16,8 @@ Two of the game's own decisions now take a say from mods:
   actor the hook could take.
 
 Leave either one alone and the game behaves as before. The full guide, with TestKit examples for both, is
-[Blast and grapple decisions](/kiln/api/modding/blast-and-grapple.html) in the API reference.
+[Blast and grapple decisions](/kiln/api/modding/blast-and-grapple.html) in the API reference. Since 0.2.0-dev.33.37 a
+mod can also [give the hook a point of its own](#pull-a-player-to-a-point-of-your-own).
 
 ## Can guarding block my explosion?
 
@@ -97,3 +98,20 @@ Check where your rule stands, for a status line or a log:
 var r = GrappleTargets.Readiness("flight-rule");
 Log.Info(r.Ready ? "hook rule active" : $"hook rule waiting: {r.Reason}");
 ```
+
+## Pull a player to a point of your own
+
+Since 0.2.0-dev.33.37 (server, tick thread) `GrappleAnchors` gives the player's own hook a point to pull towards, also
+one that moves with a flying creature. `GrappleLines.All` says on every screen who is on a line. On a dedicated server a
+test player was pulled and got into a seat; nobody has seen it on a player's screen yet.
+
+```csharp
+// creature: EntityRef; seat: the RideSeat of that creature's saddle
+GrappleAnchor anchor = GrappleAnchors.Attach(creature, change =>
+{
+    if (change.Kind == GrappleChangeKind.Arrived) _ = RideSeats.Board(seat, change.Player);
+}, new GrappleAnchorOptions { Slot = seat.Slot, Offset = seat.Offset.Position, Lifetime = TimeSpan.FromSeconds(8) });
+```
+
+`anchor.Dispose()` closes the point early. For a free point use `GrappleAnchors.Add(position, changed)` and `Move`. Set
+`GameRope = false` in the options to draw your own rope from `GrappleLines`.

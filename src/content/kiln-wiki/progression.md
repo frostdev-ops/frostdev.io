@@ -3,7 +3,7 @@ title: "Progression"
 nav: "Progression"
 description: "Give experience, set levels, give skill points and unlock skills through the game's own rules."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Kiln uses the game's own rules, so players without Kiln see it all: the XP popup, the level-up, the points. New nodes and new
@@ -68,6 +68,10 @@ The answer is OK with `Order`, or the first problem: `NotAPlayer`, `Unavailable`
 `ListFull` or `NotEnoughPoints` (`PointsNeeded` of `PointsHave`). Kiln runs the game's own link rule on a copy of the node
 list and never writes the player's. Keep one busy flag per player: unlocks finish two steps apart, so a big build takes
 seconds. `Game.IsHost` and `Game.IsHostPlayer(player)` replace a peer-id test for "is this the hosting player".
+
+**After a reset.** Since 0.2.0-dev.33.2 `Progression.CheckBuildAfterReset(player, build)` asks whether the build would
+work after a reset: it checks against an empty tree with all of the player's points, so it never answers `NeedsReset`,
+and `Order` is the order for the empty tree. `AssumedReset` is true on such an answer. It only reads.
 
 **Prices.** Since 0.2.0-dev.32.11 `Unlock` without `force` charges what the game's skill screen charges: the
 `PlayerRules.SkillCost` price, recorded as paid, and no cost check while the world's free-skills flag is on. A mod that needs

@@ -3,7 +3,7 @@ title: "Creature AI and behaviour"
 nav: "Creature AI"
 description: "Who a creature fights, how it sees, hears, roams and flees, rules that heal, summon, cast and apply statuses in a fight, brains of your own that walk, and creature control."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.16.** Creatures find, ignore and hunt each other through the game's own targeting with Kiln's
@@ -56,7 +56,12 @@ neutral to Scavengers, unless the world's table or the Scavenger's own block say
 - `Factions.Reset()` gives back what your mod set in the world's table, and it all goes when the mod unloads. Two mods
   on one pair: the last to set it wins.
 - A fighter on the players' side is a creature block with `Faction = Faction.PlayerAlly`. A villager from an
-  [`NpcBlock`](/kiln/wiki/npcs) has no combat AI to change.
+  [`NpcBlock`](/kiln/wiki/npcs) stays peaceful unless it has [a combat body](/kiln/wiki/npcs#a-combat-body-for-a-single-npc)
+  and a mod's order.
+- Since 0.2.0-dev.33.2 `Factions.RelatePair(who, other, relation, seconds)` sets one entity's view of one other entity,
+  on a host or server: `Relation.Neutral` makes a villager leave one animal alone. 0 seconds lasts until given back;
+  `Relation.Game` gives one pair back and `Factions.ResetPairs(who)` all of your pairs. `CreatureRef.ForgetTarget` and
+  `VillagerCombat.ClearTarget` drop a target that is already chosen.
 - If a game update moves the game's faction checks, Kiln leaves the game's answers in place and says so in its log.
 
 ## AI fields
@@ -149,6 +154,12 @@ back on release.
 
 The sample `CreatureControlSample` has `/hold` (a lease on a spawned Vukah: it stands while held and is itself again
 after) and `/pacer` (a creature whose brain walks).
+
+## Attack speed of one creature
+
+Since 0.2.0-dev.33.3 `CreatureAttackSpeed.Set(creature, 1.5)` makes one creature's attacks play faster, and `Clear`
+gives the game's timing back. The server's hits follow it and a host sees it. A player who joined still sees the game's
+own timing. See [Creature attack speed](https://frostdev.io/kiln/api/modding/creature-attack-speed.html).
 
 ## Limits
 
