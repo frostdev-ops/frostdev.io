@@ -11,6 +11,10 @@ import { stageOf } from './staging.ts';
 import { round, same } from './values.ts';
 
 export const GEAR_TYPES = { ...ITEM_TYPES, weapon: 'Right-hand weapon', daggers: 'Dagger or paired daggers' };
+export const COPY_FILES = 'Copy the files into your mod, beside kiln.mod.json or your project file (.csproj).';
+export const PROJECT_FILES = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
+export const projectDependency = (id: string) => `<KilnDependency Include="${id}" Version="${GEAR_RANGE}" />`;
+
 export function itemType(project: Project): GearType {
   const on = project.steps.find((s) => !s.off && s.on)?.on, actor = stageOf(project).caster;
   if (on && on !== 'weapon') return kindOf(on);
@@ -66,7 +70,7 @@ function oneBlock(library: Library, project: Project, kind: GearType): Made | st
   return made.length === 1 ? made[0] : why;
 }
 
-/** The files in a mod, and the one line the author adds. Keep these texts in step with glimmer-doc/gear.rs. */
+/** The files in a mod and the lines the author adds. Keep these texts in step with glimmer-doc/gear.rs. */
 export function exportGear(library: Library, project: Project, name: string, kind = itemType(project)): GearExport | string {
   const item = name.trim(), slug = slugOf(project.name), steps = project.steps.filter((s) => !s.off);
   if (!item || new TextEncoder().encode(item).length > 256 || /[\p{Cc}"\\/;>]/u.test(item)) return "Give the item's name in the mod, such as ember-blade.";
@@ -84,7 +88,7 @@ export function exportGear(library: Library, project: Project, name: string, kin
     const blocks = { path: `blocks/${slug}.json`, text: blockFile({ [slug]: made.block }, `${project.name}: made with Glimmer.`) };
     const why = 'This should work with Kiln alone.';
     const readme = `${why}
-Copy the files into your mod beside kiln.mod.json. Keep the license.
+${COPY_FILES} Keep the license.
 Add vfx to the visual of ${item} and keep its other fields.
 ${inline({ visual: { vfx } })}
 `;
@@ -98,8 +102,11 @@ ${inline({ visual: { vfx } })}
   const file = { path, text: pretty({ ...data, gear: { [item]: sequence } }) + '\n' };
   const csharp = `Fx.AddFile("${path}");\nFx.Wear("${item}", "${sequence}");`;
   const readme = `${made}
-Copy the files into your mod beside kiln.mod.json. Keep any license.
-In kiln.mod.json add "${library.id}": "${GEAR_RANGE}" under dependencies.
+${COPY_FILES} Keep any license.
+In kiln.mod.json add "${library.id}": "${GEAR_RANGE}" under dependencies. If your mod has no kiln.mod.json, add this to an ItemGroup of your project file instead:
+${projectDependency(library.id)}
+Every project file also needs this line in an ItemGroup, so that the build takes the files along:
+${PROJECT_FILES}
 The gear entry should play the effect without code. To register it by hand instead, omit gear and use
 ${csharp}
 `;

@@ -1,0 +1,1 @@
+{"item": "flame-daggers", "kind": "daggers", "vfx": null, "why": "Kiln can put one effect on a weapon in the right hand only.", "csharp": "Fx.AddFile(\"glimmer/flame-blade.json\");\nFx.Wear(\"flame-daggers\", \"flame-blade-2\");"}

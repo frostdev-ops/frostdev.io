@@ -1639,6 +1639,8 @@ for (const [width, height] of [[320, 568], [345, 640], [360, 640], [568, 320], [
     expect(errors).toEqual([]);
   });
 
+const projectLines = ['<KilnDependency Include="glimmerfx" Version="^0.1.2" />', '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />'];
+
 test('a weapon starter swings, spreads and goes straight into a mod @every', async ({ page }, info) => {
   const errors = await open(page);
   await started(page);
@@ -1690,15 +1692,20 @@ test('a weapon starter swings, spreads and goes straight into a mod @every', asy
   await sheet.getByLabel('Item name').fill('ember-blade');
   await expect(sheet).toContainText('Kiln alone');
   await expect(sheet).toContainText('"visual"');
+  await expect(sheet).toContainText('beside kiln.mod.json or your project file (.csproj)');
+  await expect(sheet).not.toContainText('KilnDependency');
   await page.screenshot({ path: info.outputPath('kiln.png') });
   await sheet.getByLabel('Item type').selectOption('heavy');
   await expect(sheet).toContainText('^0.1.2');
+  for (const line of projectLines) await expect(sheet.locator('.eb-code').filter({ hasText: line }).getByRole('button', { name: 'Copy' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('project-file.png') });
   await expect(sheet).toContainText('Fx.AddFile("glimmer/flame-blade.json");');
   await expect(sheet).toContainText('Fx.Wear("ember-blade", "flame-blade-2")');
   expect(errors).toEqual([]);
 });
 
-test('a helmet starter can be edited and exported with a finger @phone', async ({ page }, info) => {
+test('a helmet starter can be edited and exported with a finger @phone', async ({ page, context }, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await keepZips(page);
   const errors = await open(page);
   await started(page);
@@ -1721,7 +1728,13 @@ test('a helmet starter can be edited and exported with a finger @phone', async (
   await sheet.getByLabel('Item name').fill('ember-helm');
   await expect(sheet).toContainText('^0.1.2');
   await page.screenshot({ scale: 'css', path: info.outputPath('gear.png') });
+  for (const line of projectLines) {
+    await sheet.locator('.eb-code').filter({ hasText: line }).getByRole('button', { name: 'Copy' }).tap();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(line);
+  }
+  await page.screenshot({ scale: 'css', path: info.outputPath('project-file.png') });
   const { files } = await saved(page, button('Download the zip'));
+  for (const line of projectLines) expect(strFromU8(files['README.txt'])).toContain(line);
   const data = JSON.parse(strFromU8(files['glimmer/frost-crown.json']));
   expect(data.gear['ember-helm']).toBe('frost-crown-2');
   expect(data.sequences[data.gear['ember-helm']][0]).toContain('on=head');

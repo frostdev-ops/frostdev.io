@@ -50,19 +50,25 @@ export function spread(project: Project, library: Library, id: string, from?: nu
   return carry(updateStep({ ...project, own: { ...project.own, [use]: { ...own, block } } }, id, change), use);
 }
 
-/** Starter projects use a sword or a staff as their ruler. Keep a blade's width when it gets shorter. */
 export function fitStarter(project: Project, item: Item, on: On): Project {
   const model = item === 'daggers' ? 'dagger' : item;
-  const reference = project.name === 'Arcane Staff' ? WEAPONS.staff : WEAPONS.sword;
-  const by = on === 'weapon' && Object.hasOwn(WEAPONS, model) ? WEAPONS[model as keyof typeof WEAPONS].tip / reference.tip : 1;
+  const out = { ...project, steps: project.steps.map((step) => ({ ...step, on })) };
+  return on === 'weapon' && Object.hasOwn(WEAPONS, model) ? fitWeapon(out, WEAPONS[model as keyof typeof WEAPONS].tip) : out;
+}
+
+/** The hand and guard take the same space on a dagger as on a greatsword. Only the blade stretches. */
+export function fitWeapon(project: Project, length: number): Project {
+  if (!(length >= 0.01 && length <= 64)) return project;
+  const staff = project.name === 'Arcane Staff', base = staff || length < 0.2 ? 0 : WEAPONS.sword.start;
+  const by = (length - base) / ((staff ? WEAPONS.staff : WEAPONS.sword).tip - base);
+  if (Math.abs(by - 1) < 0.0001) return project;
   const scale = (n: number) => round(n * by);
   const places = (track?: Key<Spot>[]) => { for (const k of track ?? []) k.to[1] = scale(k.to[1]); };
   const out = structuredClone(project);
   const done = new Set<string>();
   for (const step of out.steps) {
-    step.on = on;
-    if (by === 1) continue;
-    step.up = scale(step.up);
+    if (step.on !== 'weapon') continue;
+    step.up = round(base + (step.up - base) * by);
     places(step.keys?.place);
     const own = ownOf(out, step.use);
     if (!own || done.has(step.use)) continue;

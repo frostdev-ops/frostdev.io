@@ -169,13 +169,21 @@ test('the item decides which way out to take and only new plays require GlimmerF
 
 // From Glimmer's glimmer-doc. Compare the contents, including the generated module, without zip metadata.
 const examples = ['at-grip', 'star-sword', 'star-gloves', 'star-crown'];
-for (const folder of [...examples, ...examples.map((name) => 'held/' + name)]) {
+for (const folder of [...examples, ...examples.map((name) => 'held/' + name), 'fitted/flame-daggers', 'fitted/flame-greatsword']) {
   test('the desktop and page export the same files for ' + folder, needsLibrary, async () => {
     const root = new URL('./fixtures/gear/' + folder + '/', import.meta.url);
     const read = (name) => fs.readFileSync(new URL(name, root));
-    const { project, problems } = m.fromFile(library, read('project.effect.json').toString());
+    const { project: expected, problems } = m.fromFile(library, read('project.effect.json').toString());
     assert.deepEqual(problems, []);
     const { item, kind, ...fields } = JSON.parse(read('item.json'));
+    let project = expected;
+    if (folder.startsWith('fitted/')) {
+      // Glimmer fitted these two examples with the drawing from 3aefa23.
+      const original = m.fromFile(library, read('../flame-blade.json').toString()).project;
+      project = kind === 'daggers' ? m.fitStarter(original, 'daggers', 'weapon') : m.fitWeapon(original, 1.5);
+      assert.deepEqual(project, expected);
+      assert.equal(m.toFile(project), read('project.effect.json').toString());
+    }
     const out = m.exportGear(library, project, item, kind);
     assert.notEqual(typeof out, 'string', String(out));
     assert.deepEqual({ vfx: out.vfx, why: out.why, csharp: out.csharp }, fields);
@@ -320,13 +328,37 @@ test('all starters open, save and export with their own pictures and motion', ne
     const { bytes } = await m.zipGear(out, load), files = unzipSync(bytes);
     assert.ok(files['shaders/motion-hold.hlsl'], name);
     assert.equal(m.toFile(project), saved, name);
-    if (project.name === 'Flame Blade') {
-      const pair = m.fitStarter(project, 'daggers', 'weapon');
-      assert.ok(Math.abs(pair.steps[0].up - project.steps[0].up * 0.35 / 0.94) < 0.0001);
-      for (const [i, layer] of project.own[project.steps[0].use].block.particles.entries()) {
-        if (layer.shape?.box) assert.ok(Math.abs(pair.own[pair.steps[0].use].block.particles[i].shape.box[1] - layer.shape.box[1] * 0.35 / 0.94) < 0.0001);
+  }
+});
+
+test('each blade reaches from above the guard to the tip on a dagger, sword and greatsword', needsLibrary, () => {
+  for (const name of ['flame', 'frost', 'holy', 'shadow', 'storm', 'venom']) {
+    const file = path.join(importedAt, 'starters', name + '-blade.json');
+    const original = m.fromFile(library, fs.readFileSync(file, 'utf8')).project;
+    const saved = m.toFile(original);
+    for (const length of [0.35, 0.94, 1.5]) {
+      const p = m.fitWeapon(original, length), step = p.steps[0], effect = p.own[step.use];
+      if (length === 0.94) assert.deepEqual(p, original);
+      let low = Infinity, high = -Infinity;
+      for (const [i, layer] of effect.block.particles.entries()) {
+        const half = (layer.shape?.box?.[1] ?? 0) / 2;
+        const places = effect.keys?.[i]?.place?.map((k) => k.to[1]) ?? [];
+        for (const up of places.length ? places : [0]) {
+          low = Math.min(low, step.up + up - half);
+          high = Math.max(high, step.up + up + half);
+        }
       }
-      assert.equal(m.toFile(project), saved);
+      assert.ok(low > 0.105 && low < 0.24, `${name} at ${length} starts at ${low}`);
+      assert.ok(Math.abs(high - length) < length * 0.08, `${name} at ${length} ends at ${high}`);
+      assert.equal(m.toFile(original), saved);
     }
   }
+});
+
+test('only staves and weapons under 20 cm scale all the way from the hand', () => {
+  const blade = m.addStep(m.newProject(), 'sparks', { on: 'weapon', up: 0.11 }).project;
+  assert.equal(m.fitWeapon(blade, 0.2).steps[0].up, 0.11);
+  assert.equal(m.fitWeapon(blade, 0.15).steps[0].up, 0.0176);
+  assert.equal(m.fitWeapon({ ...blade, name: 'Arcane Staff' }, 0.6).steps[0].up, 0.055);
+  for (const length of [0, 65, NaN]) assert.deepEqual(m.fitWeapon(blade, length), blade);
 });

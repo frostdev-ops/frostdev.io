@@ -3,7 +3,7 @@ import type { Stage } from '../types.ts';
 import { advise } from '../model/advice.ts';
 import type { Problem } from '../model/block.ts';
 import { exportLibrary, GEAR_RANGE, zipLibrary, type Way } from '../model/export-library.ts';
-import { exportGear, GEAR_TYPES, itemType, zipGear } from '../model/export-gear.ts';
+import { COPY_FILES, exportGear, GEAR_TYPES, itemType, projectDependency, PROJECT_FILES, zipGear } from '../model/export-gear.ts';
 import type { GearType } from '../model/gear.ts';
 import { inline } from '../model/format.ts';
 import { options } from './gear.ts';
@@ -151,12 +151,14 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
     if (typeof out === 'string') return h('p', { class: 'eb-hint', role: 'status' }, out);
     return [
       h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, out.vfx ? 'Kiln alone' : 'With GlimmerFX'), h('p', {}, out.why)), saveButton('Download the zip', () => zipGear(out, o.load))),
-      h('p', {}, 'Copy the files into your mod beside kiln.mod.json. Keep any license.'),
+      h('p', {}, COPY_FILES, out.vfx ? ' Keep the license.' : ' Keep any license.'),
       out.vfx ? [
         h('p', {}, 'Add vfx to the visual of ', h('code', {}, item.value.trim()), ' and keep its other fields.'),
         codeBlock('In the item’s block', `"visual": ${inline({ vfx: out.vfx })}`),
       ] : [
         codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${GEAR_RANGE}"`),
+        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id)),
+        codeBlock('In every .csproj, add this to an ItemGroup to include the files', PROJECT_FILES),
         h('p', {}, 'The gear entry should play the effect without code.'),
         codeBlock(out.file!.path, out.file!.text),
         codeBlock('To register it by hand, leave out gear and use', out.csharp),
