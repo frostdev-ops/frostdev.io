@@ -1,6 +1,7 @@
 // What the rows of the time line are of: the effects of the project, or the layers of the one that is open.
 import type { Layer, Project, Step } from '../types.ts';
 import { bareColor, METRES } from '../model/library.ts';
+import { momentKey, momentLabel } from '../model/moments.ts';
 import { copyLayer, moveLayer, moveStep, ownOf, removeLayer, setLayer, setLight, switchLayer, type StepChange } from '../model/project.ts';
 import { nameOf } from './choices.ts';
 import { flightOf, layerRowGlow, layerSpan, lightRowGlow, most, spanOf, stepGlow } from './light.ts';
@@ -13,6 +14,7 @@ export type RowPicture = { effect: string; tint: string | null } | { file: strin
 export interface TimeRow {
   key: string;
   name: string;
+  group?: string;
   color: string;
   picture: RowPicture;
   /** seconds; ends is Infinity for what runs until it is stopped */
@@ -79,12 +81,19 @@ export function faceOf(studio: Studio, use: string, tint: string | null): RowPic
 
 export function stepRows(studio: Studio): TimeRow[] {
   const { project, library } = studio;
+  // Number matching rows without reordering them. Row order also decides how the effects blend.
+  const groups = new Map<string, string>();
+  if (project.steps.some((s) => s.moment)) for (const s of project.steps) {
+    const key = momentKey(s);
+    if (!groups.has(key)) groups.set(key, `${groups.size + 1} · ${momentLabel(studio.itemKind, s.moment)}`);
+  }
   return project.steps.map((step, index): TimeRow => {
     const used = studio.usedBy(step);
     const span = spanOf(library, project, step);
     const chosen = step.id === studio.chosen, choose = () => studio.chosen !== step.id && studio.choose(step.id);
     return {
       key: step.id, name: nameOf(step.use), color: colorOf(studio, step), picture: faceOf(studio, step.use, step.tint), from: span.from, ends: span.ends, fadeIn: step.in / 1000, fadeOut: step.out / 1000,
+      group: groups.size ? groups.get(momentKey(step)) : undefined,
       on: !step.off, chosen, alone: chosen && studio.alone === 'step',
       glow: (seconds) => (used ? stepGlow(used, step, seconds) : new Float32Array(97)),
       choose,

@@ -55,6 +55,8 @@ person.sockets = {
 
 /** In the plain skeleton all the body axes already agree at rest. Held models have their own axes, as in plain.rs. */
 export function mount(which: Socket, held: boolean): { joint: number; at: V3; turn: Q } {
+  // Only the canopy is raised. Its effect follows the usual place on the back.
+  if (which === 'glider') return { joint: CHEST, at: plus(person.sockets.back![1], [0, 0.73, 0]), turn: STILL };
   const [joint, at] = person.sockets[which === 'back' ? 'chest' : which]!;
   if (which === 'back') return { joint, at: plus(at, [0, 0, -0.18]), turn: STILL };
   if (!held) return { joint, at, turn: STILL };
@@ -221,6 +223,11 @@ const alive = (p: Puppet, wave: Wave): Puppet => ({
   lean: [p.lean[0], join(p.lean[1], turn(-1.3 * wave(1, 0), 0.8 * wave(1, 0.3), 0)), join(p.lean[2], turn(0.9 * wave(1, 0.1), 1.6 * wave(1, 0.55), 0))],
   palms: p.palms.map((at, k) => plus(at, [0.003 * wave(1, 0.2 * k), 0.005 * wave(1, 0.15), 0.003 * wave(1, 0.6)])) as Two,
 });
+const CROUCH: Puppet = { ...STAND, hips: [0, -0.15, 0], lean: [turn(9, 0, 0), turn(12, 0, 0), turn(-14, 0, 0)] };
+function lift(p: Puppet, y: number): Puppet {
+  const up = (v: V3) => plus(v, [0, y, 0]);
+  return { ...p, hips: up(p.hips), palms: p.palms.map(up) as Two, feet: p.feet.map(up) as Two };
+}
 type Sample = (seconds: number, to: Joint[], wave: Wave) => void;
 const SAMPLES: Record<string, Sample> = {
   'plain:ready': (_, to, wave) => pose(alive(READY, wave), to),
@@ -232,6 +239,16 @@ const SAMPLES: Record<string, Sample> = {
   'plain:chop': (t, to) => pose(keyed(CHOP, t), to),
   'plain:draw': (t, to) => pose(keyed(DRAW, t), to),
   'plain:hit': (t, to) => pose(keyed(HIT, t), to),
+  'plain:glide': (_, to, wave) => pose(lift({
+    ...READY, lean: [turn(15, 0, 3 * wave(1, 0)), turn(-9, 0, 0), turn(-8, 0, 0)],
+    palms: [[0.44, 1.78, 0.24], [-0.44, 1.78, 0.24]], fingers: [[0, 1, 0], [0, 1, 0]],
+    feet: [[0.15, 0.31, -0.49], [-0.14, 0.29, -0.42]],
+  }, 0.34 + 0.03 * wave(2, 0)), to),
+  'plain:land': (t, to) => pose(keyed([[0, STAND], [0.09, CROUCH], [0.36, STAND]], t), to),
+  'plain:jump': (t, to) => {
+    const air = clamp(t - 0.09, 0, 0.5);
+    pose(lift(keyed([[0, CROUCH], [0.13, READY], [0.57, READY], [0.66, CROUCH], [0.84, STAND]], t), 4.905 * air * (0.5 - air)), to);
+  },
   'plain:roll': (t, to) => {
     pose(keyed(ROLL, t), to);
     const over = clamp((t - 0.14) / 0.68, 0, 1);

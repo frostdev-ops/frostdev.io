@@ -11,7 +11,7 @@ const body: Record<Exclude<GearKind, 'weapon'>, Shape> = {
   gloves: { box: [0.13, 0.16, 0.12] }, legs: { box: [0.16, 0.2, 0.16] }, boots: { box: [0.15, 0.16, 0.28] },
 };
 
-const span = (shape?: Shape): number => typeof shape !== 'object' ? 0 : 'box' in shape ? shape.box[1] : 'ring' in shape ? shape.ring * 2 : 0;
+const span = (shape: Shape | undefined, axis: number): number => typeof shape !== 'object' ? 0 : 'box' in shape ? shape.box[axis] : 'ring' in shape ? shape.ring * 2 : 0;
 export const startOf = (project: Project) => ({ sword: 0.13, dagger: 0.22, axe: 0.64, heavy: 0.64, staff: 0.07, bow: 0 })[weaponOf(stageOf(project).caster)];
 function density(layer: Layer, by: number): Layer {
   const life = Array.isArray(layer.lifetime) ? layer.lifetime[1] : (layer.lifetime ?? 1);
@@ -21,10 +21,10 @@ function density(layer: Layer, by: number): Layer {
   if (layer.burst) next.burst = clamp(Math.round(layer.burst * by), 1, LIMITS.perTick);
   return next;
 }
-function fill(layer: Layer, shape: Shape): Layer {
+function fill(layer: Layer, shape: Shape, axis: number): Layer {
   if (layer.maxCount === 1 || (!layer.rate && (layer.burst ?? 0) <= 1)) return layer;
   const { spawnRadius: _, ...rest } = layer;
-  const was = span(layer.shape), length = span(shape), by = was ? length / was : Math.max(1, length / 0.35);
+  const was = span(layer.shape, axis), length = span(shape, axis), by = was ? length / was : Math.max(1, length / 0.35);
   return density({ ...rest, shape }, by);
 }
 
@@ -41,10 +41,11 @@ export function spread(project: Project, library: Library, id: string, from?: nu
   }
   const use = project.steps.find((s) => s.id === id)!.use, own = ownOf(project, use);
   if (!own) return project;
-  const shape: Shape = kind === 'weapon' ? { box: [0.045, round(item.tip * (hi - lo)), 0.022] }
+  const glider = step.on === 'back' && stageOf(project).caster?.holds.some(([s]) => s === 'glider');
+  const shape: Shape = glider ? { box: [3.2, 0.08, 0.12] } : kind === 'weapon' ? { box: [0.045, round(item.tip * (hi - lo)), 0.022] }
     : step.on === 'back' ? { box: [0.4, 0.42, 0.08] } : step.on === 'hips' ? { box: [0.36, 0.2, 0.26] } : body[kind];
   const block = { ...own.block };
-  if (block.particles) block.particles = block.particles.map((layer) => fill(layer, shape));
+  if (block.particles) block.particles = block.particles.map((layer) => fill(layer, shape, glider ? 0 : 1));
   const change = kind === 'weapon' ? { up: round(item.tip * (lo + hi) / 2) }
     : { up: kind === 'helmet' ? 0.1 : 0, side: kind === 'shield' ? -0.09 : 0, ahead: kind === 'boots' ? 0.06 : 0 };
   return carry(updateStep({ ...project, own: { ...project.own, [use]: { ...own, block } } }, id, change), use);

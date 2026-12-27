@@ -281,7 +281,8 @@ class Theatre implements Stage {
     const middle = item === 'bow' ? 0 : item === 'staff' ? tip * 0.16 : tip * 0.45;
     const center = (f: typeof frame) => plus(f.position, turned(f.rotation, [0, middle * f.scale, 0]));
     const at = pair ? times(plus(center(frame), center(pair)), 0.5) : center(frame);
-    const size = pair ? (on === 'feet' || on === 'knees' ? 0.95 : 1.4)
+    const glider = on === 'back' && this.setup.caster?.holds.some(([where]) => where === 'glider');
+    const size = glider ? 3.45 : pair ? (on === 'feet' || on === 'knees' ? 0.95 : 1.4)
       : tip ? (item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.56)
       : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
     // Leave room above the tip for the stage controls on a short screen.
@@ -290,7 +291,7 @@ class Theatre implements Stage {
       const left = on === 'offhand' || on?.startsWith('left') || (on === 'weapon' && socketsOf(on, this.setup.caster)[0] === 'left_hand');
       const behind = on === 'back' || (on === 'chest' && part.step.ahead < 0);
       const yaw = pair ? 180 : behind ? -25 : on === 'offhand' ? 119 : left ? (item === 'bow' ? 128 : 138) : -165;
-      this.camera.look({ at, yaw, pitch: 10, distance: size * frame.scale * 1.55 / Math.min(1, this.camera.aspect), fov: 40 });
+      this.camera.look({ at, yaw, pitch: glider ? 23 : 10, distance: size * frame.scale * 1.55 / Math.min(1, this.camera.aspect), fov: 40 });
     } else this.camera.follow(at);
   }
   /** Everybody's place on the way they go, in the picture whole. */
@@ -298,7 +299,8 @@ class Theatre implements Stage {
     return ENDS.flatMap((end) => {
       const who = this.setup[end] || (end === 'target' && this.second) ? this.crew.somebody(end) : null;
       if (!who) return [];
-      const z = end === 'caster' ? 0 : this.setup.distance + BEHIND, k = who.scale, [wide, high, deep] = who.body === animal ? [0.3 * k, 1.45 * k, 0.9 * k] : [0.45 * k, 1.85 * k, 0];
+      const glider = this.setup[end]?.holds.some(([where]) => where === 'glider');
+      const z = end === 'caster' ? 0 : this.setup.distance + BEHIND, k = who.scale, [wide, high, deep] = who.body === animal ? [0.3 * k, 1.45 * k, 0.9 * k] : glider ? [1.6 * k, 2.65 * k, 0.8 * k] : [0.45 * k, 1.85 * k, 0];
       const times = who.goes ? Array.from({ length: 13 }, (_, i) => (this.long * 1000 * i) / 12) : [0];
       return times.flatMap((t): V3[] => { const at = z + this.crew.gone(end, t); return [[-wide, 0, at - deep], [wide, high, at + deep]]; });
     });

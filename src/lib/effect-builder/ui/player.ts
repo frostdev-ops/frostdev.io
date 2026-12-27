@@ -5,7 +5,7 @@ import { withStage } from '../model/staging.ts';
 import { flashesFast } from './flash.ts';
 import { spanOf } from './light.ts';
 import { actedUntil } from './quiet-stage.ts';
-import { bestMoment, sceneOf, type Scene } from './scene.ts';
+import { bestMoment, rehearse, sceneOf, type Scene } from './scene.ts';
 import type { StageView } from './stage-view.ts';
 import type { Studio } from './state.ts';
 import type { Timeline } from './timeline.ts';
@@ -16,6 +16,7 @@ export interface Player {
   /** real: it draws, not only counts */
   bind(stage: Stage, real: boolean): void;
   toggle(): void;
+  tryIt(): void;
   focus(id: string): void;
   attempt: Stage['attempt'];
   /** a second of the rows */
@@ -38,6 +39,7 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   let allowed = false;
   let before: { at: number; wants: boolean } | null = null;
   let trying: Actor | null = null;
+  let previousLoop: boolean | undefined;
   let trial: { back: number; from: number; until: number } | null = null;
   let turn = 0;
   /** done when the stage knows the project of now */
@@ -83,15 +85,22 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
       next.project = withStage(next.project, { caster: trying });
     }
     const other = next.key !== scene.key;
+    if (other && next.key === 'look group') {
+      previousLoop = stage.loop;
+      o.bar().repeat();
+    } else if (other && previousLoop !== undefined) {
+      o.bar().repeat(previousLoop);
+      previousLoop = undefined;
+    }
     if (other && next.key.startsWith('look') && !before) before = { at: trial ? trial.back : moment, wants };
     scene = next;
     shown = stage.show(next.project, next.origin, next.whole).catch(() => {});
     stage.solo(next.step, next.layer);
     if (other) {
       trial = null;
-      if (studio.preview || trying) {
-        wants = !o.still;
-        goTo(o.still ? bestMoment(library, next.project) : 0);
+      if (studio.preview || trying || studio.trying) {
+        wants = !!studio.trying || !o.still;
+        goTo(wants ? 0 : bestMoment(library, next.project));
       } else {
         const at = before ? before.at : moment;
         if (before) ({ wants } = before);
@@ -122,7 +131,20 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
 
   const tick = () => {
     if (!stage) return;
-    const now = stage.time;
+    const now = stage.time, group = studio.trying;
+    if (group && scene.key === 'look group') {
+      group.elapsed += Math.max(0, now - group.previous + (now < group.previous ? stage.length : 0));
+      group.previous = now;
+      if (group.elapsed >= group.until) {
+        studio.trying = null;
+        studio.touched();
+        return;
+      }
+      if (now >= group.cycle) {
+        group.previous = 0;
+        goTo(0);
+      }
+    }
     if (trial && (now >= trial.until || now < trial.from - 0.3)) {
       const { back } = trial;
       trial = null;
@@ -137,6 +159,22 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   const it: Player = {
     get stage() { return real ? stage : null; },
     get length() { return rowLength(); },
+    tryIt() {
+      const { step, trying: active } = studio;
+      if (!step || step.off) return;
+      if (active?.until === Infinity) studio.trying = null;
+      else {
+        const next = rehearse(library, studio.project, step, studio.itemKind, active);
+        if (typeof next === 'string') return studio.note({ kind: 'warn', text: next });
+        studio.swing = false;
+        studio.trying = next;
+        if (active) {
+          wants = true;
+          if (!next.elapsed) goTo(0);
+        }
+      }
+      studio.touched();
+    },
     attempt(end, actor) {
       // A movement tried from the list has to drive the emitter as well as the figure.
       if (end === 'caster' && (trying || (actor && studio.project.steps.some((s) => s.on)))) {
@@ -178,6 +216,10 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
       settle();
     },
     seek(seconds) {
+      if (studio.trying) {
+        studio.trying = null;
+        studio.touched();
+      }
       trial = null;
       goTo(seconds / scene.pace + scene.rows - scene.origin);
       settle();

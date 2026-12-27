@@ -23,7 +23,7 @@ export const WEAPONS = {
   bow: { name: 'Bow', tip: 0.76, start: 0.07, width: 0.04, depth: 0.04 },
 };
 export type Weapon = keyof typeof WEAPONS;
-export type Item = Weapon | 'daggers' | Exclude<GearKind, 'weapon'>;
+export type Item = Weapon | 'daggers' | 'glider' | Exclude<GearKind, 'weapon'>;
 export const wear: Record<GearKind, On> = { weapon: 'weapon', shield: 'offhand', helmet: 'head', chest: 'chest', gloves: 'hands', legs: 'knees', boots: 'feet' };
 export function kindOf(on: On): GearKind {
   if (on.endsWith('hand') && on !== 'offhand') return 'gloves';
@@ -32,7 +32,8 @@ export function kindOf(on: On): GearKind {
   return (Object.keys(wear) as GearKind[]).find((k) => wear[k] === on) ?? (on === 'hips' ? 'legs' : 'chest');
 }
 
-const ARMOR: Record<Exclude<GearKind, 'weapon'>, Socket[]> = {
+const ARMOR: Record<Exclude<GearKind, 'weapon'> | 'glider', Socket[]> = {
+  glider: ['glider'],
   shield: ['left_arm'], helmet: ['head'], chest: ['chest'], gloves: ['right_hand', 'left_hand'], legs: ['right_knee', 'left_knee'], boots: ['right_foot', 'left_foot'],
 };
 export const plainItem = (id: string): Exclude<Item, 'daggers'> | null => {
@@ -64,6 +65,8 @@ export function socketsOf(on: On, actor: Actor | null): Socket[] {
 export function forItem(project: Project, item: Item): Project {
   const old = stageOf(project).caster, caster = old && old.model !== ANIMAL ? old : actorOf(PERSON);
   const hand = item === 'daggers' || Object.hasOwn(WEAPONS, item);
+  if (item === 'glider') return withStage(project, { caster: { ...caster, stance: 'plain:glide',
+    holds: [...caster.holds.filter(([s]) => s !== 'glider'), ...holds(item)] } });
   // Armor follows the body's own places. Only a held model needs a separate entry in the file.
   if (!hand && item !== 'shield') return withStage(project, { caster });
   const rest = caster.holds.filter(([s]) => hand ? s !== 'right_hand' && s !== 'left_hand' : s !== 'left_arm');

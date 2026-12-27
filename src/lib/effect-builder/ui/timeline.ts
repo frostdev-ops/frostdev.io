@@ -223,7 +223,14 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     line.classList.toggle('eb-off', !row.on);
     line.classList.toggle('eb-alone', row.alone);
     vars(line, { '--c': row.color });
-    if (it.name.textContent !== row.name) it.name.textContent = row.name;
+    if (row.group) {
+      if (it.name.dataset.tip !== row.group || it.name.firstChild?.textContent !== row.name)
+        fill(it.name, h('span', {}, row.name), h('small', {}, row.group));
+      it.name.dataset.tip = row.group;
+    } else {
+      delete it.name.dataset.tip;
+      if (it.name.textContent !== row.name) it.name.textContent = row.name;
+    }
     attributes(it.name, { 'aria-current': row.chosen ? 'true' : null });
     pictures.row(it.picture, row.picture);
     pressed(it.only, row.alone);

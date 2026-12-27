@@ -132,7 +132,9 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const right = knobs(studio, small, {
     shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time'),
     look: (id) => play.focus(id),
+    tryIt: () => play.tryIt(),
     swing: () => {
+      studio.trying = null;
       studio.swing = !studio.swing;
       studio.touched();
       if (!studio.swing) return;

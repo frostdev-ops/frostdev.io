@@ -55,6 +55,9 @@ const CLIPS: readonly ClipEntry[] = [
   clip('draw', 'Draw and shoot', 1.6, 'bow attack', { ...once, marks: [{ at: 0.89, name: 'Release' }] }),
   clip('block', 'Raise the shield', 1.3, 'shield block', once),
   clip('chop', 'Overhead chop', 1.55, 'two-handed axe attack', { ...once, marks: [{ at: 0.76, name: 'Hit' }] }),
+  clip('glide', 'Glide', 4, 'gliding stance'),
+  clip('jump', 'Jump', 0.84, 'jump', once),
+  clip('land', 'Land', 0.36, 'landing', once),
 ];
 const byId = (id: string): ClipEntry => CLIPS.find((c) => c.id === id)!;
 export const FIGURES: readonly Figure[] = [

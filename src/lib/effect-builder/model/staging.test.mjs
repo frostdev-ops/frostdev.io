@@ -56,6 +56,15 @@ test('a link carries what everybody has, and nothing of somebody’s own', needs
   assert.equal(m.fromLink(library, `#${much.code}`).project.steps[0].use, 'hit-star');
 });
 
+test('a moment survives the link without a personal model, a character or a save path', needsLibrary, () => {
+  const moment = { while: 'gliding', when: 'mine:lift' };
+  const stage = { ...DESKTOP, caster: { ...DESKTOP.caster, model: 'save:/games/saves/SamplePerson' } };
+  const { project } = m.addStep(withIt(stage), 'hit-star', { on: 'back', moment });
+  const { code } = linkFor(project);
+  assert.doesNotMatch(inLink(code), /SamplePerson|save|games|my:|file:|somebody|wolf|lamp/);
+  assert.deepEqual(m.fromLink(library, code).project.steps[0].moment, moment);
+});
+
 test('a damaged stage costs only what is damaged, and is said', () => {
   assert.deepEqual(read(undefined), { stage: undefined, said: [] });
   assert.equal(read('night').stage, undefined);

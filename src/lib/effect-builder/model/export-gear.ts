@@ -80,6 +80,8 @@ export function exportGear(library: Library, project: Project, name: string, kin
   if (prefix && name.startsWith(prefix)) name = name.slice(prefix.length);
   const bad = (s: string) => !s.trim() || new TextEncoder().encode(s).length > 256 || /[\p{Cc}"\\/;>]/u.test(s);
   if (bad(name) || (prefix && !isName(name))) return "Give the item's name in the mod, such as ember-blade.";
+  if (!prefix && /^(set|type):/.test(name)) return 'Choose A whole set or A type of armor and enter its name.';
+  if (name.startsWith('slot:') && !/^slot:(head|chest|hands|legs|feet|weapon|shield|glider)$/.test(name)) return 'Choose a place like slot:chest or slot:glider.';
   if (kind === 'set' && (!pieces.length || (need !== null && (!Number.isInteger(need) || need < 1 || need > pieces.length)))) return 'List the pieces in the set and choose how many you need.';
   if (prefix && pieces.some(bad)) return 'Give each piece a name, such as swan-coat.';
   const item = prefix + name, slug = slugOf(project.name), steps = project.steps.filter((s) => !s.off);

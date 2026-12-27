@@ -1,6 +1,7 @@
 // The stage with what lies on top of it: who stands there and under which sky, the camera, what is shown alone, what is only looked at, and one line of news.
 import type { Stage } from '../types.ts';
 import { stageOf } from '../model/staging.ts';
+import { momentLabel } from '../model/moments.ts';
 import { fill, h, icon, pressed, relabel, signButton } from './dom.ts';
 import { segments, type Choice } from './controls/small.ts';
 import { people } from './people.ts';
@@ -49,6 +50,9 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
       fill(which, h('div', { class: 'eb-looking' }, h('span', {}, h('small', {}, 'Looking at'), h('b', {}, preview.name)),
         h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => o.add(preview.name) } }, icon('plus'), 'Add'),
         signButton('close', 'Back to your effect', () => studio.endPreview(), { class: 'eb-btn eb-only' })));
+    } else if (studio.trying && step) {
+      fill(which, h('div', { class: 'eb-looking' }, h('span', {}, h('small', {}, 'Trying'), h('b', {}, momentLabel(studio.itemKind, step.moment))),
+        signButton('close', 'Back to your effect', () => { studio.trying = null; studio.touched(); }, { class: 'eb-btn eb-only' })));
     } else if (opened && step) {
       const part = studio.part === 'light' ? 'light' : (studio.rows[studio.part]?.name ?? 'layer');
       const choices: Choice<Alone>[] = [{ value: 'part', label: `Only the layer ${part}`, text: part }, { value: 'step', label: `Only ${step.use}`, text: step.use }, { value: 'all', label: 'Everything', text: 'everything' }];

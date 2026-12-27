@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { unzipSync } from 'fflate';
+import { Somebody, HIPS } from '../engine/figure.ts';
+import { rehearse } from '../ui/scene.ts';
 import * as m from './index.ts';
 import { library, load, needsLibrary } from './testlib.mjs';
 
@@ -49,7 +51,8 @@ test('unreadable conditions never become unconditional plays', needsLibrary, () 
   const bad = [{ when: 'blocked' }, { when: 'parry' }, { while: 'mana<100' }, { when: 'health<0-start' }, { when: 'worn-end' },
     { when: [] }, { when: 'jump', min: 0 }, { until: 'death' }, { when: 'hit', damage: 'water' }, { cooldown: 5 },
     { when: 'hit', for: 99 }, { when: 'land', for: 600001 }, { when: 'hit', min: -1 }, { when: 'land', cooldown: 2.5 },
-    { play: 'oops' }, { when: 'my-mod:/path' }, { while: 'save:My Name' }];
+    { play: 'oops' }, { when: 'my-mod:/path' }, { while: 'save:My Name' }, { when: 'my-mod:' + 'x'.repeat(194) },
+    { when: 'hit', min: 2147483648 }, { when: 'jump', cooldown: 2147483648 }];
   const { project, problems } = m.readProject(library, { format: 4, steps: bad.map((moment) => ({ use: 'hit-spark', moment })) });
   assert.equal(problems.length, bad.length);
   assert.equal(project.steps.length, 0);
@@ -70,4 +73,54 @@ test('a pattern, a place, a glider or a group always uses the new dependency', n
   const set = m.exportGear(library, project, 'set:swan', 'set', { pieces });
   assert.deepEqual(JSON.parse(set.file.text).sets, { swan: pieces });
   assert.match(m.exportGear(library, project, 'swan', 'set', { pieces, need: 3 }), /pieces/);
+  for (const name of ['slot:wing', 'slot:boots', 'type:Mage', 'set:swan']) assert.equal(typeof m.exportGear(library, project, name, 'weapon'), 'string');
+});
+
+test('phrases describe the item, the change and the actual percentage', () => {
+  assert.equal(m.momentLabel('weapon', { when: ['equip', 'unequip'] }), 'When you draw it or you put it away');
+  assert.equal(m.momentLabel('set', { when: 'equip' }), 'When the set is complete');
+  assert.equal(m.momentLabel('glider', { while: ['worn', 'not health<7'] }), 'While the wing is open and health is at least 7%');
+  assert.equal(m.momentLabel('daggers', { when: 'mana<52-end' }), 'When mana returns to 52%');
+  assert.equal(m.phrase('helmet', 'my-mod:fire_walk-start'), 'fire walk begins');
+});
+
+test('Try it repeats only its group and refreshes the timer without rewinding or editing the project', needsLibrary, () => {
+  const steps = [hit, undefined, { ...hit, damage: ['ice', 'fire'] }, hit].map((moment, i) =>
+    m.makeStep('s' + i, 'aura-feathers', { on: 'chest', moment, at: 800 - i * 150, off: i === 3 }));
+  const project = m.formed({ ...m.newProject(), steps }), before = m.toFile(project);
+  const play = rehearse(library, project, steps[0], 'chest');
+  assert.deepEqual(play.project.steps.map((s) => s.at), [300, 0]);
+  assert.equal(play.project.stage.caster.moves[0].clip, 'plain:hit');
+  assert.equal(play.until, 3.18);
+  assert.equal(play.cycle, Infinity);
+  assert.match(rehearse(library, project, steps[3], 'chest'), /visible/);
+  const again = rehearse(library, project, steps[0], 'chest', { ...play, elapsed: 2, previous: 2 });
+  assert.equal(again.previous, 2);
+  assert.equal(again.until, 5.18);
+  assert.equal(m.toFile(project), before);
+  const once = (moment) => {
+    const { project } = m.addStep(m.newProject(), 'aura-feathers', { on: 'head', moment });
+    return rehearse(library, project, project.steps[0], 'helmet');
+  };
+  assert.equal(once({ when: 'equip' }).until, 3.18);
+  assert.equal(once({ when: 'equip', until: 'land' }).until, Infinity);
+  const timed = once({ when: 'hit', for: 3000 });
+  assert.match(rehearse(library, timed.project, timed.project.steps[0], 'helmet', { ...timed, elapsed: 0.1 }), /cooldown/);
+});
+
+test('feathers cover the wing and the jump lifts the figure before it comes down', needsLibrary, () => {
+  const wing = m.addStep(m.newProject('Feathers'), 'aura-feathers', { on: 'back', moment: { while: 'gliding' } });
+  const project = m.spread(m.forItem(wing.project, 'glider'), library, wing.id);
+  const s = project.steps[0], first = rehearse(library, project, s, 'glider');
+  assert.equal(m.itemType(project), 'glider');
+  assert.equal(first.project.stage.caster.stance, 'plain:glide');
+  assert.deepEqual(first.project.stage.caster.holds, [['glider', 'plain:glider']]);
+  assert.ok(project.own[s.use].block.particles.some((l) => l.shape?.box?.[0] === 3.2));
+  assert.deepEqual(m.fromLink(library, m.toLink(project)).project, project);
+  const close = m.updateStep(project, s.id, { moment: { when: 'gliding-end' } });
+  assert.deepEqual(rehearse(library, close, close.steps[0], 'glider').project.stage.caster.holds, []);
+  const hop = m.addStep(m.newProject(), 'hit-spark', { on: 'feet', moment: { when: 'jump' } }).project;
+  const actor = rehearse(library, hop, hop.steps[0], 'boots').project.stage.caster;
+  const who = new Somebody(actor, 'caster', 0), height = (ms) => who.joints(ms)[HIPS][3][1];
+  assert.ok(height(340) > height(0) + 0.2 && height(340) > height(900) + 0.2);
 });

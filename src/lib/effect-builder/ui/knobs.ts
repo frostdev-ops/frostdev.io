@@ -120,7 +120,9 @@ export function knobs(studio: Studio, pictures: Pictures, o: GearActions & { she
     const used = step && studio.usedBy(step);
     const shaderOf = studio.layer?.shader;
     // another thing, or the same one with other knobs: build anew. Everything else only gets new values.
-    const now = moves ?? (!step ? '' : opened ? JSON.stringify([step.id, step.use, at, used?.own, shaderOf?.file, Math.floor(shaderOf?.constants[0] ?? -1), studio.rows.length, Boolean(studio.layer?.flipbook), studio.layer?.loop]) : JSON.stringify([step.id, step.use, used?.own, used?.block.particles?.length, step.on, studio.project.stage?.caster?.holds]));
+    const m = step?.moment;
+    const now = moves ?? (!step ? '' : opened ? JSON.stringify([step.id, step.use, at, used?.own, shaderOf?.file, Math.floor(shaderOf?.constants[0] ?? -1), studio.rows.length, Boolean(studio.layer?.flipbook), studio.layer?.loop]) : JSON.stringify([step.id, step.use, used?.own, used?.block.particles?.length, step.on, studio.project.stage?.caster?.holds,
+      studio.itemKind, m?.while, m?.when, m?.until, m?.damage]));
     if (now !== last || !panel) {
       const held = node.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') : null;
       const sameThing = last && now && JSON.parse(last)[0] === JSON.parse(now)[0];

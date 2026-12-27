@@ -1,5 +1,5 @@
 // A second, rigid skin for what the plain person holds and wears. Build it once, in the same frame as the effect.
-import { BoxGeometry, CylinderGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
+import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, OctahedronGeometry, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import type { Actor, Socket } from '../types.ts';
 import { plainItem, WEAPONS, type Item } from '../model/gear.ts';
 import { mount, person } from './figure.ts';
@@ -9,12 +9,50 @@ import { plus, turned, type V3 } from './turn.ts';
 const steel = [161, 190, 209], rim = [230, 199, 130], dark = [70, 91, 115], leather = [112, 69, 47], trim = [109, 156, 172];
 type Paint = (g: BufferGeometry, color: number[], x?: number, y?: number, z?: number) => void;
 
+/** Glimmer's 3.2 m canopy. The cloth sags between the ribs, with a stripe across both wings. */
+function glider(paint: Paint): void {
+  const cloth: number[][] = [[], [], []];
+  const rod = (a: V3, b: V3, radius: number) => {
+    const dir = new Vector3(...b).sub(new Vector3(...a));
+    const g = new CylinderGeometry(radius, radius, dir.length(), 8);
+    g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir.normalize()));
+    paint(g, leather, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  };
+  for (const side of [-1, 1]) {
+    const point = (u: number, t: number): V3 => {
+      const fold = Math.abs(Math.sin(u * 6 * Math.PI));
+      return [side * 1.6 * u, 0.07 - 0.21 * u * u - 0.055 * fold * t + 0.06 * Math.sin(t * Math.PI),
+        0.61 - 0.92 * u - (1.35 - 1.06 * u - 0.08 * fold) * t];
+    };
+    for (let k = 0; k < 24; k++) {
+      const u = k / 24, v = (k + 1) / 24;
+      for (const [lo, hi, color] of [[0, 0.045, 2], [0.045, 0.64, 0], [0.64, 0.72, 1], [0.72, 0.92, 0], [0.92, 1, 2]]) {
+        const a = point(u, lo), b = point(v, lo), c = point(v, hi), d = point(u, hi);
+        const faces = cloth[color === 0 && k % 12 < 4 ? 1 : color];
+        faces.push(...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c);
+      }
+    }
+    const hand: V3 = [0.44 * side, -0.26, 0.32];
+    rod(point(0.58, 0.18), hand, 0.013);
+    rod(point(0.35, 0.89), hand, 0.011);
+    rod(hand, [0, -0.26, 0.32], 0.018);
+    rod(point(0.37, 0.7), [0.1 * side, -0.73, 0], 0.009);
+  }
+  cloth.forEach((vertices, i) => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    g.computeVertexNormals();
+    paint(g, [[70, 135, 149], [227, 207, 159], [206, 135, 67]][i]);
+  });
+}
+
 function model(item: Exclude<Item, 'daggers'>, socket: Socket, paint: Paint): void {
   const half = Math.PI / 2, side = socket.startsWith('left') ? -1 : 1;
   const rod = (r: number, length: number) => new CylinderGeometry(r, r, length, 12);
   const egg = (x: number, y: number, z: number) => new SphereGeometry(1, 24, 14).scale(x, y, z);
   const ring = (r: number, wide = 0.009) => new TorusGeometry(r, wide, 8, 36);
-  if (item === 'shield') {
+  if (item === 'glider') glider(paint);
+  else if (item === 'shield') {
     // The face is on the outside of the left arm, toward -X.
     paint(rod(0.315, 0.045).rotateZ(half), dark, -0.068);
     for (const r of [0.31, 0.26, 0.1]) paint(ring(r).rotateY(half), rim, -0.093);

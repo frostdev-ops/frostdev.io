@@ -1,6 +1,9 @@
 // What the page is about at this moment: the project with its history, what is chosen, how deep one has gone, and what the stage shows.
 import type { Layer, Library, Light, Motion, Picture, Project, Step } from '../types.ts';
 import { effectNamed, sequenceNamed } from '../model/library.ts';
+import type { GearType } from '../model/gear.ts';
+import type { Rehearsal } from './scene.ts';
+import { itemType } from '../model/export-gear.ts';
 import { addStep, copyStep, effectOf, History, keysLostBy, layersOf, newProject, openStep, ownOf, removeStep, renameProject, setLayer, setLight, updateStep, type Row, type StepChange, type Used } from '../model/project.ts';
 import { MOST_OWN, MOST_STEPS } from '../model/share.ts';
 import { addText, fromText } from '../model/words.ts';
@@ -71,6 +74,14 @@ export class Studio {
   preview: Preview | null = null;
   /** Only a rehearsal. Leave the time line and the saved stance alone. */
   swing = false;
+  trying: Rehearsal | null = null;
+  // The export target is a choice for this visit. It stays out of files and links.
+  #kinds = new WeakMap<Project, GearType | null>();
+  get itemKind(): GearType { return this.#kinds.get(this.project) ?? itemType(this.project); }
+  set itemKind(kind: GearType) {
+    this.#kinds.set(this.project, kind);
+    this.touched();
+  }
   #history: History;
   #heard: { [K in keyof Events]?: ((value: Events[K]) => void)[] } = {};
 
@@ -119,7 +130,7 @@ export class Studio {
   }
   /** Changes with the same key, one after the other, are one step back. false: it was not taken, because a project has an end: what is over it would
       be gone when the project is opened again. */
-  change(next: Project, key: string | null = null): boolean {
+  change(next: Project, key: string | null = null, kind = this.#kinds.get(this.project)): boolean {
     if (next === this.project) return true;
     const full = tooMuch(this.project, next);
     if (full) {
@@ -128,6 +139,7 @@ export class Studio {
       this.touched();
       return false;
     }
+    if (kind) this.#kinds.set(next, kind);
     this.#history.set(next, key);
     this.#changed();
     return true;
@@ -154,6 +166,7 @@ export class Studio {
     this.#changed();
   }
   #changed(): void {
+    this.trying = null;
     this.#endPreview();
     const { steps } = this.project;
     if (!steps.some((s) => s.on)) this.swing = false;
@@ -170,14 +183,14 @@ export class Studio {
     this.touched();
   }
   /** Another project in the place of this one. Undo brings the old one back. */
-  replace(project: Project): void {
+  replace(project: Project, kind: GearType | null = null): void {
     this.swing = false;
     this.chosen = project.steps[0]?.id ?? null;
     this.opened = false;
     this.alone = 'all';
     this.acting.pick = this.acting.open = null;
     this.#history.close();
-    this.change(project);
+    this.change(project, null, kind);
     this.#history.close();
     this.#tell('arrived', project);
   }
@@ -196,6 +209,7 @@ export class Studio {
     this.#endPreview();
     this.acting.pick = null;
     if (id !== this.chosen) {
+      this.trying = null;
       this.chosen = id;
       this.part = 0;
       if (!id) this.opened = false;
@@ -210,6 +224,7 @@ export class Studio {
   }
   /** No effect is chosen: a movement is picked in its place. */
   letGo(): void {
+    this.trying = null;
     this.#endPreview();
     this.chosen = null;
     this.opened = false;
@@ -281,6 +296,7 @@ export class Studio {
   // ---- one step deeper --------------------------------------------------------------------------------------------------------
   open(id = this.chosen, part: Part = 0): void {
     if (!id) return;
+    this.trying = null;
     this.#endPreview();
     this.acting.pick = null;
     this.chosen = id;
@@ -356,6 +372,7 @@ export class Studio {
 
   // ---- only looking ------------------------------------------------------------------------------------------------------------
   look(name: string): void {
+    this.trying = null;
     const sequence = sequenceNamed(this.library, name) !== undefined;
     if (!sequence && !effectNamed(this.library, name)) return;
     const project = sequence ? fromText(this.library, name).project : addStep(newProject(name), name, newRow(this.library, effectOf(this.project, this.library, name))).project;

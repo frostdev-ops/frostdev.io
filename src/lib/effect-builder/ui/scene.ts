@@ -1,10 +1,13 @@
 // What the stage plays at this moment, and how its clock goes with the one of the rows. The whole project; or, one step deeper, one effect
 // from its own beginning; or something from the shelf that is only looked at.
-import type { Library, Project } from '../types.ts';
+import type { Library, Project, Step } from '../types.ts';
 import { effectNamed } from '../model/library.ts';
 import { effectOf, openStep } from '../model/project.ts';
 import { ENDS, withActor } from '../model/staging.ts';
-import { dressed, weaponOf } from '../model/gear.ts';
+import { dressed, holds, weaponOf, type GearType } from '../model/gear.ts';
+import { listOfWords, momentKey, takesDamage } from '../model/moments.ts';
+import { movement } from '../model/moves.ts';
+import { prepare } from '../model/prepare.ts';
 import { flightOf, spanOf, stepGlow } from './light.ts';
 import type { Studio } from './state.ts';
 
@@ -26,6 +29,7 @@ export function sceneOf(studio: Studio): Scene {
   const { preview, opened, step, alone, part, library } = studio;
   let { project } = studio;
   if (preview) return { key: `look ${preview.name}`, project: lookedAt(project, preview.project), step: null, layer: null, origin: 0, rows: 0, pace: 1 };
+  if (studio.trying && !opened && step) return { key: 'look group', project: studio.trying.project, step: null, layer: null, origin: 0, rows: 0, pace: 1 };
   if (studio.swing) {
     const stage = dressed(project), caster = stage.caster!, weapon = weaponOf(caster);
     const on = step?.on ?? project.steps.find((s) => s.on)?.on;
@@ -43,6 +47,51 @@ export function sceneOf(studio: Studio): Scene {
     shown = { ...open, own: { ...open.own, [name]: { ...own, off: (own.block.particles ?? []).map((_, i) => i) } } };
   }
   return { key: `in ${step.id}`, project: shown, whole: project, step: step.id, layer: alone === 'part' && typeof part === 'number' ? part : null, origin: at, rows: at, pace };
+}
+
+export interface Rehearsal {
+  project: Project;
+  elapsed: number;
+  last: number;
+  until: number;
+  cycle: number;
+  previous: number;
+}
+
+/** Start only the exported rows of this group. All the timing and movement edits live in this copy. */
+export function rehearse(library: Library, project: Project, step: Step, kind: GearType, active?: Rehearsal | null): Rehearsal | string {
+  const key = momentKey(step), m = step.moment ?? {};
+  const group = prepare(library, project).steps.map((p) => p.step).filter((s) => momentKey(s) === key);
+  if (!group.some((s) => s.id === step.id)) return 'Choose a step with a visible effect to try it.';
+  const start = Math.min(...group.map((s) => s.at));
+  let steps = group.map((s) => ({ ...s, at: s.at - start }));
+  const last = Math.max(0.05, ...steps.map((s) => spanOf(library, project, s).ends));
+  const repeat = !m.when || !!m.for || !!m.until;
+  const again = repeat && active?.project.steps.some((s) => s.id === step.id) ? active : null;
+  const elapsed = again?.elapsed ?? 0;
+  if (again && (elapsed - again.last) * 1000 < (m.cooldown ?? (takesDamage(m) ? 200 : 0))) return 'Wait for the cooldown before trying again.';
+  const end = m.for ? elapsed + m.for / 1000 : repeat ? Infinity : Number.isFinite(last) ? last : 3;
+  const until = Number.isFinite(end) && (m.for || last === Infinity) ? end + 0.18 : end;
+  if (until > end) steps = steps.filter((s) => s.at < end * 1000).map((s) => spanOf(library, project, s).ends <= end ? s
+    : { ...s, for: Math.round(until * 1000 - s.at), out: 180 });
+  const stage = { ...dressed({ ...project, steps }) };
+  const word = listOfWords(m.when)[0] ?? listOfWords(m.while)[0] ?? 'worn';
+  const glide = word === 'gliding' || word === 'gliding-start' || (word === 'worn' && kind === 'glider');
+  const clips = new Map([['hit', 'hit'], ['strike', 'swing'], ['kill', 'swing'], ['jump', 'jump'], ['airborne-start', 'jump'],
+    ['land', 'land'], ['airborne-end', 'land'], ['blocking', 'block'], ['blocking-start', 'block'], ['sprinting', 'walk'], ['sprinting-start', 'walk']]);
+  const clip = clips.get(word);
+  if (stage.caster) {
+    const caster = { ...stage.caster };
+    if (glide && !caster.holds.some(([s]) => s === 'glider')) caster.holds = [...caster.holds, ...holds('glider')];
+    if (word === 'gliding-end' || listOfWords(m.while).includes('not gliding')) {
+      caster.holds = caster.holds.filter(([s]) => s !== 'glider');
+      if (caster.stance === 'plain:glide') caster.stance = 'plain:stand';
+    }
+    if (glide || clip === 'walk') caster.stance = glide ? 'plain:glide' : 'plain:walk';
+    caster.moves = clip && clip !== 'walk' ? [{ ...movement('plain:' + clip, 0), in: 0, travel: false }] : [];
+    stage.caster = caster;
+  }
+  return { project: { ...project, steps, stage }, elapsed, last: elapsed, until, cycle: repeat ? last : Infinity, previous: again?.previous ?? 0 };
 }
 
 /** Something that is only looked at stands on the stage of the project, where everybody just stands. */

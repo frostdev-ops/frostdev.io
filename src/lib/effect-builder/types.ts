@@ -293,7 +293,7 @@ export interface Project {
 export type Sky = 'day' | 'dusk' | 'night' | 'shroud' | 'black';
 export type Ground = 'grass' | 'stone' | 'grid' | 'none';
 /** The places of a body where things hang and effects sit. */
-export type Socket = 'feet' | 'chest' | 'head' | 'mouth' | 'right_hand' | 'left_hand' | 'back' | 'hips' | 'right_knee' | 'left_knee' | 'right_foot' | 'left_foot' | 'left_arm';
+export type Socket = 'feet' | 'chest' | 'head' | 'mouth' | 'right_hand' | 'left_hand' | 'back' | 'hips' | 'right_knee' | 'left_knee' | 'right_foot' | 'left_foot' | 'left_arm' | 'glider';
 /** Which part of a body a movement has, from the lowest to the highest. upper: from the hips up, the legs go on with what is below. over: added to
     whatever plays below. */
 export type BodyRow = 'body' | 'upper' | 'over';

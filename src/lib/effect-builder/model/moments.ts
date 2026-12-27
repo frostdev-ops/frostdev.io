@@ -1,5 +1,6 @@
 // The same phrases and field order as Glimmer's glimmer-doc.
 import type { Moment, Step } from '../types.ts';
+import type { GearType } from './gear.ts';
 import WORDS from '../data/moments.json' with { type: 'json' };
 import { isObject } from './values.ts';
 
@@ -7,7 +8,24 @@ export { WORDS };
 export const listOfWords = (word?: string | string[]): string[] => word === undefined ? [] : typeof word === 'string' ? [word] : word;
 export const shortWords = (words: string[]) => words.length === 1 ? words[0] : words.length ? words : undefined;
 export const takesDamage = (m: Moment) => listOfWords(m.when).some((w) => w === 'hit' || w === 'strike');
-export const customWord = (s: string) => /^[a-z0-9_.-]+:[a-z0-9_.-]+$/i.test(s);
+export const customWord = (s: string) => s.length <= 200 && /^[a-z0-9_.-]+:[a-z0-9_.-]+$/i.test(s);
+export function phrase(kind: GearType, word: string): string {
+  const byItem = WORDS.byItem as Record<string, Record<string, string>>;
+  const when = WORDS.when as Record<string, string>, states = WORDS.states as Record<string, string[]>;
+  if (byItem[kind] && Object.hasOwn(byItem[kind], word)) return byItem[kind][word];
+  if (Object.hasOwn(when, word)) return when[word];
+  const column = word.startsWith('not ') ? 3 : word.endsWith('-start') ? 1 : word.endsWith('-end') ? 2 : 0;
+  const base = column === 3 ? word.slice(4) : word.replace(/-(start|end)$/, '');
+  const n = base.split('<')[1], text = states[base.replace(/<\d+$/, '<30')]?.[column];
+  if (text) return text.replace('30%', n + '%');
+  const title = (base.split(':')[1] ?? 'your condition').replace(/[-_]/g, ' ');
+  return title + ['', ' begins', ' ends', ' is off'][column];
+}
+export function momentLabel(kind: GearType, m?: Moment): string {
+  if (m?.when) return 'When ' + listOfWords(m.when).map((word) => phrase(kind, word)).join(' or ');
+  if (m?.while) return 'While ' + listOfWords(m.while).map((word) => phrase(kind, word)).join(' and ');
+  return 'All the time';
+}
 const state = (s: string) => Object.hasOwn(WORDS.states, s) || /^(health|stamina|mana)<[1-9]\d?$/.test(s) || customWord(s);
 function event(s: string): boolean {
   if (Object.hasOwn(WORDS.when, s) || customWord(s)) return true;
@@ -23,7 +41,7 @@ export function readMoment(value: unknown): Moment | string {
     if (v === undefined) continue;
     if (key === 'for' || key === 'cooldown' || key === 'min') {
       if (v === null) continue;
-      if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 0xffffffff) return 'Use whole numbers for times and damage.';
+      if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 2147483647) return 'Use whole numbers from 0 through 2147483647 for times and damage.';
       if (key === 'for' && (v < 100 || v > 600000)) return 'Choose a time from 100 to 600000 milliseconds.';
       out[key] = v;
     } else {

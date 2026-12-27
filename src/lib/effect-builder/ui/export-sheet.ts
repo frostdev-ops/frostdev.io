@@ -2,8 +2,9 @@
 import type { Stage } from '../types.ts';
 import { advise } from '../model/advice.ts';
 import type { Problem } from '../model/block.ts';
-import { exportLibrary, GEAR_RANGE, zipLibrary, type Way } from '../model/export-library.ts';
-import { COPY_FILES, exportGear, GEAR_TYPES, itemType, projectDependency, PROJECT_FILES, zipGear } from '../model/export-gear.ts';
+import { exportLibrary, MOMENTS_RANGE, zipLibrary, type Way } from '../model/export-library.ts';
+import { COPY_FILES, exportGear, GEAR_TYPES, projectDependency, PROJECT_FILES, zipGear } from '../model/export-gear.ts';
+import { WORDS } from '../model/moments.ts';
 import type { GearType } from '../model/gear.ts';
 import { inline } from '../model/format.ts';
 import { options } from './gear.ts';
@@ -60,7 +61,8 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
   /** The steps that are not in the library as they are: they go as files. */
   const ownSteps = () => [...new Set(studio.project.steps.filter((x) => !x.off && libraryName(library, studio.project, x.use) === null).map((x) => x.use))];
   const steps = () => studio.project.steps.filter((x) => !x.off).length;
-  const worn = () => studio.project.steps.some((s) => !s.off && s.on);
+  const moments = () => studio.project.steps.some((s) => !s.off && s.moment);
+  const worn = () => studio.project.steps.some((s) => !s.off && (s.on || s.moment));
   /** What went wrong with the whole of it. What is wrong with one step stands beside the step. */
   const wrongs = (problems: readonly Problem[]) => problems.filter((p) => p.level !== 'note' && p.step === undefined).map((p) => p.message);
   /** Somebody's own pictures among the files, to be seen. */
@@ -142,12 +144,36 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
 
   const item = h('input', { type: 'text', maxlength: 256, spellcheck: 'false', autocomplete: 'off', placeholder: 'ember-blade', 'aria-label': 'Item name' });
   const kind = h('select', { 'aria-label': 'Item type' }, options(GEAR_TYPES));
-  const fields = h('div', { class: 'eb-gear-fields' }, h('label', {}, 'Item name', item), h('label', {}, 'Item type', kind));
+  const nameLabel = h('span'), example = h('p', { class: 'eb-why' });
+  const suggested = h('datalist', { id: 'eb-types' }, WORDS.types.map((value) => h('option', { value })));
+  const pieces = h('textarea', { rows: 2, spellcheck: 'false', placeholder: 'swan-hood, swan-coat, swan-boots' });
+  const need = h('input', { type: 'number', min: 1, step: 1, placeholder: 'All' });
+  const titles = h('span'), members = h('label', {}, titles, pieces), count = h('label', {}, 'Pieces needed', need);
+  const fields = h('div', { class: 'eb-gear-fields' }, h('label', {}, nameLabel, item), h('label', {}, 'Item type', kind), members, count, example, suggested);
   head.append(fields);
   item.addEventListener('input', drawPage);
-  kind.addEventListener('change', drawPage);
+  for (const input of [pieces, need]) input.addEventListener('input', drawPage);
+  kind.addEventListener('change', () => {
+    studio.itemKind = kind.value as GearType;
+    drawPage();
+  });
+  studio.on('arrived', () => { item.value = pieces.value = need.value = ''; });
   function forGear(): Child {
-    const out = exportGear(library, studio.project, item.value, kind.value as GearType);
+    const set = kind.value === 'set', type = kind.value === 'type';
+    nameLabel.textContent = set ? 'Set name' : type ? 'Armor type' : 'Item name';
+    item.setAttribute('aria-label', nameLabel.textContent);
+    item.placeholder = set ? 'swan' : type ? 'Healer' : kind.value === 'glider' ? 'swan-glider' : 'ember-blade';
+    if (type) item.setAttribute('list', suggested.id);
+    else item.removeAttribute('list');
+    members.hidden = !set && !type;
+    count.hidden = !set;
+    titles.textContent = set ? 'Pieces in the set' : 'Your own pieces (optional)';
+    example.textContent = set ? 'Separate names with commas. Leave the number blank to require the whole set.'
+      : type ? 'Pick a type or name your own. You can add pieces like swan-coat or swan-*.'
+      : 'Use a name, a pattern like swan-* or a place like slot:head.';
+    const out = exportGear(library, studio.project, item.value, kind.value as GearType, {
+      pieces: pieces.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean), need: need.value ? need.valueAsNumber : null,
+    });
     if (typeof out === 'string') return h('p', { class: 'eb-hint', role: 'status' }, out);
     return [
       h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, out.vfx ? 'Kiln alone' : 'With GlimmerFX'), h('p', {}, out.why)), saveButton('Download the zip', () => zipGear(out, o.load))),
@@ -156,12 +182,12 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
         h('p', {}, 'Add vfx to the visual of ', h('code', {}, item.value.trim()), ' and keep its other fields.'),
         codeBlock('In the item’s block', `"visual": ${inline({ vfx: out.vfx })}`),
       ] : [
-        codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${GEAR_RANGE}"`),
-        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id), true),
+        codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${out.range}"`),
+        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id, out.range), true),
         codeBlock('In every .csproj, add this to an ItemGroup to include the files', PROJECT_FILES, true),
         h('p', {}, 'The gear entry should play the effect without code.'),
         codeBlock(out.file!.path, out.file!.text),
-        codeBlock('To register it by hand, leave out gear and use', out.csharp),
+        codeBlock(out.range === MOMENTS_RANGE ? 'If your mod loads the file in C#' : 'To register it by hand, leave out gear and use', out.csharp),
       ],
       out.blocks && codeBlock(out.blocks.path, out.blocks.text),
       brought(out.taken),
@@ -176,8 +202,8 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
       return b;
     };
     fill(ways, picture,
-      worn() && choice('gear', 'sword', 'For this item', 'Take the files for a weapon or armor.'),
-      choice('library', 'book', `With ${library.name}`, `${mine.length || studio.project.steps.some((x) => !x.off && x.keys) ? 'A few files and one line that plays them.' : 'A few lines of text.'} Your players need ${library.name} too.`),
+      worn() && choice('gear', 'sword', 'For this item', 'Take the files for a weapon, glider or armor.'),
+      !moments() && choice('library', 'book', `With ${library.name}`, `${mine.length || studio.project.steps.some((x) => !x.off && x.keys) ? 'A few files and one line that plays them.' : 'A few lines of text.'} Your players need ${library.name} too.`),
       !worn() && choice('own', 'box', 'On its own', sum ? `A zip of ${bigness(sum.bytes)} with a block file, ${sum.pictures} ${sum.pictures === 1 ? 'picture' : 'pictures'}${sum.shaders ? ` and ${sum.shaders} ${sum.shaders === 1 ? 'shader' : 'shaders'}` : ''}. Your mod needs nothing else.` : 'A zip with everything in it.'),
       choice('project', 'file', 'The project', 'A file or a link, to go on later or to share.'));
     drawPage();
@@ -207,10 +233,10 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
   return {
     ...it,
     open(wanted) {
+      if (worn()) kind.value = studio.itemKind;
       if (wanted) way = wanted;
       else if (worn()) {
         way = 'gear';
-        kind.value = itemType(studio.project);
       }
       else if (way === 'gear') way = 'library';
       else if (way === 'library' && steps() && ownSteps().length === new Set(studio.project.steps.map((x) => x.use)).size) way = 'own';

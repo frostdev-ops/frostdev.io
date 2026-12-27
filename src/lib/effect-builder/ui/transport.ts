@@ -11,7 +11,7 @@ export interface Transport {
   bind(stage: Stage): void;
   tick(time: number, length: number): void;
   playing(on: boolean): void;
-  repeat(): void;
+  repeat(on?: boolean): void;
   sprites(count: number): void;
   /** the time line got another zoom */
   zoomed(times: number): void;
@@ -43,9 +43,9 @@ export function transport(studio: Studio, o: { toggle(): void; zoom(times: numbe
   let on = false;
   return {
     node,
-    repeat() {
-      if (stage) stage.loop = true;
-      pressed(loop, true);
+    repeat(on = true) {
+      if (stage) stage.loop = on;
+      pressed(loop, on);
     },
     bind(next) {
       const { loop: again, rate } = stage ?? { loop: true, rate: 1 };

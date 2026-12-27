@@ -24,6 +24,8 @@
 .eb-lamp { display: grid; place-items: center; height: 100%; color: var(--c); }
 .eb-row-name { flex: 1; min-width: 0; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--eb-dim); font-weight: 550; font-size: 13.5px; }
 .eb-row-name:focus-visible { outline-offset: -3px; }
+.eb-row-name > :is(span, small) { display: block; overflow: hidden; text-overflow: ellipsis; }
+.eb-row-name small { color: var(--eb-accent); font-size: 11px; font-weight: 450; }
 .eb-acts { display: flex; margin-left: auto; color: #8a7c72; }
 .eb-acts button { display: grid; place-items: center; width: 23px; height: 30px; border-radius: 5px; }
 .eb-acts button:hover { color: var(--eb-text); }
