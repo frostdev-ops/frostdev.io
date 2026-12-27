@@ -2,7 +2,7 @@
 title: "3D models"
 description: "Give an item a new mesh, or a new item its own model: model in Blender, ship glTF and a recipe, cook on the player's machine."
 status: "partial"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **Partly built.** Rigid weapon models, skinned models, worn looks and animations cook from glTF. Retargeted animations
@@ -109,7 +109,10 @@ edit the graph (Kiln refuses an override of it): you list your states in `assets
 - `PlayerAnimStates.Find(mod, name)` says whether a state is `Live` or why it was refused; the capability is
   `anim.player_states`. The sample `PlayerStates` is a sword with its own attacks and guard.
 
-The full guide is in Kiln's repository, `docs/kiln/modding/animations.md` ("Player states"), on [GitHub](https://github.com/frostdev-ops/kiln).
+Since 0.2.0-dev.33.31 there is room for about 5,700 added states over all mods, and since 0.2.0-dev.33.33
+`"villagers": true` puts a state into the villagers' graph too. Each state costs memory for every player in view, so use
+as few as you need. The full guide:
+[Animations, player states](https://frostdev.io/kiln/api/modding/animations.html#player-states-states-of-your-own-in-the-players-graph).
 
 ## Your own creature
 
@@ -119,7 +122,9 @@ skeleton, clips, state machine and model on your machine. In game, `/my-golem` (
 need the mod (`clients: mod`).
 
 From Blender: File > Export > glTF 2.0, +Y up, the armature at rest, each animation an action. Name the actions as the
-blocks name the clips.
+blocks name the clips. The whole way from the export to the package, with hit shapes and sounds:
+[Make a creature](https://frostdev.io/kiln/api/modding/make-a-creature.html) and
+[a creature with its own model](/kiln/wiki/creatures#a-creature-with-its-own-model).
 
 ## Animations from another rig
 
@@ -141,5 +146,7 @@ New in 0.2.0-dev.16. Animation packs and other tools rarely use your skeleton's 
   file must use the skeleton's own joint names and rest pose.
 
 Not done: foot IK after a retarget (feet can slide when leg lengths differ), and mirroring left onto
-right.
+right. A clip made from another clip can be mirrored and reworked at cook time, and since 0.2.0-dev.33.28 `feet` on a
+creature's graph puts the game's foot solver behind it: see the
+[animations guide](https://frostdev.io/kiln/api/modding/animations.html).
 
