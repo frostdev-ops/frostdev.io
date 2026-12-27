@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.37",
-  "latestId": "dev-33-37",
-  "totalCount": 166,
+  "latestVersion": "0.2.0-dev.33.38",
+  "latestId": "dev-33-38",
+  "totalCount": 167,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 38,
-      "latest": "0.2.0-dev.33.37",
-      "latestId": "dev-33-37",
-      "latestDate": "2026-12-26",
+      "count": 39,
+      "latest": "0.2.0-dev.33.38",
+      "latestId": "dev-33-38",
+      "latestDate": "2026-12-27",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,31 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.38",
+      "id": "dev-33-38",
+      "short": "dev.33.38",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-27",
+      "title": "Room for 128 effects on a player",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Room for 128 effects on a player instead of 16, worlds with many mods should start much sooner on Windows, and there are bug fixes. Mod API 0.2.81.",
+      "apiVersion": "0.2.81",
+      "apiUnchanged": false,
+      "changeCount": 43,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "A player can now have 128 effects at the same time",
+        "Your screen shows up to 16 of them,",
+        "The server decides",
+        "When you leave a world,"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.38"
+    },
     {
       "version": "0.2.0-dev.33.37",
       "id": "dev-33-37",
