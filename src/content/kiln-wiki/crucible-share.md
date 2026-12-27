@@ -3,7 +3,7 @@ title: "Crucible: share your mods"
 nav: "Share your mods"
 description: "Turn the mods you play into a link and a short code for your friends, update that link when your mods change, or save the pack as a file."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 **Crucible** is Kiln's modpack service on frostdev.io. You share the mods you play as a link and an eight-letter code.
@@ -16,7 +16,7 @@ For a pack you can edit in Studio, follow [Your first modpack](/kiln/wiki/first-
 ## Share in one click
 
 1. On **Play**, load the mods you want to share. If you keep several profiles, load the right one first in
-   **Settings**, **Profiles**: the pack is the profile that is loaded now.
+   **Settings**, **Mods & profiles**: the pack is the profile that is loaded now.
 2. Press **Share to Crucible**, under the big Play button.
 3. The first time, review what will be uploaded, then press **Share**. A new unlisted link needs no Discord login,
    on desktop or Steam Deck. Your friends do not need a login either. If an older launcher asks you to sign in for a
@@ -77,7 +77,7 @@ with the pack's checks. A file works without Crucible and without a sign-in.
 
 ## Your shared packs
 
-**Settings**, **Profiles** has a **Crucible** card: the packs you installed and the packs you shared, with their
+**Settings**, **Mods & profiles** has a **Crucible** card: the packs you installed and the packs you shared, with their
 version.
 
 ![Settings, Profiles: the profile list with a Crucible pack, and the Crucible card with installed and shared packs](/projects/kiln/shots/crucible-settings-packs.webp)

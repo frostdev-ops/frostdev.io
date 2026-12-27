@@ -3,7 +3,7 @@ title: "Pack Studio: make your own modpack"
 nav: "Pack Studio"
 description: "Build a Crucible pack with optional mods, your settings, your own item and recipe changes, a test run, credits, and publish it as a link or for everyone."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 **Pack Studio** is the launcher's pack editor. Where [Share to Crucible](/kiln/wiki/crucible-share) shares your mods as
@@ -123,23 +123,11 @@ items** (a copy of a game item with its own name and values) and **Raw JSON** fo
 ### If the picker is empty
 
 The pickers read the **game-data catalog**: a list of every item, recipe and station, made from your own copy of the
-game. The launcher doesn't make it by itself yet. Without it the Data tab says **No game-data catalog on this PC: the
-pickers list only what the pack's mods add, and fields are typed by hand.**
+game. Pack Studio makes it by itself in the background when you open it and the catalog is missing or out of date
+(**Reading the game's items…**). Until it has one, the pickers list only what the pack's mods add, and fields are typed by
+hand. If Kiln can't read the game's items, the Data tab says why and offers **Build the game catalog**.
 
-![Without a game-data catalog: the note under the editor tabs, and a picker that only lists the pack's mods' items](/projects/kiln/shots/studio-no-catalog.webp)
-
-To make it:
-
-1. Download the `kiln` command line tool: `kiln.exe` (Windows) or `kiln` (Linux) from the
-   [download page](/kiln/download), under **mod authors**. The [GitHub release](https://github.com/frostdev-ops/kiln/releases)
-   has the same files as `kiln-<version>-windows-x86_64.exe` and `kiln-<version>-linux-x86_64`, and the SDK zip on
-   Nexus Mods has it too.
-2. Open a terminal in the folder you saved it to and run it once with `catalog build`: `.\kiln.exe catalog build` on
-   Windows, `chmod +x kiln && ./kiln catalog build` on Linux (use the file's own name if it came from GitHub). It finds
-   the game by itself, takes about a second, and never writes into the game folder.
-3. Open Pack Studio again: the pickers now list the game's items, recipes and stations.
-
-Build it again after a game update (`kiln catalog status` says when). More: [catalogs](/kiln/wiki/catalogs).
+The `kiln` command line tool can make the catalog too, with `kiln catalog build`. More: [catalogs](/kiln/wiki/catalogs).
 
 ## Load order and conflicts
 

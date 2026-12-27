@@ -3,7 +3,7 @@ title: "Crucible: install a pack"
 nav: "Install a pack"
 description: "Open a pack from a link or a code, read its preview, install it as a profile of its own, and take its updates without losing your own changes."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 A friend sent you a Crucible link or code, or you found a pack on the [Crucible website](/kiln/wiki/crucible-website).
@@ -68,14 +68,14 @@ If your Kiln is too old for the pack, the preview says which version it needs: p
 4. The game starts.
 
 Changed your mind? Press **Undo** on the "installed" message to go back to the profile you had. The pack stays in
-**Settings**, **Profiles**, ready to load again.
+**Settings**, **Mods & profiles**, ready to load again.
 
 Your worlds are shared between profiles. Start a new world for a pack that changes a lot, or keep the backup Kiln made.
 
 ## Updates
 
 When the creator updates the pack, your Play page shows **Pack update** with what changed. Press **See changes**. The same
-screen opens from **Settings**, **Profiles** and from a newer `.kilnpack` file.
+screen opens from **Settings**, **Mods & profiles** and from a newer `.kilnpack` file.
 
 ![Pack update on Play: "Ashen Frontier 1 → 2 by Stonewright: 1 added, 2 updated, 1 removed" with See changes](/projects/kiln/shots/crucible-update-banner.webp)
 
@@ -111,7 +111,7 @@ keep the version you had, a message says so, and the game starts anyway.
 
 ## Undo an update, or uninstall
 
-Open **Settings**, **Profiles**. The Crucible card lists your installed packs:
+Open **Settings**, **Mods & profiles**. The Crucible card lists your installed packs:
 
 - **Undo last update** puts the pack back to the version before, with your changes as they were. It works once per
   update.
