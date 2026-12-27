@@ -137,6 +137,20 @@ function pose(p: Puppet, to: Joint[]): void {
   }
   for (let k = 1; k < rest.length; k++) { const back = inverse(q[parent[k]]); to[k] = { turn: whole(join(back, q[k])), place: turned(back, minus(at[k], at[parent[k]])), scale: [1, 1, 1] }; }
 }
+/** After mixing, the free hand can be palm up or down. Keep the shield in front of the arm as the chest turns. */
+function guard(pose: Joint[]): void {
+  const a = left(ARM), b = left(FOREARM), c = left(WRIST);
+  const reach = turned(pose[a].turn, plus(pose[b].place, turned(pose[b].turn, pose[c].place)));
+  const lift = clamp((reach[1] + 0.33) * 3, 0, 1), ahead = clamp(reach[2] * 2, 0, 1);
+  const wrist: V3 = [-0.12 + 0.15 * lift, -0.3 + 0.26 * lift, 0.26 + 0.15 * ahead];
+  const at: V3[] = [], q: Q[] = [];
+  at[a] = [0, 0, 0];
+  limb([a, b, c], wrist, [-0.5, -1, -0.6], [0, 0, -1], at, q);
+  const hand = join(turn(0, -40 + 24 * lift, 0), takes(armAxes(-1), [[1, 0, 0], [0, 0, -1]]));
+  pose[a].turn = q[a];
+  pose[b].turn = join(inverse(q[a]), q[b]);
+  pose[c].turn = join(inverse(q[b]), hand);
+}
 let standing: Joint[] | null = null;
 /** The difference to standing still, as a movement that is added holds it. */
 function overStanding(p: Puppet, to: Joint[]): void {
@@ -295,7 +309,11 @@ export class Somebody {
     const s = this.scale, f = this.face * s;
     return [[f, 0, 0], [0, s, 0], [0, 0, f], [0, 0, this.z + this.gone(ms)]];
   }
-  joints(ms: number): Frame[] { return placed(this.body, poseAt(this.body, this.actor, this.idle, this.book, ms, this.spans), this.place(ms)); }
+  joints(ms: number): Frame[] {
+    const pose = poseAt(this.body, this.actor, this.idle, this.book, ms, this.spans);
+    if (this.model === PERSON && this.actor.holds.some(([where]) => where === 'left_arm')) guard(pose);
+    return placed(this.body, pose, this.place(ms));
+  }
   /** Where a place of the body is. null: it has none such, as an animal has no hand. */
   socket(which: Socket, joints: readonly Frame[]): V3 | null { const s = this.body.sockets[which]; return s ? inside(joints[s[0]], s[1]) : null; }
 }
