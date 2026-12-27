@@ -15,7 +15,12 @@
 .eb-gear-in .eb-why { margin-top: 10px; }
 .eb-gear-fields .eb-why { grid-column: 1 / -1; margin: 0; }
 .eb-gear-fields label { min-width: 0; }
-.eb-gear-fields textarea { width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid var(--eb-line-strong); border-radius: 7px; background: var(--eb-deep); color: var(--eb-text); font: 13px/1.4 var(--eb-mono); resize: vertical; }
+.eb-target, .eb-target > b, .eb-piece { grid-column: 1 / -1; }
+.eb-gear-in .eb-target { margin-top: 10px; }
+.eb-target > b { margin-top: 6px; font-size: 14px; }
+.eb-target > .eb-btn { justify-self: start; }
+.eb-piece { display: grid; grid-template-columns: minmax(130px, 2fr) minmax(0, 3fr) auto; align-items: end; gap: 8px; }
+.eb-piece .eb-btn { padding: 0; height: 36px; width: 36px; justify-content: center; }
 .eb-gear-fields input { min-width: 0; width: 100%; height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--eb-line-strong); background: var(--eb-deep); font: 13px var(--eb-mono); }
 .eb-gear-in h3 { margin: 20px 0 10px; font: 560 19px/1.2 var(--eb-serif); }
 .eb-starters button { display: flex; gap: 12px; align-items: center; min-height: 61px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--eb-line); background: var(--eb-raised); font-weight: 560; font-size: 14px; }
@@ -34,12 +39,15 @@
 .eb-spread input { width: 41px; padding: 0 3px; text-align: center; appearance: textfield; }
 .eb-spread input::-webkit-inner-spin-button { appearance: none; }
 @media (pointer: coarse) {
-  .eb-start-gear, .eb-gear select, .eb-gear-fields select, .eb-spread input { min-height: 44px; }
+  .eb-start-gear, .eb-gear select, .eb-gear-fields select, .eb-gear-fields input, .eb-piece .eb-btn, .eb-spread input { min-height: 44px; }
   .eb-spread input { width: 44px; }
 }
 @media (max-width: 520px) {
   .eb-gear-in { padding: 14px; }
   .eb-gear-fields { grid-template-columns: 1fr; }
+  .eb-piece { grid-template-columns: 1fr auto; }
+  .eb-piece > label:first-child { grid-column: 1 / -1; }
+  .eb-piece .eb-btn { width: 44px; }
   .eb-starters { gap: 7px; }
   .eb-starters button { padding: 6px; gap: 7px; font-size: 13px; }
   .eb-gear-sign { width: 32px; }
@@ -54,8 +62,10 @@
 .eb-plays { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 12px; }
 .eb-mode, .eb-condition, .eb-extra, .eb-extra label, .eb-plays .eb-duration span { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .eb-plays label { font-size: 12.5px; color: var(--eb-dim); }
-.eb-mode label, .eb-condition label { display: grid; align-items: center; grid-template-columns: 68px minmax(0, 1fr); flex: 1; min-width: 0; }
+.eb-mode label, .eb-condition label { display: grid; align-items: center; flex: 1; min-width: 0; }
 .eb-mode label { grid-template-columns: 45px minmax(0, 1fr); font-weight: 580; font-size: 13px; color: var(--eb-text); }
+.eb-condition { align-items: end; }
+.eb-condition label { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .eb-plays .eb-btn { justify-content: center; flex: none; height: 36px; padding: 0 9px; font-size: 13px; }
 .eb-mode .eb-btn { min-width: 63px; color: var(--eb-accent); }
 .eb-mode .eb-btn[aria-pressed=true] { border-color: var(--eb-accent); }

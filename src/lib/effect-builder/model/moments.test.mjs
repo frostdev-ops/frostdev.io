@@ -4,11 +4,12 @@ import fs from 'node:fs';
 import { unzipSync } from 'fflate';
 import { Somebody, HIPS } from '../engine/figure.ts';
 import { rehearse } from '../ui/scene.ts';
+import { newTarget, itemOf } from '../ui/item.ts';
 import * as m from './index.ts';
 import { library, load, needsLibrary } from './testlib.mjs';
 
 // Reference downloads made by Glimmer. Zip metadata is different on each machine.
-for (const name of ['feathers', 'guard', 'healer', 'on-foot', 'three', 'together']) {
+for (const name of ['feathers', 'guard', 'healer', 'on-foot', 'three', 'together', 'one-piece']) {
   test('same project and every exported byte as Glimmer for ' + name, needsLibrary, async () => {
     const read = (file) => fs.readFileSync(new URL('./fixtures/moments/' + name + '/' + file, import.meta.url), 'utf8');
     const { item, kind, ...pieces } = JSON.parse(read('item.json'));
@@ -55,6 +56,9 @@ test('unreadable conditions never become unconditional plays', needsLibrary, () 
     { when: 'hit', min: 2147483648 }, { when: 'jump', cooldown: 2147483648 }];
   const { project, problems } = m.readProject(library, { format: 4, steps: bad.map((moment) => ({ use: 'hit-spark', moment })) });
   assert.equal(problems.length, bad.length);
+  const wing = m.fromText(library, 'hit-spark on=wing');
+  assert.equal(wing.project.steps.length, 0);
+  assert.match(wing.problems[0].message, /on=back/);
   assert.equal(project.steps.length, 0);
   assert.deepEqual(m.readMoment({ when: ['mine:bell'], while: ['not mine:busy'], until: 'mine:safe-start', for: 600000 }),
     { while: 'not mine:busy', when: 'mine:bell', for: 600000, until: 'mine:safe-start' });
@@ -82,6 +86,40 @@ test('phrases describe the item, the change and the actual percentage', () => {
   assert.equal(m.momentLabel('glider', { while: ['worn', 'not health<7'] }), 'While the wing is open and health is at least 7%');
   assert.equal(m.momentLabel('daggers', { when: 'mana<52-end' }), 'When mana returns to 52%');
   assert.equal(m.phrase('helmet', 'my-mod:fire_walk-start'), 'fire walk begins');
+});
+
+test('game names, internal names and IDs give the same keys as the desktop', needsLibrary, () => {
+  for (const exact of ['1234567890', '0x499602D2', 'Armor_T0_Example_Chest', 'game:Example Coat', '']) {
+    assert.equal(m.gameKey('  ' + exact + ' '), exact);
+  }
+  for (const title of ['Example Coat', 'Example', 'Example_2 Coat', '0x', '0x123Z']) assert.equal(m.gameKey(title), 'game:' + title);
+  const project = m.addStep(m.newProject('Coat'), 'hit-spark', { on: 'chest' }).project;
+  const game = m.exportGear(library, project, m.gameKey('Example Coat'), 'chest', { game: 'Example Coat' });
+  assert.equal(game.range, '^0.1.3');
+  assert.match(game.readme, /^For every piece named Example Coat\.\n/);
+  assert.ok(JSON.parse(game.file.text).gear['game:Example Coat']);
+  const target = newTarget();
+  target.item = { game: true, name: '  game:Example Coat  ' };
+  assert.deepEqual(itemOf(target, 'chest'), { name: 'game:Example Coat', game: 'Example Coat' });
+  const weapon = m.addStep(m.newProject('Sword'), 'hit-spark', { on: 'weapon' }).project;
+  for (const key of ['0xABC9', '12345', 'Example_Sword']) {
+    target.item.name = '  ' + key + ' ';
+    const { name, ...extra } = itemOf(target, 'weapon');
+    const out = m.exportGear(library, weapon, name, 'weapon', extra);
+    assert.equal(out.readme.split('\n')[0], 'For ' + key + '.');
+    assert.ok(JSON.parse(out.file.text).gear[key]);
+    assert.equal(out.vfx, null);
+  }
+  const picked = m.exportGear(library, project, 'Armor_T0_Example_Chest', 'chest', { game: 'Example Coat' });
+  assert.equal(picked.readme.split('\n')[0], 'For Example Coat (Armor_T0_Example_Chest).');
+});
+
+test('a contradiction gives a hint, including non-overlapping thresholds and the glider being closed', () => {
+  assert.match(m.momentWarning('glider', { while: ['worn', 'not gliding'] }), /wing/);
+  assert.match(m.momentWarning('glider', { while: 'worn', when: 'land' }), /you land/);
+  assert.match(m.momentWarning('set', { while: 'not worn' }), /set is no longer complete/);
+  assert.match(m.momentWarning('boots', { while: ['not mana<40', 'mana<30'] }), /no room/);
+  assert.equal(m.momentWarning('boots', { while: ['mana<40', 'not mana<30'] }), undefined);
 });
 
 test('Try it repeats only its group and refreshes the timer without rewinding or editing the project', needsLibrary, () => {

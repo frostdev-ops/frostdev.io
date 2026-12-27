@@ -1,5 +1,5 @@
 import type { Moment, Step } from '../types.ts';
-import { WORDS, customWord, listOfWords, momentLabel, phrase, shortWords, takesDamage } from '../model/moments.ts';
+import { WORDS, customWord, listOfWords, momentLabel, momentWarning, phrase, shortWords, takesDamage } from '../model/moments.ts';
 import { h, pressed, signButton } from './dom.ts';
 import type { Binder } from './panel.ts';
 import type { Studio } from './state.ts';
@@ -45,7 +45,7 @@ export function plays(studio: Studio, all: Binder, step: () => Step, tryIt: () =
       const title = i ? label + ' ' + (i + 1) : label;
       const select = h('select', { 'aria-label': title },
         (empty || words.length > 1) && option('', words.length > 1 ? 'Remove' : empty!),
-        list.map((w) => option(w, show(w))), word && !list.includes(word) && option(word, show(word)),
+        list.map((w) => option(w, show(w))), word && word !== 'not worn' && !list.includes(word) && option(word, show(word)),
         !damage && option('+', 'From my mod…'));
       select.value = word;
       const more = h('div', { class: 'eb-extra' });
@@ -112,5 +112,7 @@ export function plays(studio: Studio, all: Binder, step: () => Step, tryIt: () =
     choice('while', 'Only while', 'Any time');
   } else if (m.while) choice('while', 'While');
   if (m.while || m.when) panel.append(h('p', { class: 'eb-why' }, momentLabel(kind, m)));
+  const warning = momentWarning(kind, m);
+  if (warning) panel.append(h('p', { class: 'eb-hint', role: 'status' }, warning));
   return panel;
 }

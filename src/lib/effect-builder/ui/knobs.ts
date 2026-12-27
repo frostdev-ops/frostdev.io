@@ -114,8 +114,10 @@ function emptyPanel(studio: Studio): Panel {
 export function knobs(studio: Studio, pictures: Pictures, o: GearActions & { shelf(tab: PartsTab): void; unfolded(): void }): HTMLElement {
   const node = h('aside', { class: 'eb-knobs', 'aria-label': 'Settings' });
   let panel: Panel | null = null;
+  let shown: string | null = null;
   let last = '';
   const draw = () => {
+    shown = studio.chosen;
     const { step, opened, part: at, acting } = studio, moves = moveShape(studio);
     const used = step && studio.usedBy(step);
     const shaderOf = studio.layer?.shader;
@@ -137,7 +139,8 @@ export function knobs(studio: Studio, pictures: Pictures, o: GearActions & { she
   };
   const later = perFrame(draw);
   studio.on('project', later);
-  studio.on('choice', later);
+  // An edit just after Duplicate must already address the copy, even on a slow frame.
+  studio.on('choice', () => shown === studio.chosen ? later() : draw());
   // what the settings are goes along with the marker
   studio.on('time', () => studio.keying.recording && later());
   draw();

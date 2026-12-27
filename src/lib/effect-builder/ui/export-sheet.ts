@@ -4,7 +4,7 @@ import { advise } from '../model/advice.ts';
 import type { Problem } from '../model/block.ts';
 import { exportLibrary, MOMENTS_RANGE, zipLibrary, type Way } from '../model/export-library.ts';
 import { COPY_FILES, exportGear, GEAR_TYPES, projectDependency, PROJECT_FILES, zipGear } from '../model/export-gear.ts';
-import { WORDS } from '../model/moments.ts';
+import { itemFields, itemOf } from './item.ts';
 import type { GearType } from '../model/gear.ts';
 import { inline } from '../model/format.ts';
 import { options } from './gear.ts';
@@ -142,44 +142,26 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
     ];
   }
 
-  const item = h('input', { type: 'text', maxlength: 256, spellcheck: 'false', autocomplete: 'off', placeholder: 'ember-blade', 'aria-label': 'Item name' });
   const kind = h('select', { 'aria-label': 'Item type' }, options(GEAR_TYPES));
-  const nameLabel = h('span'), example = h('p', { class: 'eb-why' });
-  const suggested = h('datalist', { id: 'eb-types' }, WORDS.types.map((value) => h('option', { value })));
-  const pieces = h('textarea', { rows: 2, spellcheck: 'false', placeholder: 'swan-hood, swan-coat, swan-boots' });
-  const need = h('input', { type: 'number', min: 1, step: 1, placeholder: 'All' });
-  const titles = h('span'), members = h('label', {}, titles, pieces), count = h('label', {}, 'Pieces needed', need);
-  const fields = h('div', { class: 'eb-gear-fields' }, h('label', {}, nameLabel, item), h('label', {}, 'Item type', kind), members, count, example, suggested);
+  const target = h('div', { class: 'eb-gear-fields eb-target' });
+  const fields = h('div', { class: 'eb-gear-fields' }, h('label', {}, 'Item type', kind), target);
   head.append(fields);
-  item.addEventListener('input', drawPage);
-  for (const input of [pieces, need]) input.addEventListener('input', drawPage);
   kind.addEventListener('change', () => {
-    studio.itemKind = kind.value as GearType;
+    studio.target.kind = kind.value as GearType;
+    studio.touched();
+    itemFields(target, studio.target, studio.itemKind, drawPage);
     drawPage();
   });
-  studio.on('arrived', () => { item.value = pieces.value = need.value = ''; });
+  it.node.addEventListener('close', () => fill(target));
   function forGear(): Child {
-    const set = kind.value === 'set', type = kind.value === 'type';
-    nameLabel.textContent = set ? 'Set name' : type ? 'Armor type' : 'Item name';
-    item.setAttribute('aria-label', nameLabel.textContent);
-    item.placeholder = set ? 'swan' : type ? 'Healer' : kind.value === 'glider' ? 'swan-glider' : 'ember-blade';
-    if (type) item.setAttribute('list', suggested.id);
-    else item.removeAttribute('list');
-    members.hidden = !set && !type;
-    count.hidden = !set;
-    titles.textContent = set ? 'Pieces in the set' : 'Your own pieces (optional)';
-    example.textContent = set ? 'Separate names with commas. Leave the number blank to require the whole set.'
-      : type ? 'Pick a type or name your own. You can add pieces like swan-coat or swan-*.'
-      : 'Use a name, a pattern like swan-* or a place like slot:head.';
-    const out = exportGear(library, studio.project, item.value, kind.value as GearType, {
-      pieces: pieces.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean), need: need.value ? need.valueAsNumber : null,
-    });
+    const { name, ...options } = itemOf(studio.target, studio.itemKind);
+    const out = exportGear(library, studio.project, name, studio.itemKind, options);
     if (typeof out === 'string') return h('p', { class: 'eb-hint', role: 'status' }, out);
     return [
       h('div', { class: 'eb-zip' }, h('div', {}, h('b', {}, out.vfx ? 'Kiln alone' : 'With GlimmerFX'), h('p', {}, out.why)), saveButton('Download the zip', () => zipGear(out, o.load))),
       h('p', {}, COPY_FILES, out.vfx ? ' Keep the license.' : ' Keep any license.'),
       out.vfx ? [
-        h('p', {}, 'Add vfx to the visual of ', h('code', {}, item.value.trim()), ' and keep its other fields.'),
+        h('p', {}, 'Add vfx to the visual of ', h('code', {}, name.trim()), ' and keep its other fields.'),
         codeBlock('In the item’s block', `"visual": ${inline({ vfx: out.vfx })}`),
       ] : [
         codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${out.range}"`),
@@ -233,7 +215,10 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
   return {
     ...it,
     open(wanted) {
-      if (worn()) kind.value = studio.itemKind;
+      if (worn()) {
+        kind.value = studio.itemKind;
+        itemFields(target, studio.target, studio.itemKind, drawPage);
+      }
       if (wanted) way = wanted;
       else if (worn()) {
         way = 'gear';

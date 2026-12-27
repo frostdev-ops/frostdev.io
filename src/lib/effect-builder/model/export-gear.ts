@@ -72,9 +72,15 @@ function oneBlock(library: Library, project: Project, kind: GearType): Made | st
   return made.length === 1 ? made[0] : why;
 }
 
+/** The page has no game catalog. Leave exact keys alone and mark a name as the one players see. */
+export function gameKey(text: string): string {
+  const s = text.trim();
+  return !s || s.startsWith('game:') || /^(?:\d+|0x[\da-fA-F]+)$/.test(s) || (s.includes('_') && !/\s/.test(s)) ? s : 'game:' + s;
+}
+
 /** The files in a mod and the lines the author adds. Keep these texts in step with glimmer-doc/gear.rs. */
 export function exportGear(library: Library, project: Project, name: string, kind = itemType(project),
-  { pieces = [], need = null }: { pieces?: string[]; need?: number | null } = {}): GearExport | string {
+  { pieces = [], need = null, game }: { pieces?: string[]; need?: number | null; game?: string } = {}): GearExport | string {
   const prefix = kind === 'set' || kind === 'type' ? kind + ':' : '';
   name = name.trim();
   if (prefix && name.startsWith(prefix)) name = name.slice(prefix.length);
@@ -85,11 +91,12 @@ export function exportGear(library: Library, project: Project, name: string, kin
   if (kind === 'set' && (!pieces.length || (need !== null && (!Number.isInteger(need) || need < 1 || need > pieces.length)))) return 'List the pieces in the set and choose how many you need.';
   if (prefix && pieces.some(bad)) return 'Give each piece a name, such as swan-coat.';
   const item = prefix + name, slug = slugOf(project.name), steps = project.steps.filter((s) => !s.off);
-  const newer = !!prefix || kind === 'glider' || item.includes('*') || item.startsWith('slot:') || steps.some((s) => s.moment);
+  const title = prefix ? undefined : game;
+  const newer = !!prefix || kind === 'glider' || item.includes('*') || item.startsWith('slot:') || item.startsWith('game:') || steps.some((s) => s.moment);
   const range = newer ? MOMENTS_RANGE : GEAR_RANGE;
   if (!steps.some((s) => s.on)) return 'Choose what the effect sits on first.';
   if (steps.some((s) => !s.on)) return 'Choose Sits on for each step, or switch the other steps off.';
-  const made = newer ? 'This effect needs GlimmerFX 0.1.3.' : oneBlock(library, project, kind);
+  const made = newer ? 'This effect needs GlimmerFX 0.1.3.' : title !== undefined ? 'A game item needs GlimmerFX.' : oneBlock(library, project, kind);
   if (typeof made !== 'string') {
     const offset = at(made.steps[0].step);
     // Zero would leave the axe's light 80 cm up.
@@ -117,7 +124,9 @@ ${inline({ visual: { vfx } })}
   if (kind === 'type' && pieces.length) data.types = { [name]: pieces };
   const file = { path, text: pretty(data) + '\n' };
   const csharp = `Fx.AddFile("${path}");` + (newer ? '' : `\nFx.Wear("${item}", "${sequence}");`);
-  const readme = `${made}
+  const about = title === undefined ? '' : item.startsWith('game:') ? `For every piece named ${title}.\n`
+    : item === title ? `For ${item}.\n` : `For ${title} (${item}).\n`;
+  const readme = `${about}${made}
 ${COPY_FILES} Keep any license.
 In kiln.mod.json add "${library.id}": "${range}" under dependencies. If your mod has no kiln.mod.json, add this to an ItemGroup of your project file instead:
 ${projectDependency(library.id, range)}

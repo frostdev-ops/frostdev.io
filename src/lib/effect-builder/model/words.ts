@@ -85,7 +85,10 @@ function readStep(library: Library, line: string, problems: Problem[]): Said | n
     const wrong = (why: string) => warn(problems, `"${short(`${said.name} ${part}`)}": ${why}`);
     if (word === 'on') {
       if (isPart(value)) said.on = value;
-      else wrong('choose a part such as on=weapon or on=head.');
+      else if (value === 'wing') {
+        wrong('use on=back to put the effect under the glider.');
+        return null;
+      } else wrong('choose a part such as on=weapon or on=head.');
     } else if (word === 'tint') {
       const tint = tintOf(library, value);
       if (tint) said.tint = tint;

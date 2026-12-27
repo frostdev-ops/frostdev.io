@@ -26,6 +26,29 @@ export function momentLabel(kind: GearType, m?: Moment): string {
   if (m?.while) return 'While ' + listOfWords(m.while).map((word) => phrase(kind, word)).join(' and ');
   return 'All the time';
 }
+
+/** Explain combinations that cannot happen without losing the author's work in progress. */
+export function momentWarning(kind: GearType, m: Moment): string | undefined {
+  const states = listOfWords(m.while), has = (s: string) => states.includes(s);
+  const open = kind === 'glider' && has('worn');
+  if (has('not worn')) return `This item has to be shown. Choose When ${phrase(kind, 'unequip')} instead.`;
+  if (open && has('not gliding')) return 'The wing can’t be open with your feet on the ground. Remove one of these conditions.';
+  for (const word of states) {
+    if (!word.startsWith('not ')) continue;
+    const other = word.slice(4);
+    if (has(other)) return `You can’t have both “${phrase(kind, word)}” and “${phrase(kind, other)}”. Remove one.`;
+    const [what, low] = other.split('<');
+    if (low && states.some((s) => s.startsWith(what + '<') && Number(s.split('<')[1]) <= Number(low)))
+      return `These limits leave no room for ${what}. Raise the upper limit.`;
+  }
+  for (const event of listOfWords(m.when)) {
+    if ((event === 'land' && (open || has('gliding') || has('airborne') || has('falling'))) ||
+        (event === 'unequip' && has('worn')) || (event === 'gliding-end' && open) ||
+        (event.endsWith('-end') && has(event.slice(0, -4))) || (event.endsWith('-start') && has('not ' + event.slice(0, -6))))
+      return `This can’t play when ${phrase(kind, event)}. Change or clear Only while.`;
+  }
+}
+
 const state = (s: string) => Object.hasOwn(WORDS.states, s) || /^(health|stamina|mana)<[1-9]\d?$/.test(s) || customWord(s);
 function event(s: string): boolean {
   if (Object.hasOwn(WORDS.when, s) || customWord(s)) return true;

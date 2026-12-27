@@ -2,6 +2,7 @@
 import type { Layer, Library, Light, Motion, Picture, Project, Step } from '../types.ts';
 import { effectNamed, sequenceNamed } from '../model/library.ts';
 import type { GearType } from '../model/gear.ts';
+import { newTarget, type Target } from './item.ts';
 import type { Rehearsal } from './scene.ts';
 import { itemType } from '../model/export-gear.ts';
 import { addStep, copyStep, effectOf, History, keysLostBy, layersOf, newProject, openStep, ownOf, removeStep, renameProject, setLayer, setLight, updateStep, type Row, type StepChange, type Used } from '../model/project.ts';
@@ -76,12 +77,12 @@ export class Studio {
   swing = false;
   trying: Rehearsal | null = null;
   // The export target is a choice for this visit. It stays out of files and links.
-  #kinds = new WeakMap<Project, GearType | null>();
-  get itemKind(): GearType { return this.#kinds.get(this.project) ?? itemType(this.project); }
-  set itemKind(kind: GearType) {
-    this.#kinds.set(this.project, kind);
-    this.touched();
+  #targets = new WeakMap<Project, Target>();
+  get target(): Target {
+    if (!this.#targets.has(this.project)) this.#targets.set(this.project, newTarget());
+    return this.#targets.get(this.project)!;
   }
+  get itemKind(): GearType { return this.target.kind ?? itemType(this.project); }
   #history: History;
   #heard: { [K in keyof Events]?: ((value: Events[K]) => void)[] } = {};
 
@@ -130,7 +131,7 @@ export class Studio {
   }
   /** Changes with the same key, one after the other, are one step back. false: it was not taken, because a project has an end: what is over it would
       be gone when the project is opened again. */
-  change(next: Project, key: string | null = null, kind = this.#kinds.get(this.project)): boolean {
+  change(next: Project, key: string | null = null, target = this.target): boolean {
     if (next === this.project) return true;
     const full = tooMuch(this.project, next);
     if (full) {
@@ -139,7 +140,7 @@ export class Studio {
       this.touched();
       return false;
     }
-    if (kind) this.#kinds.set(next, kind);
+    this.#targets.set(next, target);
     this.#history.set(next, key);
     this.#changed();
     return true;
@@ -183,14 +184,14 @@ export class Studio {
     this.touched();
   }
   /** Another project in the place of this one. Undo brings the old one back. */
-  replace(project: Project, kind: GearType | null = null): void {
+  replace(project: Project, target = newTarget()): void {
     this.swing = false;
     this.chosen = project.steps[0]?.id ?? null;
     this.opened = false;
     this.alone = 'all';
     this.acting.pick = this.acting.open = null;
     this.#history.close();
-    this.change(project, null, kind);
+    this.change(project, null, target);
     this.#history.close();
     this.#tell('arrived', project);
   }

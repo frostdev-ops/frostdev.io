@@ -4,6 +4,7 @@ import { forItem, groupOf, ITEM_TYPES, PARTS, wear, weaponOf, WEAPONS, type Gear
 import { readProject } from '../model/share.ts';
 import { addStep, newProject } from '../model/project.ts';
 import { plays } from './moments.ts';
+import { itemFields, newTarget } from './item.ts';
 import { fitStarter, spread, startOf } from '../model/spread.ts';
 import { stageOf, withStage } from '../model/staging.ts';
 import { round } from '../model/values.ts';
@@ -24,12 +25,15 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
   const kind = h('select', { 'aria-label': 'What is it?' }, options(ITEM_TYPES)), model = h('select', { 'aria-label': 'Plain model' });
   const list = h('div', { class: 'eb-starters' }), error = h('p', { class: 'eb-why', role: 'alert' });
   const title = 'For a weapon or armor';
+  let target = newTarget();
+  const fields = h('div', { class: 'eb-gear-fields eb-target' });
   const panel = sheet(root, title, 'eb-gear-sheet', h('div', { class: 'eb-gear-in' },
     h('div', { class: 'eb-gear-fields' }, h('label', {}, 'What is it?', kind), h('label', {}, 'Plain model', model)),
+    fields,
     h('p', { class: 'eb-why' }, 'To use your own model or one from the game, open this project in ', place.desktop ? h('a', { href: place.desktop, target: '_blank', rel: 'noopener' }, 'Glimmer for desktop') : 'Glimmer for desktop', '.'),
     h('h3', {}, 'Pick a starter'), list, h('p', { class: 'eb-why' }, 'This opens a new project. Undo brings you back.'), error));
   let ticket = 0;
-  panel.node.addEventListener('close', () => ++ticket);
+  panel.node.addEventListener('close', () => { ++ticket; fill(fields); });
 
   async function start(name: string) {
     const mine = ++ticket, item = model.value as Item, type = kind.value as GearType;
@@ -38,7 +42,7 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
     if (type === 'glider') {
       const glide = addStep(newProject('Feathers'), 'aura-feathers', { on, moment: { while: 'gliding' } });
       const next = forItem(withStage(glide.project, { sky, ground }), item);
-      studio.replace(spread(next, studio.library, glide.id), type);
+      studio.replace(spread(next, studio.library, glide.id), target);
       panel.close();
       ready();
       return;
@@ -56,7 +60,7 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
         const [first] = next.steps;
         next = spread({ ...next, name, steps: [first], own: { [first.use]: next.own[first.use] } }, studio.library, first.id);
       }
-      studio.replace(forItem(withStage(next, { sky, ground }), item), type === 'set' || type === 'type' ? type : null);
+      studio.replace(forItem(withStage(next, { sky, ground }), item), target);
       panel.close();
       ready();
     } catch {
@@ -73,12 +77,14 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
   };
   const choose = () => {
     const k = kind.value as GearType;
+    target.kind = k === 'set' || k === 'type' || k === 'glider' ? k : undefined;
+    itemFields(fields, target, k);
     fill(model, options(k === 'weapon' ? weapons : k === 'type' || k === 'set' ? { chest: 'Chest' } : { [k]: k === 'heavy' ? 'Two-handed axe' : ITEM_TYPES[k] }));
     show();
   };
   kind.addEventListener('change', choose);
   model.addEventListener('change', show);
-  return h('button', { type: 'button', class: 'eb-start-gear', on: { click: () => { choose(); panel.open(); } } }, icon('sword'), title, icon('next'));
+  return h('button', { type: 'button', class: 'eb-start-gear', on: { click: () => { target = newTarget(); choose(); panel.open(); } } }, icon('sword'), title, icon('next'));
 }
 
 export interface GearActions { swing(): void; look(id: string): void; tryIt(): void }

@@ -1,0 +1,10 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"one-piece": ["aura-motes on=chest"], "one-piece-2": ["aura-shield on=chest"]},
+  "gear": {
+    "Armor_T0_Example_Chest": [
+      {"play": "one-piece", "while": "worn"},
+      {"play": "one-piece-2", "when": "hit", "for": 3000, "cooldown": 500}
+    ]
+  }
+}
