@@ -139,6 +139,7 @@ export function knobs(studio: Studio, pictures: Pictures, o: GearActions & { she
   };
   const later = perFrame(draw);
   studio.on('project', later);
+  studio.on('preview', later);
   // An edit just after Duplicate must already address the copy, even on a slow frame.
   studio.on('choice', () => shown === studio.chosen ? later() : draw());
   // what the settings are goes along with the marker

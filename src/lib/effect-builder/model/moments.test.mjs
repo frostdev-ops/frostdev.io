@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { unzipSync } from 'fflate';
+import { parse } from 'jsonc-parser';
 import { Somebody, HIPS } from '../engine/figure.ts';
 import { rehearse } from '../ui/scene.ts';
 import { newTarget, itemOf } from '../ui/item.ts';
@@ -46,6 +47,24 @@ test('unordered conditions, first spelling, explicit zero and separate clocks, e
   assert.equal(muted.format, 4);
   assert.equal(m.removeStep(muted, 's6').format, 3);
   assert.equal(m.exportGear(library, muted, 'dawn', 'bow').file.text, m.exportGear(library, m.removeStep(muted, 's6'), 'dawn', 'bow').file.text);
+});
+
+test('moving the start of each group keeps the keys and shares motion and block files', needsLibrary, () => {
+  const keys = { size: [{ at: 0, to: 1 }, { at: 130, to: 2 }] };
+  const first = m.addStep(m.newProject('Sparks'), 'hit-spark', { at: 700, on: 'head', moment: { when: 'jump' } });
+  const { project, name } = m.openStep(first.project, library, first.id);
+  const own = m.addLayer(project, name, m.newLayer(library), Infinity, 'sparks');
+  const second = m.addStep(own, name, { at: 310, on: 'head', moment: { when: 'land' } });
+  const keyed = m.setStepKeys(m.setStepKeys(second.project, first.id, keys), second.id, keys);
+  const out = m.exportGear(library, keyed, 'dawn');
+  const json = JSON.parse(out.file.text);
+  assert.deepEqual(Object.keys(parse(out.blocks.text).vfx), [name]);
+  assert.deepEqual(Object.keys(json.effects), [name]);
+  assert.deepEqual(Object.values(json.motions), [keys]);
+  assert.deepEqual(json.sequences.sparks, json.sequences['sparks-2']);
+  assert.match(json.sequences.sparks[0], /motion=/);
+  assert.doesNotMatch(json.sequences.sparks[0], / at=/);
+  assert.deepEqual(keyed.steps.map((s) => s.at), [700, 310]);
 });
 
 test('unreadable conditions never become unconditional plays', needsLibrary, () => {

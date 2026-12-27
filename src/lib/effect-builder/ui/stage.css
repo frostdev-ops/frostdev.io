@@ -33,6 +33,12 @@
 .eb-looking b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 620; font-size: 13.5px; }
 .eb-looking .eb-btn { height: 30px; }
 .eb-looking .eb-only { width: 30px; }
+/* On a phone that second line of tools would cover the figure's face and chest. */
+@container eb-stage (max-width: 560px) {
+  .eb-trying { gap: 2px; padding-left: 10px; }
+  .eb-trying small { font-size: 13px; color: var(--eb-text); }
+  .eb-trying b { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
 
 .eb-middle-say { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; pointer-events: none; }
 .eb-middle-say > * { pointer-events: auto; }

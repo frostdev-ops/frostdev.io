@@ -373,9 +373,9 @@ export class Studio {
 
   // ---- only looking ------------------------------------------------------------------------------------------------------------
   look(name: string): void {
-    this.trying = null;
     const sequence = sequenceNamed(this.library, name) !== undefined;
     if (!sequence && !effectNamed(this.library, name)) return;
+    this.trying = null;
     const project = sequence ? fromText(this.library, name).project : addStep(newProject(name), name, newRow(this.library, effectOf(this.project, this.library, name))).project;
     const on = this.step?.on ?? this.project.steps.find((s) => s.on)?.on;
     this.preview = { name, sequence, project: on ? project.steps.reduce((p, s) => updateStep(p, s.id, { on }), project) : project };

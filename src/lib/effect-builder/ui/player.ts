@@ -166,6 +166,8 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
       else {
         const next = rehearse(library, studio.project, step, studio.itemKind, active);
         if (typeof next === 'string') return studio.note({ kind: 'warn', text: next });
+        studio.endPreview();
+        trying = null;
         studio.swing = false;
         studio.trying = next;
         if (active) {

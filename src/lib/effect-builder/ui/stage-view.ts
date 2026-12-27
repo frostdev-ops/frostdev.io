@@ -51,7 +51,7 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
         h('button', { type: 'button', class: 'eb-btn eb-light', on: { click: () => o.add(preview.name) } }, icon('plus'), 'Add'),
         signButton('close', 'Back to your effect', () => studio.endPreview(), { class: 'eb-btn eb-only' })));
     } else if (studio.trying && step) {
-      fill(which, h('div', { class: 'eb-looking' }, h('span', {}, h('small', {}, 'Trying'), h('b', {}, momentLabel(studio.itemKind, step.moment))),
+      fill(which, h('div', { class: 'eb-looking eb-trying' }, h('span', {}, h('small', {}, 'Trying'), h('b', {}, momentLabel(studio.itemKind, step.moment))),
         signButton('close', 'Back to your effect', () => { studio.trying = null; studio.touched(); }, { class: 'eb-btn eb-only' })));
     } else if (opened && step) {
       const part = studio.part === 'light' ? 'light' : (studio.rows[studio.part]?.name ?? 'layer');
