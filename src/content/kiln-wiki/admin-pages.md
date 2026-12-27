@@ -17,7 +17,7 @@ data, modpack), **Backups** (backups, saves) and **Settings**.
 | Page | What you can do |
 |---|---|
 | Players | who's online, rights, health; teleport, give items, heal, god mode, kill, inventory, message; level, XP, skill points |
-| Map | live players, waypoints, graves, enemies and zones; teleport or protect an area. Since 0.2.0-dev.33.17, **Show graves on the map** hides them, and **Clear graves** takes the graves so far off your map (the tombstones in the game stay) |
+| Map | live players, waypoints, graves, enemies and zones; teleport or protect an area. Since 0.2.0-dev.33.17, turning off **Show graves on the map** hides them, and **Clear graves** takes the graves so far off your map (the tombstones in the game stay) |
 | Zones | who may build, break, dig, loot, craft or interact in an area; keeps a sphere or box in its existing shape when saved |
 | Items | search; give to a player or drop in the world |
 | Spawn | choose a named creature from the picker, spawn it by a player or at a position; remove it. **Seen near players** lists what is around the selected player and stays put while they move |

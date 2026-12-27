@@ -491,8 +491,8 @@ plan instead of the mods' current registry edits (`--clear` ends it), and, since
 ([Registries](/kiln/wiki/registries#other-loaders-packages-conflicts-and-effect-replay)). The launcher's Conflicts page shows both.
 
 On Linux, `kilnctl update myserver` stops the server, backs up the save, updates the game through SteamCMD, says
-whether Kiln knows the new build, and starts the server again. Since 0.2.0-dev.33.39 it also starts it again after a
-failed update when nothing of the game was changed.
+whether Kiln knows the new build, and restarts a server that was running. Since 0.2.0-dev.33.39 it should also restart
+that server after a failed update if the game files were unchanged. This has not been tried with a real failed download.
 
 ## Updating Kiln
 
@@ -517,7 +517,7 @@ With the server pack:
 1. Stop the server.
 2. Delete `dinput8.dll` and the `kiln` folder. To keep your mods' saved data, copy `kiln/data` (and `kiln/config` for
    their settings) somewhere first.
-3. Start the server. It runs vanilla; your savegame isn't touched.
+3. Start the server only if you are ready to play without mods. Saving the world can remove modded items and buildings.
 
 With kilnctl: `kilnctl bundle uninstall --dir ~/srv/enshrouded/myserver`. It removes Kiln's files and puts back
 whatever it replaced, byte for byte (another loader's `dinput8.dll` too). The `kiln` folder stays with your mods,

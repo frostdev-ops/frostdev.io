@@ -1,7 +1,7 @@
 ---
 title: "Server characters"
 nav: "Server characters"
-description: "Give everyone a fresh start on your Enshrouded server and let them keep what they earn there."
+description: "Start with the characters your players bring or give everyone a fresh start. Keep their progress on your server."
 status: "works"
 updated: "2026-12-27"
 ---
@@ -12,8 +12,12 @@ updated: "2026-12-27"
 
 ## Your server already has players: keep what they have
 
-1. Stop the server and back up its world and Kiln data.
-2. Save this file as `kiln/config/character-profiles/keep-everything.json`. Write out all ten parts: a part you leave out follows `fresh` and is reset.
+Use this setup when you first turn on server characters. It accepts what players bring, including edits. It has not been checked in a real game yet. Try it with one character on a copy of the server first.
+
+**What stays behind.** A server character starts without the mod quests, world-specific values, extra storage and per-item data that mods kept for that character on this server. The explored map stays on the player's PC. Only the player's own Kiln can send mod data that travels with the character, and only on that first join. If `kiln/config/characters.json` has `"importProgress": false`, the server refuses this profile at join.
+
+1. Stop the server and back up its world, `kiln/data` and `kiln/config`. Ask players to back up their local characters before joining.
+2. Save this file as `kiln/config/character-profiles/keep-everything.json`. Include all ten parts. A missing part follows `fresh`, which keeps only appearance.
 
 ```json
 {
@@ -46,13 +50,15 @@ updated: "2026-12-27"
 }
 ```
 
-4. Start the server and check `kiln/logs/kiln.log` for `server-characters: enabled`. At a player's first join the log says `server-characters: created`, with `keep-everything`, the character's level and `Applied` behind each part.
+4. Start the server. Before anyone joins, check `kiln/logs/kiln.log` for `server-characters: enabled, profile keep-everything, mode persist, key character`. At each character's first join, look for `server-characters: created`, the profile name, the level and `Applied` for every part. When the player rejoins, look for `server-characters: resumed`.
 
 At that first join the server takes the character as the player brings it, and from then on plays its own copy. Leave `mode` on `persist`: with `everyJoin` it would take the player's own file again at each join.
 
-`keep` cannot bring over what Kiln mods had stored for this character on this server before (progress of a mod's quests, values that belong to the world, items in a mod's extra storage, data a mod keeps on one item). The explored map stays on the player's PC. A character that was never saved is refused, and so is one with a skill the server doesn't have or with more skill points spent than the server grants. If your mods store such things, try one character on a copy of the server first.
+Save a new character once in a local world before joining. The server refuses a character without a complete save, with a skill the server lacks or with more skill points spent than the server grants.
 
-**Already started with `fresh` by mistake?** The players' own characters were not changed. Set up `keep-everything` as above, restart, and run `chars delete <player>` for each affected player while they are offline. What they did with that character since then is deleted with it. `fresh` also put their respawn point back to the start of the world.
+**Already started with `fresh` by mistake?** Changing the default profile leaves existing server characters alone. Deleting one loses its progress on this server, including its mod data and extra storage. If you want to keep that progress, leave the record in place.
+
+To start again from the player's local save, back up the server first. For the setup above with one record per character, set up `keep-everything` and restart. While the player is offline, run `chars list`, check the name, level and profile, then run `chars delete <key>` with the full key of just the affected character. Its next join uses the local save. The player may need to choose a respawn point again. With `"key": "account"`, one record covers the whole account.
 
 ## Turn it on with fresh
 

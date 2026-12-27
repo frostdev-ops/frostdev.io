@@ -6,7 +6,7 @@ status: "works"
 updated: "2026-12-27"
 ---
 
-**A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
+**Saving a modded world without its mods can permanently remove the blocks and items they added.**
 The game has no template for them without the mod. A backup lets you recover; it does not make that start safe.
 
 ## An unverified game version
@@ -35,7 +35,7 @@ Since 0.2.0-dev.32.8, the launcher warns and backs up before starts where Kiln's
 **Vanilla**, **Without mods**, an unverified build under `verified-only`, and a start that may ask the question.
 
 This is on by default. **Back up saves before Play when mods change** under **Settings**, **Game & Kiln**, **Games**
-switches it off (since 0.2.0-dev.33.2). With it off, **Play** makes no copy of your saves, so keep a backup of your own.
+switches it off (since 0.2.0-dev.33.2). With it off, the launcher skips this backup. Keep a copy of your own.
 
 The copy holds your saves **and Kiln's own records of each world**. On the **Saves** page, press **Backups** at the top to jump to the list and look for
 **before a start without mods** or **before an unverified start**. If the backup fails, the game does not start.
@@ -77,7 +77,7 @@ optional note, freeing up save slots without losing old runs:
 - **Restore** puts an archived world or character back into any free or occupied slot (automatically backing up anything
   it replaces first, and reminding you to keep local files if Steam Cloud prompts).
 
-If you use multiple mod sets, profiles can also opt into isolated per-profile saves under **Settings > Profiles**
+If you use multiple mod sets, profiles can also opt into isolated per-profile saves under **Settings** → **Mods & profiles** → **Profiles**
 ([Profiles and mods](/kiln/wiki/profiles#profiles)).
 
 ## Dedicated servers: backups before mods are off
@@ -104,5 +104,6 @@ not know still copies the world to `kiln/backups/new-build/` in the server folde
 Stop the server before restoring. On its **Backups** page choose the copy marked **before mods off**. The launcher checks
 the files, backs up what it replaces, and restores the save and Kiln records together. Start with mods again.
 
-A restore of a server backup works completely or changes nothing (since 0.2.0-dev.33.29). What it replaces is kept in a
-`before-restore` folder, which you can also restore from the **Backups** list (since 0.2.0-dev.33.31).
+Since 0.2.0-dev.33.29, Kiln unpacks a server archive before it replaces the live files. If a restore is interrupted,
+start through Kiln so it can check the files before opening the world. Since 0.2.0-dev.33.31 you can also restore
+the previous files from a `before-restore-...` folder on the **Backups** list.

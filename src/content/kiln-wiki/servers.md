@@ -107,7 +107,7 @@ read it again.
 ## Modpacks for your players
 
 On **Modpack**, build a zip of the mods players need (same mods, same file). It includes the other frameworks' mods
-players need too, such as EML data mods, and since 0.2.0-dev.33.40 EMF mods that say `"clients": "mod"`. Upload it anywhere reachable over https and
+players need too, such as EML data mods, and since 0.2.0-dev.33.40 enabled EMF mods that say `"clients": "mod"` and are not server-only. Upload it anywhere reachable over https and
 enter the address. Joining players' launchers then offer it. See [Join a modded server](/kiln/wiki/modpacks).
 
 ## Add a whole modpack
@@ -194,8 +194,8 @@ kilnctl report myserver       # a zip to send when something fails
 Keep it running: `systemctl --user enable --now kiln@myserver`.
 
 `kilnctl update myserver` stops the server, backs it up, updates the game, checks Kiln's support and restarts. Since
-0.2.0-dev.33.39 a failed update says what failed and starts the server again when nothing of the game was changed; a
-download that stopped halfway leaves it stopped and says what to run. On a new
+0.2.0-dev.33.39 it should restart a previously running server after a failure if the game files were unchanged.
+If the download stopped halfway, expect the server to stay stopped. Follow the instructions in the log. On a new
 build the default `ask` policy warns in the console and kiln.log and continues with mods. To opt out, set
 `"server": { "policy": "verified-only" }` in `kiln/kiln.json`; normal hooks and managed mods then stay off on an
 unverified build. See [Starts and backups](/kiln/wiki/backups).

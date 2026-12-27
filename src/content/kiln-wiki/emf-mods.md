@@ -80,8 +80,8 @@ not yet been seen on a real server or a rented one with players.
 
 - A mod whose own file says it is off at first is switched on, unless you already decided that in its settings.
 - EMF mods you put there by hand stay as they are.
-- A mod for players only says `"side": "client"` in its `mod.json`. It stays off the server, and Kiln says so. With
-  `"clients": "mod"` the server's list of mods for players names it.
+- A mod with `"side": "client"` in `mod.json` stays off the server. Kiln tells you why.
+- An enabled EMF mod on the server goes into the players' modpack if it says `"clients": "mod"` and is not server-only.
 
 <a id="mods-built-for-emf-063-to-068"></a>
 
