@@ -10,12 +10,12 @@ export const isPart = (on: unknown): on is On => typeof on === 'string' && Objec
 export const KINDS = { weapon: 'Weapon', shield: 'Shield', helmet: 'Helmet', chest: 'Chest', gloves: 'Gloves', legs: 'Legs', boots: 'Boots' };
 export type GearKind = keyof typeof KINDS;
 export const WEAPONS = {
-  sword: { name: 'Sword', tip: 0.94, start: 0.12, width: 0.075, depth: 0.022 },
-  dagger: { name: 'Dagger', tip: 0.35, start: 0.075, width: 0.055, depth: 0.018 },
-  greatsword: { name: 'Greatsword', tip: 1.5, start: 0.17, width: 0.11, depth: 0.035 },
+  sword: { name: 'Sword', tip: 0.94, start: 0.11, width: 0.086, depth: 0.032 },
+  dagger: { name: 'Dagger', tip: 0.35, start: 0.11, width: 0.086, depth: 0.032 },
   axe: { name: 'Axe', tip: 0.78, start: 0.5, width: 0.36, depth: 0.055 },
+  heavy: { name: 'Two-handed axe or hammer', tip: 1.05, start: 0.77, width: 0.36, depth: 0.055 },
   staff: { name: 'Staff', tip: 1.2, start: 0.08, width: 0.045, depth: 0.045 },
-  bow: { name: 'Bow', tip: 0.75, start: 0.07, width: 0.04, depth: 0.04 },
+  bow: { name: 'Bow', tip: 0.76, start: 0.07, width: 0.04, depth: 0.04 },
 };
 export type Weapon = keyof typeof WEAPONS;
 export type Item = Weapon | 'daggers' | Exclude<GearKind, 'weapon'>;
@@ -32,10 +32,10 @@ const ARMOR: Record<Exclude<GearKind, 'weapon'>, Socket[]> = {
 };
 export const plainItem = (id: string): Exclude<Item, 'daggers'> | null => {
   const name = id.slice(6);
-  return id.startsWith('plain:') && (Object.hasOwn(WEAPONS, name) || Object.hasOwn(ARMOR, name)) ? name as Exclude<Item, 'daggers'> : null;
+  return id.startsWith('plain:') && (Object.hasOwn(WEAPONS, name) || Object.hasOwn(ARMOR, name)) ? name as Weapon | keyof typeof ARMOR : null;
 };
 export function holds(item: Item): Actor['holds'] {
-  const sockets: Socket[] = item === 'daggers' ? ['right_hand', 'left_hand'] : item === 'bow' ? ['left_hand'] : Object.hasOwn(WEAPONS, item) ? ['right_hand'] : ARMOR[item as keyof typeof ARMOR];
+  const sockets: Socket[] = item === 'daggers' ? ['right_hand', 'left_hand'] : item === 'bow' || item === 'heavy' ? ['left_hand'] : Object.hasOwn(WEAPONS, item) ? ['right_hand'] : ARMOR[item as keyof typeof ARMOR];
   return sockets.map((s) => [s, 'plain:' + (item === 'daggers' ? 'dagger' : item)]);
 }
 export function weaponOf(actor?: Actor | null): Weapon {
@@ -58,8 +58,11 @@ export function socketsOf(on: On, actor: Actor | null): Socket[] {
 /** Dress the plain stand-in without changing a model or a file name that belongs to the desktop. */
 export function forItem(project: Project, item: Item): Project {
   const old = stageOf(project).caster, caster = old && old.model !== ANIMAL ? old : actorOf(PERSON);
-  const next = holds(item), rest = caster.holds.filter(([s, id]) => !next.some(([at]) => s === at) && !(plainItem(id) && ['right_hand', 'left_hand', 'left_arm'].includes(s) && next.some(([at]) => at === 'right_hand' || at === 'left_hand')));
-  return withStage(project, { caster: { ...caster, holds: [...rest, ...next] } });
+  const hand = item === 'daggers' || Object.hasOwn(WEAPONS, item);
+  // Armor follows the body's own places. Only a held model needs a separate entry in the file.
+  if (!hand && item !== 'shield') return withStage(project, { caster });
+  const rest = caster.holds.filter(([s]) => hand ? s !== 'right_hand' && s !== 'left_hand' : s !== 'left_arm');
+  return withStage(project, { caster: { ...caster, stance: caster.stance ?? 'plain:ready', holds: [...rest, ...holds(item)] } });
 }
 
 /** A file can name a part without dressing the figure. In that case only the preview supplies a model. */
@@ -68,12 +71,17 @@ export function dressed(project: Project): Setup {
   if (!parts.size) return setup;
   const old = setup.caster, caster = old && old.model !== ANIMAL ? old : actorOf(PERSON);
   const items = caster.holds.filter(([, id]) => plainItem(id));
+  // A left-handed weapon or a pair from the desktop must still play on the same hand(s).
+  if (parts.has('weapon') && !items.some(([, id]) => Object.hasOwn(WEAPONS, plainItem(id)!))) {
+    const where = socketsOf('weapon', caster);
+    items.push(...holds(where.length === 2 ? 'daggers' : where[0] === 'left_hand' ? 'bow' : 'sword'));
+  }
   for (const on of parts) {
     const kind = kindOf(on);
-    if (on === 'back' || on === 'hips' || on.includes('-')) continue;
-    if (kind === 'weapon' && items.some(([, id]) => Object.hasOwn(WEAPONS, plainItem(id)!))) continue;
-    if (kind === 'shield' && items.some(([s]) => s === 'left_arm' || s === 'left_hand')) continue;
-    for (const h of holds(kind === 'weapon' ? 'sword' : kind)) if (!items.some(([s, id]) => s === h[0] && id === h[1])) items.push(h);
+    if (kind === 'weapon' || on === 'back' || on === 'hips') continue;
+    if (kind === 'shield' && items.some(([s, id]) => s === 'left_arm' || (s === 'left_hand' && id !== 'plain:gloves'))) continue;
+    for (const h of holds(kind)) if (!items.some(([s, id]) => s === h[0] && id === h[1])) items.push(h);
   }
-  return { ...setup, caster: { ...caster, holds: items } };
+  const ready = parts.has('weapon') || parts.has('offhand');
+  return { ...setup, caster: { ...caster, stance: caster.stance ?? (ready ? 'plain:ready' : 'plain:stand'), holds: items } };
 }

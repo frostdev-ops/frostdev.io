@@ -9,6 +9,7 @@ import { FIRST } from './choices.ts';
 import { desktopLine } from './desktop-line.ts';
 import { h, icon, pressed, typing } from './dom.ts';
 import { exportSheet, linkOf } from './export-sheet.ts';
+import { gearSheet } from './gear.ts';
 import type { IconName } from './icons.ts';
 import { importSheet, picturesIn } from './import-sheet.ts';
 import { inHand } from './in-hand.ts';
@@ -89,7 +90,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   /** An effect made from somebody's own picture: on the stage, open, with its keyframes there to be set. */
   const begin = (project: Project, name: string) => {
     // before the chest and not in it, where half of it would be hidden
-    const from = studio.add(name, undefined, project, { ahead: 0.8 }), step = studio.chosen!;
+    const from = studio.add(name, undefined, project, project.steps.some((s) => s.on) ? {} : { ahead: 0.8 }), step = studio.chosen!;
     if (from === null) return;
     studio.open(step);
     studio.keying.open(rowOf(step, 0));
@@ -127,7 +128,18 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     },
   });
   const goods = shelf(studio, small, { more: [desktopLine(place.desktop), list.node], tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open }, add, pull: puller(root, drops) });
-  const right = knobs(studio, small, { shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time') });
+  const right = knobs(studio, small, {
+    shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time'),
+    look: (id) => play.focus(id),
+    swing: () => {
+      studio.swing = !studio.swing;
+      studio.touched();
+      if (!studio.swing) return;
+      under.repeat();
+      play.seek(0);
+      if (!studio.clock.playing) play.toggle();
+    },
+  });
   const middle = h('div', { class: 'eb-middle' }, view.node, under.node, line.node);
 
   // on a small screen only one of the three is there at a time
@@ -143,6 +155,12 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const load = originals(library, place.assets);
   const out = exportSheet(root, studio, { save: () => saveProject(), stage: () => play.stage, load, guide: place.guide, source: place.source, page: place.page });
   const open = openSheet(root, studio, load);
+  goods.node.querySelector('.eb-brings')!.prepend(gearSheet(root, studio, place, () => {
+    turnTo('knobs');
+    play.introduce(0);
+    right.scrollTop = 0;
+    if (studio.chosen) play.focus(studio.chosen);
+  }));
   /** The project as one sees it: with where one looks from, when somebody turned the camera. That is no step to take back. */
   const seen = (): Project => {
     const { stage } = play;

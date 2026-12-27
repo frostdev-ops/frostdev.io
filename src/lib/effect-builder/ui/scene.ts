@@ -4,6 +4,7 @@ import type { Library, Project } from '../types.ts';
 import { effectNamed } from '../model/library.ts';
 import { effectOf, openStep } from '../model/project.ts';
 import { ENDS, withActor } from '../model/staging.ts';
+import { dressed, socketsOf, weaponOf } from '../model/gear.ts';
 import { flightOf, spanOf, stepGlow } from './light.ts';
 import type { Studio } from './state.ts';
 
@@ -22,8 +23,14 @@ export interface Scene {
   pace: number;
 }
 export function sceneOf(studio: Studio): Scene {
-  const { project, preview, opened, step, alone, part, library } = studio;
+  const { preview, opened, step, alone, part, library } = studio;
+  let { project } = studio;
   if (preview) return { key: `look ${preview.name}`, project: lookedAt(project, preview.project), step: null, layer: null, origin: 0, rows: 0, pace: 1 };
+  if (studio.swing) {
+    const stage = dressed(project), caster = stage.caster!, weapon = weaponOf(caster);
+    const stance = weapon === 'staff' ? 'plain:cast' : weapon === 'bow' ? 'plain:draw' : socketsOf('weapon', caster)[0] === 'left_hand' || step?.on === 'offhand' ? 'plain:left-swing' : 'plain:swing';
+    project = { ...project, stage: { ...stage, caster: { ...caster, model: 'plain:person', stance, moves: [] } } };
+  }
   if (!step || !opened) return { key: 'all', project, step: step && alone === 'step' ? step.id : null, layer: null, origin: 0, rows: 0, pace: 1 };
   const at = step.at / 1000, pace = step.speed;
   if (alone === 'all') return { key: 'all', project, step: null, layer: null, origin: 0, rows: at, pace };

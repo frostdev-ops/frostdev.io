@@ -69,6 +69,8 @@ export class Studio {
   part: Part = 0;
   alone: Alone = 'all';
   preview: Preview | null = null;
+  /** Only a rehearsal. Leave the time line and the saved stance alone. */
+  swing = false;
   #history: History;
   #heard: { [K in keyof Events]?: ((value: Events[K]) => void)[] } = {};
 
@@ -154,6 +156,7 @@ export class Studio {
   #changed(): void {
     this.#endPreview();
     const { steps } = this.project;
+    if (!steps.some((s) => s.on)) this.swing = false;
     this.acting.tidy();
     // with a movement picked no effect is
     if (this.chosen === null ? !this.acting.pick : !steps.some((s) => s.id === this.chosen)) {
@@ -168,6 +171,7 @@ export class Studio {
   }
   /** Another project in the place of this one. Undo brings the old one back. */
   replace(project: Project): void {
+    this.swing = false;
     this.chosen = project.steps[0]?.id ?? null;
     this.opened = false;
     this.alone = 'all';
@@ -226,14 +230,16 @@ export class Studio {
     const step = this.step;
     const place = at ?? placeForNew({ ...this.#now(), project: this.project, chosen: step && { step, ends: spanOf(this.library, this.project, step).ends } });
     const start = Math.max(0, Math.round(place));
+    const on = step?.on ?? base.steps.find((s) => s.on)?.on;
     if (sequenceNamed(this.library, name)) {
-      const { project, ids } = addText(this.library, this.project, name, start);
+      const added = addText(this.library, base, name, start), { ids } = added;
+      const project = on ? ids.reduce((p, id) => updateStep(p, id, { on }), added.project) : added.project;
       if (!ids.length) return start;
       this.chosen = ids[0];
       // a project that begins with a ready sequence is called like it
       if (!this.#fresh(project.steps.length === ids.length && project.name === newProject().name ? renameProject(project, name) : project)) return null;
     } else {
-      const { project, id } = addStep(base, name, { ...newRow(this.library, effectOf(base, this.library, name)), at: start, ...change });
+      const { project, id } = addStep(base, name, { ...newRow(this.library, effectOf(base, this.library, name)), at: start, ...change, ...(on ? { on } : {}) });
       this.chosen = id;
       if (!this.#fresh(project)) return null;
     }
@@ -353,7 +359,8 @@ export class Studio {
     const sequence = sequenceNamed(this.library, name) !== undefined;
     if (!sequence && !effectNamed(this.library, name)) return;
     const project = sequence ? fromText(this.library, name).project : addStep(newProject(name), name, newRow(this.library, effectOf(this.project, this.library, name))).project;
-    this.preview = { name, sequence, project };
+    const on = this.step?.on ?? this.project.steps.find((s) => s.on)?.on;
+    this.preview = { name, sequence, project: on ? project.steps.reduce((p, s) => updateStep(p, s.id, { on }), project) : project };
     this.#tell('preview', this.preview);
   }
   endPreview(): void {

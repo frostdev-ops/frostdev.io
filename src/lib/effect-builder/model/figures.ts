@@ -51,7 +51,10 @@ const CLIPS: readonly ClipEntry[] = [
   clip('channel', 'Hold the hands ahead', 1.2, 'cast channel loop hold', added),
   clip('release', 'Let go', 0.6, 'cast channel end', { ...once, ...added, marks: [{ at: 0.2, name: 'Release' }] }),
   clip('flinch', 'Flinch', 0.45, 'hurt hit', { ...once, ...added, marks: [{ at: 0.08, name: 'Hit' }] }),
+  clip('ready', 'Weapon ready', 4, 'weapon stance'),
 ];
+// Swing it can also show these attacks. They are not movements authors can put into a project.
+export const TRIALS = [clip('left-swing', 'Swing left-handed', 1.2, 'attack', once), clip('draw', 'Draw a bow', 1.6, 'attack', once)];
 const byId = (id: string): ClipEntry => CLIPS.find((c) => c.id === id)!;
 export const FIGURES: readonly Figure[] = [
   {

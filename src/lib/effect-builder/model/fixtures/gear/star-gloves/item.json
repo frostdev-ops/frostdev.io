@@ -1,0 +1,1 @@
+{"item": "star-gloves", "kind": "gloves", "vfx": null, "why": "Kiln can put one effect on a weapon in the right hand only.", "csharp": "Fx.Wear(\"star-gloves\", \"star-edge\");"}

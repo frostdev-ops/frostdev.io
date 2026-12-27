@@ -1,0 +1,93 @@
+// The short way in, and the same choices on an existing step.
+import type { On, Step } from '../types.ts';
+import { forItem, KINDS, PARTS, wear, weaponOf, WEAPONS, type GearKind, type Item } from '../model/gear.ts';
+import { readProject } from '../model/share.ts';
+import { fitStarter, spread, startOf } from '../model/spread.ts';
+import { stageOf } from '../model/staging.ts';
+import { round } from '../model/values.ts';
+import { slider } from './controls/slider.ts';
+import { fill, h, icon, pressed } from './dom.ts';
+import type { Binder } from './panel.ts';
+import { sheet } from './sheet.ts';
+import type { Studio } from './state.ts';
+
+const blades = ['Flame Blade', 'Frost Blade', 'Storm Blade', 'Venom Blade', 'Holy Blade', 'Shadow Blade'];
+const starters = { weapon: [...blades, 'Arcane Staff'], shield: ['Radiant Shield'], helmet: ['Frost Crown'], chest: ['Ember Chest'], gloves: ['Storm Gloves'], legs: ['Wind Boots', 'Storm Gloves'], boots: ['Wind Boots'] };
+const colors = ['#ff8845', '#75dbff', '#959aff', '#9fdf57', '#ffe58d', '#c593ff', '#f68ada', '#ffc86b', '#94e8ff', '#ff7743', '#80aaff', '#82f1ca'];
+const names = [...new Set(Object.values(starters).flat())];
+const weapons = { ...Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.name])), daggers: 'Paired daggers' };
+
+export const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => h('option', { value }, label));
+export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: string; desktop: string | null }, ready: () => void) {
+  const kind = h('select', { 'aria-label': 'What is it?' }, options(KINDS)), model = h('select', { 'aria-label': 'Plain model' });
+  const list = h('div', { class: 'eb-starters' }), error = h('p', { class: 'eb-why', role: 'alert' });
+  const title = 'For a weapon or armor';
+  const panel = sheet(root, title, 'eb-gear-sheet', h('div', { class: 'eb-gear-in' },
+    h('div', { class: 'eb-gear-fields' }, h('label', {}, 'What is it?', kind), h('label', {}, 'Plain model', model)),
+    h('p', { class: 'eb-why' }, 'To use your own model or one from the game, open this project in ', place.desktop ? h('a', { href: place.desktop, target: '_blank', rel: 'noopener' }, 'Glimmer for desktop') : 'Glimmer for desktop', '.'),
+    h('h3', {}, 'Pick a starter'), list, error));
+  let ticket = 0;
+  panel.node.addEventListener('close', () => ++ticket);
+
+  async function start(name: string) {
+    const mine = ++ticket, item = model.value as Item, on = wear[kind.value as GearKind];
+    error.textContent = 'Loading…';
+    try {
+      const path = name.toLowerCase().replaceAll(' ', '-');
+      const answer = await fetch(`${place.assets}/starters/${path}.json`);
+      if (!answer.ok) throw new Error();
+      const { project } = readProject(studio.library, await answer.json());
+      if (!project?.steps.length) throw new Error();
+      if (mine !== ticket || !panel.node.open) return;
+      studio.replace(forItem(fitStarter(project, item, on), item));
+      panel.close();
+      ready();
+    } catch {
+      if (mine === ticket) error.textContent = 'This starter did not load. Try it again.';
+    }
+  }
+  const show = () => {
+    ++ticket;
+    error.textContent = '';
+    const choices = [...starters[kind.value as GearKind]];
+    if (model.value === 'staff') choices.unshift(choices.pop()!);
+    fill(list, choices.map((name) => h('button', { type: 'button', vars: { '--c': colors[names.indexOf(name)] }, on: { click: () => void start(name) } },
+      h('span', { class: 'eb-gear-sign' }, icon(blades.includes(name) ? 'sword' : 'aura')), name)));
+  };
+  const choose = () => {
+    const k = kind.value as GearKind;
+    fill(model, options(k === 'weapon' ? weapons : { [k]: KINDS[k] }));
+    show();
+  };
+  kind.addEventListener('change', choose);
+  model.addEventListener('change', show);
+  return h('button', { type: 'button', class: 'eb-start-gear', on: { click: () => { choose(); panel.open(); } } }, icon('sword'), title, icon('next'));
+}
+
+export interface GearActions { swing(): void; look(id: string): void }
+export function gearControls(studio: Studio, all: Binder, step: () => Step, actions: GearActions): HTMLElement {
+  const { id, on } = step();
+  const sits = h('select', { 'aria-label': 'Sits on' }, options({ '': 'Usual place', ...PARTS }));
+  sits.value = on ?? '';
+  sits.addEventListener('change', () => studio.editStep({ on: (sits.value || undefined) as On | undefined }, undefined, id));
+  const panel = h('section', { class: 'eb-part eb-gear' }, h('label', {}, 'Sits on', sits));
+  if (!on) return panel;
+  const item = WEAPONS[weaponOf(stageOf(studio.project).caster)];
+  const swing = h('button', { type: 'button', class: 'eb-btn eb-box', on: { click: actions.swing } }, icon('acts'), 'Swing it');
+  all.also(() => pressed(swing, !!studio.swing));
+  panel.append(h('div', { class: 'eb-gear-acts' }, swing, h('button', { type: 'button', class: 'eb-btn eb-box', on: { click: () => actions.look(id) } }, icon('fit'), 'Look at it')));
+  if (on === 'weapon') {
+    const dial = slider({ label: 'Along the weapon', min: 0, max: 100, step: 1, unit: '%', change: (v) => studio.editStep({ up: round(item.tip * v / 100, 6) }, 'up', id), done: () => studio.settle() });
+    panel.append(all.bind(dial, () => round(step().up / item.tip * 100, 1)), h('div', { class: 'eb-grip' }, h('span', {}, 'Grip'), h('span', {}, 'Tip')));
+  }
+  const percent = (label: string, value: number) => h('input', { type: 'number', min: 0, max: 100, step: 1, value, 'aria-label': label });
+  const from = percent('From', Math.round(100 * startOf(studio.project))), to = percent('To', 100);
+  const apply = () => {
+    const lo = from.valueAsNumber, hi = to.valueAsNumber;
+    if (on === 'weapon' && !(lo >= 0 && hi <= 100 && lo < hi)) return studio.note({ kind: 'warn', text: 'Pick a start before the end, from 0 to 100%.' });
+    if (studio.change(spread(studio.project, studio.library, id, lo / 100, hi / 100))) studio.note({ text: 'The layers now fit the item.', action: studio.back() });
+  };
+  panel.append(h('div', { class: 'eb-spread' }, h('button', { type: 'button', class: 'eb-btn eb-box', on: { click: apply } }, on === 'weapon' ? 'Spread along it' : 'Spread over it'),
+    on === 'weapon' && h('span', {}, h('label', {}, 'From', from), h('label', {}, 'to', to), '%')));
+  return panel;
+}

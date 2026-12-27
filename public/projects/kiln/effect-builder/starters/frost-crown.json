@@ -1,0 +1,201 @@
+{
+  "format": 3,
+  "name": "Frost Crown",
+  "steps": [
+    {
+      "id": "s1",
+      "use": "frost-crown",
+      "tint": null,
+      "size": 1,
+      "speed": 1,
+      "brightness": 1,
+      "count": 1,
+      "at": 0,
+      "for": null,
+      "in": 0,
+      "out": 0,
+      "up": 0.132,
+      "ahead": 0,
+      "side": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "spin": 0,
+      "along": null,
+      "fly": null,
+      "arc": 0,
+      "on": "head"
+    }
+  ],
+  "own": {
+    "frost-crown": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {
+            "rate": 54,
+            "maxCount": 18,
+            "lifetime": 0.29,
+            "speed": 0,
+            "shape": {
+              "ring": 0.138
+            },
+            "size": [
+              0.07,
+              0.111,
+              0.061
+            ],
+            "alpha": [
+              0.42,
+              0.7,
+              0.58,
+              0
+            ],
+            "color": [
+              "#8efbff",
+              "#48a5ff",
+              "#2751de"
+            ],
+            "intensity": 2.35,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/glow.png",
+            "sampler": "clamp"
+          },
+          {
+            "rate": 36,
+            "maxCount": 33,
+            "lifetime": [
+              0.55,
+              0.89
+            ],
+            "speed": 0,
+            "shape": {
+              "ring": 0.14
+            },
+            "size": [
+              0.079,
+              0.19,
+              0.17,
+              0.098
+            ],
+            "alpha": [
+              0,
+              1,
+              1,
+              0.91,
+              0
+            ],
+            "color": [
+              "#3a7bbb",
+              "#8ce8ff",
+              "#e3ffff"
+            ],
+            "intensity": 1.95,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/spike.png",
+            "sampler": "clamp",
+            "roll": [
+              -13,
+              13
+            ],
+            "gravity": 0.22
+          },
+          {
+            "rate": 9,
+            "maxCount": 9,
+            "lifetime": [
+              0.45,
+              0.82
+            ],
+            "speed": 0,
+            "size": [
+              0.028,
+              0.062,
+              0.036
+            ],
+            "alpha": [
+              0,
+              0.94,
+              1,
+              0
+            ],
+            "color": "#a3eeff",
+            "intensity": 2.7,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/crystal.png",
+            "flipbook": {
+              "columns": 8,
+              "rows": 8
+            },
+            "sampler": "clamp",
+            "shader": {
+              "file": "shaders/build/motion.spv",
+              "constants": [
+                3,
+                0.18,
+                0.062,
+                1.35,
+                0.1,
+                0,
+                0.017,
+                0
+              ]
+            }
+          },
+          {
+            "rate": 21,
+            "maxCount": 17,
+            "lifetime": [
+              0.48,
+              0.76
+            ],
+            "speed": [
+              0.06,
+              0.24
+            ],
+            "shape": {
+              "ring": 0.17
+            },
+            "size": [
+              0.019,
+              0.048,
+              0.025
+            ],
+            "alpha": [
+              0,
+              1,
+              0.76,
+              0
+            ],
+            "color": [
+              "#f4ffff",
+              "#86eaff",
+              "#409bff"
+            ],
+            "intensity": 3.64,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/sparkle.png",
+            "sampler": "clamp",
+            "roll": [
+              -40,
+              40
+            ],
+            "spread": "sphere",
+            "gravity": -0.81
+          }
+        ]
+      },
+      "names": [
+        "Band of frost",
+        "Ice points",
+        "Floating crystals",
+        "Snowfall"
+      ]
+    }
+  }
+}

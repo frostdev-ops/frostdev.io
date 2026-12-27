@@ -9,7 +9,7 @@ import { plus, turned, type V3 } from './turn.ts';
 const steel = [161, 190, 209], rim = [230, 199, 130], dark = [70, 91, 115], leather = [112, 69, 47], trim = [109, 156, 172];
 type Paint = (g: BufferGeometry, color: number[], x?: number, y?: number, z?: number) => void;
 
-function model(item: Item, socket: Socket, paint: Paint): void {
+function model(item: Exclude<Item, 'daggers'>, socket: Socket, paint: Paint): void {
   const half = Math.PI / 2, side = socket.startsWith('left') ? -1 : 1;
   const rod = (r: number, length: number) => new CylinderGeometry(r, r, length, 12);
   const egg = (x: number, y: number, z: number) => new SphereGeometry(1, 24, 14).scale(x, y, z);
@@ -46,24 +46,25 @@ function model(item: Item, socket: Socket, paint: Paint): void {
   } else if (item === 'bow') {
     for (const s of [-1, 1]) {
       for (let i = 0; i < 12; i++) {
-        const f = (i + 0.5) / 12, dz = 0.5 * f / 12;
-        paint(rod(0.023 - 0.012 * f, Math.hypot(0.0625, dz) + 0.008).rotateX(-s * Math.atan2(dz, 0.0625)), i === 11 ? rim : leather, 0, s * 0.75 * f, -0.25 * f * f);
+        const f = (i + 0.5) / 12, dz = 0.42 * f / 12;
+        paint(rod(0.017 - 0.007 * f, Math.hypot(0.0625, dz) + 0.008).rotateX(-s * Math.atan2(dz, 0.0625)), i === 11 ? rim : leather, 0, s * 0.75 * f, -0.21 * f * f);
       }
     }
-    paint(rod(0.002, 1.5), steel, 0, 0, -0.25);
+    paint(rod(0.0025, 1.5), steel, 0, 0, -0.21);
     paint(rod(0.027, 0.17), dark);
   } else if (item === 'staff') {
     paint(rod(0.022, 1.76), leather, 0, 0.14);
     for (const y of [-0.725, 0.12, 0.89, 0.99]) paint(rod(0.03, 0.03), rim, 0, y);
     paint(ring(0.1, 0.017), rim, 0, 1.08);
     paint(new OctahedronGeometry().scale(0.043, 0.086, 0.043), trim, 0, 1.08);
-  } else if (item === 'axe') {
-    paint(rod(0.024, 0.9), leather, 0, 0.33);
-    paint(new BoxGeometry(0.27, 0.126, 0.055), dark, 0.022, 0.65);
-    for (const s of [-1, 1]) paint(new CylinderGeometry(0.15, 0.063, 0.118, 6).scale(1, 1, 0.18).rotateZ(-s * half), steel, s * 0.121, 0.64);
-    paint(rod(0.042, 0.195), rim, 0, 0.65);
+  } else if (item === 'axe' || item === 'heavy') {
+    const { tip } = WEAPONS[item], base = item === 'heavy' ? -0.46 : -0.19, y = tip - 0.13;
+    paint(rod(0.024, tip - base), leather, 0, (tip + base) / 2);
+    paint(new BoxGeometry(0.27, 0.126, 0.055), dark, 0.022, y);
+    for (const s of [-1, 1]) paint(new CylinderGeometry(0.15, 0.063, 0.118, 6).scale(1, 1, 0.18).rotateZ(-s * half), steel, s * 0.121, y - 0.01);
+    paint(rod(0.042, 0.195), rim, 0, y);
   } else {
-    const { width, depth, start, tip } = WEAPONS[item === 'daggers' ? 'dagger' : item];
+    const { width, depth, start, tip } = WEAPONS[item];
     const length = tip - start, hilt = Math.max(0.11, start);
     paint(rod(0.019, hilt + start), leather, 0, (start - hilt) / 2);
     paint(new OctahedronGeometry(0.034), rim, 0, -hilt);

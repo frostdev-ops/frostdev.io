@@ -1,5 +1,6 @@
 // The signs, drawn with one line on a field of 24 by 24.
 export const ICONS = {
+  sword: 'M9 14 18 3l3-.5-.5 3L10 15M5 11l8 8M8 16l-5 5m-1-2 3 3',
   search: 'M20 20l-4.8-4.8M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
   undo: 'M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4',
   redo: 'm16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h4',

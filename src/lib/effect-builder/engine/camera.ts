@@ -99,6 +99,11 @@ export class Camera {
     this.now.az += by;
   }
 
+  /** Keep up even with a fast swing. Turning and zooming are still the viewer's. */
+  follow(at: V3): void {
+    this.now.target = this.goal.target = at;
+  }
+
   /** To where all these points are in the picture, seen from this side. */
   frame(points: V3[], az: number, el: number, now: boolean): void {
     const b = back(az, el), f = times(b, -1), r0 = cross([0, 1, 0], f), r = times(r0, 1 / long(r0)), u = cross(f, r), side = (v: V3): [number, number] => {

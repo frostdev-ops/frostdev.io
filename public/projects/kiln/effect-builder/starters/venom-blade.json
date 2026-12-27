@@ -1,0 +1,256 @@
+{
+  "format": 3,
+  "name": "Venom Blade",
+  "steps": [
+    {
+      "id": "s1",
+      "use": "venom-blade",
+      "tint": null,
+      "size": 1,
+      "speed": 1,
+      "brightness": 1,
+      "count": 1,
+      "at": 0,
+      "for": null,
+      "in": 0,
+      "out": 0,
+      "up": 0.55,
+      "ahead": 0,
+      "side": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "spin": 0,
+      "along": null,
+      "fly": null,
+      "arc": 0,
+      "on": "weapon"
+    }
+  ],
+  "own": {
+    "venom-blade": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {
+            "rate": 75,
+            "maxCount": 17,
+            "lifetime": 0.21,
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.076,
+                0.745,
+                0.056
+              ]
+            },
+            "size": [
+              0.075,
+              0.123,
+              0.06
+            ],
+            "alpha": [
+              0.89,
+              0.66,
+              0.45,
+              0
+            ],
+            "color": [
+              "#e1ff42",
+              "#5dfc19",
+              "#179a3a"
+            ],
+            "intensity": 2.4,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/glow.png",
+            "sampler": "clamp"
+          },
+          {
+            "rate": 25,
+            "maxCount": 11,
+            "lifetime": [
+              0.25,
+              0.39
+            ],
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.109,
+                0.72,
+                0.077
+              ]
+            },
+            "size": [
+              0.033,
+              0.058,
+              0.033
+            ],
+            "alpha": [
+              0.22,
+              1,
+              1,
+              0.34,
+              0
+            ],
+            "color": "#bcff27",
+            "intensity": 2,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/drop.png",
+            "flipbook": {
+              "columns": 8,
+              "rows": 8
+            },
+            "sampler": "clamp",
+            "gravity": -0.47
+          },
+          {
+            "rate": 13,
+            "maxCount": 10,
+            "lifetime": [
+              0.46,
+              0.68
+            ],
+            "speed": [
+              0.04,
+              0.18
+            ],
+            "shape": {
+              "box": [
+                0.093,
+                0.71,
+                0.07
+              ]
+            },
+            "size": [
+              0.065,
+              0.115,
+              0.059
+            ],
+            "alpha": [
+              0.3,
+              0.95,
+              1,
+              0.8,
+              0
+            ],
+            "color": [
+              "#dfff50",
+              "#98d828",
+              "#6eae22"
+            ],
+            "intensity": 1.8,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/venom.png",
+            "flipbook": {
+              "columns": 4,
+              "rows": 4
+            },
+            "sampler": "clamp",
+            "align": "velocity",
+            "stretch": 0.079,
+            "gravity": -2.8,
+            "spread": "sphere"
+          },
+          {
+            "rate": 23,
+            "maxCount": 13,
+            "lifetime": [
+              0.26,
+              0.49
+            ],
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.059,
+                0.68,
+                0.037
+              ]
+            },
+            "size": [
+              0.105,
+              0.24,
+              0.31
+            ],
+            "alpha": [
+              0,
+              0.54,
+              0.31,
+              0
+            ],
+            "color": [
+              "#bbeb27",
+              "#4fd448",
+              "#158965"
+            ],
+            "intensity": 1.7,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/wisp.png",
+            "flipbook": {
+              "columns": 8,
+              "rows": 8
+            },
+            "sampler": "clamp",
+            "gravity": 1.65,
+            "roll": [
+              -180,
+              180
+            ]
+          },
+          {
+            "rate": 13,
+            "maxCount": 8,
+            "lifetime": [
+              0.3,
+              0.53
+            ],
+            "speed": [
+              0.19,
+              0.44
+            ],
+            "shape": {
+              "box": [
+                0.12,
+                0.62,
+                0.14
+              ]
+            },
+            "size": [
+              0.014,
+              0.048,
+              0.06
+            ],
+            "alpha": [
+              0,
+              0.91,
+              0.58,
+              0
+            ],
+            "color": [
+              "#d3ff3f",
+              "#4be57f"
+            ],
+            "intensity": 2.6,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/ring.png",
+            "sampler": "clamp",
+            "spread": "sphere",
+            "gravity": 0.85
+          }
+        ]
+      },
+      "names": [
+        "Poison on the edge",
+        "Venom beads",
+        "Hanging drops",
+        "Sour fumes",
+        "Bubbles"
+      ]
+    }
+  }
+}

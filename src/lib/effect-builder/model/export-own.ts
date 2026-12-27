@@ -93,14 +93,14 @@ function apart(made: Made[], somebody: boolean): string | null {
   return null;
 }
 
-const later = (layer: Layer, ms: number): Layer => (ms ? { ...layer, delay: round((layer.delay ?? 0) + ms / 1000) } : layer);
+export const later = (layer: Layer, ms: number): Layer => (ms ? { ...layer, delay: round((layer.delay ?? 0) + ms / 1000) } : layer);
 const farthest = (effects: Effect[]) => {
   const all = effects.flatMap((e) => (e.cullDistance === undefined ? [] : [Array.isArray(e.cullDistance) ? e.cullDistance : [(e.cullDistance * 2) / 3, e.cullDistance]]));
   return all.length ? (all.reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])]) as [number, number]) : undefined;
 };
 
 /** The steps as effects, one each, without those that show nothing. */
-function baked(steps: Prepared[], problems: Problem[]): Made[] {
+export function baked(steps: Prepared[], problems: Problem[]): Made[] {
   const made: Made[] = [];
   for (const step of steps) {
     const { block, parameters, layers } = bakedStep(step);
@@ -153,7 +153,7 @@ export function keyedModules(library: Library, effects: { name: string; block: E
 }
 
 /** One effect of them all where that can be, or one each, with their names. */
-function make(shown: Made[], slug: string, somebody: boolean) {
+export function make(shown: Made[], slug: string, somebody: boolean) {
   let made = shown;
   let combined = false;
   let why = 'It is one effect, because there is one step.';
@@ -420,6 +420,7 @@ export function filesOf(library: Library, project: Project, effects: Effect[], m
 export const NO_MODULE = 'This page has no keyframe module yet, so layers with keyframes are exported without their motion.';
 
 export function exportOwn(library: Library, project: Project, options: { modId?: string } = {}): OwnExport | null {
+  if (project.steps.some((s) => !s.off && s.on)) return null;
   const modId = modIdOf(options.modId);
   const { steps: all, problems } = prepare(library, project);
   // what shows nothing has no say in where the rest stands

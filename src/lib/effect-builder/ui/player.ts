@@ -15,6 +15,7 @@ export interface Player {
   /** real: it draws, not only counts */
   bind(stage: Stage, real: boolean): void;
   toggle(): void;
+  focus(id: string): void;
   /** a second of the rows */
   seek(seconds: number): void;
   by(seconds: number): void;
@@ -128,6 +129,10 @@ export function player(studio: Studio, o: { view: StageView; bar: () => Transpor
   const it: Player = {
     get stage() { return real ? stage : null; },
     get length() { return rowLength(); },
+    focus(id) {
+      const current = shown;
+      void current.then(() => current === shown && stage?.frame(id));
+    },
     bind(next, draws) {
       stage?.dispose();
       stage = next;

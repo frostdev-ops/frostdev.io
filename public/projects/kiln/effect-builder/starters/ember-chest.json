@@ -1,0 +1,249 @@
+{
+  "format": 3,
+  "name": "Ember Chest",
+  "steps": [
+    {
+      "id": "s1",
+      "use": "ember-chest",
+      "tint": null,
+      "size": 1,
+      "speed": 1,
+      "brightness": 1,
+      "count": 1,
+      "at": 0,
+      "for": null,
+      "in": 0,
+      "out": 0,
+      "up": 0.032,
+      "ahead": -0.177,
+      "side": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "spin": 0,
+      "along": null,
+      "fly": null,
+      "arc": 0,
+      "on": "chest"
+    }
+  ],
+  "own": {
+    "ember-chest": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {
+            "rate": 3,
+            "maxCount": 4,
+            "lifetime": 0.6667,
+            "speed": 0,
+            "size": 0.44,
+            "alpha": [
+              0,
+              1,
+              0
+            ],
+            "color": "#ff5716",
+            "intensity": 4,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/heat.png",
+            "sampler": "clamp",
+            "shader": {
+              "file": "shaders/build/motion.spv",
+              "constants": [
+                17,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "faceCamera": false,
+            "mesh": "quad"
+          },
+          {
+            "rate": 7,
+            "maxCount": 6,
+            "lifetime": 0.62,
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.25,
+                0.18,
+                0.045
+              ]
+            },
+            "size": [
+              0.13,
+              0.26,
+              0.16
+            ],
+            "alpha": [
+              0,
+              0.89,
+              0.67,
+              0
+            ],
+            "color": [
+              "#ff400a",
+              "#ff8c28",
+              "#ed2e08"
+            ],
+            "intensity": 3.6,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/embers.png",
+            "sampler": "clamp",
+            "roll": [
+              -180,
+              180
+            ]
+          },
+          {
+            "rate": 19,
+            "maxCount": 11,
+            "lifetime": [
+              0.27,
+              0.48
+            ],
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.31,
+                0.19,
+                0.05
+              ]
+            },
+            "size": [
+              0.115,
+              0.23,
+              0.185
+            ],
+            "alpha": [
+              0,
+              0.94,
+              0.86,
+              0
+            ],
+            "color": "#fff9dc",
+            "intensity": 3.2,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/fire.png",
+            "flipbook": {
+              "columns": 8,
+              "rows": 8
+            },
+            "sampler": "clamp",
+            "roll": [
+              -19,
+              19
+            ],
+            "gravity": 0.85
+          },
+          {
+            "rate": 16,
+            "maxCount": 8,
+            "lifetime": [
+              0.22,
+              0.37
+            ],
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.27,
+                0.19,
+                0.052
+              ]
+            },
+            "size": [
+              0.15,
+              0.26,
+              0.22
+            ],
+            "alpha": [
+              0.26,
+              0.48,
+              0.32,
+              0
+            ],
+            "color": [
+              "#ff5108",
+              "#ff6308",
+              "#fb2305"
+            ],
+            "intensity": 2.3,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/glow.png",
+            "sampler": "clamp"
+          },
+          {
+            "rate": 27,
+            "maxCount": 23,
+            "lifetime": [
+              0.37,
+              0.77
+            ],
+            "speed": [
+              0.12,
+              0.47
+            ],
+            "shape": {
+              "box": [
+                0.36,
+                0.22,
+                0.085
+              ]
+            },
+            "size": [
+              0.021,
+              0.015,
+              0.008
+            ],
+            "alpha": [
+              0.53,
+              1,
+              0.79,
+              0
+            ],
+            "color": [
+              "#ffdc65",
+              "#ff760b",
+              "#ff2906"
+            ],
+            "intensity": 5.2,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/glow.png",
+            "sampler": "clamp",
+            "align": "velocity",
+            "stretch": 0.041,
+            "spread": "sphere",
+            "gravity": 1.5,
+            "drag": 0.9
+          }
+        ],
+        "light": {
+          "color": "#ff6311",
+          "radius": 0.73,
+          "brightness": 0.66,
+          "fadeIn": 0.2,
+          "fadeOut": 0.3
+        }
+      },
+      "names": [
+        "Cracked heart",
+        "Banked coals",
+        "Rising flames",
+        "Warm air",
+        "Sparks"
+      ]
+    }
+  }
+}

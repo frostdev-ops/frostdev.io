@@ -4,8 +4,8 @@ import type { Actor, CreateStage, Library, OwnPicture, Project, Setup, Spot, Sta
 import { decodePicture } from '../model/import-picture.ts';
 import { valueAt } from '../model/keys.ts';
 import { given } from '../model/library.ts';
-import { dressed } from '../model/gear.ts';
-import { listOf } from '../model/figures.ts';
+import { dressed, socketsOf, weaponOf, WEAPONS } from '../model/gear.ts';
+import { listOf, TRIALS } from '../model/figures.ts';
 import { endOf } from '../model/moves.ts';
 import { ENDS, stageOf, type End } from '../model/staging.ts';
 import { Camera } from './camera.ts';
@@ -41,6 +41,7 @@ class Theatre implements Stage {
   private readonly waiting: { texture: Texture; ready: () => void }[] = [];
 
   private parts: Part[] = [];
+  private followed: string | null = null;
   private setup: Setup = stageOf({ format: 1, name: '', steps: [], own: {} });
   private readonly crew = new Crew(this.setup);
   /** an effect goes to somebody, so somebody has to be there */
@@ -134,9 +135,18 @@ class Theatre implements Stage {
     this.acted = whole === project ? this.busy : 0;
     const same = !others && parts.length === this.parts.length && parts.every((p, i) => p.id === this.parts[i].id && p.effect === this.parts[i].effect);
     this.parts = parts;
+    if (this.followed && !parts.some((p) => p.id === this.followed && p.carrier)) {
+      this.followed = parts.find((p) => p.carrier)?.id ?? null;
+      if (!this.followed) this.camera.touched = false;
+    }
     this.score.set(parts);
     const lasts = lengthOf(parts), { second } = castOf(parts);
     this.long = Math.max(parts.length ? lasts.seconds : 0.5, this.acted / 1000);
+    const stance = setup.caster?.stance;
+    if (stance && setup.caster && parts.some((p) => p.carrier)) {
+      const attack = listOf(setup.caster)(stance) ?? TRIALS.find((c) => c.id === stance);
+      if (attack && !attack.loops) this.long = Math.ceil(this.long / attack.seconds) * attack.seconds;
+    }
     // loops run on instead of beginning again; not under somebody who does something
     this.steady = lasts.steady && this.acted <= 0;
     this.second = second;
@@ -227,6 +237,7 @@ class Theatre implements Stage {
     return this.camera.looking();
   }
   from(view: Looking): void {
+    this.followed = null;
     this.camera.look(view);
     this.fresh = false;
   }
@@ -245,12 +256,30 @@ class Theatre implements Stage {
   }
   frame(step?: string): void {
     const part = this.parts.find((p) => p.id === step);
+    this.followed = part?.carrier ? part.id : null;
+    if (part?.carrier) {
+      this.lookAtItem(part, true);
+      return;
+    }
     // one effect fills the picture, seen from where one looks now
     if (part) {
       const { az, el } = this.camera.side;
       this.camera.frame(boxOf(part).map(([x, y, z]) => [x, Math.max(y, 0), z]), az, el, false);
       this.camera.touched = true;
     } else this.aim(false);
+  }
+  private lookAtItem(part: Part, start: boolean): void {
+    const frame = part.carrier!(Math.max(0, (this.tick - 1 - Math.ceil(part.step.at * RATE / 1000 - 1e-6)) / RATE));
+    const item = weaponOf(this.setup.caster), on = part.step.on;
+    const tip = on === 'weapon' ? WEAPONS[item].tip : 0;
+    const middle = item === 'bow' ? 0 : item === 'staff' ? tip * 0.16 : tip * 0.45;
+    const at = plus(frame.position, turned(frame.rotation, [0, middle * frame.scale, 0]));
+    if (start) {
+      const size = tip ? item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.46 : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
+      const left = on === 'offhand' || on?.startsWith('left') || (on === 'weapon' && socketsOf(on, this.setup.caster)[0] === 'left_hand');
+      const yaw = on === 'back' ? 15 : left ? 132 : -135;
+      this.camera.look({ at, yaw, pitch: 10, distance: size * frame.scale * 1.55 / Math.min(1, this.camera.aspect), fov: 40 });
+    } else this.camera.follow(at);
   }
   /** Everybody's place on the way they go, in the picture whole. */
   private people(): V3[] {
@@ -407,6 +436,8 @@ class Theatre implements Stage {
     const began = performance.now(), { behind, work } = this.score.to(this.tick, this.behind ? 14 : 8), simulated = performance.now();
     this.behind = behind;
     const moving = this.camera.step(since || 1 / RATE);
+    const follow = this.followed && this.parts.find((p) => p.id === this.followed);
+    if (follow) this.lookAtItem(follow, false);
     if (this.round) this.camera.round(since * 7);
     this.stand(now);
     this.paint(!behind);

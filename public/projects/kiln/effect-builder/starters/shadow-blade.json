@@ -1,0 +1,258 @@
+{
+  "format": 3,
+  "name": "Shadow Blade",
+  "steps": [
+    {
+      "id": "s1",
+      "use": "shadow-blade",
+      "tint": null,
+      "size": 1,
+      "speed": 1,
+      "brightness": 1,
+      "count": 1,
+      "at": 0,
+      "for": null,
+      "in": 0,
+      "out": 0,
+      "up": 0.55,
+      "ahead": 0,
+      "side": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "spin": 0,
+      "along": null,
+      "fly": null,
+      "arc": 0,
+      "on": "weapon"
+    }
+  ],
+  "own": {
+    "shadow-blade": {
+      "from": null,
+      "where": "aura",
+      "fire": false,
+      "block": {
+        "particles": [
+          {
+            "rate": 92,
+            "maxCount": 18,
+            "lifetime": 0.17,
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.057,
+                0.73,
+                0.039
+              ]
+            },
+            "size": [
+              0.14,
+              0.215,
+              0.08
+            ],
+            "alpha": [
+              0.63,
+              0.76,
+              0.54,
+              0
+            ],
+            "color": [
+              "#f593ff",
+              "#ac27ff",
+              "#4912d5"
+            ],
+            "intensity": 3.9,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/glow.png",
+            "sampler": "clamp"
+          },
+          {
+            "rate": 27,
+            "maxCount": 13,
+            "lifetime": [
+              0.32,
+              0.44
+            ],
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.064,
+                0.69,
+                0.047
+              ]
+            },
+            "size": [
+              0.16,
+              0.39,
+              0.28
+            ],
+            "alpha": [
+              0.38,
+              0.96,
+              0.84,
+              0
+            ],
+            "color": [
+              "#2a0c43",
+              "#100720",
+              "#211349"
+            ],
+            "intensity": 1,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/flame.png",
+            "flipbook": {
+              "columns": 8,
+              "rows": 8
+            },
+            "sampler": "clamp",
+            "gravity": 1.5,
+            "roll": [
+              -42,
+              42
+            ]
+          },
+          {
+            "rate": 20,
+            "maxCount": 15,
+            "lifetime": [
+              0.41,
+              0.65
+            ],
+            "speed": 0,
+            "shape": {
+              "box": [
+                0.059,
+                0.66,
+                0.037
+              ]
+            },
+            "size": [
+              0.18,
+              0.28,
+              0.36
+            ],
+            "alpha": [
+              0.56,
+              0.84,
+              0.53,
+              0
+            ],
+            "color": [
+              "#25123b",
+              "#12072a",
+              "#503761"
+            ],
+            "intensity": 1,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/wisp.png",
+            "flipbook": {
+              "columns": 8,
+              "rows": 8
+            },
+            "sampler": "clamp",
+            "roll": [
+              -180,
+              180
+            ],
+            "gravity": 0.5
+          },
+          {
+            "rate": 13,
+            "maxCount": 9,
+            "lifetime": [
+              0.4,
+              0.59
+            ],
+            "speed": [
+              0.15,
+              0.62
+            ],
+            "shape": {
+              "box": [
+                0.059,
+                0.67,
+                0.037
+              ]
+            },
+            "size": [
+              0.015,
+              0.047,
+              0.021
+            ],
+            "alpha": [
+              0.2,
+              0.95,
+              0.94,
+              0
+            ],
+            "color": "#0e041a",
+            "intensity": 1,
+            "emissive": 1,
+            "blend": "alpha",
+            "texture": "vfx/void.png",
+            "sampler": "clamp",
+            "spread": "sphere",
+            "gravity": -0.46
+          },
+          {
+            "rate": 26,
+            "maxCount": 13,
+            "lifetime": [
+              0.24,
+              0.44
+            ],
+            "speed": [
+              0.24,
+              0.56
+            ],
+            "shape": {
+              "box": [
+                0.12,
+                0.72,
+                0.083
+              ]
+            },
+            "size": [
+              0.075,
+              0.053,
+              0.013
+            ],
+            "alpha": [
+              0.63,
+              0.96,
+              0.77,
+              0
+            ],
+            "color": [
+              "#ff87f5",
+              "#bc48ff",
+              "#5522ff"
+            ],
+            "intensity": 4.2,
+            "emissive": 1,
+            "blend": "additive",
+            "texture": "vfx/sparkle.png",
+            "sampler": "clamp",
+            "align": "velocity",
+            "stretch": 0.046,
+            "roll": [
+              -180,
+              180
+            ],
+            "spread": "sphere"
+          }
+        ]
+      },
+      "names": [
+        "Violet edge",
+        "Black fire",
+        "Smoke trail",
+        "Dark moons",
+        "Stray wisps"
+      ]
+    }
+  }
+}

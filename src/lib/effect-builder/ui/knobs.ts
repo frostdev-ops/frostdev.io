@@ -10,6 +10,7 @@ import { slider } from './controls/slider.ts';
 import { fold, part, segments } from './controls/small.ts';
 import { movePanel, moveShape } from './move-knobs.ts';
 import { NEW_BOLT } from './choices.ts';
+import { gearControls, type GearActions } from './gear.ts';
 import { fill, h, icon, perFrame, signButton } from './dom.ts';
 import { lengthOfUsed, spanOf } from './light.ts';
 import { keysPart, marksOf, recordingLine } from './keys-part.ts';
@@ -20,7 +21,7 @@ import type { PartsTab } from './parts-shelf.ts';
 import { colorOf, faceOf, lasting } from './rows.ts';
 import type { Studio } from './state.ts';
 
-function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: () => void): Panel {
+function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: () => void, gear: GearActions): Panel {
   const { library } = studio;
   const all = binder(), { bind, also, refresh } = all;
   const id = first.id;
@@ -59,7 +60,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: ()
   const maps = placeMaps({ change: (spot) => edit(spot, 'place'), done });
   also(() => {
     const now = step();
-    maps.set({ side: now.side, ahead: now.ahead, up: now.up, yaw: now.yaw, radius: Math.max(0.15, ((info?.metres ?? 2) / 2) * now.size), base: flat ? 0 : (info?.up ?? 1), flat, points: where === 'cone' || line || where === 'bolt', color: colorOf(studio, now) });
+    maps.set({ side: now.side, ahead: now.ahead, up: now.up, yaw: now.yaw, radius: Math.max(0.15, ((info?.metres ?? 2) / 2) * now.size), base: now.on || flat ? 0 : (info?.up ?? 1), flat, points: where === 'cone' || line || where === 'bolt', color: colorOf(studio, now) });
   });
   // who it is for, where one looks first. What goes from one to the other has no such place
   const stood = () => step().along ?? 0;
@@ -67,8 +68,8 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: ()
   const stand = (at: number) => at !== stood() && (edit({ along: at || null }, 'end'), done());
   const end = bind(segments<number>({ label: 'Stands at', choices: [{ value: 0, label: 'Caster', tip: 'Where the play starts' }, { value: 1, label: 'Target', tip: 'At the other end' }], change: stand }), stood);
   const whose = h('div', { class: 'eb-knob eb-knob-end' }, h('span', { class: 'eb-knob-name' }, 'Stands at'), end);
-  also(() => void (whose.hidden = line || where === 'bolt' || Boolean(step().fly)));
-  const place = part(mark(h('span', {}, 'Place'), 'place'), whose, maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, 'Meters over the feet. 0 leaves it where it belongs'), mark(number('Turned', 'yaw', '°', 5, 'Degrees to the right'), 'turn')));
+  also(() => void (whose.hidden = !!first.on || line || where === 'bolt' || Boolean(step().fly)));
+  const place = part(mark(h('span', {}, 'Place'), 'place'), whose, maps.node, h('div', { class: 'eb-four' }, number('Side', 'side', 'm', 0.1, 'Meters to the right'), number('Ahead', 'ahead', 'm', 0.1, 'Meters ahead'), number('Up', 'up', 'm', 0.1, first.on ? 'Meters up from the item' : 'Meters over the feet. 0 leaves it where it belongs'), mark(number('Turned', 'yaw', '°', 5, 'Degrees to the right'), 'turn')));
 
   // time, in seconds; the project holds milliseconds
   const time = (label: string, tip: string, value: () => number | null, change: (seconds: number) => void, empty?: string) => bind(namedNumber({ label, tip, unit: 's', step: 0.05, min: 0, max: 600, empty, change, done }), value);
@@ -87,19 +88,19 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: ()
 
   const maybe = (label: string, word: 'along' | 'fly', unit: string, by: number, tip: string) =>
     bind(namedNumber({ label, tip, unit, step: by, ...range(word), min: 0, empty: 'no', change: (v) => edit({ [word]: v || (word === 'along' ? 0 : null) }, word), done }), () => step()[word]);
-  const more = fold('Spin and flight', '', h('div', { class: 'eb-four' }, number('Tilted', 'pitch', '°', 5, 'Degrees up'), number('Spins', 'spin', '°', 10, 'Degrees a second. With a place to the side or ahead it circles'), maybe('Flies', 'fly', 'm/s', 1, 'Flies to the target, this fast. 0: it does not'), number('Arc', 'arc', 'm', 0.1, 'How high the flight goes up in the middle')),
+  const more = first.on ? fold('Tilt and spin', '', h('div', { class: 'eb-four' }, number('Tilted', 'pitch', '°', 5, 'Degrees up'), number('Spins', 'spin', '°', 10, 'Degrees a second'))) : fold('Spin and flight', '', h('div', { class: 'eb-four' }, number('Tilted', 'pitch', '°', 5, 'Degrees up'), number('Spins', 'spin', '°', 10, 'Degrees a second. With a place to the side or ahead it circles'), maybe('Flies', 'fly', 'm/s', 1, 'Flies to the target, this fast. 0: it does not'), number('Arc', 'arc', 'm', 0.1, 'How high the flight goes up in the middle')),
     h('div', { class: 'eb-four' }, maybe('Along', 'along', '', 0.05, 'Where between the two ends it stands: 0 the caster, 1 the target')));
 
   // what is good to know about it
   const advice = h('div', { class: 'eb-advice' });
   also(() => {
     const said = [...new Set(advise(library, studio.project).filter((p) => p.step === id && p.layer === undefined && p.level !== 'note' && !/was seen to look right|does not do all/.test(p.message)).map((p) => p.message))];
-    const flight = where === 'bolt' ? NEW_BOLT : null, stands = flight && !step().fly && step().along === null;
+    const flight = !first.on && where === 'bolt' ? NEW_BOLT : null, stands = flight && !step().fly && step().along === null;
     fill(advice,
       stands ? h('p', {}, icon('warn'), h('span', {}, 'This one is made to fly. Standing still it shows little. ', h('button', { type: 'button', on: { click: () => (edit({ fly: flight }, 'fly'), done()) } }, 'Let it fly'))) : null,
       said.map((text) => h('p', {}, icon('warn'), h('span', {}, text))));
   });
-  return { nodes: [recordingLine(studio, all), head, acts, color, dials, place, keysPart(studio, all, unfolded), times, more, advice], refresh };
+  return { nodes: [recordingLine(studio, all), head, acts, gearControls(studio, all, step, gear), color, dials, place, keysPart(studio, all, unfolded), times, more, advice], refresh };
 }
 
 function emptyPanel(studio: Studio): Panel {
@@ -110,7 +111,7 @@ function emptyPanel(studio: Studio): Panel {
   };
 }
 
-export function knobs(studio: Studio, pictures: Pictures, o: { shelf(tab: PartsTab): void; unfolded(): void }): HTMLElement {
+export function knobs(studio: Studio, pictures: Pictures, o: GearActions & { shelf(tab: PartsTab): void; unfolded(): void }): HTMLElement {
   const node = h('aside', { class: 'eb-knobs', 'aria-label': 'Settings' });
   let panel: Panel | null = null;
   let last = '';
@@ -119,13 +120,13 @@ export function knobs(studio: Studio, pictures: Pictures, o: { shelf(tab: PartsT
     const used = step && studio.usedBy(step);
     const shaderOf = studio.layer?.shader;
     // another thing, or the same one with other knobs: build anew. Everything else only gets new values.
-    const now = moves ?? (!step ? '' : opened ? JSON.stringify([step.id, step.use, at, used?.own, shaderOf?.file, Math.floor(shaderOf?.constants[0] ?? -1), studio.rows.length, Boolean(studio.layer?.flipbook), studio.layer?.loop]) : JSON.stringify([step.id, step.use, used?.own, used?.block.particles?.length]));
+    const now = moves ?? (!step ? '' : opened ? JSON.stringify([step.id, step.use, at, used?.own, shaderOf?.file, Math.floor(shaderOf?.constants[0] ?? -1), studio.rows.length, Boolean(studio.layer?.flipbook), studio.layer?.loop]) : JSON.stringify([step.id, step.use, used?.own, used?.block.particles?.length, step.on, studio.project.stage?.caster?.holds]));
     if (now !== last || !panel) {
       const held = node.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') : null;
       const sameThing = last && now && JSON.parse(last)[0] === JSON.parse(now)[0];
       const top = node.scrollTop;
       last = now;
-      panel = moves ? movePanel(studio, acting.pick!.end, acting.pick!.id) : !step ? emptyPanel(studio) : opened ? layerKnobs(studio, pictures, o) : stepPanel(studio, pictures, step, o.unfolded);
+      panel = moves ? movePanel(studio, acting.pick!.end, acting.pick!.id) : !step ? emptyPanel(studio) : opened ? layerKnobs(studio, pictures, o) : stepPanel(studio, pictures, step, o.unfolded, o);
       fill(node, panel.nodes);
       node.scrollTop = sameThing ? top : 0;
       if (held) (node.querySelector(`[aria-label="${CSS.escape(held)}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
