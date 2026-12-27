@@ -2,7 +2,7 @@
 title: "Your first mod"
 description: "Make a mod from a template, build it into a test server, change it while the server runs, and test it."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Unsure whether you need a project? Start with [Data pack or code?](/kiln/wiki/data-pack-or-code).
@@ -11,10 +11,12 @@ Unsure whether you need a project? Start with [Data pack or code?](/kiln/wiki/da
 
 - The .NET 10 SDK.
 - A test server with Kiln, not one people play on. See [Run a server](/kiln/wiki/servers).
-- Kiln's matching SDK/MDK download and the [`kiln` command](/kiln/wiki/cli), both under
-  [Mod authors](/kiln/download#authors) on the download page, or a source-built MDK. Unpack the download:
-  the folder holding the `.nupkg` files is the local package "feed". Point `kiln new` at it with `--feed` or `$KILN_FEED`.
-  Use the full package version (for example, `0.2.0-dev.32.25`), not the API base `0.2.0`.
+- Kiln's packages and the [`kiln` command](/kiln/wiki/cli). Under [Mod authors](/kiln/download#authors) on the download
+  page, download the `Kiln.Sdk`, `Kiln.Api` and `Kiln.Templates` packages (and `Kiln.TestKit` for
+  [tests without the game](/kiln/wiki/testing#tests-without-the-game)) into one folder, or build the MDK from source.
+  The folder holding the `.nupkg` files is the local package "feed". Point `kiln new` at it with `--feed` or `$KILN_FEED`.
+  `kiln` is on the same list (`kiln.exe` for Windows); on Linux, run `chmod +x kiln` once.
+  Use the full package version (for example, `0.2.0-dev.33.40`), not the API base `0.2.0`.
   For `dotnet` and your IDE, the NuGet source is `https://frostdev.io/kiln/downloads/<version>/sdk/feed/index.json`.
   `kiln new --feed` takes the unpacked local folder, not that URL.
 - The [API reference](https://frostdev.io/kiln/api/) of the newest release: every public type and member, with the
@@ -27,7 +29,7 @@ Unsure whether you need a project? Start with [Data pack or code?](/kiln/wiki/da
 dotnet new install "<feed>/Kiln.Templates.<version>.nupkg"
 ```
 
-Replace `<feed>` with the unpacked folder and `<version>` with the full version in the package filename. Keep the quotes if your path has spaces. Then run the command below with the same feed folder.
+Replace `<feed>` with that folder and `<version>` with the full version in the package filename. Keep the quotes if your path has spaces. Then run the command below with the same feed folder.
 
 ## 1. Make the mod
 
@@ -42,7 +44,7 @@ You get a project file, a mod class and a test class. `kiln new --list` shows ev
 
 ```sh
 kiln build && kiln deploy
-kiln run                    # or start the server from the launcher
+kiln run                    # a server the launcher knows; start any other one your own way
 ```
 
 The mod lands in `<server>/kiln/mods/my-mod/`, and the log says:
