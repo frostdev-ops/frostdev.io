@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.36",
-  "latestId": "dev-33-36",
-  "totalCount": 165,
+  "latestVersion": "0.2.0-dev.33.37",
+  "latestId": "dev-33-37",
+  "totalCount": 166,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 37,
-      "latest": "0.2.0-dev.33.36",
-      "latestId": "dev-33-36",
+      "count": 38,
+      "latest": "0.2.0-dev.33.37",
+      "latestId": "dev-33-37",
       "latestDate": "2026-12-26",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,31 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.37",
+      "id": "dev-33-37",
+      "short": "dev.33.37",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-26",
+      "title": "Preparing large mods takes far less memory, more for creature mods",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Preparing large mods takes far less memory and time, creature mods can do more, and there are bug fixes. Mod API 0.2.80.",
+      "apiVersion": "0.2.80",
+      "apiUnchanged": false,
+      "changeCount": 68,
+      "sectionKinds": [
+        "other",
+        "pending"
+      ],
+      "highlights": [
+        "Preparing a mod with many models and sounds",
+        "Your mods are not prepared again",
+        "Pressing Play while a mod is still being prepared",
+        "Mods that bring only data files"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.37"
+    },
     {
       "version": "0.2.0-dev.33.36",
       "id": "dev-33-36",

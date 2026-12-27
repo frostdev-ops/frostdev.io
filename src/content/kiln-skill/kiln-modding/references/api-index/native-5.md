@@ -1,13 +1,6 @@
-# Native ABI rows (mod API 0.2.79): part 5 of 5
+# Native ABI rows (mod API 0.2.80): part 5 of 5
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
-
-## services/kiln_ui_ammo.h — service `kiln.ui.ammo`
-### KilnUiAmmoApi — 40 bytes
-- kiln_ui_ammo.h `KilnUiAmmoApi.publish` @8 `0.2.15` — Client main/UI thread.
-- kiln_ui_ammo.h `KilnUiAmmoApi.context` @16 `0.2.15` — Any thread, owned copy, set out->size.
-- kiln_ui_ammo.h `KilnUiAmmoApi.take_picks` @24 `0.2.15` — Client main/UI thread.
-- kiln_ui_ammo.h `KilnUiAmmoApi.list` @32 `0.2.71` — v2.
 
 ## services/kiln_ui_blocks.h — service `kiln.ui.blocks`
 ### KilnUiBlocksApi — 56 bytes
@@ -82,11 +75,13 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui_entity_screens.h `KilnUiEntityScreensApi.nav_end` @80 `0.2.44` — v3: ends the owner's session: the game's own bar is back at the next UI frame (the screen stays up), ENDED...
 
 ## services/kiln_ui_gamehud.h — service `kiln.ui.gamehud`
-### KilnUiGameHudApi — 40 bytes
+### KilnUiGameHudApi — 56 bytes
 - kiln_ui_gamehud.h `KilnUiGameHudApi.prepare` @8 `0.2.41` — Installs what 'kinds' (KILN_UI_GAMEHUD_*) need that is not in yet, once each (call it on the tick or UI...
 - kiln_ui_gamehud.h `KilnUiGameHudApi.set_hints` @16 `0.2.41` — The entries the bar shows from the next frame on, in order (count 0: none), replacing the last set....
-- kiln_ui_gamehud.h `KilnUiGameHudApi.parts` @24 `0.2.59` — KILN_UI_GAMEHUD_PARTS: all KILN_UI_GAMEHUD_PART_COUNT parts, in id order, into out[0..min(cap, 13)) (each...
+- kiln_ui_gamehud.h `KilnUiGameHudApi.parts` @24 `0.2.59` — KILN_UI_GAMEHUD_PARTS: all KILN_UI_GAMEHUD_PART_COUNT parts, in id order, into out[0..min(cap, 14)) (each...
 - kiln_ui_gamehud.h `KilnUiGameHudApi.set_part_edits` @32 `0.2.59` — The edits the game's HUD shows from the next frame, replacing the last set (count 0: none, every part as...
+- kiln_ui_gamehud.h `KilnUiGameHudApi.set_play_hidden` @40 `0.2.80` — KILN_UI_GAMEHUD_PLAY_HIDE: sets whether the whole in-game play display is hidden (hide_game 0/1) and...
+- kiln_ui_gamehud.h `KilnUiGameHudApi.play_hidden` @48 `0.2.80` — Reads the current play-display hide flags (any thread; either pointer may be NULL; both report 0 while...
 
 ## services/kiln_ui_hudline.h — service `kiln.ui.hudline`
 ### KilnUiHudLineApi — 32 bytes
@@ -415,6 +410,16 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_world_budget.h `KilnWorldBudgetApi.program_budget` @8 `0.2.4` — world_kind KILN_WORLD_SERVER or KILN_WORLD_CLIENT.
 - kiln_world_budget.h `KilnWorldBudgetApi.program_reservation` @16 `0.2.4` — Since dev.29: immutable boot declaration for (mod id, key), independent of any live world or binding.
 - kiln_world_budget.h `KilnWorldBudgetApi.program_refusal` @24 `0.2.79` — Since 0.2.0-dev.33.34: why kiln.world refused the declaration (mod id, key) of a mod's kiln.programs.json...
+
+## services/kiln_world_relevance.h — service `kiln.world.relevance`
+### KilnWorldRelevanceApi — 64 bytes
+- kiln_world_relevance.h `KilnWorldRelevanceApi.available` @8 `0.2.80` — 1 when world.relevance_range resolved on this build and has not faulted.
+- kiln_world_relevance.h `KilnWorldRelevanceApi.set_template` @16 `0.2.80` — Sets or clears an owner's direct/block visibility range for a template GUID (game byte order)....
+- kiln_world_relevance.h `KilnWorldRelevanceApi.clear_owner` @24 `0.2.80` — Drops every direct/block template layer held by owner (safe on unload / hot reload).
+- kiln_world_relevance.h `KilnWorldRelevanceApi.set_registry` @32 `0.2.80` — Registry back-end setter for creatures.visibilityRange: range_meters \< 0 clears the registry layer...
+- kiln_world_relevance.h `KilnWorldRelevanceApi.get_template` @40 `0.2.80` — Reads the current custom visibilityRange configuration for a template GUID.
+- kiln_world_relevance.h `KilnWorldRelevanceApi.get_entity` @48 `0.2.80` — Reads the live effective visibility range of an entity in the active server world.
+- kiln_world_relevance.h `KilnWorldRelevanceApi.status` @56 `0.2.80` — Diagnostics snapshot.
 
 ## services/kiln_worldtables.h — service `kiln.worldtables`
 ### KilnWorldTablesApi — 184 bytes
