@@ -78,8 +78,8 @@ bottom right corner; it keeps the size you gave it, per window, between game sta
   change it and when it takes effect. **# Show raw ID** shows the setting's name in the mod's file.
 - Each setting is one line, with the **Needs restart** badge next to its name. A **Needs restart** setting is saved at once;
   until the next launch the side panel shows the value in use.
-- Sliders: drag them, use left and right, or turn the mouse wheel over one after resting the pointer on it. Click the number
-  to type an exact value.
+- Sliders: drag them, use left and right, click **-** and **+** (since 0.2.0-dev.33.17), or turn the mouse wheel over one
+  after resting the pointer on it. Click the number to type an exact value.
 - On someone else's server, the server's own settings are read-only and show the server's values.
 
 **Settings > Kiln** has the look of mods' windows, **Background opacity**, **Opacity**, **Size**, **Text size** (80, 100,
