@@ -3,7 +3,7 @@ title: "Shipping a mod as a .kiln file"
 nav: ".kiln packages"
 description: "One read-only file per mod: kiln pack, the release ZIP, deploying one, reading your own files through Context.Files, and keeping saved state outside the package."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests.
@@ -44,11 +44,18 @@ What goes in:
 - Everything the build copies for a mod folder, including what the build **bakes** (`blocks/generated/<id>.json`,
   `quests/generated/…`): the pack step runs after the build has finished.
 - Your data folders as usual (`KilnModFolders`), and symbols (`.pdb`) for debugging.
+- Compiled shaders (`shaders/**/*.spv`, since 0.2.0-dev.33.27), the PNGs in `textures/`, and every picture, model and
+  sound that a JSON file of your mod names, from any folder (both since 0.2.0-dev.33.40). A file that only your C# code
+  names is not seen: keep it in a data folder. A material whose PNG is nowhere gets warning `KILN049`.
 - Not files cooked from the player's own game. `KilnPackExclude` leaves out `assets/cooked/**` by default: those are made on
   each player's machine by the launcher's cook (and `kiln cook <server>/kiln/mods/<id>.kiln --game <server>` on a dedicated
   server), never inside the `.kiln`. Ship `assets/assets.json`, `assets/cook.json` and `blocks/*.materials.json` as your own
   cook writes them.
 - Not the player's settings, state or caches. Keep those out of the build output you pack.
+
+Packing stops with `KILN047` when the package would hold files made from the game's own models (since
+0.2.0-dev.33.34). `kiln pack` also stops when the game would leave blocks of your mod out; `--allow-left-out` packs it
+all the same (since 0.2.0-dev.33.31).
 
 `kiln publish --project` uses the release ZIP and audits the mod inside it. The publisher still leaves out `.pdb` files, so
 for a release you publish this way set `KilnPackExclude` to `assets/cooked/**;**/*.pdb`.
@@ -135,6 +142,8 @@ unpacks it into for the game's own readers.
 - The identity Kiln compares for a mod's required version (a `kdh1:` hash) comes from the files **inside** the package, not
   from the ZIP's bytes, so how you compress it does not matter.
 - Removing a `.kiln` from the folder while the game runs keeps the running copy until you unload it or restart.
+- Size: Kiln sets no limit of its own on a `.kiln` file. Inside a `.zip`, `.7z`, `.rar` or an unpacked folder the
+  launcher takes up to 4 GB (since 0.2.0-dev.33.39). A loose DLL, ASI file or manifest may have up to 512 MB.
 - Boot content and side changes keep their usual restart rules. A package that opts into [boot content](/kiln/wiki/onboot)
   is prepared before the game starts, like a folder.
 - **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): Kiln loads `.kiln` packages on exFAT and FAT32 volumes
