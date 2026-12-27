@@ -13,7 +13,7 @@ const unit = (x: number): number => (x > 0 ? (x < 1 ? x : 1) : 0);
 const N = KEYS.layer, PLACE = 3, ROLL = PLACE + 5 * N, SIZE = ROLL + 3 * N, ALPHA = SIZE + 3 * N, COLOUR = ALPHA + 3 * N;
 // places in a sprite's numbers, a look's and the context's (sim.ts)
 const AGE = 3, VELOCITY = 4, LIFE = 7, ROLLED = 8, SPIN = 9, AUX = 10;
-const C_DT = 0, C_ROTATION = 4, C_SCALE = 8, C_SIZE = 19, C_SPEED = 20, C_COUNT = 22, C_USER = 23;
+const C_DT = 0, C_ORIGIN = 1, C_ROTATION = 4, C_SCALE = 8, C_SIZE = 19, C_SPEED = 20, C_COUNT = 22, C_USER = 23;
 
 /** The key the moment is at or after: the last one whose time has come. */
 function at(T: Float32Array, track: number, wide: number, t: number): number {
@@ -84,8 +84,8 @@ function offset(T: Float32Array, t: number, aux: number, C: Float32Array, index:
 }
 const length = (x: number, y: number, z: number): number => f(Math.sqrt(x * x + y * y + z * z));
 /** kiln_rotate: V turned by the effect's rotation, in place. */
-function turned(C: Float32Array, V: Float32Array): void {
-  const qx = C[C_ROTATION], qy = C[C_ROTATION + 1], qz = C[C_ROTATION + 2], qw = C[C_ROTATION + 3], x = V[0], y = V[1], z = V[2];
+function turned(C: Float32Array, V: Float32Array, sign = 1): void {
+  const qx = sign * C[C_ROTATION], qy = sign * C[C_ROTATION + 1], qz = sign * C[C_ROTATION + 2], qw = C[C_ROTATION + 3], x = V[0], y = V[1], z = V[2];
   const tx = f(f(qy * z - qz * y) + f(qw * x)), ty = f(f(qz * x - qx * z) + f(qw * y)), tz = f(f(qx * y - qy * x) + f(qw * z));
   V[0] = f(x + f(2 * f(qy * tz - qz * ty)));
   V[1] = f(y + f(2 * f(qz * tx - qx * tz)));
@@ -93,13 +93,19 @@ function turned(C: Float32Array, V: Float32Array): void {
 }
 
 /** The module's three hooks for one table of keys. */
-export function keysHooks(T: Float32Array): Hooks {
+export function keysHooks(T: Float32Array, hold = false): Hooks {
   const A = new Float32Array(3), B = new Float32Array(3);
   const seed: Move = (S, o, R, i, C) => {
     // kiln_random
     const state = R[i], x = Math.imul((state >>> (((state >>> 28) + 4) & 31)) ^ state, 0x108ef2d9);
     R[i] = (Math.imul(state, 0x2c9277b5) + 0xac564b05) | 0;
     S[o + AUX] = f(f(((x >>> 22) ^ x) >>> 0) * f(2.32830644e-10));
+    if (hold && C[C_USER + 2] > 0) {
+      // motion-hold keeps the point on the shape in velocity, before scale and the first key.
+      for (let c = 0; c < 3; c++) A[c] = S[o + c] - C[C_ORIGIN + c];
+      turned(C, A, -1);
+      for (let c = 0; c < 3; c++) S[o + VELOCITY + c] = A[c] / Math.max(C[C_SCALE], f(0.00001));
+    }
     const size = f(C[C_SCALE] * C[C_SIZE]);
     offset(T, 0, S[o + AUX], C, i, A);
     turned(C, A);
@@ -130,6 +136,35 @@ export function keysHooks(T: Float32Array): Hooks {
     for (let c = 0; c < 3; c++) S[o + c] = f(S[o + c] + A[c]);
     return true;
   };
+  const carry: Move = (S, o, R, i, C) => {
+    const dt = C[C_DT], before = f(S[o + AGE] - dt), step = f(dt * Math.max(C[C_SPEED], SLOWEST));
+    S[o + AGE] = before + step;
+    S[o + ROLLED] += f(S[o + SPIN] * f(step - dt));
+    const life = Math.max(S[o + LIFE], SHORTEST), stay = unit(C[C_USER + 2]);
+    const rise = f(f(Math.max(-8, Math.min(8, C[C_USER + 3])) * C[C_SCALE]) * C[C_SIZE]);
+    offset(T, unit(f(S[o + AGE] / life)), S[o + AUX], C, i, A);
+    if (!stay) {
+      offset(T, unit(f(before / life)), S[o + AUX], C, i, B);
+      for (let c = 0; c < 3; c++) A[c] -= B[c];
+      turned(C, A);
+      const size = f(C[C_SCALE] * C[C_SIZE]);
+      for (let c = 0; c < 3; c++) S[o + c] += f(f(A[c] * size) + (c === 1 ? f(rise * step) : 0));
+      return true;
+    }
+    // Release over 30% of the sprite's life. Sample halfway through this tick, in the same order as the shader.
+    const u = unit(f(f(f(f(before + f(0.5 * step)) / life) - stay) / f(0.3)));
+    const free = f(f(u * u) * f(3 - f(2 * u)));
+    const keep = free <= 0 ? 0 : f(Math.pow(Math.max(free, f(1e-20)), f(Math.max(dt, 0) * 60)));
+    for (let c = 0; c < 3; c++) A[c] = S[o + VELOCITY + c] + f(A[c] * C[C_SIZE]);
+    turned(C, A);
+    for (let c = 0; c < 3; c++) {
+      const up = c === 1 ? rise : 0;
+      const loose = f(f(S[o + c] - f(S[o + VELOCITY + c] * dt)) + f(up * step));
+      const held = f(f(C[C_ORIGIN + c] + f(A[c] * C[C_SCALE])) + f(up * S[o + AGE]));
+      S[o + c] = keep >= 1 ? loose : mix(held, loose, keep);
+    }
+    return true;
+  };
   const draw: Paint = (L, S, o) => {
     const t = unit(f(S[o + AGE] / Math.max(S[o + LIFE], SHORTEST))), vary = T[2];
     split(S[o + AUX]);
@@ -141,5 +176,5 @@ export function keysHooks(T: Float32Array): Hooks {
     L[7] = f(L[7] + f(value(T, ROLL, t) + f(f(vary * f(own.roll - 0.5)) * TAU)));
     return true;
   };
-  return [seed, travel, draw];
+  return [seed, hold ? carry : travel, draw];
 }

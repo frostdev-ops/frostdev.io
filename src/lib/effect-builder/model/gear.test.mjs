@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as m from './index.ts';
-import { library, load, needsLibrary } from './testlib.mjs';
+import { importedAt, library, load, needsLibrary } from './testlib.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 import { Studio } from '../ui/state.ts';
 import { sceneOf } from '../ui/scene.ts';
-import { Crew } from '../engine/crew.ts';
+import { carriedTick, Crew } from '../engine/crew.ts';
 import { known, partOf, placeAt } from '../engine/rules.ts';
-import { Score } from '../engine/score.ts';
+import { playOf, Score } from '../engine/score.ts';
 import { Sprites } from '../engine/sim.ts';
 import { inside } from '../engine/rig.ts';
 import { degrees, plus, STILL, turned } from '../engine/turn.ts';
@@ -167,7 +167,8 @@ test('the item decides which way out to take and only new plays require GlimmerF
 });
 
 // From Glimmer's glimmer-doc. Compare the contents, including the generated module, without zip metadata.
-for (const folder of ['at-grip', 'star-sword', 'star-gloves', 'star-crown']) {
+const examples = ['at-grip', 'star-sword', 'star-gloves', 'star-crown'];
+for (const folder of [...examples, ...examples.map((name) => 'held/' + name)]) {
   test('the desktop and page export the same files for ' + folder, needsLibrary, async () => {
     const root = new URL('./fixtures/gear/' + folder + '/', import.meta.url);
     const read = (name) => fs.readFileSync(new URL(name, root));
@@ -192,3 +193,125 @@ for (const folder of ['at-grip', 'star-sword', 'star-gloves', 'star-crown']) {
     }
   });
 }
+
+test('stay and rise use the same launch rules as Glimmer and restore the project on release', needsLibrary, () => {
+  for (const [layer, rise] of [
+    [{ speed: [0.2, 0.6], spread: 'up', gravity: -1.2, lifetime: [0.3, 0.5] }, 0.64],
+    [{ speed: 0.8, spread: 'sphere', acceleration: [0, 0.2, 0], gravity: 2, lifetime: 0.5 }, -0.45],
+    [{ speed: 1, spread: { cone: 60 }, lifetime: 1 }, 0.75],
+  ]) assert.deepEqual(m.stayOn(layer), { stay: 0.6, rise });
+  assert.deepEqual(m.stayOn({}), { stay: 0.6 });
+  for (const layer of [{ speed: [0.8, 1.6] }, { align: 'velocity' }, { shader: { file: 'a' } }]) assert.equal(m.stayOn(layer), undefined);
+  const p = m.newEffect(m.newProject(), library).project;
+  const set = (p, keys) => m.setLayerKeys(p, 'my-effect', 0, keys).project;
+  const next = set(p, { stay: 2, rise: -11 });
+  assert.equal(next.format, 3);
+  assert.deepEqual(m.layerKeysOf(next, 'my-effect', 0), { stay: 1, rise: -8 });
+  assert.deepEqual(m.fromFile(library, m.toFile(next)).project, next);
+  assert.deepEqual(set(next, { stay: 0 }), p);
+});
+
+test('the three sprites of motion-hold match the reference through their release over 60 ticks', needsLibrary, () => {
+  const reference = {
+    1: [[0, 0.504167], [0, 0.504167], [0, 0.504167]],
+    15: [[0, 0.562500], [-0.101232, 0.434072], [-0.101232, 0.434072]],
+    30: [[0, 0.625000], [-0.015981, 0.151168], [-0.015981, 0.151168]],
+    33: [[0, 0.637500], [0.036071, 0.085237], [0.036072, 0.085236]],
+    36: [[0, 0.650000], [0.099066, 0.022051], [0.100370, 0.020590]],
+    42: [[0, 0.675000], [0.247807, -0.085094], [0.263998, -0.097320]],
+    48: [[0, 0.700000], [0.393447, -0.149551], [0.468673, -0.188573]],
+    54: [[0, 0.725000], [0.447843, -0.149121], [0.704149, -0.241790]],
+    60: [[0, 0.750000], [0.447843, -0.124121], [0.957165, -0.249315]],
+  };
+  for (const [i, stay] of [0, 0.45, 1].entries()) {
+    const { p } = play('weapon');
+    p.own.sparks.block.particles[0].lifetime = 1.2;
+    p.own.sparks.keys = [{ stay, rise: 0.25, place: [{ at: 0, to: [0, 0.5, 0] }] }];
+    const sim = playOf(partOf(p.steps[0], p, known(library)));
+    for (let n = 1; n <= 60; n++) {
+      const d = (n - 1) / 60;
+      sim.place({ position: [d, 0, 0], rotation: [0, 0, Math.sin(Math.PI * d / 2), Math.cos(Math.PI * d / 2)], scale: 1 });
+      sim.tick();
+      if (reference[n]) {
+        const sprites = new Sprites();
+        sim.draw(sprites, STILL);
+        assert.equal(sprites.count, 1);
+        close([...sprites.data.slice(0, 3)], [...reference[n][i], 0]);
+      }
+    }
+  }
+});
+
+test('the held sprite and the drawn sword tip move in the same picture, even at peak speed', needsLibrary, (t) => {
+  const { p, crew } = play('weapon', 'sword', { up: 0.94 });
+  p.own.sparks.keys = [{ stay: 1 }];
+  const parts = crew.give([partOf(p.steps[0], p, known(library))], 'place');
+  const score = new Score(), out = new Sprites();
+  score.set(parts);
+  const skin = itemSkin(p.stage.caster.holds), wrist = crew.somebody('caster').body.rest[9];
+  const vertices = Array.from({ length: skin.position.length / 3 }, (_, i) => [...skin.position.slice(3 * i, 3 * i + 3)]);
+  const tip = vertices.reduce((a, b) => a[2] > b[2] ? a : b).map((v, i) => v - wrist[i]);
+  const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  let last, fastest = 0, peak, worst = 0;
+  for (let tick = 1; tick <= 72; tick++) {
+    const [{ joints }] = crew.standing(carriedTick(tick) * 1000 / 60, false);
+    const blade = inside(joints[9], tip);
+    score.to(tick, Infinity);
+    score.collect(out, STILL, null, null);
+    assert.equal(out.count, 1);
+    const glow = [...out.data.slice(0, 3)];
+    worst = Math.max(worst, distance(blade, glow));
+    if (last && distance(last, blade) > fastest) {
+      fastest = distance(last, blade);
+      peak = { tick, blade, glow };
+    }
+    last = blade;
+  }
+  assert.ok(fastest > 0.1);
+  assert.ok(worst < 0.00001);
+  t.diagnostic(JSON.stringify({ fastest, worst, ...peak }));
+});
+
+test('the held module travels with the zip and restores its keys on opening', needsLibrary, async () => {
+  const { p } = play('weapon');
+  const layer = { burst: 12, speed: 0.6, spread: 'up', lifetime: 1, gravity: -0.5, acceleration: [1, 2, 3], drag: 1, align: 'velocity', stretch: 2, size: 1, spin: 40 };
+  p.own.sparks.block.particles = [structuredClone(layer)];
+  p.own.sparks.keys = [{ stay: 0.6, rise: 0.4 }];
+  const out = m.exportGear(library, p, 'burning');
+  assert.ok(out.vfx);
+  const block = out.blocks.text;
+  assert.match(block, /"speed": 0/);
+  assert.doesNotMatch(block, /"(?:gravity|spread|align|stretch|acceleration|drag)"/);
+  assert.match(block, /"constants": \[12, 0, 0.6, 0.4\]/);
+  assert.deepEqual(p.own.sparks.block.particles[0], layer);
+  const { bytes } = await m.zipGear(out, load), files = unzipSync(bytes);
+  assert.ok(files['shaders/motion-hold.hlsl']);
+  assert.ok(!files['shaders/motion-keys.hlsl']);
+  const read = await m.fromZipFile(library, bytes, load);
+  assert.deepEqual(Object.values(read.project.own)[0].keys, p.own.sparks.keys);
+});
+
+test('all starters open, save and export with their own pictures and motion', needsLibrary, async () => {
+  const starters = path.join(importedAt, 'starters');
+  const names = fs.readdirSync(starters).filter((f) => f.endsWith('.json'));
+  assert.ok(names.length >= 13);
+  for (const name of names) {
+    const { project, problems } = m.fromFile(library, fs.readFileSync(path.join(starters, name), 'utf8'));
+    assert.deepEqual(problems, [], name);
+    assert.ok(project.steps.length && project.steps.every((s) => s.on), name);
+    const saved = m.toFile(project);
+    assert.equal(JSON.parse(saved).format, 3, name);
+    assert.deepEqual(m.fromFile(library, saved).project, project, name);
+    const out = m.exportGear(library, project, 'example');
+    assert.notEqual(typeof out, 'string', name + ' ' + out);
+    const { bytes } = await m.zipGear(out, load), files = unzipSync(bytes);
+    assert.ok(files['shaders/motion-hold.hlsl'], name);
+    assert.equal(m.toFile(project), saved, name);
+    if (project.name === 'Flame Blade') {
+      const pair = m.fitStarter(project, 'daggers', 'weapon');
+      assert.ok(Math.abs(pair.steps[0].up - project.steps[0].up * 0.35 / 0.94) < 0.0001);
+      assert.ok(pair.own['flame-blade'].block.particles[0].shape.box[1] < 0.35);
+      assert.equal(m.toFile(project), saved);
+    }
+  }
+});

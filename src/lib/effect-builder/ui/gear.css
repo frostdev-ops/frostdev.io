@@ -1,6 +1,10 @@
 /* A short route from the shelf to a starter. */
 .eb-start-gear { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #754329; background: #342218; color: #ffd2ae; font-size: 13px; font-weight: 600; line-height: 1.25; }
 .eb-start-gear .eb-i:last-child { margin-left: auto; width: 15px; }
+@media (min-width: 900px) and (max-width: 1440px) {
+  .eb-start-gear { padding: 0 7px; gap: 6px; font-size: 12px; }
+  .eb-start-gear .eb-i:last-child { display: none; }
+}
 .eb-start-gear:hover { background: #4c2d1d; border-color: var(--eb-accent); }
 .eb-gear-sheet { width: min(530px, calc(100% - 24px)); }
 .eb-gear-in { padding: 18px 22px; overflow: auto; }

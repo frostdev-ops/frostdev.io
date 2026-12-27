@@ -1,1 +1,1 @@
-{"item": "star-crown", "kind": "helmet", "vfx": null, "why": "Kiln can put one effect on a weapon in the right hand only.", "csharp": "Fx.Wear(\"star-crown\", \"star-edge\");"}
+{"item": "star-crown", "kind": "helmet", "vfx": null, "why": "Kiln can put one effect on a weapon in the right hand only.", "csharp": "Fx.AddFile(\"glimmer/star-edge.json\");\nFx.Wear(\"star-crown\", \"star-edge\");"}

@@ -4,14 +4,13 @@ import type { Library, Project, Spot, Step } from '../types.ts';
 import { exportLibrary, GEAR_RANGE } from './export-library.ts';
 import { baked, filesOf, keyedModules, later, libraryFiles, make, type Load, type Made, type Taken } from './export-own.ts';
 import { blockFile, inline, pretty } from './format.ts';
-import { kindOf, KINDS, socketsOf, weaponOf } from './gear.ts';
+import { ITEM_TYPES, kindOf, socketsOf, weaponOf, type GearType } from './gear.ts';
 import { slugOf } from './names.ts';
 import { prepare } from './prepare.ts';
 import { stageOf } from './staging.ts';
 import { round, same } from './values.ts';
 
-export const GEAR_TYPES = { weapon: 'Right-hand weapon', bow: 'Bow', daggers: 'Dagger or paired daggers', heavy: 'Two-handed axe or hammer', ...Object.fromEntries(Object.entries(KINDS).slice(1)) };
-export type GearType = 'bow' | 'daggers' | 'heavy' | keyof typeof KINDS;
+export const GEAR_TYPES = { ...ITEM_TYPES, weapon: 'Right-hand weapon', daggers: 'Dagger or paired daggers' };
 export function itemType(project: Project): GearType {
   const on = project.steps.find((s) => !s.off && s.on)?.on, actor = stageOf(project).caster;
   if (on && on !== 'weapon') return kindOf(on);
@@ -97,7 +96,7 @@ ${inline({ visual: { vfx } })}
   const data = JSON.parse(text), sequence = Object.keys(data.sequences ?? {})[0];
   if (!sequence) return 'There is no play to put on this item.';
   const file = { path, text: pretty({ ...data, gear: { [item]: sequence } }) + '\n' };
-  const csharp = `Fx.Wear("${item}", "${sequence}");`;
+  const csharp = `Fx.AddFile("${path}");\nFx.Wear("${item}", "${sequence}");`;
   const readme = `${made}
 Copy the files into your mod beside kiln.mod.json. Keep any license.
 In kiln.mod.json add "${library.id}": "${GEAR_RANGE}" under dependencies.

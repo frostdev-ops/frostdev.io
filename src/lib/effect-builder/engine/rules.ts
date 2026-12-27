@@ -2,7 +2,7 @@
 // the library's own, mod/src/Show.cs and Painter.cs there; the names in brackets below are theirs.
 import type { Effect, LayerKeys, Library, LibraryEffect, Project, Step, Where } from '../types.ts';
 import { aliveAtOnce, isSteady, lengthOf as natural, LIMITS } from '../model/block.ts';
-import { KEYS_TEMPLATE, keysLength, keysShader, keysTable, stepAt } from '../model/keys.ts';
+import { keyedLayer, keysLength, keysTable, stepAt, templateOf } from '../model/keys.ts';
 import { colour, effectNumbers, type EffectNumbers, KS, LIMIT, stopAfter } from './numbers.ts';
 import { PLAIN, type Place, type PlayWords } from './sim.ts';
 import { between, clamp, degrees, inverse, join, long, minus, plus, rolled, STILL, times, towards, turned, type Q, type V3 } from './turn.ts';
@@ -100,7 +100,7 @@ export function partOf(step: Step, project: Project, lib: Known): Part | null {
   const block = own ? own.block : made!.block, where = own?.where ?? made!.where;
   // a layer with keys is moved by the keyframe module, with its keys in it
   const layerKeys = (block.particles ?? []).map((_, i) => own?.keys?.[i] ?? null), keyed = layerKeys.some(Boolean);
-  const plain = numbersOf(keyed ? { ...block, particles: block.particles!.map((l, i) => (layerKeys[i] ? { ...l, shader: keysShader(KEYS_TEMPLATE, l) } : l)) } : block);
+  const plain = numbersOf(keyed ? { ...block, particles: block.particles!.map((l, i) => (layerKeys[i] ? keyedLayer(l, templateOf(layerKeys[i]!), layerKeys[i]!) : l)) } : block);
   const numbers = keyed ? { ...plain, layers: plain.layers.map((l, i) => (layerKeys[i] ? { ...l, keys: keysTable(layerKeys[i]!) } : l)) } : plain;
   // of an effect of one's own, what is switched off counts for nothing: an export leaves it out
   const off = new Set(own?.off ?? []), layers = numbers.layers.map((_, i) => i).filter((i) => !off.has(i));

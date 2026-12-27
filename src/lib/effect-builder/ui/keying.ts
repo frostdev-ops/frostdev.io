@@ -3,7 +3,7 @@
 import { KEYS, type Ease, type Layer, type LayerKeys, type Spot, type Step, type StepKeys } from '../types.ts';
 import { bareColor, effectNamed } from '../model/library.ts';
 import { keysLength, stepAt } from '../model/keys.ts';
-import { setLayerKeys, setStepKeys, type StepChange } from '../model/project.ts';
+import { layerKeysOf, setLayerKeys, setStepKeys, type StepChange } from '../model/project.ts';
 import { clamp, round } from '../model/values.ts';
 import { flightOf, mean, spanOf } from './light.ts';
 import { presetKeys, withPreset, type Preset } from './presets.ts';
@@ -107,7 +107,9 @@ export class Keying {
     if (!keys && !it.keys) return;
     let lost = false;
     studio.editOwn((project, name) => {
-      const next = setLayerKeys(project, name, it.index!, (keys as LayerKeys) ?? null);
+      // A first edit of a library layer may have just put it on the item.
+      const initial = project !== studio.project && key !== 'stay' ? layerKeysOf(project, name, it.index!) : null;
+      const next = setLayerKeys(project, name, it.index!, initial ? { ...initial, ...keys } : (keys as LayerKeys) ?? null);
       lost = next.lost !== null;
       return next.project;
     }, key && `${it.index}:keys ${key}`);

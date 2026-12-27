@@ -1,0 +1,1 @@
+{"item": "star-sword", "kind": "weapon", "vfx": {"name": "star-edge", "offset": [0, 0.53, 0]}, "why": "This should work with Kiln alone.", "csharp": ""}

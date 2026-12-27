@@ -1,9 +1,9 @@
 // The short way in, and the same choices on an existing step.
 import type { On, Step } from '../types.ts';
-import { forItem, KINDS, PARTS, wear, weaponOf, WEAPONS, type GearKind, type Item } from '../model/gear.ts';
+import { forItem, groupOf, ITEM_TYPES, PARTS, wear, weaponOf, WEAPONS, type GearType, type Item } from '../model/gear.ts';
 import { readProject } from '../model/share.ts';
 import { fitStarter, spread, startOf } from '../model/spread.ts';
-import { stageOf } from '../model/staging.ts';
+import { stageOf, withStage } from '../model/staging.ts';
 import { round } from '../model/values.ts';
 import { slider } from './controls/slider.ts';
 import { fill, h, icon, pressed } from './dom.ts';
@@ -12,34 +12,40 @@ import { sheet } from './sheet.ts';
 import type { Studio } from './state.ts';
 
 const blades = ['Flame Blade', 'Frost Blade', 'Storm Blade', 'Venom Blade', 'Holy Blade', 'Shadow Blade'];
-const starters = { weapon: [...blades, 'Arcane Staff'], shield: ['Radiant Shield'], helmet: ['Frost Crown'], chest: ['Ember Chest'], gloves: ['Storm Gloves'], legs: ['Wind Boots', 'Storm Gloves'], boots: ['Wind Boots'] };
-const colors = ['#ff8845', '#75dbff', '#959aff', '#9fdf57', '#ffe58d', '#c593ff', '#f68ada', '#ffc86b', '#94e8ff', '#ff7743', '#80aaff', '#82f1ca'];
+const starters = { weapon: [...blades, 'Arcane Staff'], shield: ['Radiant Shield'], helmet: ['Frost Crown'], chest: ['Ember Chest'], gloves: ['Storm Gloves'], legs: ['Starlight'], boots: ['Wind Boots'] };
+const colors = ['#ff8845', '#75dbff', '#959aff', '#9fdf57', '#ffe58d', '#c593ff', '#f68ada', '#ffc86b', '#94e8ff', '#ff7743', '#80aaff', '#b8dcff', '#82f1ca'];
 const names = [...new Set(Object.values(starters).flat())];
-const weapons = { ...Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.name])), daggers: 'Paired daggers' };
+const weapons = { sword: 'Sword', dagger: 'Dagger', axe: 'Axe', staff: 'Staff' };
 
 export const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => h('option', { value }, label));
 export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: string; desktop: string | null }, ready: () => void) {
-  const kind = h('select', { 'aria-label': 'What is it?' }, options(KINDS)), model = h('select', { 'aria-label': 'Plain model' });
+  const kind = h('select', { 'aria-label': 'What is it?' }, options(ITEM_TYPES)), model = h('select', { 'aria-label': 'Plain model' });
   const list = h('div', { class: 'eb-starters' }), error = h('p', { class: 'eb-why', role: 'alert' });
   const title = 'For a weapon or armor';
   const panel = sheet(root, title, 'eb-gear-sheet', h('div', { class: 'eb-gear-in' },
     h('div', { class: 'eb-gear-fields' }, h('label', {}, 'What is it?', kind), h('label', {}, 'Plain model', model)),
     h('p', { class: 'eb-why' }, 'To use your own model or one from the game, open this project in ', place.desktop ? h('a', { href: place.desktop, target: '_blank', rel: 'noopener' }, 'Glimmer for desktop') : 'Glimmer for desktop', '.'),
-    h('h3', {}, 'Pick a starter'), list, error));
+    h('h3', {}, 'Pick a starter'), list, h('p', { class: 'eb-why' }, 'This opens a new project. Undo brings you back.'), error));
   let ticket = 0;
   panel.node.addEventListener('close', () => ++ticket);
 
   async function start(name: string) {
-    const mine = ++ticket, item = model.value as Item, on = wear[kind.value as GearKind];
+    const mine = ++ticket, item = model.value as Item, on = wear[groupOf(kind.value as GearType)];
     error.textContent = 'Loading…';
     try {
-      const path = name.toLowerCase().replaceAll(' ', '-');
+      const path = name === 'Starlight' ? 'star-edge' : name.toLowerCase().replaceAll(' ', '-');
       const answer = await fetch(`${place.assets}/starters/${path}.json`);
       if (!answer.ok) throw new Error();
       const { project } = readProject(studio.library, await answer.json());
       if (!project?.steps.length) throw new Error();
       if (mine !== ticket || !panel.node.open) return;
-      studio.replace(forItem(fitStarter(project, item, on), item));
+      let next = fitStarter(project, item, on);
+      if (name === 'Starlight') {
+        const [first] = next.steps;
+        next = spread({ ...next, name, steps: [first], own: { [first.use]: next.own[first.use] } }, studio.library, first.id);
+      }
+      const { sky, ground } = stageOf(studio.project);
+      studio.replace(forItem(withStage(next, { sky, ground }), item));
       panel.close();
       ready();
     } catch {
@@ -49,14 +55,14 @@ export function gearSheet(root: HTMLElement, studio: Studio, place: { assets: st
   const show = () => {
     ++ticket;
     error.textContent = '';
-    const choices = [...starters[kind.value as GearKind]];
+    const choices = [...starters[groupOf(kind.value as GearType)]];
     if (model.value === 'staff') choices.unshift(choices.pop()!);
     fill(list, choices.map((name) => h('button', { type: 'button', vars: { '--c': colors[names.indexOf(name)] }, on: { click: () => void start(name) } },
       h('span', { class: 'eb-gear-sign' }, icon(blades.includes(name) ? 'sword' : 'aura')), name)));
   };
   const choose = () => {
-    const k = kind.value as GearKind;
-    fill(model, options(k === 'weapon' ? weapons : { [k]: KINDS[k] }));
+    const k = kind.value as GearType;
+    fill(model, options(k === 'weapon' ? weapons : { [k]: k === 'heavy' ? 'Two-handed axe' : ITEM_TYPES[k] }));
     show();
   };
   kind.addEventListener('change', choose);

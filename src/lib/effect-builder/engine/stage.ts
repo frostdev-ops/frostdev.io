@@ -9,7 +9,7 @@ import { listOf, TRIALS } from '../model/figures.ts';
 import { endOf } from '../model/moves.ts';
 import { ENDS, stageOf, type End } from '../model/staging.ts';
 import { Camera } from './camera.ts';
-import { Crew } from './crew.ts';
+import { carriedTick, Crew } from './crew.ts';
 import { animal } from './figure.ts';
 import { GLOW } from './numbers.ts';
 import { Picture, type View } from './picture.ts';
@@ -269,15 +269,17 @@ class Theatre implements Stage {
     } else this.aim(false);
   }
   private lookAtItem(part: Part, start: boolean): void {
-    const frame = part.carrier!(Math.max(0, (this.tick - 1 - Math.ceil(part.step.at * RATE / 1000 - 1e-6)) / RATE));
+    const age = Math.max(0, (carriedTick(this.tick) - Math.ceil(part.step.at * RATE / 1000 - 1e-6)) / RATE);
+    const frame = part.carrier!(age), pair = this.parts.find((p) => p.id === part.id + ':left')?.carrier?.(age);
     const item = weaponOf(this.setup.caster), on = part.step.on;
     const tip = on === 'weapon' ? WEAPONS[item].tip : 0;
     const middle = item === 'bow' ? 0 : item === 'staff' ? tip * 0.16 : tip * 0.45;
-    const at = plus(frame.position, turned(frame.rotation, [0, middle * frame.scale, 0]));
+    const center = (f: typeof frame) => plus(f.position, turned(f.rotation, [0, middle * f.scale, 0]));
+    const at = pair ? times(plus(center(frame), center(pair)), 0.5) : center(frame);
     if (start) {
-      const size = tip ? item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.46 : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
+      const size = pair ? on === 'feet' || on === 'knees' ? 0.95 : 1.4 : tip ? item === 'bow' ? 1.8 : item === 'staff' ? 2.35 : tip + 0.56 : on === 'offhand' || on === 'chest' ? 1.05 : 0.7;
       const left = on === 'offhand' || on?.startsWith('left') || (on === 'weapon' && socketsOf(on, this.setup.caster)[0] === 'left_hand');
-      const yaw = on === 'back' ? 15 : left ? 132 : -135;
+      const yaw = pair ? 180 : on === 'back' ? 15 : on === 'offhand' ? 132 : left ? 165 : -165;
       this.camera.look({ at, yaw, pitch: 10, distance: size * frame.scale * 1.55 / Math.min(1, this.camera.aspect), fov: 40 });
     } else this.camera.follow(at);
   }
@@ -437,9 +439,9 @@ class Theatre implements Stage {
     this.behind = behind;
     const moving = this.camera.step(since || 1 / RATE);
     const follow = this.followed && this.parts.find((p) => p.id === this.followed);
-    if (follow) this.lookAtItem(follow, false);
+    if (follow && !behind) this.lookAtItem(follow, false);
     if (this.round) this.camera.round(since * 7);
-    this.stand(now);
+    if (!behind || !this.parts.some((p) => p.carrier)) this.stand(now);
     this.paint(!behind);
     this.painted = true;
     // where a picture takes long anyway there are few of them, so each does more
@@ -475,8 +477,7 @@ class Theatre implements Stage {
   private stand(now: number): void {
     // breathing needs no more than thirty poses a second, and for each one a part of the land is drawn anew
     const worn = this.parts.some((p) => p.carrier);
-    // Tick n contains the births of tick n-1. Keep the blade and the sparks on the same pose.
-    const exact = Math.max(0, this.tick - (worn ? 1 : 0)) * 1000 / RATE, quiet = !worn && exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
+    const exact = (worn ? carriedTick(this.tick) : this.tick) * 1000 / RATE, quiet = !worn && exact >= this.busy, ms = !quiet ? exact : this.calm ? Math.max(this.busy, 0) : Math.floor(exact / 33.4) * 33.4, { trying } = this;
     const all = this.crew.standing(ms, this.second || trying?.end === 'target').map(({ end, who, joints }) => {
       const holds = this.setup[end]?.holds;
       return trying?.end === end ? { body: trying.who.body, joints: trying.who.joints(trying.still ?? (now - trying.since) % trying.round), holds } : { body: who.body, joints, holds };

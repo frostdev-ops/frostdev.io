@@ -202,6 +202,9 @@ export interface LayerKeys {
   around?: boolean;
   /** 0 to 1: how much one sprite differs from the next in way, size and roll */
   vary?: number;
+  /** Share of the sprite's life carried by the moving effect, and meters per second up in the world. */
+  stay?: number;
+  rise?: number;
 }
 export const KEYS = { step: 32, layer: 16 } as const;
 

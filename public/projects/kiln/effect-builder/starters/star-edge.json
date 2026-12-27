@@ -1,0 +1,22 @@
+{
+ "format": 3, "name": "Star Edge",
+ "steps": [
+  { "use": "blue-edge", "on": "weapon", "up": 0.53 },
+  { "use": "white-star", "on": "weapon", "up": 0.94 }
+ ],
+ "own": {
+  "blue-edge": {
+   "where": "aura", "names": ["Ice", "Sparks"], "keys": [{"stay": 0.8}, null],
+   "block": { "particles": [
+    { "rate": 1250, "maxCount": 122, "duration": 1, "loop": true, "lifetime": 0.075, "speed": 0, "shape": { "box": [0.045, 0.81, 0.022] }, "size": [0.075, 0.14, 0.045], "color": "#319aff", "intensity": 3, "alpha": [0.75, 0.5, 0], "blend": "additive", "texture": "vfx/glow.png" },
+    { "rate": 100, "maxCount": 60, "duration": 1, "loop": true, "lifetime": [0.12, 0.39], "speed": [0.15, 0.65], "shape": { "box": [0.045, 0.81, 0.022] }, "size": [0.028, 0.017, 0], "color": "#8adcff", "intensity": 6, "blend": "additive", "texture": "vfx/glow.png" }
+   ] }
+  },
+  "white-star": {
+   "where": "aura", "names": ["Point"], "keys": [{"stay": 1}],
+   "block": { "particles": [
+    { "rate": 100, "maxCount": 7, "duration": 1, "loop": true, "lifetime": 0.045, "speed": 0, "size": 0.19, "color": "#ffeab2", "intensity": 6, "alpha": [1, 0.75, 0], "blend": "additive", "texture": "vfx/glow.png" }
+   ] }
+  }
+ }
+}

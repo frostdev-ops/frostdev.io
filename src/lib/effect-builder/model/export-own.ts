@@ -6,7 +6,7 @@ import { bake, type Baked } from './bake.ts';
 import { lengthOf, LIMITS, safePath, tidyNumbers, type Problem } from './block.ts';
 import { blockFile, inline } from './format.ts';
 import { fromBase64 } from './import-picture.ts';
-import { keysModule, keysShader, KEYS_TEMPLATE } from './keys.ts';
+import { keyedLayer, keysModule, KEYS_TEMPLATE, templateOf } from './keys.ts';
 import { bodyHeight, crosses, given, isFlying, kilnNeeded, METRES, reachOf } from './library.ts';
 import { countAtStart, motionField, motionHelpers, moves } from './motion-code.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
@@ -146,8 +146,9 @@ export function keyedModules(library: Library, effects: { name: string; block: E
       const name = freeName(cleanName(`${effect.name}-${effect.layers![i].name}`, effect.name), names);
       names.push(name);
       const path = `shaders/build/${name}.spv`;
-      layer.shader = keysShader(path, layer);
-      taken.push({ path, from: KEYS_TEMPLATE, bytes: Object.hasOwn(library.files, KEYS_TEMPLATE) ? library.files[KEYS_TEMPLATE].bytes : 0, keys });
+      const from = templateOf(keys);
+      effect.block.particles![i] = keyedLayer(layer, path, keys);
+      taken.push({ path, from, bytes: library.files[from]?.bytes ?? 0, keys });
     }
   }
 }
@@ -411,7 +412,7 @@ export function filesOf(library: Library, project: Project, effects: Effect[], m
     }
   }
   // the source of the keyed modules, as of the others
-  if (made.length) add(KEYS_TEMPLATE.replace('/build/', '/').replace(/\.spv$/, '.hlsl'), undefined, false);
+  for (const { from } of made) add(from.replace('/build/', '/').replace(/\.spv$/, '.hlsl'), undefined, false);
   files.push(...made);
   return { files, missing };
 }

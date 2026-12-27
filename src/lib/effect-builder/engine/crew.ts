@@ -16,6 +16,9 @@ type Both<T> = Record<End, T>;
 const both = <T>(make: (end: End) => T): Both<T> => ({ caster: make('caster'), target: make('target') });
 const along = (z: number): V3 => [0, 0, z];
 
+/** Tick n ends with the births sampled at tick n - 1. The model and camera must show that pose too. */
+export const carriedTick = (tick: number) => Math.max(0, tick - 1);
+
 export class Crew {
   private who: Both<Somebody | null> = { caster: null, target: null };
   /** what they do, as text: the same text, the same way */

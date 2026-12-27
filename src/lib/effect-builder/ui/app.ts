@@ -3,7 +3,7 @@ import type { Library, Project, Stage } from '../types.ts';
 import { thumbnails } from '../engine/small.ts';
 import { fromLink, linkFor, projectFile, whyNoLink } from '../model/share.ts';
 import { isUsualView, needsDesktop, stageOf, withStage } from '../model/staging.ts';
-import { newProject, pictureOf } from '../model/project.ts';
+import { carry, newProject, pictureOf } from '../model/project.ts';
 import { bar } from './bar.ts';
 import { FIRST } from './choices.ts';
 import { desktopLine } from './desktop-line.ts';
@@ -90,7 +90,8 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   /** An effect made from somebody's own picture: on the stage, open, with its keyframes there to be set. */
   const begin = (project: Project, name: string) => {
     // before the chest and not in it, where half of it would be hidden
-    const from = studio.add(name, undefined, project, project.steps.some((s) => s.on) ? {} : { ahead: 0.8 }), step = studio.chosen!;
+    const on = project.steps.some((s) => s.on);
+    const from = studio.add(name, undefined, on ? carry(project, name) : project, on ? {} : { ahead: 0.8 }), step = studio.chosen!;
     if (from === null) return;
     studio.open(step);
     studio.keying.open(rowOf(step, 0));
@@ -157,7 +158,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const open = openSheet(root, studio, load);
   goods.node.querySelector('.eb-brings')!.prepend(gearSheet(root, studio, place, () => {
     turnTo('knobs');
-    play.introduce(0);
+    play.introduce(0, studio.chosen ? bestMoment(library, studio.project, studio.chosen) : undefined);
     right.scrollTop = 0;
     if (studio.chosen) play.focus(studio.chosen);
   }));

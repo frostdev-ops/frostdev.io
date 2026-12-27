@@ -2,29 +2,7 @@
   "format": 3,
   "name": "Storm Gloves",
   "steps": [
-    {
-      "id": "s1",
-      "use": "storm-gloves",
-      "tint": null,
-      "size": 1,
-      "speed": 1,
-      "brightness": 1,
-      "count": 1,
-      "at": 0,
-      "for": null,
-      "in": 0,
-      "out": 0,
-      "up": 0,
-      "ahead": 0,
-      "side": 0,
-      "yaw": 0,
-      "pitch": 0,
-      "spin": 0,
-      "along": null,
-      "fly": null,
-      "arc": 0,
-      "on": "hands"
-    }
+    {"id": "s1", "use": "storm-gloves", "tint": null, "size": 1, "speed": 1, "brightness": 1, "count": 1, "at": 0, "for": null, "in": 0, "out": 0, "up": 0, "ahead": 0, "side": 0, "yaw": 0, "pitch": 0, "spin": 0, "along": null, "fly": null, "arc": 0, "on": "hands"}
   ],
   "own": {
     "storm-gloves": {
@@ -33,172 +11,14 @@
       "fire": false,
       "block": {
         "particles": [
-          {
-            "rate": 31,
-            "maxCount": 9,
-            "lifetime": 0.23,
-            "speed": 0,
-            "shape": {
-              "shell": 0.055
-            },
-            "size": [
-              0.107,
-              0.21,
-              0.12
-            ],
-            "alpha": [
-              0.69,
-              0.68,
-              0.44,
-              0
-            ],
-            "color": [
-              "#b6ffff",
-              "#3e86ff",
-              "#330db8"
-            ],
-            "intensity": 2.9,
-            "emissive": 1,
-            "blend": "additive",
-            "texture": "vfx/glow.png",
-            "sampler": "clamp"
-          },
-          {
-            "rate": 17,
-            "maxCount": 6,
-            "lifetime": [
-              0.17,
-              0.28
-            ],
-            "speed": 0,
-            "shape": {
-              "sphere": 0.063
-            },
-            "size": [
-              0.127,
-              0.226,
-              0.174
-            ],
-            "alpha": [
-              0.29,
-              0.86,
-              0.63,
-              0
-            ],
-            "color": [
-              "#bef8ff",
-              "#67bbff",
-              "#473dff"
-            ],
-            "intensity": 4.2,
-            "emissive": 1,
-            "blend": "additive",
-            "texture": "vfx/fork.png",
-            "flipbook": {
-              "columns": 4,
-              "rows": 4,
-              "fps": 3
-            },
-            "sampler": "clamp",
-            "roll": [
-              -180,
-              180
-            ]
-          },
-          {
-            "rate": 13,
-            "maxCount": 6,
-            "lifetime": [
-              0.21,
-              0.31
-            ],
-            "speed": 0,
-            "size": 0.085,
-            "alpha": [
-              0,
-              1,
-              0.73,
-              0
-            ],
-            "color": [
-              "#77dcff",
-              "#cfebff",
-              "#799aff"
-            ],
-            "intensity": 3.9,
-            "emissive": 1,
-            "blend": "additive",
-            "texture": "vfx/bolt.png",
-            "flipbook": {
-              "columns": 8,
-              "rows": 1,
-              "fps": 3
-            },
-            "sampler": "clamp",
-            "align": "velocity",
-            "stretch": 0.98,
-            "shader": {
-              "file": "shaders/build/motion.spv",
-              "constants": [
-                18,
-                0.23,
-                -1,
-                0.13,
-                0.022,
-                1,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "rate": 33,
-            "maxCount": 13,
-            "lifetime": [
-              0.17,
-              0.34
-            ],
-            "speed": [
-              0.34,
-              1.54
-            ],
-            "shape": {
-              "sphere": 0.075
-            },
-            "size": [
-              0.014,
-              0.02,
-              0.009
-            ],
-            "alpha": [
-              0.57,
-              1,
-              0.71,
-              0
-            ],
-            "color": [
-              "#b3fcff",
-              "#56c4ff",
-              "#4931ff"
-            ],
-            "intensity": 5,
-            "emissive": 1,
-            "blend": "additive",
-            "texture": "vfx/stroke.png",
-            "sampler": "clamp",
-            "align": "velocity",
-            "stretch": 0.053,
-            "spread": "sphere",
-            "drag": 2.1
-          }
+          {"rate": 31, "maxCount": 9, "lifetime": 0.23, "shape": {"shell": 0.055}, "size": [0.106, 0.208, 0.105], "alpha": [0.69, 0.68, 0.44, 0], "color": ["#b6ffff", "#3e86ff", "#330db8"], "intensity": 2.36, "emissive": 1, "blend": "additive", "texture": "vfx/glow.png", "sampler": "clamp", "speed": 0},
+          {"rate": 19, "maxCount": 7, "lifetime": [0.225, 0.32], "shape": {"sphere": 0.063}, "size": [0.112, 0.196, 0.134], "alpha": [0.29, 0.86, 0.63, 0], "color": ["#bef8ff", "#67bbff", "#473dff"], "intensity": 3.76, "emissive": 1, "blend": "additive", "texture": "vfx/fork.png", "flipbook": {"columns": 4, "rows": 4, "fps": 3}, "sampler": "clamp", "roll": [-180, 180], "speed": 0},
+          {"rate": 13, "maxCount": 6, "lifetime": [0.21, 0.31], "speed": 0, "size": 0.083, "alpha": [0, 1, 0.73, 0], "color": ["#77dcff", "#cfebff", "#799aff"], "intensity": 3.65, "emissive": 1, "blend": "additive", "texture": "vfx/bolt.png", "flipbook": {"columns": 8, "rows": 1, "fps": 3}, "sampler": "clamp", "align": "velocity", "stretch": 0.83, "shader": {"file": "shaders/build/motion.spv", "constants": [18, 0.154, -1, 0.13, 0.022, 1, 0, 0]}},
+          {"rate": 33, "maxCount": 13, "lifetime": [0.17, 0.34], "speed": [0.34, 1.54], "shape": {"sphere": 0.075}, "size": [0.018, 0.021, 0.006], "alpha": [0.57, 1, 0.71, 0], "color": ["#b3fcff", "#56c4ff", "#4931ff"], "intensity": 5, "emissive": 1, "blend": "additive", "texture": "vfx/glow.png", "sampler": "clamp", "align": "velocity", "stretch": 0.044, "spread": "sphere", "drag": 2.1}
         ]
       },
-      "names": [
-        "Blue knuckles",
-        "Branching sparks",
-        "Bolts between fingers",
-        "Flying sparks"
-      ]
+      "names": ["Blue knuckles", "Branching sparks", "Bolts between fingers", "Flying sparks"],
+      "keys": [{"stay": 0.86}, {"stay": 0.57}, null, null]
     }
   }
 }

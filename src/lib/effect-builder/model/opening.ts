@@ -5,7 +5,7 @@ import { lengthOf, type Problem } from './block.ts';
 import { effectsOf, missingFile, ownFrom, readBlockFile, readJson } from './blockfile.ts';
 import type { Load } from './export-own.ts';
 import { PICTURE_LIMITS, toBase64 } from './import-picture.ts';
-import { checkStepKeys, KEYS_TEMPLATE, readModule } from './keys.ts';
+import { checkStepKeys, HOLD_TEMPLATE, KEYS_TEMPLATE, readModule } from './keys.ts';
 import { readPng } from './png.ts';
 import { addStep, formed, freeEffectName, freePicturePath, newProject, ownOf } from './project.ts';
 import { canStay, fromFile, MAX_FILE, MAX_PACKED, MOST_OWN, MOST_STEPS, readPicture, WHERES, type Read } from './share.ts';
@@ -152,11 +152,12 @@ async function keyframes(library: Library, files: Files, project: Project, load:
   const copy = (file: string | undefined): Uint8Array | undefined => (file && !Object.hasOwn(library.files, file) ? files.get(file) : undefined);
   if (!Object.values(project.own).some((own) => own.block.particles?.some((l) => copy(l.shader?.file)))) return project;
   const template = await load(KEYS_TEMPLATE).catch(() => null);
+  const hold = library.files[HOLD_TEMPLATE] && await load(HOLD_TEMPLATE).catch(() => null);
   if (!template) return project;
   const own = { ...project.own };
   for (const [name, effect] of Object.entries(own)) {
     const block = clone(effect.block), keys = (block.particles ?? []).map((layer, i): LayerKeys | null => {
-      const module = copy(layer.shader?.file), found = module && readModule(template, module);
+      const module = copy(layer.shader?.file), found = module && (readModule(template, module) ?? (hold && readModule(hold, module, layer.shader!.constants)));
       if (!found) return null;
       unsay(missingFile(name, i, layer.shader!.file));
       delete layer.shader;
