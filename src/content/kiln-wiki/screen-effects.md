@@ -2,7 +2,7 @@
 title: "Screen effects"
 description: "Tint, grade, vignette, flash or fade the player's screen: as a block on a status or spell, or from code on one player, near a place or for everyone."
 status: "works"
-updated: "2026-11-17"
+updated: "2026-12-27"
 ---
 
 Colour grading, a tint, a vignette, fades and flashes, drawn over each frame of the player's game. No shader, no
@@ -63,6 +63,22 @@ ScreenEffects.PlayNear(position, 20, effect);                                   
 | `Strength` | 0 to 1, 1 | how much of the whole effect shows |
 | `FadeIn`, `Seconds`, `FadeOut` | `Seconds` left out: until stopped | |
 | `Order` | 0 | several at once: lower first |
+
+## Darker nights
+
+Since 0.2.0-dev.33.34 (experimental) a mod can set how much moon, sky and fog light a night has. Torches, lanterns and
+spells should stay as bright as before. A server mod holds it for everyone or for one player, a client mod for its own
+screen. It is in the service `Vfx` too.
+
+```csharp
+NightLight.Hold(0.25f);                                        // server: a dark night for everyone
+NightLight.HoldFor(player, NightLightOptions.Of(0f));          // near black for one player
+NightLight.Release();                                          // back to the game's night
+ClientNightLight.Hold(0.25f);                                  // client: this screen only
+```
+
+1 is the game's own night, 0 is none of that light. Players need Kiln. The sky and the trees getting darker has been seen
+in one real game; caves, bases with many torches and several players have not.
 
 ## What players need
 
