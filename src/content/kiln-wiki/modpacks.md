@@ -3,7 +3,7 @@ title: "Join a modded server"
 nav: "Join a modded server"
 description: "What a modded server needs from your game, and how the launcher installs its modpack with your consent."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-27"
 ---
 
 This page is about the modpack a **server** offers when you join it. For packs your friends share with a link or a
@@ -49,7 +49,8 @@ shows that for any refused login. The Kiln message says what's actually missing.
 
 ## Install the server's modpack
 
-If the server offers a modpack, the **Play** page shows a banner after the refusal, with:
+If the server offers a modpack, the **Play** page shows a banner after the refusal. Press **Get modpack**. The window
+shows:
 
 - the server, and the pack's name, version, size and checksum;
 - the mods you're missing;
@@ -57,20 +58,21 @@ If the server offers a modpack, the **Play** page shows a banner after the refus
 
 <!-- shot: modpack-banner | The modpack consent banner on the Play page -->
 
-Tick the box and install. The launcher:
+Tick **I trust ... and want its mods** (it names the server), then press **Download and install**. The launcher:
 
-1. downloads the pack (https only, unless you allow http in Settings);
+1. downloads the pack (https only, unless you allow http modpacks in **Settings**, **Advanced**);
 2. checks its checksum, and each mod's against what the server asked for;
 3. adds the mods to your library and makes a profile named **Server: &lt;name&gt;**. A pack can hold mods for other
    frameworks too, such as EML data mods;
-4. backs up your saves and loads the profile. Play names it at the top ("Profile: Server: &lt;name&gt;"); to go back
-   to your own mods, load **My mods** in Settings, Profiles.
+4. backs up your saves and loads the profile. **Play** shows which profile is loaded. To go back to your own mods,
+   press **My mods** in the profile buttons on **Play** (with the classic look: **Settings**, **Mods & profiles**,
+   **Profiles**, **Load**).
 
-Press **Launch** and join again. Nothing downloads until you agree. Dismiss the banner and that server's pack won't be
+Press **Launch** and join again. Nothing downloads until you agree. Press **Not now** and that server's pack won't be
 offered again.
 
 **While the game is running** (since 0.2.0-dev.32.25) the install no longer fails at the very end with "Close the game
-first". The mods and the profile are installed, and the banner says the profile is not loaded yet: close the game, then
+first". The mods and the profile are installed, and the window says the profile is not loaded yet: close the game, then
 press **Launch** to load it and play, and join the server again.
 
 This flow has run in a real game, on a server with `modSync` set to `refuse`.

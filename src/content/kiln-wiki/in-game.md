@@ -3,7 +3,7 @@ title: "Kiln in the game"
 nav: "In the game"
 description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler and when it turns itself off, chat history and the chat log, other mods' slash commands, and the keys of Kiln's menus."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
@@ -39,7 +39,8 @@ the server you are on, and the places where mods change the same thing are all i
 **Opening and closing.** **Insert** opens and closes it (change the key on the **Keys** page). **Mods** in the game's main
 menu and pause menu opens it too; with a controller, use the pause menu's entry. **Esc** or **B** goes back one step at a
 time: a question first, then the open page, then the section list, and the menu closes last. A hint bar at the bottom
-shows the keys or controller buttons you can press now, for the device you used last. On an ultrawide screen the page
+shows the keys or controller buttons you can press now, for the device you used last. Since 0.2.0-dev.33.7 the menu
+comes back to your last page during the same game session, and the mouse side buttons go back and forward. On an ultrawide screen the page
 stays in the middle and the world shows at the sides.
 
 **The sections.** **Q** / **E** (keyboard) or **LB** / **RB** (controller) step through them, or click one.
@@ -49,6 +50,7 @@ stays in the middle and the world shows at the sides.
 | **Mods** | every mod you have, of every framework Kiln runs, with its icon (or its framework's emblem), name, author, version and state: **On**, **Off**, **Error** or **Needs restart**. Search by name, author or framework, filter by framework and state. A mod's page shows its description, what is wrong and what to do, and its own action as the gold button. Versions and updates stay with the launcher |
 | **Settings** | one list: Kiln, Graphics, then each mod with settings. A mod marked **Modified** has a value that is not its default; **Needs restart** has a saved value that applies at the next launch |
 | **Keys** | every key binding of Kiln and your mods, grouped by owner, with a **Keyboard** and a **Controller** column |
+| **HUD** (in a world) | since 0.2.0-dev.33.7: move, hide or resize parts of the HUD ([Arrange the HUD](/kiln/wiki/kiln-menu#arrange-the-hud)) |
 | **Server** | the world you are in: who hosts it, Kiln's connection with it, the players, the round trip, the mod sync, the server's warnings and mods, and the windows the server offers you |
 | **Commands** (in a world) | the chat commands the server lets you use, with how each is typed. See below |
 | **Conflicts** | where two or more mods change the same record of the game's data: the mods in the order they apply, and which value is in effect and why |
@@ -139,8 +141,8 @@ If something looks wrong, send `kiln/logs/kiln.log`.
 
 ## Graphics
 
-Since 0.2.0-dev.29.18: Kiln's own graphics tools, under **Settings > Graphics** in the Kiln menu (Insert) and on the
-launcher's **Settings**, **Graphics** card. They do what players used extra mods for. **Everything is off until you turn it on**,
+Since 0.2.0-dev.29.18: Kiln's own graphics tools, under **Settings > Graphics** in the Kiln menu (Insert) and in the launcher
+under **Settings**, **Graphics**. They do what players used extra mods for. **Everything is off until you turn it on**,
 and nothing changes for anyone who doesn't.
 
 - **Frame cap.** Paces the frames the game renders, from 20 to 500 a second: the finished frame shows at once, and the
@@ -158,7 +160,8 @@ and nothing changes for anyone who doesn't.
 ### Behind the game's FSR 3
 
 Choose **FSR 3** as the upscaler in the game's graphics settings, then choose what Kiln runs in its place: on the
-**Settings > Graphics** page, on the launcher's **Settings**, **Graphics** card, or in Deck mode's **Settings**.
+**Settings > Graphics** page in the Kiln menu, in the launcher under **Settings**, **Graphics**, or in Deck mode's
+**Settings**.
 
 | Choice | What runs |
 |---|---|
@@ -193,16 +196,16 @@ FSR, because Kiln didn't pass on one graphics feature AMD FSR needs. It does now
 **FSR 4 in dark scenes.** On that card, FSR 4 drew dark scenes far too dark in this patch's test builds. 0.2.0-dev.29.19
 tries a fix: AMD FSR now measures the picture's exposure itself, as AMD recommends, and FSR 4 gets the inputs that drew
 right through OptiScaler. FSR 3.1 keeps the game's values. **This change is not yet confirmed on an RX 9000 card.** If
-dark scenes still look too dark for you, choose **FSR 3.1** under **AMD FSR version**, on the Graphics page or the
-launcher's **Settings**, **Graphics** card, and tell us on GitHub or Discord.
+dark scenes still look too dark for you, choose **FSR 3.1** under **AMD FSR version**, on the Graphics page or in the
+launcher under **Settings**, **Graphics**, and tell us on GitHub or Discord.
 
 **For testers:** a text file `kiln/control/amd` in the game folder takes one setting per line, to compare each part of
 that change: `exposure`, `preexposure`, `reactive`, `transparency`, `masks`, `dynres`, `planes`, `hdr` and
 `colour`, each with its value (for example `exposure one`). Kiln reads it at each FSR set-up, and kiln.log's AMD FSR
 set-up line names what FSR gets. Players don't need this file.
 
-We are looking for testers with AMD, Intel and NVIDIA cards and the Steam Deck: the launcher's Community page has
-"Help test Kiln" ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)).
+We are looking for testers with AMD, Intel and NVIDIA cards and the Steam Deck: the launcher's **Community** page
+(under **Tools**) has "Help test Kiln" ([Kiln's Discord in the launcher](/kiln/wiki/install#kilns-discord-in-the-launcher)).
 
 ### Next to other tools
 
@@ -239,7 +242,9 @@ same, and two of them in one frame can clash.
   `FGInput` and `FGOutput` under `[FrameGen]` at `auto`. OptiScaler's own menu and frame generation are then off, and
   its upscaling keeps working (set it up in `OptiScaler.ini`). OptiScaler's nightly builds since October 2026 run frame
   generation with their menu off too, so turning the menu off alone is not enough. `KILN_UI_OVERLAY=1` still tries both
-  at once. The launcher's Play page names OptiScaler and says what to expect.
+  at once. The launcher's Play page names OptiScaler and says what to expect. The launcher also has a switch, **Draw
+  Kiln's overlay anyway**, under **Settings**, **Graphics**, next to the tool (since 0.2.0-dev.31.25). It cannot bring
+  Kiln's overlay back next to OptiScaler's frame generation.
 - **When the overlay can't draw, the game goes on.** A player's game closed right after the main menu showed, with
   OptiScaler's frame generation on and its menu off: Kiln's overlay work failed, and the game died. Most likely Kiln drew
   on the queue that frame generation presents from. Now Kiln draws only on the game's own queues, and only on one that
@@ -247,7 +252,7 @@ same, and two of them in one frame can clash.
   failure of the overlay does the same: Kiln stops drawing for the rest of that session and hands the game's frames on
   untouched. kiln.log says it once, with the reason, the Mods entry shows it, and nothing of Kiln's keeps your keyboard
   or mouse. Key bindings and mods' menu rows keep working. The next start tries the overlay again.
-- **A switch for the overlay.** The launcher's **Settings**, the Kiln card, **Overlay**: `off` turns Kiln's overlay
+- **A switch for the overlay.** In the launcher, **Settings**, **Advanced**, **Kiln's file**, **Kiln's overlay**: `off` turns Kiln's overlay
   drawing off, the same as `KILN_UI_OVERLAY=0`. Steam on Windows can't set that variable for the game, so this is the
   way there. It is `"ui": {"overlay": "off"}` in `kiln/kiln.json` and applies from the next game start. `auto`, the
   default, changes nothing. With the overlay off, key bindings, the Mods entry and mods' menu rows keep working; mod
@@ -274,7 +279,7 @@ same, and two of them in one frame can clash.
   screens; SDR looks the same as before. The see-through edges of Kiln's menu still blend slightly darker on HDR.
 - **A few PCs crash at the first start with the overlay.** The game closes right after it sets up graphics, and the next
   start works, because Kiln turned its overlay off. We're still looking into it. Turning Kiln's overlay off in the
-  launcher (**Settings**, the Kiln card, **Overlay**) avoids it. A support report says whether Kiln turned its overlay off.
+  launcher (**Settings**, **Advanced**, **Kiln's file**, **Kiln's overlay**) avoids it. A support report says whether Kiln turned its overlay off.
 - **The crash guard starts fresh after an update** (0.2.0-dev.29.19). A lock an older Kiln left after two failed
   overlay starts kept the overlay's drawing off after an update, also when the update fixed the cause. The guard now
   notes the Kiln version that wrote it, and a record of another version starts fresh; kiln.log says so.
@@ -292,7 +297,7 @@ New in 0.2.0-dev.29.16, by bisdat (GitHub #44). In the game's chat (the HUD's, o
 page's), **Up** brings back what you sent before and **Down** goes forward again; past the newest line you get back
 the text you hadn't sent yet.
 
-**Off by default.** Switch it on in the launcher's **Settings** ("Chat history", under Kiln's settings in the game), or
+**Off by default.** Switch it on in the launcher (**Settings**, **Game & Kiln**, **Kiln in the game**, **Chat history**), or
 with `"ui": {"chatHistory": true}` in `kiln/kiln.json`, then restart the game.
 
 | | Kept |
@@ -331,7 +336,7 @@ the chat to search the lines Up and Down would bring back.
 New in 0.2.0-dev.32.24 (GitHub #44). With the cursor in the chat field (the HUD's or the Social page's), press
 **PageUp** to see the chat lines of this game session in a panel above the chat field, newest at the bottom. It works on
 any server and in offline worlds, and changes nothing for the server or other players. It needs **Chat log** and **Chat
-completion** on (both are on by default; the launcher's **Settings**, Kiln's settings, **In the game**).
+completion** on (both are on by default; in the launcher, **Settings**, **Game & Kiln**, **Kiln in the game**).
 
 - **Up** and **Down** choose a line, **PageUp** and **PageDown** move a page, the mouse wheel scrolls.
 - **Type** to search. The newest match is chosen first, and what you had typed in the chat stays as it was.
