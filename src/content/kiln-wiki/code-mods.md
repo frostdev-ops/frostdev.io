@@ -118,7 +118,9 @@ private string Heal(Player target, [Range(1, 1000)] int amount = 100) =>
 Typed arguments (players, `~` positions, items, durations, `@p`/`@a`/`@e`), `/help` and tab completion come with it.
 Every command has a permission node (`<mod>.command.<name>`) at its level.
 `Permissions.Register("mymod.fly", PermissionLevel.Everyone)` and `Permissions.Has(player, "mymod.fly")` add your own
-nodes, which admins grant to groups in `kiln/config/permissions.json`: [Permissions](/kiln/wiki/permissions).
+nodes, which admins grant to groups in `kiln/config/permissions.json`: [Permissions](/kiln/wiki/permissions). If one mod
+registers two chat commands with the same name, the later one wins, and since 0.2.0-dev.33.31 `kiln.log` names both
+places.
 
 Two more things for command authors. `Arg.Suggest((prefix, source) => names)` (0.2.0-dev.32.17) gives an argument live
 suggestions: Kiln asks your mod each time a player completes the word (chat Tab completion, the Commands page), so changing
@@ -269,6 +271,10 @@ that has one of that name, or on one layer; `"none"` is a clear sky. The game ru
 every player's game. `Time.WeatherPhenomena` lists the names, `Time.Weather` the layers, and `WeatherChangedEvent`
 reports every change, the game's own rolls too (`ByKiln` tells them apart). Capability `time.weather_choose`. A hold
 doesn't outlast a server restart. The sample `SkyControl` uses it.
+
+Since 0.2.0-dev.33.34 a mod can also ask how windy it is at one place: `Time.KilnWindAt(position)` in the server world,
+on the tick thread (capability `time.wind`). It returns a `KilnWind?` with a `Strength` from 0 to 1, a word for it and a
+direction. The game itself has no wind, so trees and grass do not follow this number. Not seen in a real game yet.
 
 ## Native APIs
 

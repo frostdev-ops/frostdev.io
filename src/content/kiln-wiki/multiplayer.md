@@ -2,7 +2,7 @@
 title: "Multiplayer"
 description: "What players need, who can join, a short hold at the door, kicks and bans, per-character progress, synced configs, your own network messages and client code."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 ## Decide what players need
@@ -150,6 +150,9 @@ public sealed class MyRules
 ```
 
 A synced value is read-only on a connected player. Their own returns when they leave.
+
+Since 0.2.0-dev.33.28, on a joined client the server's edits of game data win over the client's own. Mark a setting that
+decides about such edits `[Synced]`, so both sides decide alike.
 
 ## Your own messages
 
