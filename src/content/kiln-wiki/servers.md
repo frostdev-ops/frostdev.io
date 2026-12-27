@@ -3,7 +3,7 @@ title: "Run a server"
 nav: "Run a server"
 description: "Install, update and run dedicated servers with Kiln, from the launcher or kilnctl on Linux."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 > Rented server with only FTP, or a server without the launcher? See
@@ -27,6 +27,8 @@ The launcher's **Servers** page runs four kinds:
 | Remote | a kilnctl server on another machine, over SSH |
 
 Servers run without a window and keep running when you close the launcher.
+
+Since 0.2.0-dev.33.3 the launcher can also link a Kiln server on another machine through its control port, without SSH: **Link a remote Kiln server** on the **Servers** page. The port is off until you turn it on: `kilnctl control enable <name>`, or `KILN_CONTROL=on` for the [Docker server](/kiln/wiki/docker-server#control-port-manage-the-server-from-the-kiln-launcher).
 
 <!-- shot: launcher-servers | The Servers page with a running server -->
 
@@ -65,8 +67,8 @@ Since 0.2.0-dev.32.25 the page has two panes: **Server mods** and your **Library
   server says about it. Click a row for its facts, and for **Reload**, **Unload** and **Load** while the server runs.
   The flame switches a mod on or off for the next start. A mod made only for the game client says **Client only**.
 - **Library** lists your Library's mods with a search. Each says what it is to this server: not there yet (**Add**), **On
-  the server**, **On the server: &lt;version&gt;** (**Update**), or **Not needed on a server**. Plugin DLLs, EMF and XHL
-  mods are not listed.
+  the server**, **On the server: &lt;version&gt;** (**Update**), or **Not needed on a server**. [EMF mods](/kiln/wiki/emf-mods#on-a-server)
+  go on a server from here since 0.2.0-dev.33.40. Plugin DLLs and XHL mods can't be added from here.
 - **Drag a mod from the Library onto the server** to add it, or to update the one there. **Drag a server mod onto the
   Library** to take it off. Pick several rows with their checkboxes to move them together. Files dropped from the desktop
   still go through **Add mods**.
@@ -104,7 +106,7 @@ read it again.
 ## Modpacks for your players
 
 On **Modpack**, build a zip of the mods players need (same mods, same file). It includes the other frameworks' mods
-players need too, such as EML data mods. Upload it anywhere reachable over https and
+players need too, such as EML data mods, and since 0.2.0-dev.33.40 EMF mods that say `"clients": "mod"`. Upload it anywhere reachable over https and
 enter the address. Joining players' launchers then offer it. See [Join a modded server](/kiln/wiki/modpacks).
 
 ## Add a whole modpack
@@ -190,7 +192,9 @@ kilnctl report myserver       # a zip to send when something fails
 
 Keep it running: `systemctl --user enable --now kiln@myserver`.
 
-`kilnctl update myserver` stops the server, backs it up, updates the game, checks Kiln's support and restarts. On a new
+`kilnctl update myserver` stops the server, backs it up, updates the game, checks Kiln's support and restarts. Since
+0.2.0-dev.33.39 a failed update says what failed and starts the server again when nothing of the game was changed; a
+download that stopped halfway leaves it stopped and says what to run. On a new
 build the default `ask` policy warns in the console and kiln.log and continues with mods. To opt out, set
 `"server": { "policy": "verified-only" }` in `kiln/kiln.json`; normal hooks and managed mods then stay off on an
 unverified build. See [Starts and backups](/kiln/wiki/backups).

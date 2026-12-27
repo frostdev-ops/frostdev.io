@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -107,8 +107,9 @@ Prefer Docker? See [Docker dedicated server](/kiln/wiki/docker-server) for a con
 On Linux the server runs under Wine. `kilnctl` does the whole job without Steam or a desktop: it installs the game with
 SteamCMD, makes the Wine prefix, installs Kiln, and runs the server.
 
-You need `steamcmd`, GE-Proton (in a Steam `compatibilitytools.d` folder) or your distro's wine, and Linux 6.14 or newer
-for `/dev/ntsync` (or set `require_ntsync = false` in the instance file).
+You need `steamcmd`, GE-Proton 11 (in a Steam `compatibilitytools.d` folder) or your distro's Wine 10 or newer, and
+Linux 6.14 or newer for `/dev/ntsync` (or set `require_ntsync = false` in the instance file). GE-Proton 10 can't run the game's current server, and under Wine
+9 a mod's long calculation can freeze the server.
 
 From the [download page](/kiln/download#servers), put `kilnctl` in `~/.local/bin` (on GitHub it's called
 `kilnctl-<version>-linux-x86_64`) and keep [`kiln-runtime-<version>.zip`](/kiln/download/runtime) somewhere. Then:
@@ -201,7 +202,7 @@ list.** The last kiln.log lines and the file in `kiln/state/` name the mods.
 | Chat commands (`/help` in game) | everywhere | admin rights: a user group in `enshrouded_server.json` that may kick and ban, or a rule in `kiln/config/permissions.json` ([Permissions](/kiln/wiki/permissions)) |
 | The console folder | everywhere, also over FTP | write access to `kiln/control/console/` |
 | `kilnctl cmd myserver <command>` | your own Linux server | kilnctl |
-| The Kiln Launcher's server pages | a server on the same PC, or a Linux server it reaches over SSH | the launcher ([Admin pages](/kiln/wiki/admin-pages)) |
+| The Kiln Launcher's server pages | a server on the same PC, a Linux server it reaches over SSH, or one linked through the [control port](/kiln/wiki/docker-server#control-port-manage-the-server-from-the-kiln-launcher) (since 0.2.0-dev.33.3) | the launcher ([Admin pages](/kiln/wiki/admin-pages)) |
 
 **The console folder.** Put a text file ending in `.cmd` into `kiln/control/console/`, one command per line (the
 leading `/` is optional, `//` starts a comment):
@@ -248,7 +249,7 @@ holding until the next restart.
 | Kiln mod | `kiln/mods/<mod>/` (the folder with its `kiln.mod.json`), or one `kiln/mods/<id>.kiln` file ([mods as one `.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file), since 0.2.0-dev.32.23) |
 | Native Kiln mod | `kiln/native/<mod>/` |
 | EML or ShroudForge mod | `mods/<mod>/` ([EML and ShroudForge](/kiln/wiki/eml-shroudforge)) |
-| EMF mod | `emf/mods/<mod>/`, then `enabled=1` in `kiln/config/emf/<mod>.ini` ([EMF mods](/kiln/wiki/emf-mods)) |
+| EMF mod | `emf/mods/<mod>/`, then `enabled=1` in `kiln/config/emf/<mod>.ini`. Since 0.2.0-dev.33.40 the launcher, `kilnctl` and the Docker image can install them for you ([EMF mods on a server](/kiln/wiki/emf-mods#on-a-server)) |
 | Enshwick, Shroudtopia or Creative Mode mod | `mods/` ([More frameworks](/kiln/wiki/more-frameworks)) |
 | SET mod | `shrouded_engine_tweaks/mods/<mod>/` |
 | shroudlink mod | `shroudlink_mods/<name>.dll` |
@@ -416,7 +417,7 @@ Every Enshrouded update changes the server program. Kiln checks the build at eve
   build usually follows; then update Kiln (below). Kiln also leaves single features off on a build it has not measured,
   and kiln.log names each with its reason.
 
-Kiln is measured on dedicated server builds 27094742, 27054986 and 26430253.
+Kiln knows the dedicated server builds 27410843 (the current one), 27235125, 27094742, 27054986, 26430253 and 26404334.
 
 ### A start without Kiln's mods backs up the world first (0.2.0-dev.32.9)
 
@@ -490,7 +491,8 @@ plan instead of the mods' current registry edits (`--clear` ends it), and, since
 ([Registries](/kiln/wiki/registries#other-loaders-packages-conflicts-and-effect-replay)). The launcher's Conflicts page shows both.
 
 On Linux, `kilnctl update myserver` stops the server, backs up the save, updates the game through SteamCMD, says
-whether Kiln knows the new build, and starts the server again.
+whether Kiln knows the new build, and starts the server again. Since 0.2.0-dev.33.39 it also starts it again after a
+failed update when nothing of the game was changed.
 
 ## Updating Kiln
 
