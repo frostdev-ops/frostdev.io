@@ -217,6 +217,8 @@ export interface OwnPicture {
 }
 
 // ---- the document -------------------------------------------------------------------------------------------------------
+export type On = 'weapon' | 'offhand' | 'head' | 'chest' | 'back' | 'hips' | 'hands' | 'knees' | 'feet'
+  | 'right-hand' | 'left-hand' | 'right-knee' | 'left-knee' | 'right-foot' | 'left-foot';
 /** One effect on the time line. The words are the library's own (docs/adjust.md and docs/sequences.md there). at, for, in and out in
     milliseconds, places in metres, turns in degrees. */
 export interface Step {
@@ -243,6 +245,8 @@ export interface Step {
   along: number | null;
   fly: number | null;
   arc: number;
+  /** The item or body part that carries both the place and the turn. */
+  on?: On;
   keys?: StepKeys;
   /** muted on the page and left out of what is exported */
   off?: boolean;
@@ -261,8 +265,8 @@ export interface OwnEffect {
   keys?: (LayerKeys | null)[];
 }
 export interface Project {
-  /** 2 as soon as something in it needs keyframes or own pictures; a page that knows only 1 refuses it */
-  format: 1 | 2;
+  /** 2 for keyframes or own pictures, 3 for an effect on an item. */
+  format: 1 | 2 | 3;
   name: string;
   steps: Step[];
   own: Record<string, OwnEffect>;
@@ -275,7 +279,7 @@ export interface Project {
 export type Sky = 'day' | 'dusk' | 'night' | 'shroud' | 'black';
 export type Ground = 'grass' | 'stone' | 'grid' | 'none';
 /** The places of a body where things hang and effects sit. */
-export type Socket = 'feet' | 'chest' | 'head' | 'mouth' | 'right_hand' | 'left_hand' | 'back';
+export type Socket = 'feet' | 'chest' | 'head' | 'mouth' | 'right_hand' | 'left_hand' | 'back' | 'hips' | 'right_knee' | 'left_knee' | 'right_foot' | 'left_foot' | 'left_arm';
 /** Which part of a body a movement has, from the lowest to the highest. upper: from the hips up, the legs go on with what is below. over: added to
     whatever plays below. */
 export type BodyRow = 'body' | 'upper' | 'over';

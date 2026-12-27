@@ -14,9 +14,9 @@ export const isLine = (where: Where): boolean => where === 'beam';
 export const onBody = (where: Where): boolean => where === 'aura' || where === 'cast' || where === 'orb' || where === 'cone';
 
 /** What was told to fly, and a bolt that was given no place to stand. */
-export const isFlying = (where: Where, step: Pick<Step, 'fly' | 'along'>): boolean => step.fly !== null || (where === 'bolt' && step.along === null);
+export const isFlying = (where: Where, step: Pick<Step, 'fly' | 'along' | 'on'>): boolean => !step.on && (step.fly !== null || (where === 'bolt' && step.along === null));
 /** What goes from one end to the other: a line, or what flies. */
-export const crosses = (where: Where, step: Pick<Step, 'fly' | 'along'>): boolean => isLine(where) || isFlying(where, step);
+export const crosses = (where: Where, step: Pick<Step, 'fly' | 'along' | 'on'>): boolean => !step.on && (isLine(where) || isFlying(where, step));
 /** Whether the library plays it otherwise when it is the only effect of a text. Its words are the whole play's then: what turns the play turns side, up
     and ahead with it, and out= fades it before its own end even when for= asks for more time. Beside others a step keeps its words to itself, as the
     page shows it, and so it does in a sequence of one line. seconds: how long it lasts by itself; 0 or Infinity for a loop. */
@@ -27,20 +27,20 @@ export function differsAlone(where: Where, step: Step, seconds: number): boolean
 }
 /** The ends a play needs. "far": all of it stands at the target, so the one place it is given is the target. "pair": somebody and their target,
     because something of it belongs on a body and nothing flies or stands on the way. "both": two places. */
-export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): 'start' | 'far' | 'pair' | 'both' {
+export function reachOf(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along' | 'on'> }[]): 'start' | 'far' | 'pair' | 'both' {
   if (steps.some((s) => crosses(s.where, s.step))) return 'both';
   const stands = steps.map((s) => s.step.along ?? 0);
   if (stands.every((a) => a <= 0)) return 'start';
   if (stands.every((a) => a >= 1)) return 'far';
-  return steps.some((s) => onBody(s.where)) && stands.every((a) => a <= 0 || a >= 1) ? 'pair' : 'both';
+  return steps.some((s) => s.step.on || onBody(s.where)) && stands.every((a) => a <= 0 || a >= 1) ? 'pair' : 'both';
 }
 /** What a play is given, and with it whether it goes along when somebody moves. The exports write it, and the stage asks it.
     "place": all of it stays where the play began. "somebody": they take all of it along, also a ring on the ground. "pair": somebody and their target,
     who each take along what stands at them. "ends": two ends; the library follows them when they are players, C# without it is given two places. */
 export type Given = 'place' | 'somebody' | 'pair' | 'ends';
-export function given(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along'> }[]): Given {
+export function given(steps: readonly { where: Where; step: Pick<Step, 'fly' | 'along' | 'on'> }[]): Given {
   const reach = reachOf(steps);
-  return reach === 'both' ? 'ends' : reach === 'pair' ? 'pair' : steps.some((s) => onBody(s.where)) ? 'somebody' : 'place';
+  return reach === 'both' ? 'ends' : reach === 'pair' ? 'pair' : steps.some((s) => s.step.on || onBody(s.where)) ? 'somebody' : 'place';
 }
 
 const HEIGHTS: Partial<Record<Where, number>> = { aura: 1, orb: 1, hit: 1.05, bolt: 1.05, beam: 1.15, cone: 1.15 };

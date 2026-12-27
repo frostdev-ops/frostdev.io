@@ -5,6 +5,7 @@ export * from './blockfile.ts';
 export * from './export-library.ts';
 export * from './export-own.ts';
 export * from './gif.ts';
+export * from './gear.ts';
 export * from './import-picture.ts';
 export * from './keys.ts';
 export * from './library.ts';

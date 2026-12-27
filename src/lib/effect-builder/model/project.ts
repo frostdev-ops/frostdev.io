@@ -3,6 +3,7 @@ import type { Effect, Layer, LayerKeys, Library, Light, OwnEffect, OwnPicture, P
 import { PICTURE_LIMITS } from './import-picture.ts';
 import { checkLayerKeys, checkStepKeys } from './keys.ts';
 import { effectNamed } from './library.ts';
+import { isPart } from './gear.ts';
 import { cleanName, freeName, titleOf } from './names.ts';
 import { clamp, clone, parseHex, round, toHex } from './values.ts';
 
@@ -28,6 +29,11 @@ export function makeStep(id: string, use: string, change: Record<string, unknown
   }
   const tint = parseHex(change.tint);
   step.tint = tint ? toHex(tint) : null;
+  if (isPart(change.on)) {
+    step.on = change.on;
+    step.along = step.fly = null;
+    step.arc = 0;
+  }
   const keys = checkStepKeys(change.keys);
   if (keys) step.keys = keys;
   if (change.off === true) step.off = true;
@@ -256,12 +262,12 @@ export const pngBytes = (picture: OwnPicture): number => Math.floor((picture.png
 export const pictureOf = (project: Project, path: string | undefined): OwnPicture | undefined =>
   path !== undefined && project.pictures && Object.hasOwn(project.pictures, path) ? project.pictures[path] : undefined;
 
-/** The project with the format its content needs: 2 with pictures or keyframes, else 1, so that an older page still opens it. */
+/** Use the oldest format that can show everything in it. */
 export function formed(project: Project): Project {
   const { pictures, ...rest } = project;
   const has = !!pictures && Object.keys(pictures).length > 0;
   const keyed = project.steps.some((s) => s.keys) || Object.values(project.own).some((o) => o.keys?.some(Boolean));
-  const format = has || keyed ? 2 : 1;
+  const format = project.steps.some((s) => s.on) ? 3 : has || keyed ? 2 : 1;
   if (format === project.format && has === (pictures !== undefined)) return project;
   return has ? { ...rest, format, pictures } : { ...rest, format };
 }

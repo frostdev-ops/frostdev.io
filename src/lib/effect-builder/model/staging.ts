@@ -6,7 +6,7 @@ import { clamp, isObject, same } from './values.ts';
 
 export const SKIES: readonly Sky[] = ['day', 'dusk', 'night', 'shroud', 'black'];
 export const GROUNDS: readonly Ground[] = ['grass', 'stone', 'grid', 'none'];
-export const SOCKETS: readonly Socket[] = ['feet', 'chest', 'head', 'mouth', 'right_hand', 'left_hand', 'back'];
+export const SOCKETS: readonly Socket[] = ['feet', 'chest', 'head', 'mouth', 'right_hand', 'left_hand', 'back', 'hips', 'right_knee', 'left_knee', 'right_foot', 'left_foot', 'left_arm'];
 export const BODY_ROWS: readonly BodyRow[] = ['body', 'upper', 'over'];
 export const PERSON = 'plain:person', ANIMAL = 'plain:animal';
 /** Of one figure. More is no time line anybody made. */
