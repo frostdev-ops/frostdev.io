@@ -3,7 +3,7 @@ title: "Network: channels and the join"
 nav: "Network"
 description: "Your mod's own messages between server and players, who is connected, how a joining player's mods are checked, and network.json."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Kiln.Network is Forge's SimpleChannel and join handshake for Enshrouded. It rides on the game's own connection: no
@@ -49,6 +49,9 @@ The mod runs on both sides (`side: both`), and the same name and version open th
 - **Message ids** follow the order of `Register` calls, so register in the same order on both sides, or pass ids.
 - **Codecs:** `INetMessage<T>` (binary: `NetWriter`, `NetReader`; little-endian, bounds-checked), an explicit encode
   and decode pair, or `RegisterJson<T>(typeInfo)` with source-generated JSON. `OnRaw` sees ids nobody registered.
+- **Padding:** the game pads what it sends to a multiple of 4 bytes, so a short message can reach your handler with up to
+  3 zero bytes after your content. Don't require `r.End` or an exact length: check that enough bytes are there, and
+  accept up to 3 zero bytes after them. `RegisterJson` cuts them off itself.
 - **Threads:** on the server, handlers run on the tick thread, and sends belong there too. In the player's game,
   handlers run on the main thread and `SendToServer` works from any thread.
 - **`required`** (default true): a player without the channel, or with another version, counts as missing it when
@@ -120,6 +123,7 @@ complete before admission timed out", so update both sides.
 | `serverName`, `serverId` | the game's name, generated | what players' launchers show |
 | `modpack` | null | `{url, sha256, name?, version?, size?}`: where players get the mods |
 | `advertise` | true | send the server's name, modpack and required mods with a welcome or refusal |
+| `receiveStore` | true | in a player's game: 8 MiB for received messages instead of the game's 1 MiB (since 0.2.0-dev.33.35) |
 
 ## Commands channel
 
@@ -147,6 +151,7 @@ leaves that player's range. Capability `net.entity_hold`.
 - One frame carries up to 8000 bytes; Kiln splits bigger messages and puts them together again, up to
   `maxMessageBytes`. A channel can set a smaller limit.
 - At most 16 half-received messages per player; an unfinished one is dropped after 15 s.
+- A channel name over 128 bytes or a version over 64 works only inside that game; kiln.log says so.
 - Kiln pings Ready peers every 10 s (`NetPeer.RoundTrip`).
 - Nothing throws when the transport is missing: channels open, sends return false and peer lists are empty.
   `Network.Kick` needs the capability `players.kick`.

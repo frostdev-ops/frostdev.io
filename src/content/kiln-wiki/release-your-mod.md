@@ -2,7 +2,7 @@
 title: "From finished mod to release"
 nav: "Release your mod"
 description: "Pack a C# mod, try the download in a clean setup and publish that exact ZIP as a GitHub release with the Kiln command."
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
 On Windows or Linux you'll need the [Kiln command](/kiln/wiki/first-mod#what-you-need), a working C# project and a GitHub repository you can publish to. Run each command in a terminal in your project folder. Try a practice repository first. Kiln's publisher tests used simulated GitHub replies.
@@ -72,9 +72,14 @@ Make sure the tested source is on GitHub. If it's your latest local commit, `git
 6. Run the full `kiln publish --publish-draft` command Kiln printed after the upload. It includes the transaction ID for this upload and `--confirm`. Look for **The release is public.**
 7. Download the ZIP from the release. You should see the same package you tested.
 
+**A one-click install (since 0.2.0-dev.33.18).** Attach the `.kiln` file to the release as well. On your own web page,
+link to `kiln://mod?url=` followed by its `https` address, percent-encoded. The player's launcher shows what it is and
+installs nothing until they agree. GitHub and Discord do not make `kiln:` links clickable.
+
 ## If it doesn't work
 
 - **A file was refused?** Fix the named file, then repack, retest and make a new plan.
+- **`kiln pack` stopped?** [Make one](/kiln/wiki/packages#make-one) says when it refuses to pack.
 - **Upload stopped?** Read the reason. If Kiln prints a `--resume` command, use it after fixing the problem to continue the same draft.
 
 See [reading files inside a package](/kiln/wiki/packages#read-your-own-files-with-contextfiles) and [publishing and credential storage](/kiln/wiki/cli#publishing-a-release).

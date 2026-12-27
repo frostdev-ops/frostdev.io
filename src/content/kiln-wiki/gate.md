@@ -3,7 +3,7 @@ title: "The Gate: who owns a change"
 nav: "The Gate"
 description: "How Kiln owns, saves and removes mods' live changes, how generations affect stacking, and where the Conflicts page explains them."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 **Since 0.2.0-dev.32, mod API 0.2.33.** The Gate is Kiln's path to live game values: a creature's health, a character's
@@ -72,7 +72,9 @@ registry (since 0.2.0-dev.32.25):
 - **`Content.Apply(json)` is still the fastest way to write many entries.** It takes the data pack format from code in one call.
 - **A write the registry refuses is no longer dropped silently.** It lands as a Content code write, with the usual line in
   kiln.log.
-- **Not grouped yet:** `GameDataEntry.Set` from a Gate mod still applies one change per write. Grouping those is planned.
+- **`GameDataEntry.Set` is grouped the same way** (since 0.2.0-dev.32.26) when it writes one plain value the field takes.
+  A `[*]` pattern, an object, a reference, a config it adds or a value the field does not take is its own change at once,
+  with its errors in the answer.
 
 ## From C#
 

@@ -3,7 +3,7 @@ title: "Server windows: buttons and fields from a server mod"
 nav: "Server windows"
 description: "Give players a window with text, fields, switches, buttons, links and tables from a server-only mod. Players need Kiln, not your mod."
 status: "works"
-updated: "2026-12-18"
+updated: "2026-12-27"
 ---
 
 > **Since 0.2.0-dev.31.33 (mod API 0.2.30).** Players see server windows with Kiln 0.2.0-dev.31.33 or later.
@@ -37,7 +37,8 @@ in their Kiln menu too.
 
 `Stations` gives you the server window types and keeps the mod server-only. Listing `Blocks` instead also works,
 but it makes the mod run on both sides, so every player would need Kiln to join. `Permissions` is only needed for the
-admin button in the example. Start from a [first mod](/kiln/wiki/first-mod) if you don't have a project yet.
+admin button in the example. Start from a [first mod](/kiln/wiki/first-mod) if you don't have a project yet, and put
+the version of your own SDK pack in the first line (the example was tested with 33.16).
 
 ## A complete example
 
@@ -141,7 +142,9 @@ What each part does:
   when you call `ServerUi.Refresh`, and every `RefreshEvery` (1 to 60 seconds) if you set it. Camp Notes calls
   `Refresh` after a change so everyone with the window open sees the new note.
 - **`Submit`** runs on the tick thread when a button is pressed. `submit.Text(id)` gives a field's or a drop-down's value,
-  `submit.Toggle(id)` a switch's. The message in your reply shows at the top of the page.
+  `submit.Toggle(id)` a switch's. The message in your reply shows at the top of the page. Since 0.2.0-dev.33.40 a
+  button pressed while a hosted world is paused reaches `Submit` once when the world goes on, also when the player has
+  closed the window, and a window that waits longer than two seconds says the server has not answered yet.
 - **`submit.Viewer`** is the player who pressed the button, taken from their connection. Nothing a player sends can
   change it, so it's safe to use for names and rights.
 

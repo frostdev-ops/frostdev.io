@@ -2,7 +2,7 @@
 title: "Hot reload"
 description: "Reload a mod in a running server in about a second: what it keeps, what it drops, and how to check it unloads cleanly."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 ```sh
@@ -11,6 +11,11 @@ kiln deploy --reload       # or: dotnet build -t:KilnDeploy -p:KilnReload=true
 
 The server unloads the mod and its dependents, loads the new files, and loads everything again in order, in about a second. A mod
 not loaded yet gets loaded.
+
+Since 0.2.0-dev.33.23 a reload first reads the new `kiln.mod.json` of the mod and of the mods that depend on it. When this
+game or server can never load one of them (an unreadable file, an `apiVersion` or `kiln` range this Kiln is not in, a
+feature that is off), nothing is unloaded and the reply says why. A missing dependency, an incompatible mod or an
+`OnLoad` that throws is found after the unload, so it leaves the mod unloaded: fix it and `reload <id>` again.
 
 ## The control folder
 

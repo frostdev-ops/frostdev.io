@@ -3,7 +3,7 @@ title: "Lint and analyzers"
 nav: "Lint and analyzers"
 description: "kiln lint checks your mod's JSON before the game has to. The analyzers catch thread and hot-reload mistakes in your C#."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 ## kiln lint
@@ -79,6 +79,10 @@ The known-items check also counts the items your `blocks/*.json` make. In a data
 `item` defines `<mod-id>.<ability-key>.item`. Blueprints, building and terrain materials, building tools with their brushes
 and placed things with `provides` get their item only once the game's world tables hold their entry, from the first start;
 the lint can't know the game build, so it counts them as made.
+
+Since 0.2.0-dev.33.31 **KL327** reports a model file or clip that an animation or body block names and that is not
+there, and **KL314** is an error where the game is certain to leave the block out. `kiln pack` does not pack a mod with
+one of these errors, unless you pass `--allow-left-out`.
 
 ## C# analyzers
 

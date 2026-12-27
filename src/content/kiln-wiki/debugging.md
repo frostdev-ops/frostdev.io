@@ -2,7 +2,7 @@
 title: "Debugging"
 description: "Why a mod didn't load, the support report to send, the fault policy, crash reports, the game's impact memory, and breakpoints in a running server."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 ## Start with kiln.log
@@ -42,7 +42,9 @@ same per framework, under **Engines**.
 ## Faults and crash reports
 
 An exception escaping your code is a **fault**. Kiln logs it and carries on. After 5 in 60 seconds it disables the mod and writes a
-crash report, and the server keeps running. Fix the cause, then `reload <id>`. Tune it in `kiln/kiln.json`:
+crash report, and the server keeps running. Fix the cause, then `reload <id>`. Since 0.2.0-dev.33.7 a mod switched off
+this way no longer keeps you out of your own world, and a refused join names the missing mods. Tune it in
+`kiln/kiln.json`:
 
 ```json
 { "mods": { "fault_limit": 5, "fault_window_s": 60, "test_timeout_s": 30 } }
@@ -84,6 +86,7 @@ launcher's **Logs** page and the admin **Crashes** page.
 | another mod's chat command gets "Unknown command" from Kiln | fixed in 0.2.0-dev.29.17: a `/` line that names no Kiln command goes to the game and other mods ([Other mods' slash commands](/kiln/wiki/in-game#other-mods-slash-commands)) |
 | one key press opens and closes a mod's window at once | fixed in 0.2.0-dev.29.3 for a focus change while the key is held. If it still happens, kiln.log has a line `ui: key … went down again … ms after its last press`; send it |
 | a mod's settings page says its file couldn't be saved | a read-only folder or a full disk. Since 0.2.0-dev.29 the page says so until a later save works |
+| Kiln uses much memory with large mods | since 0.2.0-dev.33.35 kiln.log lists once per start what Kiln holds for each mod (package, cooked files, effects); `kiln/state/memory.json` keeps the highest numbers of the latest session |
 
 ## Save a support report
 
@@ -149,7 +152,8 @@ antivirus blocked an install (also after the launcher was closed), names a Shrou
 error, and counts ShroudForge's own errors and warnings. Since **0.2.0-dev.32.30**, it also flags `.NET` host startup
 failures (`clr-failed`, spotting stale `mods.json` records by boot ID, PID and timestamp), `KILN_NATIVE_INIT_UNSUPPORTED`
 mismatches (with the init caller, side and executable build SHA-256 prefix), OptiScaler placed as `dbghelp.dll` under
-Wine/Proton (blocking the .NET host with `0x8007013d`, recommending `dxgi.dll` with `WINEDLLOVERRIDES="dxgi=n,b"`), and
+Wine/Proton (blocking the .NET host with `0x8007013d`, recommending `dxgi.dll` with `WINEDLLOVERRIDES="dxgi=n,b"`; since
+0.2.0-dev.33.40 C# mods should start there all the same), and
 key clashes when both Kiln's menu and OptiScaler's `ShortcutKey` default to `Insert`.
 
 The zip is usually under 1 MiB, and cut at 6 MiB before compression.

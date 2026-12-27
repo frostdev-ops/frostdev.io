@@ -2,7 +2,7 @@
 title: "The manifest"
 description: "kiln.mod.json: id and version, where the mod runs, what players need, boot content, update checks, dependencies and load order."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 Every mod has a `kiln.mod.json`, at the root of its folder or of its [`.kiln` package](/kiln/wiki/packages): packaging
@@ -53,7 +53,9 @@ See [Community libraries](/kiln/wiki/community-libraries#use-another-authors-lib
 | `kiln` | Kiln: the server sends your definitions | new items from the game's own models |
 | `mod` | your mod, from the server's modpack | quests, NPCs, talents, your own files (icons, models, sounds), client code |
 
-Without the key, server mods mean `none`; client and both mods mean `mod`.
+Without the key, server mods mean `none`; client and both mods mean `mod`. One exception since 0.2.0-dev.33.17: a
+`side: client` mod that does not state `clients` changes only its own player's game (a HUD, a menu), so a server never
+asks other players for it. A client mod that every player should get states `"clients": "mod"`.
 
 **A mod with its own window that talks to the server over its own channel** declares `"clients": "mod"` (with `side:
 both`). A player without the mod, or with another version of it, is then refused at join with the mod named, and the
@@ -206,10 +208,30 @@ trusted mods, not a sandbox: see [Steam messages](/kiln/wiki/steam-messages). Le
 Steam's own messages; most mods talk over a [channel](/kiln/wiki/network).
 
 
+## Settings for another mod: `settingsFor`
+
+A Kiln mod that only holds the settings for another package (since 0.2.0-dev.33.7) names it:
+`"settingsFor": { "engine": "greeneye", "id": "radiance" }`, from a project
+`<KilnSettingsFor>greeneye:radiance</KilnSettingsFor>`. `engine` is the profile's lowercase kind of the other mod and `id`
+its exact id. When a player adds them for the first time and has both, the launcher adds them together and lists them as
+one entry. It adds no dependency and downloads nothing, and the other mod works without the settings mod.
+
+## What a join changes: `joinEffects`
+
+A mod that changes joining players' characters, or the world at that moment, says so (since 0.2.0-dev.32.27). The
+launcher then shows it and asks for a yes before the mod goes onto a server or is switched on:
+
+```jsonc
+"joinEffects": {
+  "changes": ["characters", "world"],       // one or both
+  "description": "What it does to players who join"   // optional; or one text per language, with "en"
+}
+```
+
 ## Versions
 
-`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.32.25 ships mod API **0.2.49** and MDK packs
-**0.2.0-dev.32.25**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
+`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.33.40 ships mod API **0.2.81** and MDK packs
+**0.2.0-dev.33.40**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
 Older APIs of the same major version load. The running Kiln's
 API is `Kiln.Mods.RuntimeApiVersion`.
 
@@ -246,12 +268,13 @@ dev.30.9". A range that **names a pre-release** compares the real version instea
 - Numbers in a pre-release compare by value (dev.30.10 is newer than dev.30.9). Build metadata after a `+` never matters.
 - Only the `kiln` dependency works this way. Other dependencies, `incompatible` and `apiVersion` keep their rules.
 
-The SDK writes its own mod API as `"apiVersion"` unless you set `KilnApiVersion`, so a mod built with the 32.30 SDK
-declares `"apiVersion": "0.2.51"` and needs Kiln 0.2.0-dev.32.30 or later; a Kiln that is too old refuses it at load
+The SDK writes its own mod API as `"apiVersion"` unless you set `KilnApiVersion`, so a mod built with the 33.40 SDK
+declares `"apiVersion": "0.2.81"` and needs Kiln 0.2.0-dev.33.38 or later; a Kiln that is too old refuses it at load
 instead of failing at the first call. To keep an older Kiln working, set `KilnApiVersion` to the lowest API your code
 needs (`0.2.49` for map layers, `Drops.AddLike` and the spell combat preview; `0.2.51` for `Kiln.Visuals`,
 `Ui.DamageNumbers`, `GemDamageEvent`, `Abilities.CauseOf`, `Spawn.OwnerPlayerOf`, linked forge/altar sources and in-place
-storage equips). Also put the Kiln floor in plain words under `dependencies`, for example
+storage equips; `0.2.80` for the air currents, grapple anchors and new creature members of 0.2.0-dev.33.37; `0.2.81`
+for `Content.Buffs.GetSlotBudget`). Also put the Kiln floor in plain words under `dependencies`, for example
 `"kiln": ">=0.2.0-dev.32.30"`, so players see it.
 
 **Two builds of one numbered release are the same Kiln** (since 0.2.0-dev.32.24). A release's runtime and SDK can be built

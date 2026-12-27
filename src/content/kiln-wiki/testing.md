@@ -2,7 +2,7 @@
 title: "Testing"
 description: "Tests that run inside the server with Kiln.Testing, and unit tests with no game under dotnet test with Kiln.TestKit."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-27"
 ---
 
 Kiln.Testing runs tests in a running server, on the tick thread, so they can touch game state. It's Kiln's take on Forge's GameTest.
@@ -92,9 +92,13 @@ own loader, steps it, runs console commands and joins fake players. Your `[KilnT
 too.
 
 ```sh
-dotnet new kiln-unit-test -n MyMod.Tests --mod ../MyMod/MyMod.csproj
+dotnet new kiln-unit-test -n MyMod.Tests --mod ../MyMod/MyMod.csproj --feed "<feed>"
 dotnet test MyMod.Tests
 ```
+
+`<feed>` is the folder with Kiln's `.nupkg` files, `Kiln.TestKit` among them
+([what you need](/kiln/wiki/first-mod#what-you-need)). Without `--feed` the new project's `nuget.config` holds a
+placeholder and nothing can be restored until you put the folder there.
 
 ```csharp
 [Fact]
@@ -169,6 +173,10 @@ the target and the bait. The kit keeps no walking and no save receipts, its tami
 exact costs (`ItemCosts`) have no fake yet: test those rules as plain functions and the flow on a test server. For registry edits,
 `kiln.Registry.RunReauthored` runs your pass as a re-author does, off the world tick, and `Refused` names a call Kiln would refuse whole
 ([Registries](/kiln/wiki/registries#testing)).
+
+New in 0.2.0-dev.33.23: `kiln.Combat.Revive` plays a friend's revive, `kiln.Combat.GiveUp` a respawn, and
+`kiln.AmmoList` stands in for the game's ammunition lists. Since 0.2.0-dev.33.40 pets and taming find their owner again
+when a fake player joins with that account.
 
 Not faked: the Shroud Forge's actions (`Gems.Socket`, `Unsocket`, `Upgrade`, `Recycle`, new in 0.2.0-dev.29.11) and
 production stations (`Stations`, new in 0.2.0-dev.29.14). Under the kit they answer unavailable, so test those in a server.
