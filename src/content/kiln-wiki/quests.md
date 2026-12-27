@@ -3,7 +3,7 @@ title: "Quests and dialogue"
 nav: "Quests and dialogue"
 description: "Quest chains in JSON, shown by the game itself: its journal, NPC menu, map markers, notifications and voice."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 You write a quest once. The game shows it: journal, tracked-quest line, notifications, step counters, map markers, its NPC menu
@@ -249,6 +249,9 @@ It gets the game's UI too. The journal is built at boot, before C# runs. Since 0
 mod once and writes what your code defines into the mod as `quests/generated/<mod>.json`, so the quest has the game's UI
 from the first start. With `KilnBake=false`, Kiln writes it to `kiln/data/kiln-quests/native/<mod>.json` at run time and
 builds it at the next start; until then the quest uses chat lines.
+
+Since 0.2.0-dev.33.17 `LocalJournal.Watch(queries)` reads the journal the game keeps on the player's own PC, also on a
+joined server, for a map or a tracker. It only reads. It is experimental (`KILNX002`).
 
 ## Saving and testing
 

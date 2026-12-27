@@ -3,7 +3,7 @@ title: "Camera control"
 nav: "Camera"
 description: "Play a camera path, follow an entity, change the lens or add a shake on a player's screen, or hold a stock camera mode: from a client mod, or from the server for players who run Kiln."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
@@ -86,6 +86,25 @@ await Camera.SetLocal(follow);          // on the client, or, from the server:  
 - **`Blend`** fades in from what was on screen and out toward the game's view (smoothstep); both together fit in the duration.
 - `CameraPose.LookAt(position, target, up)` builds an orientation, and `CameraVisualSnapshot.Project` puts a world point on
   that frame's screen.
+
+## A follow camera for flying
+
+Since 0.2.0-dev.33.28 (experimental, `KILNX038`) a follow profile can move with its target's own speed and turns. The
+player's game works it out in every frame, so one `Camera.Set` is enough for a whole flight.
+
+```csharp
+var air = new CameraProfile(flyer, Distance: 8, OffsetLocal: Vector3.Zero, OffsetWorldY: 2,
+    Collision: CameraCollisionPolicy.Closer)
+{
+    BySpeed = [new(0, -1), new(20), new(45, 2.5f, 14)],     // speed, metres added, degrees added to the view
+    Lead = new CameraLead { Seconds = 0.12f, MostMetres = 4 },
+    Tilt = new CameraTilt { DegreesPerTurnRate = 4f / 90, MostDegrees = 5 },
+};
+await Camera.Set(rider, new CameraOverride(Profile: air, Duration: TimeSpan.FromSeconds(120)));
+```
+
+`Camera.Kick` pushes the view once, for a wing beat or a hit. A player whose Kiln is older sees the profile without
+these parts.
 
 ## Update, end, watch
 

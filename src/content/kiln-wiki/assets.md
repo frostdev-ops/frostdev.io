@@ -2,7 +2,7 @@
 title: "Icons and textures"
 description: "Your own PNG icons, retextures of the game's images, and new or overridden resources, with no game file changed."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 Kiln serves your files to the game from memory, like a resource pack. No game file changes.
@@ -115,6 +115,11 @@ if (Capabilities.Is("assets.textures"))
 An unavailable renderer or missing texture can still raise `KilnUnavailableException`.
 Unloading the mod removes the override. Restart the game to clear textures the renderer has cached.
 The nine identifiers were verified against both client archives. In-game appearance still needs a visual check.
+
+## What the build packs
+
+Since 0.2.0-dev.33.40 building a mod packs every picture, model and sound that your JSON files name, in any folder, and
+the PNGs in `textures/`. When a material's PNG does not exist, the build warns with `KILN049`.
 
 ## Limits
 
