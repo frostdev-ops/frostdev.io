@@ -26,7 +26,7 @@ A profile is a saved set of mods and their switches. For several sets (one for a
 | Rename | renames a profile |
 | Folders and notes | the profile's name, mod data, [drop-in folders](#drop-in-folders) and notes |
 | Worlds & characters | opt into per-profile isolated saves (since 0.2.0-dev.32.30, off by default): seeds a profile-owned copy of your worlds and characters (or empty slots), backs up and swaps on profile switch with swap-journal recovery (account settings stay shared), and stashes saves safely without deleting them if switched off |
-| Delete | deletes a profile, after a typed confirmation. The loaded one can't be deleted |
+| Delete | deletes a profile, after a typed confirmation. The loaded one can't be deleted. Its settings move to a folder that the dialog names; your saves and mods stay |
 | No profile | no profile at all: the game folder decides, and the mods in it load as they are |
 
 **Profiles share the same worlds and characters until you give one its own.** If you switch off a mod that a world needs
