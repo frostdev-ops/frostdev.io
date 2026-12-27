@@ -334,6 +334,14 @@ launcher had refused the profile with "symlinks are not allowed", and the Engine
 game path". The game folder, Kiln's data folder and a Library entry may be links themselves; a link inside them
 (`mods`, `kiln` and so on) is still refused.
 
+## Kiln Doctor
+
+**Doctor** (since 0.2.0-dev.33) checks your game for problems that stop mods loading: game data that no longer matches
+Steam's copy, another mod loader in the way, missing or changed Kiln files, a chain-load list that names files that are
+gone, mods your profile doesn't load, and mods that need a newer Kiln. Open **Tools**, then **Doctor** (in Classic Hearth,
+the **Doctor** tab). **Fix** shows what will change and asks first. Most repairs can be undone from the page's
+**Repairs** list. A quick check before **Play** warns you about these problems; **Play anyway** starts the game as it is.
+
 ## "No Kiln": Kiln is not loading
 
 If Steam starts the game without Kiln, the launcher says **No Kiln** (in amber) instead of waiting on "Starting", and
