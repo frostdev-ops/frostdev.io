@@ -402,7 +402,7 @@ Since 0.2.0-dev.29.16:
 
 ## The Kiln menu
 
-Since 0.2.0-dev.32.2 this is a full-screen page in the game's look, with **Mods, Settings, Keys, Server, Commands,
+Since 0.2.0-dev.32.2 this is a full-screen page in the game's look, with **Mods, Settings, Keys, HUD, Server, Commands,
 Conflicts**, mods' own sections and **Tools**. Insert opens it; Esc or controller B goes back one step; Q/E or LB/RB
 switch sections. See [The Kiln menu](/kiln/wiki/kiln-menu) for the current layout, controller controls and settings.
 
