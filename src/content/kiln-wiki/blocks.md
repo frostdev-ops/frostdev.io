@@ -2,7 +2,7 @@
 title: "Building blocks"
 description: "Say what you mean: a spell, a sword, a potion, a status, a creature. Kiln picks the game data, the ids and the programs."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 > **Works** since 0.2.0-dev.14. See [What works today](/kiln/wiki/status) for current feature coverage.
@@ -313,6 +313,9 @@ spawn point, seats, things to use with an effect); changes to how hard a game ma
 shapes and terrain materials. A world block in `blocks/*.json` is there from the first start. One defined in
 C# is there from the next start, because the game reads these tables once.
 
+Since 0.2.0-dev.33.31 a block that needs a missing block or cooked file is left out instead of failing: `Blocks.Define`
+returns a handle and `handle.LeftOut` says why. A mistake in the block you define still throws.
+
 A station that works on its own and lists `Recipes` has a workshop of its own: it runs only its recipes, and its menu
 lists only them, titled with its name.
 
@@ -409,6 +412,13 @@ camera-facing sprite. The sprite follows the particle path without orbit. Kiln l
 and draws it from the next game start. If the game has no rigid model for the key, the sprite stays and
 `kiln.log` explains why.
 
+### A copy of a game effect
+
+Since 0.2.0-dev.33.37 you can take one of the game's effects under a name of your own and change it or leave layers
+out: `"resourceCopies"` in `blocks/*.json`, or a `ResourceCopyBlock` in `OnBoot`. The game's own effect stays as it is.
+The copy takes one place in the effect table and no extra place for textures. See
+[Resource copies](https://frostdev.io/kiln/api/modding/resource-patches.html#resource-copies).
+
 ### The VFX budget
 
 ```csharp
@@ -429,6 +439,10 @@ ask for `"kiln": ">=0.2.0-dev.33.29"` in its dependencies. `Vfx.ResourceBudget` 
 (`vfx.budget`; `Expanded` says whether the running start has the larger table). `Blocks.Define(name, VfxBlock, options)`
 answers registered, accepted for the next start, or refused with a code and a reason, and `Blocks.GetVfxRegistration(id)`
 reads the answer later (`blocks.vfx_registration`).
+
+All mods together can bring 365 effect textures. Since 0.2.0-dev.33.28 Kiln makes the game's texture pool larger when
+mods bring effect textures, but a long mod list can still not fit, and an effect whose texture finds no room is
+invisible. The [effects guide](https://frostdev.io/kiln/api/modding/vfx.html#effect-textures) has the numbers.
 
 Kiln now counts VFX that come through asset files or native plugins against the same budget as its cooked VFX, refuses
 what doesn't fit and names the mod in kiln.log. Before, a set of mods whose VFX together went past the game's table
