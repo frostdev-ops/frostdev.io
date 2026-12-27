@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.39",
-  "latestId": "dev-33-39",
-  "totalCount": 168,
+  "latestVersion": "0.2.0-dev.33.40",
+  "latestId": "dev-33-40",
+  "totalCount": 169,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 40,
-      "latest": "0.2.0-dev.33.39",
-      "latestId": "dev-33-39",
+      "count": 41,
+      "latest": "0.2.0-dev.33.40",
+      "latestId": "dev-33-40",
       "latestDate": "2026-12-27",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.40",
+      "id": "dev-33-40",
+      "short": "dev.33.40",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-27",
+      "title": "EMF mods on servers",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. EMF mods can now be put on a server from the launcher, and all of a portrait pack's pictures should be drawn. Key hints from mods should show the key you really have to press. Servers with loot, pickup or spell mods should have less to do. Mod API 0.2.81, unchanged.",
+      "apiVersion": "0.2.81",
+      "apiUnchanged": true,
+      "changeCount": 17,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Ui.GameHints",
+        "player.IsInCombat and PlayerStateId.HasAggro on a player's own game",
+        "Visual.Model on a ContainerBlock, and on a prop that starts from an animated item: when the m…",
+        "Building a mod packs every picture, model and sound your JSON files name,"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.40"
+    },
     {
       "version": "0.2.0-dev.33.39",
       "id": "dev-33-39",
