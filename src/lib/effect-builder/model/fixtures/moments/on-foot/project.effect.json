@@ -1,0 +1,65 @@
+{
+ "format": 4,
+ "name": "On foot",
+ "steps": [
+  {
+   "id": "s1",
+   "use": "aura-motes",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 400,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "feet",
+   "moment": {
+    "while": [
+     "combat",
+     "not gliding"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "use": "aura-wind",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 600,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "feet",
+   "moment": {
+    "while": [
+     "not gliding",
+     "combat"
+    ]
+   }
+  }
+ ],
+ "own": {}
+}

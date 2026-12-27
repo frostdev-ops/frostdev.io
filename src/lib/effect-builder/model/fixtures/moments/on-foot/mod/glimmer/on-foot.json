@@ -1,0 +1,5 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"on-foot": ["aura-motes on=feet", "aura-wind on=feet at=200"]},
+  "gear": {"swan-boots": {"play": "on-foot", "while": ["combat", "not gliding"]}}
+}

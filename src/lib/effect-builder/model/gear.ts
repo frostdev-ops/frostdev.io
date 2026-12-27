@@ -8,9 +8,11 @@ export const PARTS: Record<On, string> = {
 };
 export const isPart = (on: unknown): on is On => typeof on === 'string' && Object.hasOwn(PARTS, on);
 export const KINDS = { weapon: 'Weapon', shield: 'Shield', helmet: 'Helmet', chest: 'Chest', gloves: 'Gloves', legs: 'Legs', boots: 'Boots' };
-export const ITEM_TYPES = { weapon: 'Weapon', bow: 'Bow', daggers: 'Pair of daggers', heavy: 'Two-handed axe or hammer', shield: 'Shield', helmet: 'Helmet', chest: 'Chest', gloves: 'Gloves', legs: 'Legs', boots: 'Boots' };
+export const ITEM_TYPES = { weapon: 'Weapon', bow: 'Bow', daggers: 'Pair of daggers', heavy: 'Two-handed axe or hammer', shield: 'Shield', helmet: 'Helmet', chest: 'Chest', gloves: 'Gloves', legs: 'Legs', boots: 'Boots',
+  glider: 'Glider', set: 'A whole set', type: 'A type of armor' };
 export type GearType = keyof typeof ITEM_TYPES;
-export const groupOf = (kind: GearType): GearKind => kind === 'bow' || kind === 'heavy' || kind === 'daggers' ? 'weapon' : kind;
+export const groupOf = (kind: GearType): GearKind => kind === 'bow' || kind === 'heavy' || kind === 'daggers' ? 'weapon'
+  : kind === 'set' || kind === 'type' || kind === 'glider' ? 'chest' : kind;
 export type GearKind = keyof typeof KINDS;
 export const WEAPONS = {
   sword: { name: 'Sword', tip: 0.94, start: 0.11, width: 0.086, depth: 0.032 },

@@ -1,0 +1,59 @@
+{
+ "format": 4,
+ "name": "Feathers",
+ "steps": [
+  {
+   "id": "s1",
+   "use": "aura-feathers",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 700,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "back",
+   "moment": {
+    "while": "gliding"
+   }
+  },
+  {
+   "id": "s2",
+   "use": "hit-spark",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 800,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "back",
+   "moment": {
+    "when": "gliding-start"
+   }
+  }
+ ],
+ "own": {}
+}

@@ -421,7 +421,7 @@ export function filesOf(library: Library, project: Project, effects: Effect[], m
 export const NO_MODULE = 'This page has no keyframe module yet, so layers with keyframes are exported without their motion.';
 
 export function exportOwn(library: Library, project: Project, options: { modId?: string } = {}): OwnExport | null {
-  if (project.steps.some((s) => !s.off && s.on)) return null;
+  if (project.steps.some((s) => !s.off && (s.on || s.moment))) return null;
   const modId = modIdOf(options.modId);
   const { steps: all, problems } = prepare(library, project);
   // what shows nothing has no say in where the rest stands

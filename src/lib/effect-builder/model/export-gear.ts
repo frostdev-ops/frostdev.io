@@ -1,11 +1,11 @@
 // The item compiler starts with a right-handed axe. Anything it cannot express goes through GlimmerFX.
 import { strToU8, zipSync } from 'fflate';
 import type { Library, Project, Spot, Step } from '../types.ts';
-import { exportLibrary, GEAR_RANGE } from './export-library.ts';
+import { withFile, GEAR_RANGE, MOMENTS_RANGE } from './export-library.ts';
 import { baked, filesOf, keyedModules, later, libraryFiles, make, type Load, type Made, type Taken } from './export-own.ts';
 import { blockFile, inline, pretty } from './format.ts';
 import { ITEM_TYPES, kindOf, socketsOf, weaponOf, type GearType } from './gear.ts';
-import { slugOf } from './names.ts';
+import { isName, slugOf } from './names.ts';
 import { prepare } from './prepare.ts';
 import { stageOf } from './staging.ts';
 import { round, same } from './values.ts';
@@ -13,10 +13,11 @@ import { round, same } from './values.ts';
 export const GEAR_TYPES = { ...ITEM_TYPES, weapon: 'Right-hand weapon', daggers: 'Dagger or paired daggers' };
 export const COPY_FILES = 'Copy the files into your mod, beside kiln.mod.json or your project file (.csproj).';
 export const PROJECT_FILES = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
-export const projectDependency = (id: string) => `<KilnDependency Include="${id}" Version="${GEAR_RANGE}" />`;
+export const projectDependency = (id: string, range = GEAR_RANGE) => `<KilnDependency Include="${id}" Version="${range}" />`;
 
 export function itemType(project: Project): GearType {
   const on = project.steps.find((s) => !s.off && s.on)?.on, actor = stageOf(project).caster;
+  if (on === 'back' && actor?.holds.some(([, id]) => id === 'plain:glider')) return 'glider';
   if (on && on !== 'weapon') return kindOf(on);
   const at = socketsOf('weapon', actor), item = weaponOf(actor);
   if (at.length === 2 || item === 'dagger') return 'daggers';
@@ -24,6 +25,7 @@ export function itemType(project: Project): GearType {
 }
 
 export interface GearExport {
+  range: string;
   slug: string;
   blocks: { path: string; text: string } | null;
   file: { path: string; text: string } | null;
@@ -71,12 +73,21 @@ function oneBlock(library: Library, project: Project, kind: GearType): Made | st
 }
 
 /** The files in a mod and the lines the author adds. Keep these texts in step with glimmer-doc/gear.rs. */
-export function exportGear(library: Library, project: Project, name: string, kind = itemType(project)): GearExport | string {
-  const item = name.trim(), slug = slugOf(project.name), steps = project.steps.filter((s) => !s.off);
-  if (!item || new TextEncoder().encode(item).length > 256 || /[\p{Cc}"\\/;>]/u.test(item)) return "Give the item's name in the mod, such as ember-blade.";
+export function exportGear(library: Library, project: Project, name: string, kind = itemType(project),
+  { pieces = [], need = null }: { pieces?: string[]; need?: number | null } = {}): GearExport | string {
+  const prefix = kind === 'set' || kind === 'type' ? kind + ':' : '';
+  name = name.trim();
+  if (prefix && name.startsWith(prefix)) name = name.slice(prefix.length);
+  const bad = (s: string) => !s.trim() || new TextEncoder().encode(s).length > 256 || /[\p{Cc}"\\/;>]/u.test(s);
+  if (bad(name) || (prefix && !isName(name))) return "Give the item's name in the mod, such as ember-blade.";
+  if (kind === 'set' && (!pieces.length || (need !== null && (!Number.isInteger(need) || need < 1 || need > pieces.length)))) return 'List the pieces in the set and choose how many you need.';
+  if (prefix && pieces.some(bad)) return 'Give each piece a name, such as swan-coat.';
+  const item = prefix + name, slug = slugOf(project.name), steps = project.steps.filter((s) => !s.off);
+  const newer = !!prefix || kind === 'glider' || item.includes('*') || item.startsWith('slot:') || steps.some((s) => s.moment);
+  const range = newer ? MOMENTS_RANGE : GEAR_RANGE;
   if (!steps.some((s) => s.on)) return 'Choose what the effect sits on first.';
   if (steps.some((s) => !s.on)) return 'Choose Sits on for each step, or switch the other steps off.';
-  const made = oneBlock(library, project, kind);
+  const made = newer ? 'This effect needs GlimmerFX 0.1.3.' : oneBlock(library, project, kind);
   if (typeof made !== 'string') {
     const offset = at(made.steps[0].step);
     // Zero would leave the axe's light 80 cm up.
@@ -92,25 +103,28 @@ ${COPY_FILES} Keep the license.
 Add vfx to the visual of ${item} and keep its other fields.
 ${inline({ visual: { vfx } })}
 `;
-    return { slug, blocks, taken, vfx, file: null, why, csharp: '', readme };
+    return { slug, range, blocks, taken, vfx, file: null, why, csharp: '', readme };
   }
-  const out = exportLibrary(library, project), error = out.problems.find((p) => p.level === 'error');
+  const out = withFile(library, project, 'my-mod', item), error = out.problems.find((p) => p.level === 'error');
   if (error || !out.files) return error?.message ?? out.csharp.note;
   const { path, text, blocks, taken } = out.files;
   const data = JSON.parse(text), sequence = Object.keys(data.sequences ?? {})[0];
   if (!sequence) return 'There is no play to put on this item.';
-  const file = { path, text: pretty({ ...data, gear: { [item]: sequence } }) + '\n' };
-  const csharp = `Fx.AddFile("${path}");\nFx.Wear("${item}", "${sequence}");`;
+  data.gear ??= { [item]: sequence };
+  if (kind === 'set') data.sets = { [name]: need === null ? pieces : { pieces, need } };
+  if (kind === 'type' && pieces.length) data.types = { [name]: pieces };
+  const file = { path, text: pretty(data) + '\n' };
+  const csharp = `Fx.AddFile("${path}");` + (newer ? '' : `\nFx.Wear("${item}", "${sequence}");`);
   const readme = `${made}
 ${COPY_FILES} Keep any license.
-In kiln.mod.json add "${library.id}": "${GEAR_RANGE}" under dependencies. If your mod has no kiln.mod.json, add this to an ItemGroup of your project file instead:
-${projectDependency(library.id)}
+In kiln.mod.json add "${library.id}": "${range}" under dependencies. If your mod has no kiln.mod.json, add this to an ItemGroup of your project file instead:
+${projectDependency(library.id, range)}
 Every project file also needs this line in an ItemGroup, so that the build takes the files along:
 ${PROJECT_FILES}
-The gear entry should play the effect without code. To register it by hand instead, omit gear and use
+The gear entry should play the effect without code.${newer ? '' : ' To register it by hand instead, omit gear and use'}
 ${csharp}
 `;
-  return { slug, blocks, file, taken, vfx: null, why: made, csharp, readme };
+  return { slug, range, blocks, file, taken, vfx: null, why: made, csharp, readme };
 }
 
 export async function zipGear(out: GearExport, load: Load): Promise<{ name: string; bytes: Uint8Array }> {

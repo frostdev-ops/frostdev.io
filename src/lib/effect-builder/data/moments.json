@@ -1,0 +1,48 @@
+{
+  "states": {
+    "worn": ["you wear it", "", "", ""],
+    "gliding": ["you glide", "you open the glider", "you close the glider", "your glider is closed"],
+    "airborne": ["you are in the air", "you leave the ground", "you come down", "you are on the ground"],
+    "falling": ["you fall", "you start falling", "you stop falling", "you aren't falling"],
+    "sprinting": ["you sprint", "you start sprinting", "you stop sprinting", "you aren't sprinting"],
+    "sneaking": ["you sneak", "you start sneaking", "you stop sneaking", "you aren't sneaking"],
+    "climbing": ["you climb", "you start climbing", "you stop climbing", "you aren't climbing"],
+    "swimming": ["you swim", "you start swimming", "you stop swimming", "you aren't swimming"],
+    "diving": ["you dive", "you start diving", "you stop diving", "you aren't diving"],
+    "grappling": ["you use the hook", "your hook catches", "you let go of the hook", "you aren't using the hook"],
+    "sitting": ["you sit", "you sit down", "you get up", "you aren't sitting"],
+    "sleeping": ["you sleep", "you fall asleep", "you wake up", "you are awake"],
+    "blocking": ["you block", "you raise your guard", "you lower your guard", "your guard is down"],
+    "dodging": ["you dodge", "you start a dodge", "you finish a dodge", "you aren't dodging"],
+    "combat": ["you are in combat", "you enter combat", "you leave combat", "you are out of combat"],
+    "shroud": ["you are in the Shroud", "you enter the Shroud", "you leave the Shroud", "you are outside the Shroud"],
+    "wet": ["you are wet", "you get wet", "you dry off", "you are dry"],
+    "cold": ["you are cold", "you get cold", "you stop feeling cold", "you aren't cold"],
+    "warm": ["you are warm", "you get warm", "you stop feeling warm", "you aren't warm"],
+    "sheltered": ["you have shelter", "you find shelter", "you leave shelter", "you have no shelter"],
+    "rested": ["you are rested", "you feel rested", "your rest wears off", "you aren't rested"],
+    "base": ["you are at a base", "you enter a base", "you leave a base", "you are away from a base"],
+    "health<30": ["health is below 30%", "health drops below 30%", "health returns to 30%", "health is at least 30%"],
+    "stamina<30": ["stamina is below 30%", "stamina drops below 30%", "stamina returns to 30%", "stamina is at least 30%"],
+    "mana<30": ["mana is below 30%", "mana drops below 30%", "mana returns to 30%", "mana is at least 30%"]
+  },
+  "when": {
+    "equip": "you put it on", "unequip": "you take it off", "hit": "you are hit",
+    "strike": "you hit something", "kill": "you kill something", "jump": "you jump",
+    "land": "you land", "death": "you die", "respawn": "you come back to life"
+  },
+  "byItem": {
+    "weapon": {"worn": "you hold it", "equip": "you draw it", "unequip": "you put it away"},
+    "bow": {"worn": "you hold it", "equip": "you draw it", "unequip": "you put it away"},
+    "heavy": {"worn": "you hold it", "equip": "you draw it", "unequip": "you put it away"},
+    "daggers": {"worn": "you hold them", "equip": "you draw them", "unequip": "you put them away"},
+    "shield": {"worn": "you hold it", "equip": "you draw it", "unequip": "you put it away"},
+    "glider": {"worn": "the wing is open", "equip": "you equip the glider", "unequip": "you remove the glider"},
+    "set": {"worn": "the set is on", "equip": "the set is complete", "unequip": "the set is no longer complete"}
+  },
+  "damage": {
+    "cut": "Cut", "pierce": "Piercing", "blunt": "Blunt", "fire": "Fire", "ice": "Ice", "fog": "Shroud",
+    "lightning": "Lightning", "poison": "Poison", "wood": "Wood", "stone": "Stone", "metal": "Metal", "explosion": "Explosion"
+  },
+  "types": ["Warrior", "Ranger", "Mage", "MultiClass", "Tank", "DPS", "Healer", "Wizard", "Archer", "Assassin", "Sniper", "Rogue", "Brawler", "BattleWand", "BattleSword", "Fur", "FogProtection", "SkeletonArmor"]
+}

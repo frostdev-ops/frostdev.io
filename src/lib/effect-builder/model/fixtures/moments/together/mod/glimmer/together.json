@@ -1,0 +1,6 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"together": ["aura-motes on=chest"]},
+  "gear": {"set:swan": "together"},
+  "sets": {"swan": {"pieces": ["swan-hood", "swan-coat", "swan-boots"], "need": 2}}
+}

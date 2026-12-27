@@ -4,6 +4,7 @@ import { PICTURE_LIMITS } from './import-picture.ts';
 import { checkLayerKeys, checkStepKeys, stayOn } from './keys.ts';
 import { effectNamed } from './library.ts';
 import { isPart } from './gear.ts';
+import { readMoment } from './moments.ts';
 import { cleanName, freeName, titleOf } from './names.ts';
 import { clamp, clone, parseHex, round, toHex } from './values.ts';
 
@@ -33,6 +34,10 @@ export function makeStep(id: string, use: string, change: Record<string, unknown
     step.on = change.on;
     step.along = step.fly = null;
     step.arc = 0;
+  }
+  if (change.moment != null) {
+    const moment = readMoment(change.moment);
+    if (typeof moment !== 'string') step.moment = moment;
   }
   const keys = checkStepKeys(change.keys);
   if (keys) step.keys = keys;
@@ -279,7 +284,7 @@ export function formed(project: Project): Project {
   const has = !!pictures && Object.keys(pictures).length > 0;
   const keyed = project.steps.some((s) => s.keys) || Object.values(project.own).some((o) => o.keys?.some(Boolean));
   const held = project.steps.some((s) => s.on) || Object.values(project.own).some((o) => o.keys?.some((k) => k?.stay || k?.rise));
-  const format = held ? 3 : has || keyed ? 2 : 1;
+  const format = project.steps.some((s) => s.moment) ? 4 : held ? 3 : has || keyed ? 2 : 1;
   if (format === project.format && has === (pictures !== undefined)) return project;
   return has ? { ...rest, format, pictures } : { ...rest, format };
 }

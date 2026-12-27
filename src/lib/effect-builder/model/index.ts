@@ -10,6 +10,7 @@ export * from './gear.ts';
 export * from './import-picture.ts';
 export * from './keys.ts';
 export * from './library.ts';
+export * from './moments.ts';
 export * from './names.ts';
 export * from './opening.ts';
 export * from './png.ts';

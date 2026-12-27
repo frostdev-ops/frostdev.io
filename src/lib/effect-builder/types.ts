@@ -222,6 +222,15 @@ export interface OwnPicture {
 // ---- the document -------------------------------------------------------------------------------------------------------
 export type On = 'weapon' | 'offhand' | 'head' | 'chest' | 'back' | 'hips' | 'hands' | 'knees' | 'feet'
   | 'right-hand' | 'left-hand' | 'right-knee' | 'left-knee' | 'right-foot' | 'left-foot';
+export interface Moment {
+  while?: string | string[];
+  when?: string | string[];
+  for?: number;
+  until?: string | string[];
+  cooldown?: number;
+  min?: number;
+  damage?: string | string[];
+}
 /** One effect on the time line. The words are the library's own (docs/adjust.md and docs/sequences.md there). at, for, in and out in
     milliseconds, places in metres, turns in degrees. */
 export interface Step {
@@ -250,6 +259,8 @@ export interface Step {
   arc: number;
   /** The item or body part that carries both the place and the turn. */
   on?: On;
+  /** What starts and stops the group. Its clock is separate from the step's own timing. */
+  moment?: Moment;
   keys?: StepKeys;
   /** muted on the page and left out of what is exported */
   off?: boolean;
@@ -268,8 +279,8 @@ export interface OwnEffect {
   keys?: (LayerKeys | null)[];
 }
 export interface Project {
-  /** 2 for keyframes or own pictures, 3 for an effect on an item. */
-  format: 1 | 2 | 3;
+  /** 2 for keyframes or own pictures, 3 for an effect on an item, 4 for moments. */
+  format: 1 | 2 | 3 | 4;
   name: string;
   steps: Step[];
   own: Record<string, OwnEffect>;

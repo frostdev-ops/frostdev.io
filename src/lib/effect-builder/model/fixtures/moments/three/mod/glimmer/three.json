@@ -1,0 +1,15 @@
+{
+  "glimmerfx": 1,
+  "sequences": {
+    "three": ["hit-flame on=weapon at=250", "aura-shield on=weapon"],
+    "three-2": ["hit-spark on=weapon"],
+    "three-3": ["aura-wind on=weapon"]
+  },
+  "gear": {
+    "dawn": [
+      {"play": "three", "when": "hit", "for": 3000, "cooldown": 500},
+      {"play": "three-2", "when": "equip"},
+      {"play": "three-3", "while": "sprinting"}
+    ]
+  }
+}

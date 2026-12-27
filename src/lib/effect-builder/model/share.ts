@@ -6,6 +6,7 @@ import { checkEffect, LIMITS, type Problem } from './block.ts';
 import { fromBase64, PICTURE_LIMITS, toBase64 } from './import-picture.ts';
 import { checkLayerKeys } from './keys.ts';
 import { effectNamed } from './library.ts';
+import { readMoment } from './moments.ts';
 import { cleanName, isName, slugOf } from './names.ts';
 import { pngSize, soundPng } from './png.ts';
 import { formed, freeEffectName, freePicturePath, layerNames, makeStep, newProject, PLAIN, pngBytes } from './project.ts';
@@ -132,7 +133,7 @@ export function canStay(project: Project, library: Library, path: string): boole
 /** Makes a project of whatever was read. */
 export function readProject(library: Library, value: unknown): Read {
   if (!isObject(value) || value.format === undefined) return refused('This is not a project of the Effect Builder.');
-  if (value.format !== 1 && value.format !== 2 && value.format !== 3) return refused('This project was made by a newer Effect Builder.');
+  if (value.format !== 1 && value.format !== 2 && value.format !== 3 && value.format !== 4) return refused('This project was made by a newer Effect Builder.');
   const problems: Problem[] = [];
   const warn = (message: string) => void (problems.length < 100 && problems.push({ level: 'warn', message }));
   let project = newProject(typeof value.name === 'string' ? value.name.slice(0, 200) : undefined);
@@ -213,6 +214,15 @@ export function readProject(library: Library, value: unknown): Read {
     for (let i = 1; !id; i++) if (!ids.has(`s${i}`)) id = `s${i}`;
     ids.add(id);
     const step = makeStep(id, use, one);
+    // Never turn a condition we cannot read into a play that runs all the time.
+    if (one.moment != null && !step.moment) {
+      warn(`${readMoment(one.moment)} Step ${id} was left out.`);
+      continue;
+    }
+    if (one.on === 'wing') {
+      warn(`Use Back to put the effect under the glider. Step ${id} was left out.`);
+      continue;
+    }
     if (one.on != null && !step.on) warn(`"${use}" names an unknown part, so it sits where it usually does.`);
     if (step.on && (one.along != null || one.fly != null || one.arc)) warn(`"${use}" stays on the item, so its flight and place on the way are left out.`);
     project.steps.push(step);

@@ -7,6 +7,7 @@ import type { Load } from './export-own.ts';
 import { PICTURE_LIMITS, toBase64 } from './import-picture.ts';
 import { checkStepKeys, HOLD_TEMPLATE, KEYS_TEMPLATE, readModule } from './keys.ts';
 import { readPng } from './png.ts';
+import { readMoment } from './moments.ts';
 import { addStep, formed, freeEffectName, freePicturePath, newProject, ownOf } from './project.ts';
 import { canStay, fromFile, MAX_FILE, MAX_PACKED, MOST_OWN, MOST_STEPS, readPicture, WHERES, type Read } from './share.ts';
 import { unzipped } from './unpack.ts';
@@ -208,7 +209,21 @@ function libraryFile(library: Library, value: unknown, blocks: ReadonlyMap<strin
   const motions = new Map(section('motions').flatMap(([name, v]): [string, StepKeys][] => { const keys = checkStepKeys(v); return keys ? [[name, keys]] : []; })), used = new Set<string>();
   const give = (id: string, keys: StepKeys): void => { project = { ...project, steps: project.steps.map((s) => (s.id === id ? { ...s, keys: clone(keys) } : s)) }; };
 
-  read: for (const [, lines] of section('sequences').slice(0, 64)) {
+  // Each sequence in an item export has one trigger. Keep it when opening a downloaded zip.
+  const triggers = new Map<string, ReturnType<typeof readMoment>>();
+  for (const [, gear] of section('gear')) {
+    for (const entry of Array.isArray(gear) ? gear : [gear]) {
+      if (!isObject(entry) || typeof entry.play !== 'string') continue;
+      const { play, ...moment } = entry;
+      triggers.set(play, readMoment(moment));
+    }
+  }
+  read: for (const [name, lines] of section('sequences').slice(0, triggers.size ? MOST_STEPS : 64)) {
+    const moment = triggers.get(name);
+    if (typeof moment === 'string') {
+      say('warn', moment);
+      continue;
+    }
     for (const line of (Array.isArray(lines) ? (lines as unknown[]) : []).filter((l) => typeof l === 'string').slice(0, 64)) {
       // a line's "motion=name" is of the file, not of the words; the file's names become the project's
       const motion: string[] = [], words = line.split(' ').flatMap((word) => {
@@ -222,6 +237,7 @@ function libraryFile(library: Library, value: unknown, blocks: ReadonlyMap<strin
         break read;
       }
       project = next.project;
+      if (moment) project = { ...project, steps: project.steps.map((s) => next.ids.includes(s.id) ? { ...s, moment } : s) };
       for (const p of next.problems) if (p.level !== 'note') say(p.level, p.message);
       next.ids.slice(0, motion.length).forEach((id, i) => {
         const keys = motions.get(motion[i]);

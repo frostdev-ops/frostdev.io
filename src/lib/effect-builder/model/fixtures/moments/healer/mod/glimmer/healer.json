@@ -1,0 +1,6 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"healer": ["aura-motes on=chest"]},
+  "gear": {"type:healer": {"play": "healer", "while": "combat"}},
+  "types": {"healer": ["swan-coat", "dawn-*"]}
+}

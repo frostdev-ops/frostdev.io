@@ -9,6 +9,7 @@ import { blockFile, pretty } from './format.ts';
 import { KEYS_TEMPLATE } from './keys.ts';
 import { bareColor, contractClass, crosses, differsAlone, effectNamed, given, isFlying, isLine, kilnNeeded, reachOf, tintWord, type Given } from './library.ts';
 import { cleanName, freeName, modIdOf, slugOf } from './names.ts';
+import { momentGroups } from './moments.ts';
 import { prepare, type Prepared } from './prepare.ts';
 import { effectOf, newProject, ownOf } from './project.ts';
 import { num, round, same } from './values.ts';
@@ -52,6 +53,7 @@ export interface LibraryFiles {
 /** The first version of the library that plays somebody's own effects and keyframes. */
 export const OWN_VERSION = '0.1.1';
 export const GEAR_RANGE = '^0.1.2';
+export const MOMENTS_RANGE = '^0.1.3';
 /** Kiln's build does not copy this folder into a mod by itself (the library's FxFile.CopyLine). */
 export const COPY_LINE = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
 const atLeast = (version: string, least: string): string => (version.localeCompare(least, undefined, { numeric: true }) < 0 ? least : version);
@@ -200,16 +202,18 @@ function entryOf(library: Library, step: Prepared): Record<string, unknown> {
 
 /** A project with effects of the author's own, or with keyframes: words cannot hold those, so they go into a file the library reads and, for
     own effects, into blocks of the mod. */
-function withFile(library: Library, project: Project, mod: string): LibraryExport {
+export function withFile(library: Library, project: Project, mod: string, item?: string): LibraryExport {
   const { steps: all, problems } = prepare(library, project);
   const gear = all.some((s) => s.step.on);
-  const version = atLeast(library.version, gear ? GEAR_RANGE.slice(1) : OWN_VERSION), range = gear ? GEAR_RANGE : ownRange(version);
+  const groups = all.some((s) => s.step.moment) ? momentGroups(all.map((s) => s.step)) : null;
+  const least = groups ? MOMENTS_RANGE : GEAR_RANGE;
+  const version = atLeast(library.version, gear ? least.slice(1) : OWN_VERSION), range = gear ? least : ownRange(version);
   const needs = { kiln: kilnNeeded(library), library: library.name, dependency: `"${library.id}": "${range}"` };
   const none = (note: string): Way => ({ code: [], note });
   const names = all.map((s) => libraryName(library, project, s.step.use));
   // what the library draws itself needs no checking here
   const found = problems.filter((p) => !all.some((s, i) => names[i] !== null && s.step.id === p.step));
-  const tooMany = all.length > LIMITS.plays;
+  const tooMany = groups ? groups.some((g) => g.length > LIMITS.plays) : all.length > LIMITS.plays;
   if (!all.length || tooMany) {
     const why = none(tooMany ? `${library.name} plays ${LIMITS.plays} effects at once at most, and this has ${all.length}. Switch some off, or export it "on its own".` : 'There is nothing to export yet. Add an effect.');
     return { text: null, csharp: why, contract: why, block: why, game: why, needs, problems: found };
@@ -264,9 +268,24 @@ function withFile(library: Library, project: Project, mod: string): LibraryExpor
   const flies = kind === 'fly' && !play.includes('fly=') ? ' fly=20' : '';
 
   const path = `glimmer/${slug}.json`;
+  const sequences: Record<string, string[]> = {};
+  const plays = [];
+  if (item && groups) {
+    for (const rows of groups) {
+      const name = freeName(slug, [...Object.keys(entries), ...theirs, ...Object.keys(sequences)]);
+      const start = Math.min(...rows.map((i) => steps[i].step.at));
+      sequences[name] = rows.map((i) => {
+        const p = steps[i];
+        return words({ ...p, step: { ...p.step, at: p.step.at - start } }, i, bare);
+      });
+      const { moment } = steps[rows[0]].step;
+      plays.push(moment ? { play: name, ...moment } : name);
+    }
+  } else if (many || lone) sequences[sequence] = steps.map((p, i) => words(p, i, bare));
   const file = {
     glimmerfx: 1,
-    ...(many || lone ? { sequences: { [sequence]: steps.map((p, i) => words(p, i, bare)) } } : {}),
+    ...(Object.keys(sequences).length ? { sequences } : {}),
+    ...(item && groups ? { gear: { [item]: plays.length === 1 ? plays[0] : plays } } : {}),
     ...(Object.keys(motions).length ? { motions } : {}),
     ...(own.size ? { effects: entries } : {}),
   };
