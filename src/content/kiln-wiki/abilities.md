@@ -307,6 +307,28 @@ Use it rather than `ApplyBuff` for food: 148 foods and drinks share 16 buff type
 - Lab-tested: a mushroom eaten with the count going down, `Busy` for a second use, the food buff, a health potion,
   `EmptySlot`, `NotConsumable` for a sword and `NotOwnSlot`.
 
+## The arrow or spell in hand
+
+Since 0.2.0-dev.33.23 a mod can read the list the game shows for the item in hand (arrows for a bow, spells for a staff,
+bait for a rod), pick from it, and refuse a player's pick on the server. Reading and picking run on the player's own game.
+
+```csharp
+if (GameInput.Ammo.Known && GameInput.Ammo.Contains(fireball))
+{
+    var r = await GameInput.Play().SelectAmmoItem(fireball);
+    if (!r.Ok) Log.Info($"not picked: {r.Reason}");
+}
+
+// server: before the game equips what the player chose
+Events.On<PlayerSelectingAmmoEvent>(e =>
+{
+    if (e.Item == cursedArrow && e.CanCancel) e.Cancel();   // the old one stays
+});
+```
+
+`GameInput.Play()` plays inputs from code and has not been confirmed in a real game yet. The
+[game input guide](https://frostdev.io/kiln/api/modding/game-input.html) has the rest.
+
 ## Spell combat preview
 
 Since 0.2.0-dev.32.1 `CombatPreview.PreviewSpell` says what a cast of a spell with an **owned staff** would deal, with that
