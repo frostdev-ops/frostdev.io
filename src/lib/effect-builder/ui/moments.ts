@@ -1,6 +1,7 @@
 import type { Moment, Step } from '../types.ts';
 import { WORDS, customWord, listOfWords, momentLabel, momentWarning, phrase, shortWords, takesDamage } from '../model/moments.ts';
 import { h, pressed, signButton } from './dom.ts';
+import { spanOf } from './light.ts';
 import type { Binder } from './panel.ts';
 import type { Studio } from './state.ts';
 
@@ -82,13 +83,14 @@ export function plays(studio: Studio, all: Binder, step: () => Step, tryIt: () =
     if (!words.length) row(0, '');
     else words.forEach((word, i) => row(i, word));
   }
-  function number(key: 'for' | 'cooldown' | 'min', label: string, empty: string) {
+  function number(key: 'for' | 'cooldown' | 'min', label: string, empty: () => string) {
     const time = key !== 'min', by = time ? 1000 : 1;
-    const field = h('input', { type: 'number', min: 0, max: key === 'for' ? 600 : 2147483647 / by, step: 1 / by, placeholder: empty,
+    const field = h('input', { type: 'number', min: 0, max: key === 'for' ? 600 : 2147483647 / by, step: 1 / by,
       'aria-label': label + (time ? ', seconds' : ', damage') });
     const sync = () => {
       const v = step().moment?.[key];
       field.value = v === undefined ? '' : String(v / by);
+      field.placeholder = empty();
     };
     all.also(() => { if (document.activeElement !== field) sync(); });
     field.addEventListener('change', () => {
@@ -103,9 +105,11 @@ export function plays(studio: Studio, all: Binder, step: () => Step, tryIt: () =
   if (m.when) {
     choice('when', 'When');
     const hit = takesDamage(m);
-    panel.append(h('div', { class: 'eb-duration' }, number('for', 'For', m.until ? 'Until' : 'Once'), number('cooldown', 'At most every', hit ? '0.2' : 'No wait')));
+    // an effect without an end stops after three seconds
+    const once = () => m.until ? 'Until' : spanOf(studio.library, studio.project, step()).ends === Infinity ? '3' : 'Once';
+    panel.append(h('div', { class: 'eb-duration' }, number('for', 'For', once), number('cooldown', 'At most every', () => hit ? '0.2' : 'No wait')));
     if (hit) {
-      panel.append(h('div', { class: 'eb-duration eb-min' }, number('min', 'At least', 'Any')));
+      panel.append(h('div', { class: 'eb-duration eb-min' }, number('min', 'At least', () => 'Any')));
       choice('damage', 'Damage', 'Any');
     }
     choice('until', 'Until', 'No other end');
