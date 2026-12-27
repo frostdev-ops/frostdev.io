@@ -44,9 +44,11 @@ What goes in:
 - Everything the build copies for a mod folder, including what the build **bakes** (`blocks/generated/<id>.json`,
   `quests/generated/…`): the pack step runs after the build has finished.
 - Your data folders as usual (`KilnModFolders`), and symbols (`.pdb`) for debugging.
-- Compiled shaders (`shaders/**/*.spv`, since 0.2.0-dev.33.27), the PNGs in `textures/`, and every picture, model and
-  sound that a JSON file of your mod names, from any folder (both since 0.2.0-dev.33.40). A file that only your C# code
-  names is not seen: keep it in a data folder. A material whose PNG is nowhere gets warning `KILN049`.
+- With the default folders, compiled shaders (`shaders/**/*.spv` except `*.linked.spv`, since 0.2.0-dev.33.27)
+  and `textures/**/*.png` (since 0.2.0-dev.33.40).
+- Since 0.2.0-dev.33.40 the build also looks in the mod's output JSON for files to copy from anywhere in the project.
+  It looks for PNG, GLB, glTF, WAV, FLAC, OGG and MP3 files. Keep files named only in C# in a data folder.
+  A missing material PNG gives warning `KILN049`.
 - Not files cooked from the player's own game. `KilnPackExclude` leaves out `assets/cooked/**` by default: those are made on
   each player's machine by the launcher's cook (and `kiln cook <server>/kiln/mods/<id>.kiln --game <server>` on a dedicated
   server), never inside the `.kiln`. Ship `assets/assets.json`, `assets/cook.json` and `blocks/*.materials.json` as your own
@@ -75,7 +77,7 @@ manifest decides.
 
 ## What players and admins do
 
-- **Players:** double-click the `.kiln`, drop it on the launcher, or pick it with **Add mods**. It follows the normal
+- **Players:** drop the `.kiln` on the launcher or pick it with **Add** on **Play**. It follows the normal
   install into the active profile. Folder mods and packages show together on the Mods page. Updating a package keeps the
   player's settings and saved mod data.
 - **Admins:** copy the `.kiln` into the server's `kiln/mods/`. To update, replace the file rather than leaving two
@@ -142,8 +144,9 @@ unpacks it into for the game's own readers.
 - The identity Kiln compares for a mod's required version (a `kdh1:` hash) comes from the files **inside** the package, not
   from the ZIP's bytes, so how you compress it does not matter.
 - Removing a `.kiln` from the folder while the game runs keeps the running copy until you unload it or restart.
-- Size: Kiln sets no limit of its own on a `.kiln` file. Inside a `.zip`, `.7z`, `.rar` or an unpacked folder the
-  launcher takes up to 4 GB (since 0.2.0-dev.33.39). A loose DLL, ASI file or manifest may have up to 512 MB.
+- Since 0.2.0-dev.33.39 the launcher accepts up to 4 GiB in total when unpacking a `.zip`, `.7z` or `.rar` or
+  importing a folder. Each file must be smaller than 4 GiB. Loose DLLs, ASI files and manifests such as
+  `kiln.mod.json` have a lower limit of 512 MiB each.
 - Boot content and side changes keep their usual restart rules. A package that opts into [boot content](/kiln/wiki/onboot)
   is prepared before the game starts, like a folder.
 - **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): Kiln loads `.kiln` packages on exFAT and FAT32 volumes

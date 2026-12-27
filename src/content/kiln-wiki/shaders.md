@@ -44,8 +44,8 @@ kiln-vfxcook shader build --mod MyFx      # every shaders/*.hlsl to shaders/buil
 ```
 
 It needs `glslangValidator` (the Vulkan SDK, or your distribution's `glslang`). Commit the source and the `.spv`: the
-`.spv` ships in your mod, and players never need a compiler. Since 0.2.0-dev.33.27 the build packs `shaders/**/*.spv` by
-itself, and warns (`KILN045`) when a block names one that isn't there. Point a particle at it, with its constants:
+`.spv` ships in your mod, and players never need a compiler. Since 0.2.0-dev.33.27 the default build packs
+`shaders/**/*.spv` except `*.linked.spv`, and warns (`KILN045`) when a block names one that isn't there. Point a particle at it, with its constants:
 
 ```jsonc
 "shader": { "file": "shaders/build/swirl.spv", "constants": [6, 0.8, 0.4] }

@@ -31,7 +31,8 @@ under Wine with such paths, not on a Windows PC.
 3. Drop a mod's archive (zip, 7z or rar), a `.kiln` file, a folder or a DLL anywhere on the launcher window, or choose
    it with **Add** on Play. It shows up in the list on Play, switched on; **Undo** takes it out again. A rar needs a tool
    that is already on your PC (unrar, 7-Zip, bsdtar or Windows' tar); without one the launcher says to extract it first.
-   A mod can be up to 4 GB, as a `.zip` or an unpacked folder (since 0.2.0-dev.33.39).
+   The limit is 4 GiB in total after unpacking, with [lower limits for some files](/kiln/wiki/packages#good-to-know)
+   (since 0.2.0-dev.33.39).
 4. Press **Play**. The launcher shows what the start is doing until the game's main menu
    ([When you press Play](#when-you-press-play)).
 
@@ -75,7 +76,7 @@ the file. Updating a `.kiln` keeps your settings and the mod's saved data.
 - **`.kiln` is a mod, `.kilnpack` is a modpack.** A `.kilnpack` from Crucible opens the pack preview instead
   ([Crucible: install a pack](/kiln/wiki/crucible-install)). Renaming another kind of file to `.kiln` does not make it a mod.
 - **Its own icon.** On Windows and Linux, `.kiln` and `.kilnpack` files show Kiln's mod and modpack icons, and a double
-  click opens them in the launcher, as if you had dropped them on it (since 0.2.0-dev.32.24). Since 0.2.0-dev.32.25 the
+  click should open them in the launcher, as if you had dropped them on it (since 0.2.0-dev.32.24). Since 0.2.0-dev.32.25 the
   icons also show in GNOME Files (Nautilus) and other GTK file managers, instead of a generic package icon. A .deb or
   .rpm install also removes the old file-type list that an earlier AppImage left in your home folder. A program you
   chose yourself for these files stays your choice.
@@ -583,9 +584,10 @@ asks:
 > This game version is not verified by Kiln yet (build ...). Saves may not be safe and things may not work right.
 > Continue with mods anyway?
 
-- **Yes, continue with mods** is the first answer (since 0.2.0-dev.32.9), in the game and in the launcher, so Enter
-  continues with mods. Anything Kiln cannot use on that build stays off.
-- **No** starts the game without mods, and says so (see [Play without mods](#play-without-mods)). Chained DLL mods
+- **Yes, continue with mods** in the game and **Continue** in the launcher are selected by default
+  (since 0.2.0-dev.32.9). Anything Kiln cannot use on that build stays off.
+- **Cancel** in the launcher starts nothing. **No** in the game starts it without mods
+  (see [Play without mods](#play-without-mods)). Chained DLL mods
   (EML and EMF's loader, ShroudLink's client addon, native mods) stay off too.
 - A start from the launcher asks once, in the launcher; pressing Continue there means the game does not ask again. A start
   from Steam's Play button asks in the game.
@@ -595,5 +597,5 @@ asks:
 
 Kiln also leaves single features off on a game build where it has not measured them, and names each one in kiln.log with
 the reason. After the update of 2026-12-01, terraforming tool checks and tool wear on a hosting client stay off on the
-updated clients (builds 27054636, 27063612 and 27093864). Since 0.2.0-dev.33.18 tool wear works again on the newer game
+updated clients (builds 27054636, 27063612 and 27093864). Since 0.2.0-dev.33.18 tool wear should work again on the newer game
 client 27410447. That is checked against the game's code, not yet in a running game.

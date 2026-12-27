@@ -53,9 +53,10 @@ See [Community libraries](/kiln/wiki/community-libraries#use-another-authors-lib
 | `kiln` | Kiln: the server sends your definitions | new items from the game's own models |
 | `mod` | your mod, from the server's modpack | quests, NPCs, talents, your own files (icons, models, sounds), client code |
 
-Without the key, server mods mean `none`; client and both mods mean `mod`. One exception since 0.2.0-dev.33.17: a
-`side: client` mod that does not state `clients` changes only its own player's game (a HUD, a menu), so a server never
-asks other players for it. A client mod that every player should get states `"clients": "mod"`.
+When the manifest leaves out `clients`, the default is `none` for `side: server` and `mod` for `side: both`.
+Since 0.2.0-dev.33.17, the server leaves a `side: client` mod out of the list for joining players unless it
+explicitly says `"clients": "mod"`. Check the built manifest. The SDK can add `clients` for you based on your
+code and data, except for client-only mods.
 
 **A mod with its own window that talks to the server over its own channel** declares `"clients": "mod"` (with `side:
 both`). A player without the mod, or with another version of it, is then refused at join with the mod named, and the
@@ -66,8 +67,8 @@ with `Id` and `Version`) with your own and say "the server runs this mod, versio
 connected".
 
 If you **state** `kiln` or `mod`, the server refuses players without Kiln, unless its `modSync` is `off`. The default
-doesn't, since many `both` mods work for everyone. A Kiln player missing a stated `mod` mod is refused by default and told
-which mods. `modSync` set to `warn` or `off` lets them in. Needs `side: both`. See [Who can join](/kiln/wiki/multiplayer#who-can-join).
+doesn't, since many `both` mods work for everyone. For a loaded `side: both` mod that states `"clients": "mod"`, the server
+refuses a Kiln player missing that mod by default and names it. Setting `modSync` to `warn` or `off` lets them in. See [Who can join](/kiln/wiki/multiplayer#who-can-join).
 
 ## Built for the Gate: `gate`
 
@@ -274,8 +275,8 @@ instead of failing at the first call. To keep an older Kiln working, set `KilnAp
 needs (`0.2.49` for map layers, `Drops.AddLike` and the spell combat preview; `0.2.51` for `Kiln.Visuals`,
 `Ui.DamageNumbers`, `GemDamageEvent`, `Abilities.CauseOf`, `Spawn.OwnerPlayerOf`, linked forge/altar sources and in-place
 storage equips; `0.2.80` for the air currents, grapple anchors and new creature members of 0.2.0-dev.33.37; `0.2.81`
-for `Content.Buffs.GetSlotBudget`). Also put the Kiln floor in plain words under `dependencies`, for example
-`"kiln": ">=0.2.0-dev.32.30"`, so players see it.
+for `Content.Buffs.GetSlotBudget`). Under `dependencies`, give players the matching minimum Kiln version.
+For example, a mod that needs API `0.2.81` can say `"kiln": ">=0.2.0-dev.33.38"`.
 
 **Two builds of one numbered release are the same Kiln** (since 0.2.0-dev.32.24). A release's runtime and SDK can be built
 from different commits; the launcher's "needs a newer Kiln" check and `KilnBuild.IsNewerThan` treat `0.2.0-dev.32.23` and

@@ -118,8 +118,9 @@ The nine identifiers were verified against both client archives. In-game appeara
 
 ## What the build packs
 
-Since 0.2.0-dev.33.40 building a mod packs every picture, model and sound that your JSON files name, in any folder, and
-the PNGs in `textures/`. When a material's PNG does not exist, the build warns with `KILN049`.
+Since 0.2.0-dev.33.40 the build copies pictures, models and sounds named in the mod's output JSON, even from other
+project folders. See [supported file types](/kiln/wiki/packages#make-one). The default build also includes PNGs in
+`textures/`. A missing material PNG gives warning `KILN049`.
 
 ## Limits
 

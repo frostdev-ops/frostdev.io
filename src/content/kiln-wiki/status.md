@@ -13,10 +13,10 @@ game update, see [checking the game files](/kiln/wiki/eml-shroudforge#shroudforg
 
 ## Game builds and what works
 
-| Game builds | What works, subject to the limits below |
+| Game builds | Features covered by Kiln, subject to the limits below |
 |---|---|
-| Client **27410447** (current, Hotfix 9) | The current game. Large skill trees, modded ammunition, perk tooltips, mod-opened game screens, ShroudForge and the newer mod features, subject to the limits below. |
-| Dedicated server **27410843** (current) | The current server: offline chat, map markers, entity identity, collider queries, ShroudForge and the newer mod features, subject to the limits below. |
+| Client **27410447** (current, Hotfix 9) | Large skill trees, modded ammunition, perk tooltips, game screens opened by mods and ShroudForge. |
+| Dedicated server **27410843** (current) | Offline chat, map markers, entity identity, collider queries and ShroudForge. |
 | Client **27234833 / 27093864 / 27063612 / 27054636** | Kiln hooks, C# mods and menu; item screens and values; confirm dialog; chest, factory and Flame Altar screens opened by mods; crafting and station source screens; the station stock screen and the Gem Forge sources screen; map anchors and personal pins; mod asset icons; NPC speech and dialogue; ShroudForge's profiled in-game features |
 | Dedicated server **27235125 / 27094742 / 27054986 / 26430253** | Kiln mods and registry edits; items, gear and gem payments; tool wear and terraforming tools; enemy targets and shelter aggro clearing; server checks for screens opened by mods; damage calculation and weapon-category speed; bounded network receive work |
 
@@ -45,13 +45,15 @@ game and **Continue** in the launcher; a confirmed launcher start asks only once
 Cancel in the launcher starts nothing. Dedicated servers warn and continue under the default `ask` policy.
 `verified-only` opts out per side; `any` skips the question.
 
-**Loading a modded world without its mods deletes the blocks, chests and other things placed from them, with what is
-inside, when the game saves.** The launcher backs up saves and Kiln's world records before such starts. Dedicated-server
-starts through the launcher or kilnctl back up first too. Since 0.2.0-dev.33.23 Kiln also copies such a world before its
-first save, when the start does not have a mod that placed things in it (not tried on a live server or a hosted world
-yet). Since 0.2.0-dev.33.30, items from a mod you switched off should stay in the chests of a world you host: they show
-as "[Missing: ...]" and come back with the mod (not seen in a real game yet). Since 0.2.0-dev.32.14 the first start of a game version Kiln does not know also copies the saves
-and Kiln's world records before any mod runs, from Steam's Play button too. See [Starts and backups](/kiln/wiki/backups).
+**Saving a world without its mods can permanently remove placed blocks, chests and their contents.** Make your own
+backup first. By default the launcher backs up before a start without mods. The launcher and `kilnctl` also back up before
+certain server starts without mods. Since 0.2.0-dev.33.23, when a mod that placed things is missing, Kiln should
+copy the world before its first save. This has not been checked on a live server or in a hosted world.
+
+Since 0.2.0-dev.33.30, items from a mod you switched off should stay in the chests of a world you host: they show
+as "[Missing: ...]" and come back with the mod (not seen in a real game yet).
+Since 0.2.0-dev.32.14 Kiln also tries to back up the saves and world records the first time it sees
+an unknown game version, even when you start from Steam. See [Starts and backups](/kiln/wiki/backups).
 
 ## Known limits
 
@@ -98,9 +100,9 @@ What Kiln makes room for today. The game's own limits are lower.
 | Kinds of visual effects, all mods together | 2,485 |
 | Creature and prop templates from mods | about 3,930 |
 | Shared player storage, all mods together | 1,024 slots for each player |
-| One download with a mod's `.kiln` | 4 GB |
+| Archive or folder containing a `.kiln` | [4 GiB unpacked in total](/kiln/wiki/packages#good-to-know) |
 
-Since 0.2.0-dev.33.29 Kiln sets no memory limit of its own on mods. A world still has to fit in the game's 64 MiB for a
+Since 0.2.0-dev.33.29 mod packages no longer share a 512 MB limit with saved mod data. A world still has to fit in the game's 64 MiB for a
 save: `kiln.log` says from 70 % how full it is and warns from 90 %.
 
 ## Not seen in a real game yet
