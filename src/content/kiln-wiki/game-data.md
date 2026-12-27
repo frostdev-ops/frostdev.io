@@ -98,6 +98,15 @@ through the drops registry instead. This is a server-side edit: joined clients g
 - Forward references inside `templates.add` (such as a plant's `Upgrade.levels[2].upgradeEntity` naming another added
   clone listed earlier or later) apply regardless of entry order.
 
+### How many effects a player can have
+
+Since 0.2.0-dev.33.38 a player can have 128 effects (buffs) at the same time, instead of the game's 16. Gear, food, potions,
+scrolls and mods share this room. Harmful effects (debuffs), creatures and NPCs keep the game's 16. It works on a server or in
+a game you host with Kiln. `"expandedRoom": false` in `kiln/config/content.json` goes back to 16.
+
+`Content.Buffs.GetSlotBudget(player)` says how many effects the player can hold, how many are in use and what holds them.
+Ask for the capability `gamedata.buff_slot_budget` first; `gamedata.expanded_buff_slots` says whether the larger room is on.
+
 ### Room for buff clones
 
 Since 0.2.0-dev.29 a game or server has room for 4,096 buff clones, all mods together (1,024 before).
