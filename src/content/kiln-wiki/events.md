@@ -2,7 +2,7 @@
 title: "Events"
 description: "One event bus for every mod and service: subscribe, cancel, decide, post your own. About 110 event types."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 Kiln has one event bus, `Events`, like Forge's `EVENT_BUS`. Kiln's services post about 110 event types on it: players,
@@ -136,6 +136,9 @@ events (and `EntitySpawnedByOwnerEvent`) run on the server or host only; `GemDam
 Kiln clients over `kiln:gemdmg`. See [Damage and attack speed](/kiln/wiki/damage#server-vs-joined-client) for
 joined-client options.
 
+The game offers a hit you cancel again in every step it lasts. `EntityHurtEvent.IsRepeat` marks those (since
+0.2.0-dev.33.31): check it before you count hits.
+
 ## The event families
 
 The main types. Each service's page or the API reference has the rest.
@@ -143,7 +146,7 @@ The main types. Each service's page or the API reference has the rest.
 | Family | Events | Can cancel or change |
 |---|---|---|
 | Lifecycle | `ModsLoadedEvent`, `ServerStartingEvent`, `ServerStartedEvent`, `ServerStoppingEvent`, `WorldLoadedEvent`, `WorldSavingEvent`, `WorldSavedEvent`, `ModReloadedEvent`, `ModDisabledEvent`, `ConfigChangedEvent` | |
-| Players | `PlayerJoinedEvent`, `PlayerLeftEvent`, `PlayerLevelChangedEvent`, `PlayerSkillsChangedEvent`, `PlayerEquipmentChangedEvent`, `PlayerHotbarChangedEvent` | |
+| Players | `PlayerJoinedEvent`, `PlayerLeftEvent`, `PlayerLevelChangedEvent`, `PlayerSkillsChangedEvent`, `PlayerEquipmentChangedEvent`, `PlayerHotbarChangedEvent`, `PlayerDownedEvent`, `PlayerRevivedEvent`, `PlayerGaveUpEvent` (the last three since 0.2.0-dev.33.23) | |
 | Player states and actions | `PlayerStateChangedEvent` (glide, swim, climb, sit, sleep, Shroud and about 340 more), `PlayerActionEvent` (attack, cast, dodge, jump, use, interact), `PlayerConsumeEvent`, `PlayerConsumedEvent`, `PlayerJumpEvent`, `PlayerGlideEvent`, `PlayerClientActionEvent` | an action, a meal, some client commands |
 | Combat | `EntityHurtEvent`, `EntityHealEvent`, `EntityKnockbackEvent`, `EntityFallEvent`, `EntityDamagedEvent`, `EntityDyingEvent`, `EntityDeathEvent`, `EntityDropsEvent`, `PlayerRespawnEvent` | hurt, heal, knockback, fall (amounts too), drops, a death |
 | Chat and commands | `ChatMessageEvent`, `CommandExecutingEvent`, `CommandExecutedEvent` | a line (and its text), a command |
@@ -152,7 +155,7 @@ The main types. Each service's page or the API reference has the rest.
 | Items | `ItemsGivenEvent`, `ItemsTakenEvent`, `WaterRefilledEvent`, `PlayerEquippingEvent`, `EquipmentSetChangedEvent` | an equip |
 | [Gems](/kiln/wiki/gems) (since 0.2.0-dev.29.11) | `GemTriggeredEvent`, `GemSocketChangedEvent`, `GemCraftingEvent`, `GemCraftedEvent`, `GemForgeOpenedEvent` (0.2.0-dev.29.15), `GemDamageEvent` (0.2.0-dev.32.30) | a player's forge action |
 | [Stations and bases](/kiln/wiki/stations) (since 0.2.0-dev.29.14) | `StationStateChangedEvent`, `StationCraftedEvent`, `StationPlacedEvent`, `StationRemovedEvent`, `StationPlayerActionEvent`, `StationChangedEvent`, `BasesChangedEvent` | a player's button press at a station |
-| Abilities and programs | `AbilityCastEvent`, `AbilityCastedEvent`, `ImpactStartingEvent`, `ImpactStartedEvent`, `ImpactEndedEvent`, `ImpactDamageEvent`, `ImpactBuffEvent`, `SequenceStartedEvent` | a cast, a program starting |
+| Abilities and programs | `AbilityCastEvent`, `AbilityCastedEvent`, `ImpactStartingEvent`, `ImpactStartedEvent`, `ImpactEndedEvent`, `ImpactDamageEvent`, `ImpactBuffEvent`, `SequenceStartedEvent`, `BuffGainedEvent`, `BuffEndedEvent` | a cast, a program starting |
 | Talents | `TalentUnlockingEvent`, `TalentChangedEvent`, `GameNodesRefundedEvent` | an unlock |
 | Quests and dialogue | `QuestStartedEvent`, `QuestStepEvent`, `QuestCompletedEvent`, `QuestFailedEvent`, `QuestObjectiveProgressEvent`, `ConversationOptionEvent`, `DialogueLineEvent`, `KnowledgeChangedEvent` | quest steps, a conversation option; knowledge results |
 | [World progress](/kiln/wiki/world-progress) | `FlameLevelChangedEvent`, `SpireUnlockedEvent`, `ShrineFoundEvent`, `ShroudRootDestroyedEvent`, `BossKilledEvent`, `ChestLootedEvent`, `QuestStatusChangedEvent` | reports only |
@@ -168,6 +171,9 @@ own event arrives first thing in the next step instead of looping.
 
 Since 0.2.0-dev.29.14 `ItemCraftedEvent` reports a production station's cycle once, when the items are made (before,
 twice: at its start and at its end). A player's own crafting is reported as before.
+
+Since 0.2.0-dev.33.27 `BuffEndedEvent.Reason` is `Expired` when a buff runs out (before: `Removed`). In
+`BuffGainedEvent`, `Remaining` is often empty and `Level` 0 at first: read them a few steps later with `Abilities.BuffsOf`.
 
 Many events cost nothing until someone subscribes: Kiln starts watching the game for them only then. Subscribe to what
 you need, not to `KilnEvent`.
