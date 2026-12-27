@@ -87,17 +87,24 @@ export function drag(node: Element, start: (event: PointerEvent) => null | { mov
     } catch {
       // the pointer is gone already
     }
-    const move = (e: Event) => (e as PointerEvent).pointerId === event.pointerId && held.move(e as PointerEvent);
-    const stop = (e: Event) => {
-      if ((e as PointerEvent).pointerId !== event.pointerId) return;
-      node.removeEventListener('pointermove', move);
-      node.removeEventListener('pointerup', stop);
-      node.removeEventListener('pointercancel', stop);
-      held.end?.(e as PointerEvent, e.type === 'pointercancel');
+    // Capture can fall away mid-drag. A hover from elsewhere in the window
+    // isn't a release. Follow the pressed pointer through to up or cancel.
+    const doc = node.ownerDocument;
+    const stop = (e: PointerEvent) => {
+      if (e.pointerId !== event.pointerId) return;
+      doc.removeEventListener('pointermove', move, true);
+      doc.removeEventListener('pointerup', stop, true);
+      doc.removeEventListener('pointercancel', stop, true);
+      doc.removeEventListener('pointerdown', stop, true);
+      held.end?.(e, e.type !== 'pointerup');
     };
-    node.addEventListener('pointermove', move);
-    node.addEventListener('pointerup', stop);
-    node.addEventListener('pointercancel', stop);
+    const move = (e: PointerEvent) => {
+      if (e.pointerId === event.pointerId && (e.buttons & 1)) held.move(e);
+    };
+    doc.addEventListener('pointermove', move, true);
+    doc.addEventListener('pointerup', stop, true);
+    doc.addEventListener('pointercancel', stop, true);
+    doc.addEventListener('pointerdown', stop, true); // released outside the window, then pressed again
   });
 }
 

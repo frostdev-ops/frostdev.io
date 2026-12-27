@@ -1075,6 +1075,31 @@ async function pullBy(page: Page, what: Locator, by: number, at?: { x: number; y
   await page.mouse.up();
 }
 
+test('dragging a movement finishes even when its handle loses pointer capture @every', async ({ page }) => {
+  const errors = await open(page);
+  await started(page);
+  await pause(page);
+  await empty(page);
+  await addMove(page, 'Channel ahead');
+  await page.getByRole('button', { name: 'Close the list' }).click();
+  const hold = page.getByRole('slider', { name: /^Hold the hands ahead/ }), end = page.getByRole('slider', { name: /^Let go/ });
+  await hold.click();
+  const handle = hold.locator('.eb-rightend');
+  await handle.evaluate((node) => {
+    node.addEventListener('pointerdown', (e) => {
+      const { pointerId } = e as PointerEvent;
+      node.releasePointerCapture(pointerId);
+      document.body.dispatchEvent(new PointerEvent('pointermove', { pointerId, buttons: 0, bubbles: true }));
+    }, { once: true });
+  });
+  await pullBy(page, handle, 60);
+  await expect.poll(async () => Number(await end.getAttribute('aria-valuenow'))).toBeGreaterThan(1.7);
+  await expect(page.locator('.eb-pulled')).toHaveCount(0);
+  await undo(page).click();
+  await expect(end).toHaveAttribute('aria-valuenow', '1.6');
+  expect(errors).toEqual([]);
+});
+
 test('a sequence and a movement are put in, pulled, faded, taken apart and taken back', async ({ page }, info) => {
   const errors = await open(page);
   await started(page);
