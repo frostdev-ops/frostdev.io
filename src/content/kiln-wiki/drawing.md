@@ -3,7 +3,7 @@ title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.16.**
@@ -57,6 +57,10 @@ Kiln's overlay draws all of these on the client only.
   hidden by the world; check `Render.WorldImagesAvailable`). A refused capture returns a reason and never throws. The capture
   is always the player's own view: there is no second camera and no texture on a game model. Limits: 16 textures and 128 MiB
   a mod, and at most 4 captures a frame. Textures end when you dispose them, your mod unloads or the client world changes.
+  Since 0.2.0-dev.33.3 `CaptureWorld` and `CaptureWorldEvery` take the world before the game draws its HUD, and
+  `Render.DrawSurface` puts a texture on a rectangle in the world that whatever stands in front of it hides: a screen on a
+  wall, a portal, a window. Check `Render.SurfacesAvailable`; see
+  [Kiln.Ui](https://frostdev.io/kiln/api/api/services/Kiln.Ui.html).
 - **Translucent faces in the world** (0.2.0-dev.32.16, `Render.FacesAvailable`). `Render.CreateFaces(faces, options)` gives a
   batch of four-sided `WorldFace`s (a corner, two edges and a colour each), drawn at every frame until you dispose it, in one
   GPU draw. `WorldFaceOptions.Depth` decides how they meet the scene: `Tested` (hidden where the scene is nearer),
@@ -67,6 +71,22 @@ Kiln's overlay draws all of these on the client only.
   UI images yourself and reuse it, such as a map tile, save `Render.GpuFrames.Next` each frame you draw it and refill it once
   `Render.GpuFrames.IsFinished(saved)` is true. Always refill the whole image, and refill only a few images a frame: if the
   game runs out of upload memory it can queue the copy and crash.
+
+## Circles on the ground
+
+Since 0.2.0-dev.33.27 (mod API 0.2.73) `Render.CreateRings` marks where a ball around a point meets what the game drew: a
+brush, a tool's reach, an area. The line lies on the ground, runs up slopes and follows bumps. It needs one of the game's
+upscalers (DLSS, FSR and so on), and it paints characters and furniture inside the ball too.
+
+```csharp
+using System.Numerics;
+
+// client
+WorldRingBatch rings = Render.CreateRings(
+    [new WorldRing(Vector3.Zero, 4f, new Color(255, 200, 90, 230), width: 3, fill: 0.12f)],
+    new WorldRingOptions { Origin = at }, displayName: "Brush");
+// rings.CanDraw says whether the last frame could draw it; rings.Dispose() removes it
+```
 
 ## Rules of the render thread
 
@@ -125,7 +145,8 @@ private void OnFilled(IReadOnlyList<EntityId> chests)
 - Client only.
 - World drawing needs the game's camera, which Kiln finds on the current game build. On a build where it isn't found,
   `e.Camera.Valid` stays false and only screen drawing works.
-- Camera shake (gliding) isn't included, so markers can tremble a little against the scene.
+- Since 0.2.0-dev.33.36 `Render.Camera`, `e.Camera` and `WorldToScreen` give the camera of the frame being drawn, with
+  camera shake and the real field of view.
 - `e.Camera` only reads the camera. To play a camera path, follow an entity or change the lens, see [Camera control](/kiln/wiki/camera).
 
 The `RenderSample` mod in the Kiln repository has an FPS counter, a compass strip and waypoints: Ctrl+J drops one where

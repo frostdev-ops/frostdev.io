@@ -3,7 +3,7 @@ title: "EMF mods"
 nav: "EMF mods"
 description: "Install EMF DLL and Lua mods on Kiln with API v49 (EMF 0.6.22) support: how Kiln hosts them without EMF's loader, what works, the current differences and the limits of what was tested."
 status: "partial"
-updated: "2026-12-20"
+updated: "2026-12-27"
 ---
 
 Kiln runs mods made for EMF (the Enshrouded Modding Framework), DLL and Lua mods, up to EMF 0.6.22 / API v49 (0.6.14 / v46
@@ -71,6 +71,17 @@ Which mods load:
 - A mod marked `client` doesn't load on a dedicated server.
 - A mod whose required mod is missing, off or too old doesn't load, and the log says why.
 - A mod that needs an EMF API newer than v49 is refused, with the version it needs.
+
+## On a server
+
+Since **0.2.0-dev.33.40** the launcher, `kilnctl` and the Docker image put EMF mods into `emf/mods` on your own server
+or a rented one: a mod alone, in a larger download or in a modpack. Before, they were left out without a word. This has
+not yet been seen on a real server or a rented one with players.
+
+- A mod whose own file says it is off at first is switched on, unless you already decided that in its settings.
+- EMF mods you put there by hand stay as they are.
+- A mod with `"side": "client"` in `mod.json` stays off the server. Kiln tells you why.
+- An enabled EMF mod on the server goes into the players' modpack if it says `"clients": "mod"` and is not server-only.
 
 <a id="mods-built-for-emf-063-to-068"></a>
 

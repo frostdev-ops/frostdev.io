@@ -3,7 +3,7 @@ title: "Taming: steps, costs and a pet at the end"
 nav: "Taming"
 description: "Let players tame a creature in steps you design (weaken it, feed it, use a tool), with exact costs, refunds and timeouts Kiln settles for you, ending in a pet, or hook into the game's own wildlife taming."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **Since 0.2.0-dev.32 (mod API 0.2.33).**
@@ -125,8 +125,10 @@ farm animal. Kiln changes none of that. A mod can:
   (whether it is tameable and its favourite bait are read only).
 
 The game does not save **who** tamed an animal. Kiln reports the player whose petting it observed as
-`NativeTamedEvent.TamedBy`, or null when it saw none; adoption remains the mod's rule. Kiln cannot place bait for the
-game to sense (the player places the game's own bait item), and driving a petting step from a mod is experimental.
+`NativeTamedEvent.TamedBy`, or null when it saw none; adoption remains the mod's rule. Since 0.2.0-dev.33.36
+`NativeTaming.PlaceBait(creature)` should put the animal's favourite bait down again on a server and in a hosted world.
+Both it and driving a petting step from a mod are experimental (`KILNX002`). To win a creature over where it stands,
+without the game's steps, see [a creature in the world as the pet](/kiln/wiki/pets#a-creature-in-the-world-as-the-pet-since-020-dev3328).
 
 ## What is settled for you
 

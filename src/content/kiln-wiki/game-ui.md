@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -54,6 +54,15 @@ to `Client.Post`.
 Looks: `UiStyle.Game` uses the game's colours and font, `UiStyle.Kiln` Kiln's ember look, and `UiStyle.Player` the look
 the player chose. **Since 0.2.0-dev.29.16 `UiStyle.Player` is the default** for windows, screens and crafting panels;
 before, windows defaulted to Kiln's look. Your own theme and font: [Looks, themes and fonts](/kiln/wiki/ui-looks).
+
+A window from `Ui.Window` can also have:
+
+- A new `Title` at any time, and `TitleNote`, a muted note after it (0.2.0-dev.33.2).
+- `ContentScale`, to scale what you draw with `ui.Scale`, `UiKit` and styled text (0.2.0-dev.33.2).
+- `Movable` and `Resizable` in `UiWindowOptions`, both true unless you turn them off (0.2.0-dev.33.25).
+- Tables with named columns, widths and alignment: `ui.BeginTableWith(id, columns)` (0.2.0-dev.33.2).
+
+`Ui.OpenSettings("my-mod")` opens your mod's settings page in the Kiln menu (0.2.0-dev.33.11, experimental `KILNX033`).
 
 ## The game look and UI kit
 
@@ -154,7 +163,20 @@ for each (`ui.screen_rows.FlameAltar`, `ui.screen_rows.AltarUpgrade`). The sampl
 only). `Ui.GameHints.Set(id, new GameHint(label) { Key / Pad / Binding, Screens, When })` adds an entry, with the key cap or
 controller glyph of the player's device, to the bar at the foot of the game's menu screens; the entry only shows a key, so
 act on it with a `KeyBinding`. `Ui.GameCompass.Set(id, new GameCompassMark(position) { ... })` draws a star, diamond, dot or
-your own image on the play HUD's compass.
+your own image on the play HUD's compass. Since 0.2.0-dev.33.40 the hint should show the key or controller button
+the player chose for your binding. If there is no key, it should show just the label. This has not been checked
+on a player's screen yet.
+
+## The game's own HUD
+
+Since 0.2.0-dev.33.1 `Ui.GameHud` reads the parts the game draws while you play (vitals, buffs, hotbar, compass, quests,
+boss bar, crosshair, chat and more), hides one and says where each is drawn. Since 0.2.0-dev.33.37 `HidePlayDisplay` hides
+everything the game draws while playing, for a screenshot; menus, chat and the respawn screen stay. Client only.
+
+```csharp
+if (!Ui.GameHud.PartsAvailable) return;
+IDisposable noCompass = Ui.GameHud.Hide(GameHudPart.Compass);    // Dispose() shows it again
+```
 
 **Tools that take over input** (`ToolInput`, since 0.2.0-dev.32.16). A building wand, terrain brush or measuring tape opens a
 session with `ToolInput.Begin(new ToolInputOptions { Keys, Chords, Wheel, Hotbar, Pointer, HoldActions, OnKey, OnWheel, OnEnd })`.
@@ -208,6 +230,10 @@ Ui.Crafting.AddPanel("Recipe info", (ui, c) => ui.Text($"recipe {c.Recipe:x8}"))
 Workshop 0 is the hand menu. Panels sit next to any open crafting menu. The game has a fixed number of tabs; past that, an addition
 is refused. A station of your own can lay out its whole menu in tabs for every Kiln player (dev.31+):
 [Station tabs](/kiln/wiki/station-menus#station-tabs).
+
+Since 0.2.0-dev.33.23 (mod API 0.2.71) a tab of yours can have subcategories with their own headings: keep what `AddTab`
+returns and give it to `Ui.Crafting.AddSubcategoryTo(tab, label, recipes)`. `Ui.Crafting.Tabs(workshop)` reads the menu as
+it shows. A tab index that does not exist is refused, with a warning in kiln.log.
 
 **Your own entries in a crafting screen's top bar** (0.2.0-dev.32.16, client). `Ui.OpenEntityScreenSession(target, screen,
 entries, selected)` opens an NPC's or a station's crafting screen with 1 to 10 `EntityScreenNavEntry` labels of your own in its
@@ -426,8 +452,9 @@ if (img != null && ui.ImageButton("pick", img, 40 * ui.Scale, 40 * ui.Scale)) Pi
 - **Trimmed** (0.2.0-dev.29.16): the game's icons sit small inside a wide transparent margin. `ui.ItemIconTrimmed`,
   `ui.ImageTrimmed` and `ui.ImageButtonTrimmed` (and `RenderDraw.ImageTrimmed`) draw only the art, as large as fits.
   `ui.ImagePart` and `RenderDraw.ImagePart` draw part of an image, such as one cell of a sprite sheet.
-- The overlay holds up to 960 images (fonts, mods' PNGs and item icons together), at most 8 new ones a frame; Kiln keeps
-  up to 256 icons and drops those not drawn for a while.
+- The overlay holds up to 960 images (fonts, mods' PNGs and item icons together), at most 8 new ones a frame. Kiln keeps
+  up to 512 item icons and 48 MiB of them by default (a player can change both in `kiln.json`), and drops those not drawn
+  for a while.
 
 ## Also
 

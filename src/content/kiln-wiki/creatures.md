@@ -2,7 +2,7 @@
 title: "Creatures"
 description: "Change one creature, make variants like an Elite Vukah, swap them into natural spawns, and give orders."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 This runs on the server, so players without Kiln see the results. For a creature of your own with its AI and rules,
@@ -68,7 +68,9 @@ CreatureVariants.AddSpawnRule(new CreatureSpawnRule(
     "Enemy_Vukah_Melee", "frost_vukah", Chance: 0.2, NightOnly: true));
 ```
 
-A spawn rule turns some of the game's spawns into your variant.
+A spawn rule turns some of the game's spawns into your variant. A creature spawned with
+`new CreatureSpawnOptions { DespawnOnUnload = true }` goes when your mod unloads (since 0.2.0-dev.33.24 also for a mod
+that only spawns).
 Players without Kiln see the base creature with the new level, size, faction and behaviour. For its own permanent name,
 base it on a [template clone](/kiln/wiki/game-data) and set `"clients": "kiln"`.
 
@@ -85,6 +87,68 @@ A guard follows, catches up when stuck or behind, and goes after whoever hurts t
 Following has worked with a player, and the defense behaviour passed a server test.
 
 `CreatureStateEvent` and `CreatureTargetEvent` let you watch behaviour. They don't cancel.
+
+## A creature with its own model
+
+A `CreatureBlock` can bring its own model and animations: you export them from Blender as glTF, describe them in
+`blocks/*.json`, and run `kiln cook`. The guide goes through it step by step:
+[Make a creature](https://frostdev.io/kiln/api/modding/make-a-creature.html). For a creature that leans into its turns,
+see [A creature that turns](https://frostdev.io/kiln/api/modding/creature-turns.html).
+
+Since mod API 0.2.80 (0.2.0-dev.33.37), `hitShapes` on a body puts boxes, capsules and spheres on the joints. They move
+with the animation, and each has a name and a damage factor (a weak head, a hard shell). `visibilityRange` on a creature
+says from how many metres away the server sends it to players. Nobody has seen these two on a player's screen yet. Fields:
+[NPC and creature blocks](https://frostdev.io/kiln/api/modding/npc-blocks.html#joint-attached-hit-shapes-since-mod-api-0280).
+
+```csharp
+// Server, tick thread. "guard" is a hit shape with that name in your body.
+CreatureHitShapes.SetEnabled(elk, "guard", true);
+if (Capabilities.Is("world.relevance_range"))
+    Log.Info($"Visible from {Creatures.Of(elk).VisibilityRange} metres");
+```
+
+## Change how a living creature looks
+
+Since 0.2.0-dev.33.28 a mod can give one living creature another model, a tint and a glow. It stays the same creature.
+Players need Kiln 0.2.0-dev.33.31 or later to see a changed model. These looks should show; they have not been seen in a
+real game yet.
+
+```csharp
+// Server, tick thread. The model needs the same skeleton as the creature's own.
+if (Capabilities.Is(CreatureModels.Capability))
+    Creatures.Of(horse).Model = GameModelRef.Model(bardingModel);   // your cooked model's GUID; GameModelRef.None undoes it
+
+if (Capabilities.Is(Visuals.ModelColorsCapability))
+    Visuals.SetModelColors(horse, new ModelColors { Glow = new Color(255, 140, 50) });
+```
+
+A glow only shows on a material that has an `emissive` value. `Visuals.ClearModelColors(horse)` takes it off again.
+
+## Riding and flying
+
+Kiln provides the framework; your mod supplies the mount, the saddle place and the choices. `RideSeats` (Kiln.Gameplay)
+puts one player on a creature as its driver, on the ground since 0.2.0-dev.33.21 and in the air since 0.2.0-dev.33.28.
+Flying is experimental: it was flown in one hosted world, and nobody has reported it from a dedicated server yet.
+
+```csharp
+using System.Numerics;
+
+// Server, tick thread.
+void Mount(EntityId horse, EntityId player)
+{
+    if (!Capabilities.Is("attachments.player")) return;              // Capabilities.Why(...) says why not
+    if (Attachments.Capture(EntityRef.Of(horse)) is not { } body) return;   // not ready yet: try again next step
+    var saddle = new AttachmentOffset(new Vector3(0, 1.7f, 0), Quaternion.Identity);   // metres from the body
+    RideSnapshot ride = RideSeats.Board(new RideSeat(body, saddle, BoardingRange: 3, InheritScale: true), player);
+    if (ride.Status == RideStatus.Refused) Context.Log.Info($"no ride: {ride.Reason}");
+}
+```
+
+Keep `ride.Id`: `RideSeats.Inspect(ride.Id)` says how the ride is going and `RideSeats.End(ride.Id)` puts the rider down.
+The server owner can switch carrying off (`"riding": { "playerCarry": false }` in `kiln.json`) or only flying
+(`"playerFlight": false`). Offer a seat with a prompt on the creature, steer it through
+[creature control](https://frostdev.io/kiln/api/api/services/Kiln.CreatureControl.html), and see
+[Kiln.Gameplay](https://frostdev.io/kiln/api/api/services/Kiln.Gameplay.html) for seats that fly.
 
 ## Admin commands
 

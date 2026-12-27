@@ -3,7 +3,7 @@ title: "Cloth and bone chains on models"
 nav: "Cloth and chains"
 description: "Make a banner, cape or skirt hang and sway as cloth, and a tail, braid or pendant swing on a chain of bones: cooked into your model, simulated by the game on each player's machine."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+).** The cook writes cloth and chains with no switch. If yours hangs wrong, the cook's
@@ -47,9 +47,13 @@ One file names every model's physics, by the model file's path in the mod:
 | `colliders` | none | spheres and capsules in bind pose; on a skinned model each names the joint it follows; up to 32 spheres work, a capsule counting two (above that the game uses none of them; since 0.2.0-dev.33.29 the cook warns instead of refusing) |
 | `rootJoint`, `tipJoint` | required | a chain from the first joint that swings to the last, along one branch |
 | `particleMassKg`, `damping`, `stiffness`, `bendStiffness` | 1, 0.01, 10000, 5 | chain tuning |
+| `particleRadius` | 0 m | the size of a chain joint against its colliders |
+| `colliders` (chain, since 0.2.0-dev.33.28) | none, up to 4 | spheres the chain does not pass through; the game reads no capsule for a chain |
+| `gravityScale`, `angleLimit`, `reach`, `inertia` (chain, since 0.2.0-dev.33.34) | 1, none, 1 to 3 m, 0.2 | how much gravity pulls, how far each link may bend and move, how much of the body's motion it takes over |
 
-Everything else is fixed by Kiln (wind, drag, inertia, solver rate and so on). The `ModelPhysics` sample in the Kiln
-repository shows the banner and the pendant.
+Everything else is fixed by Kiln (wind, drag, the solver rate and so on). The wind moves cloth, not chains. The
+`ModelPhysics` sample in the Kiln repository shows the banner and the pendant. All fields:
+[Physics in the models guide](https://frostdev.io/kiln/api/modding/models.html#physics).
 
 **From Blender.** `tools/modelcook/blender/kiln_physics_export.py` writes a model's entry from what you painted: a vertex
 group `pin` on the cloth mesh and the bone names of each chain, and exports the glTF so the ids match.
@@ -84,7 +88,8 @@ are the ones known to work.
   connected piece has a pinned particle. At most 65,535 particles per cloth mesh and 255 cloth meshes per model. A model with
   cloth has one LOD and no morph target on a cloth primitive. A scale other than 1 warns.
 - **Chains** need a skeleton of the mod's own: the game's skeletons, the player's too, are moved by the game's animations,
-  so none of their joints can swing. The root's parent stays animated, a chain has 2 to 8 joints and no joint swings in two
+  so none of their joints can swing. Bones of your own on the player's skeleton can
+  ([Character bones](https://frostdev.io/kiln/api/modding/character-bones.html)). The root's parent stays animated, a chain has 2 to 8 joints and no joint swings in two
   chains. A joint hanging below a swinging one, or a clip that animates a swinging joint, warns: it is known to work
   without them.
 - A cloth vertex weighted to a swinging joint warns: the cloth follows the joint's animated pose, not the swing.

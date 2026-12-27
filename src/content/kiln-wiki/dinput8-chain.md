@@ -2,7 +2,7 @@
 title: "dinput8-chain.ini: a shared spec for loaders"
 nav: "dinput8 chain spec"
 description: "The shared rules for dinput8-chain.ini, which EMF, Kiln, ShroudForge, XHL-Core and Auto Loot Plus read: written for EMF, public domain, and how Kiln follows it."
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Many Enshrouded mod loaders and DLL mods want to be the game's `dinput8.dll`, and only one file can have that name.
@@ -116,6 +116,11 @@ Kiln's own `dinput8.dll` starts DLLs from three lists, in this order:
 3. `kiln/chain.ini` `[profile]`: the native mods of your profile that load in `dllmain`
    ([Kiln DLL mods](/kiln/wiki/other-mods#kiln-dll-mods)), and since 0.2.0-dev.29.4 Ultimate ASI Loader when you added
    it in the launcher (placed next to the game as `xinput9_1_0.dll`).
+
+A DLL that `kiln/chain.ini` also names under `[late]` (the launcher's **Load after Kiln and ShroudForge**) is started
+later, after Kiln's services, plugins and ShroudForge, so that it hooks over Kiln. Since 0.2.0-dev.33.13 Kiln's
+compatibility rules do that for Ultimate ASI Loader by default: loaded before Kiln it can undo Kiln's hooks, and models,
+materials and effects from mods stay invisible.
 
 Each DLL starts once, by its real path, and Kiln refuses its own proxy, Windows' `dinput8.dll` and ShroudForge's
 `dinput8.dll` (Kiln runs ShroudForge's runtime itself). One line per DLL goes to `kiln/logs/proxy.log`: loaded,

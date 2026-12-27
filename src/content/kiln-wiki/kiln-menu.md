@@ -3,7 +3,7 @@ title: "The Kiln menu in the game"
 nav: "The Kiln menu"
 description: "Open the full-screen Kiln menu, change settings and keys, browse commands, inspect conflicts and use Creative's visual pickers."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 Press **Insert**, or choose **Mods** in the game's main or pause menu. Kiln's menu is a full-screen page in the game's
@@ -34,6 +34,9 @@ In **Mods**, sort by name, author, load order or the date you added a version to
 Sorting changes only this list. Manually copied mods, Copy mode profiles and servers have no recorded import date,
 so those entries come last in either date order. When a mod offers a homepage, select the link under its name
 to see the destination. You can open it, copy the address or cancel.
+
+**Settings** and **Keys** have the same sort choice beside the search (since 0.2.0-dev.33.18). Settings starts in load
+order and Keys by name; Kiln's own entries stay first.
 
 Choose a mod and open **View installation**. **Copy path** puts the full folder path on the clipboard,
 even if it wraps across several lines. The launcher handles versions and updates.
@@ -73,10 +76,14 @@ You can undo a reset. **Modified** marks non-default settings; **Needs restart**
 marks a value saved for the next launch. A setting is one row, with its explanation in the side panel.
 Server-locked values are read-only when you join someone else's world.
 
+A mod that remembers where you put its windows has a **Clear UI placement** button next to **Undo** on its form (since
+0.2.0-dev.33.14).
+
 Some settings include a picture or animation in the side panel. Highlight a choice to see it before you
 commit. Cancel to return to the current choice. **Reduced motion** keeps animated previews on the first frame.
 For a slider, pause over it before using the wheel. Once it responds, small movements inside it keep adjusting
-the value. Move off it to scroll the page.
+the value. Move off it to scroll the page. Sliders also have **-** and **+** buttons (since 0.2.0-dev.33.17): click for
+one step, hold to keep stepping.
 
 Under **Settings > Kiln**, choose text size (80–140 %), blur (On, Dim only, Off), reduced motion, interface sounds,
 look, language and controller glyphs. Automatic glyphs currently show Xbox buttons; choose PlayStation or Nintendo

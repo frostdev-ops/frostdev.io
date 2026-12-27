@@ -3,7 +3,7 @@ title: "Network: channels and the join"
 nav: "Network"
 description: "Your mod's own messages between server and players, who is connected, how a joining player's mods are checked, and network.json."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Kiln.Network is Forge's SimpleChannel and join handshake for Enshrouded. It rides on the game's own connection: no
@@ -49,6 +49,9 @@ The mod runs on both sides (`side: both`), and the same name and version open th
 - **Message ids** follow the order of `Register` calls, so register in the same order on both sides, or pass ids.
 - **Codecs:** `INetMessage<T>` (binary: `NetWriter`, `NetReader`; little-endian, bounds-checked), an explicit encode
   and decode pair, or `RegisterJson<T>(typeInfo)` with source-generated JSON. `OnRaw` sees ids nobody registered.
+- **Padding:** the game pads what it sends to a multiple of 4 bytes, so a short message can reach your handler with up to
+  3 zero bytes after your content. Don't require `r.End` or an exact length: check that enough bytes are there, and
+  accept up to 3 zero bytes after them. `RegisterJson` cuts them off itself.
 - **Threads:** on the server, handlers run on the tick thread, and sends belong there too. In the player's game,
   handlers run on the main thread and `SendToServer` works from any thread.
 - **`required`** (default true): a player without the channel, or with another version, counts as missing it when
@@ -103,7 +106,8 @@ complete before admission timed out", so update both sides.
 
 ## network.json
 
-`kiln/config/network.json` on the server. `Network.ReloadConfig()`, or the admin pages, read it again.
+Use `kiln/config/network.json` on the server for the server settings. `Network.ReloadConfig()` or the admin pages
+read them again. Set `receiveStore` in the player's copy of that file before starting the game.
 
 | Key | Default | Means |
 |---|---|---|
@@ -120,6 +124,7 @@ complete before admission timed out", so update both sides.
 | `serverName`, `serverId` | the game's name, generated | what players' launchers show |
 | `modpack` | null | `{url, sha256, name?, version?, size?}`: where players get the mods |
 | `advertise` | true | send the server's name, modpack and required mods with a welcome or refusal |
+| `receiveStore` | true | in a player's game: 8 MiB for received messages instead of the game's 1 MiB (since 0.2.0-dev.33.35) |
 
 ## Commands channel
 
@@ -129,8 +134,9 @@ at most 64 KiB, with one request per two seconds per player. The server filters 
 
 ## Receive budget on dedicated servers
 
-Since 32.9, server builds 27054986 and 26430253 end one receive step after 512 packets or 25 ms so sending gets a
-turn. This does not empty an already-full pool. If kiln.log says **the game's network session looks stuck**, restart
+Since 0.2.0-dev.32.9 Kiln can end one receive step after 512 packets or 25 ms so sending gets a turn. See
+[Dedicated servers](/kiln/wiki/dedicated-servers#the-network-receive-budget-020-dev329) for the supported builds
+and how to check whether the budget is on. This does not empty an already-full pool. If kiln.log says **the game's network session looks stuck**, restart
 the server. `tick-stats.jsonl` has a `net` section for pool use and network errors. The budget has not been observed
 during a real stall with players connected.
 
@@ -147,6 +153,7 @@ leaves that player's range. Capability `net.entity_hold`.
 - One frame carries up to 8000 bytes; Kiln splits bigger messages and puts them together again, up to
   `maxMessageBytes`. A channel can set a smaller limit.
 - At most 16 half-received messages per player; an unfinished one is dropped after 15 s.
+- With a name over 128 bytes or a version over 64 bytes in UTF-8, a channel stays local. Check `kiln.log` for the warning.
 - Kiln pings Ready peers every 10 s (`NetPeer.RoundTrip`).
 - Nothing throws when the transport is missing: channels open, sends return false and peer lists are empty.
   `Network.Kick` needs the capability `players.kick`.

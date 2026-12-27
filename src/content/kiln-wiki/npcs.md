@@ -3,7 +3,7 @@ title: "Friendly NPCs"
 nav: "Friendly NPCs"
 description: "Place NPCs and make new ones, with a roster entry, vendor stock and voiced lines, in the game's own directory and menus."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 Kiln provides the **framework for NPC and NPC-dialogue mods**; it adds no NPCs or conversations of its own.
@@ -175,6 +175,21 @@ v.Follow(player, distance: 4, catchUp: 40);
 
 Since 0.2.0-dev.31 a `GoTo`, `Teleport`, `Stay` or `Follow` from a mod suspends the villager's [routine](/kiln/wiki/survivors#a-day-plan)
 until its owner calls `Routines.Resume`. `Follow` and `Stay` work in a real game. Past about 20 m a follower may turn back. Past `catchUp` it teleports to the player.
+
+Since 0.2.0-dev.33.3 (server) a villager can also walk to a point and keep its order, and a fighting villager can fight
+from range:
+
+```csharp
+if (!Capabilities.Is("villagers.walk") || !Capabilities.Is("villagers.combat")) return;
+var cleared = VillagerCombat.ClearTarget(v);    // forget the current target (since 0.2.0-dev.33.2)
+if (!cleared.Ok) { Log.Warn(cleared.Reason); return; }
+VillagerWalk walk = v.WalkTo(point);           // await walk.Completion to wait for arrival
+```
+
+`VillagerFightOptions.Range` gives a fighting villager the game's archer or caster behaviour and the distance it keeps,
+and `VillagerAttacks.Choose` lets your mod pick each attack. See
+[Ranged and caster villagers](https://frostdev.io/kiln/api/modding/ranged-villagers.html) and
+[Walking a villager](https://frostdev.io/kiln/api/modding/villager-walk-and-travel.html).
 
 ## Don't rename
 
