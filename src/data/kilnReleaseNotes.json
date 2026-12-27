@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.38",
-  "latestId": "dev-33-38",
-  "totalCount": 167,
+  "latestVersion": "0.2.0-dev.33.39",
+  "latestId": "dev-33-39",
+  "totalCount": 168,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 39,
-      "latest": "0.2.0-dev.33.38",
-      "latestId": "dev-33-38",
+      "count": 40,
+      "latest": "0.2.0-dev.33.39",
+      "latestId": "dev-33-39",
       "latestDate": "2026-12-27",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.39",
+      "id": "dev-33-39",
+      "short": "dev.33.39",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-27",
+      "title": "Sooner in worlds with modded items",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. It takes away a short hitch that 33.38 brought into worlds with effects from mods, and closes several ways in which a server's backups could be lost. Effects that a mod marks as saved should now stay with your character. Worlds with modded items, effects or blocks should also start about half a second sooner on Windows, and a grappling hook reaches a creature in fast flight. Mod API 0.2.81, unchanged.",
+      "apiVersion": "0.2.81",
+      "apiUnchanged": true,
+      "changeCount": 13,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "An effect made as a copy of a game effect",
+        "GrappleAnchor.Velocity is steady now when the server's steps are uneven: it is the speed over…",
+        "GrappleAnchorOptions.ArrivalDistance",
+        "A download that holds your .kiln"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.39"
+    },
     {
       "version": "0.2.0-dev.33.38",
       "id": "dev-33-38",
