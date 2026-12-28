@@ -3,7 +3,7 @@ title: "Kiln in your language"
 nav: "Languages"
 description: "Pick the launcher's and Kiln's in-game language (English, Simplified Chinese and nine more), help translate Kiln, give your own mod texts in several languages, follow Kiln's language in a mod, and read the game's own texts."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 New in 0.2.0-dev.29.16. The Kiln Launcher and Kiln's own texts in the game (its menus, windows and messages) can be
@@ -55,7 +55,8 @@ In the launcher, **Settings > General > Language**:
 In the game, **Settings > Kiln > Language** in the Kiln menu (**Insert**) sets the same, and a change shows at once. Both write
 `"ui": {"language": "auto"}` in `kiln/kiln.json` (`auto`, or a tag such as `"zh-CN"`).
 
-Mods' own texts follow the game's language, whatever Kiln's is.
+Mods' own texts follow the game's language, whatever Kiln's is. The texts for a mod's settings (since 0.2.0-dev.33.42)
+follow the language of Kiln's menu.
 
 **Chinese, Japanese and Korean** use the game's own font for that language, read from your game (Kiln ships no font).
 Until it is loaded, a moment after the language is picked, Kiln's texts are English rather than boxes; if it can't be
@@ -109,6 +110,16 @@ A mod keeps its texts in `locales/<language>.json` beside its manifest, in the s
 `Text("key", args)` in your `Mod` (or `Context.Locale.Get`), which falls back to English and then the key. Menu entries
 and window titles can take `UiText.Of(("en", "My mod"), ("de", "Mein Mod"))`. See
 [Code mods](/kiln/wiki/code-mods#configs).
+
+**Settings in the player's language** (since 0.2.0-dev.33.42). Put a setting's name, description and options under
+`config.` in the same files. Kiln's Settings form and the launcher's Configs window show them. Your config class stays as
+it is, and an older Kiln ignores the texts. `config.*.enabled.name` covers the same setting in every section.
+`kiln lint` (KL212) hints at a text for a setting your code doesn't have. Not seen in a game yet.
+
+```json
+{ "config": { "maxHomes": { "name": "Anzahl der Häuser",
+                           "description": "Wie viele Häuser ein Spieler setzen darf." } } }
+```
 
 **Following Kiln's language** (`KilnLanguage`, mod API 0.2.11, since 0.2.0-dev.29.19). A mod's texts follow the game's
 language. A mod whose pages sit beside Kiln's (a settings panel in the Kiln menu's style, a shared core for several

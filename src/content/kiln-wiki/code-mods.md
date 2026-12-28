@@ -2,7 +2,7 @@
 title: "Code mods"
 description: "The Mod class, the tick thread, events, configs, commands, permissions, saved data, other mods, what a call does when it cannot work, game-build capabilities and ownership of live changes."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 Start with [Data pack or code?](/kiln/wiki/data-pack-or-code) to see which parts of your idea need a program.
@@ -95,6 +95,31 @@ private int Homes => _config.Value.MaxHomes;                              // alw
 Kiln writes a commented file, keeps the player's values, fixes bad ones and reloads on change. `[RequiresRestart]` applies
 at the next load. `[Synced]` sends the server's value to players. `[Range(min, max, step)]` (dev.31+) gives the config slider a step:
 [Slider steps](/kiln/wiki/station-menus#slider-steps-rangemin-max-step).
+
+**Since 0.2.0-dev.33.42** (mod API 0.2.82) the Settings form can do more. None of this has been seen in a game yet.
+
+- `[ItemPicker]` on a `string` or `uint` setting, or a list of them, opens a page of game items with icons and a search.
+- `[ShowWhen]` hides a setting or section until an option is picked (`Greyed = true` only locks it). `[Collapsed]`
+  starts a section closed.
+- Names, descriptions and options can come in the player's language
+  ([your mod's texts](/kiln/wiki/languages#your-mods-texts)).
+
+All of it changes only what is shown: the file and the values your code reads stay the same.
+
+```csharp
+public enum HomeSign { None, Banner }
+
+public sealed class SignConfig
+{
+    public HomeSign Sign { get; set; } = HomeSign.None;
+
+    [ShowWhen(nameof(Sign), HomeSign.Banner)]
+    public string BannerText { get; set; } = "Home";
+
+    [ItemPicker("Materials")]
+    public List<string> Cost { get; set; } = ["Material_T1_Twigs"];
+}
+```
 
 **A file that can't be written (0.2.0-dev.28).** A read-only folder or a full disk is never reported as saved.
 `ConfigFile.TrySet` is all or nothing: it returns false with "cannot write" and the reason, and changes nothing; before,

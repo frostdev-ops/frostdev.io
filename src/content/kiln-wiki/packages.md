@@ -3,7 +3,7 @@ title: "Shipping a mod as a .kiln file"
 nav: ".kiln packages"
 description: "One read-only file per mod: kiln pack, the release ZIP, deploying one, reading your own files through Context.Files, and keeping saved state outside the package."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 > **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests.
@@ -46,6 +46,8 @@ What goes in:
 - Your data folders as usual (`KilnModFolders`), and symbols (`.pdb`) for debugging.
 - With the default folders, compiled shaders (`shaders/**/*.spv` except `*.linked.spv`, since 0.2.0-dev.33.27)
   and `textures/**/*.png` (since 0.2.0-dev.33.40).
+- The texts `locales/*.json` (since 0.2.0-dev.33.42). For an older SDK, add
+  `<None Include="locales/**" CopyToOutputDirectory="PreserveNewest" />` to the project.
 - Since 0.2.0-dev.33.40 the build also looks in the mod's output JSON for files to copy from anywhere in the project.
   It looks for PNG, GLB, glTF, WAV, FLAC, OGG and MP3 files. Keep files named only in C# in a data folder.
   A missing material PNG gives warning `KILN049`.

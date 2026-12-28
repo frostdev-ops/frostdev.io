@@ -3,7 +3,7 @@ title: "Damage and attack speed"
 nav: "Damage and speed"
 description: "Read the parts of a landed hit, change its final damage and crit flag, and set action speed by player and weapon category."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** Add `Combat` to `KilnServices` and declare
@@ -136,6 +136,24 @@ The game's **Heavy Hitter** and **Swift Blades** skills are not ordinary speed m
 its next swing earlier; the swing and hit keep their timing. `ActionSpeed.GameComboSpeedOf(player, weapon)` returns
 that weapon's `GameComboSpeed`: its `Factor`, swing times and skill nodes. It is a sealed class with get-only properties,
 not a record to construct or deconstruct. The result can be null for a weapon with no light-attack combo.
+
+## Blocks, parries and combo timing
+
+Since 0.2.0-dev.33.42. Not seen in a real fight yet.
+
+- `HitBlockedEvent` (with `GuardBroken`) says a guard took a hit; `AttackParriedEvent` says an attack was parried. Both
+  come one step after, on servers and hosts, and change nothing. A blocked hit raises no `EntityDamagedEvent`.
+  `Combat.Status.Blocks` and `.Parries` say whether this game version can be read.
+- `ComboHandover` sets how soon a player's next combo swing may start, per player, weapon category, item and trigger.
+  The swing keeps its speed. 1 is the game's timing and a smaller number is sooner. The server or host sets it; a player
+  on an older Kiln may see their own swings look slightly off. Capability `combat.combo_handover`.
+
+```csharp
+Events.On<HitBlockedEvent>(e => Log.Info($"blocked, guard broken: {e.GuardBroken}"));
+ComboHandover.Set(player, 0.75);      // server: the next swing may start sooner
+```
+
+All calls: [Kiln.Combat](https://frostdev.io/kiln/api/api/services/Kiln.Combat.html).
 
 ## Limits
 

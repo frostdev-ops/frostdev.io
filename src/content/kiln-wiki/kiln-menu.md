@@ -3,7 +3,7 @@ title: "The Kiln menu in the game"
 nav: "The Kiln menu"
 description: "Open the full-screen Kiln menu, change settings and keys, browse commands, inspect conflicts and use Creative's visual pickers."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 Press **Insert**, or choose **Mods** in the game's main or pause menu. Kiln's menu is a full-screen page in the game's
@@ -75,6 +75,15 @@ Settings take effect as you edit them. **Undo** takes back the last change. When
 You can undo a reset. **Modified** marks non-default settings; **Needs restart**
 marks a value saved for the next launch. A setting is one row, with its explanation in the side panel.
 Server-locked values are read-only when you join someone else's world.
+
+Since 0.2.0-dev.33.42 a mod can do more here, and none of it has been seen in a game yet:
+
+- A setting that holds items opens a page with icons and a search, instead of typed item names.
+- Some settings show only once you pick the option they belong to.
+- With two or more sections, the arrow at a caption closes and opens one.
+- A mod's settings can be in your language.
+- A colour picker has a box for the colour's code: type or paste `#1E90FF` or `30, 144, 255`. With a controller you
+  get a letter board.
 
 A mod that remembers where you put its windows has a **Clear UI placement** button next to **Undo** on its form (since
 0.2.0-dev.33.14).

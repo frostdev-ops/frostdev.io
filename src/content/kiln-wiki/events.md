@@ -2,7 +2,7 @@
 title: "Events"
 description: "One event bus for every mod and service: subscribe, cancel, decide, post your own. About 110 event types."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 Kiln has one event bus, `Events`, like Forge's `EVENT_BUS`. Kiln's services post about 110 event types on it: players,
@@ -148,7 +148,7 @@ The main types. Each service's page or the API reference has the rest.
 | Lifecycle | `ModsLoadedEvent`, `ServerStartingEvent`, `ServerStartedEvent`, `ServerStoppingEvent`, `WorldLoadedEvent`, `WorldSavingEvent`, `WorldSavedEvent`, `ModReloadedEvent`, `ModDisabledEvent`, `ConfigChangedEvent` | |
 | Players | `PlayerJoinedEvent`, `PlayerLeftEvent`, `PlayerLevelChangedEvent`, `PlayerSkillsChangedEvent`, `PlayerEquipmentChangedEvent`, `PlayerHotbarChangedEvent`, `PlayerDownedEvent`, `PlayerRevivedEvent`, `PlayerGaveUpEvent` (the last three since 0.2.0-dev.33.23) | |
 | Player states and actions | `PlayerStateChangedEvent` (glide, swim, climb, sit, sleep, Shroud and about 340 more), `PlayerActionEvent` (attack, cast, dodge, jump, use, interact), `PlayerConsumeEvent`, `PlayerConsumedEvent`, `PlayerJumpEvent`, `PlayerGlideEvent`, `PlayerClientActionEvent` | an action, a meal, some client commands |
-| Combat | `EntityHurtEvent`, `EntityHealEvent`, `EntityKnockbackEvent`, `EntityFallEvent`, `EntityDamagedEvent`, `EntityDyingEvent`, `EntityDeathEvent`, `EntityDropsEvent`, `PlayerRespawnEvent` | hurt, heal, knockback, fall (amounts too), drops, a death |
+| Combat | `EntityHurtEvent`, `EntityHealEvent`, `EntityKnockbackEvent`, `EntityFallEvent`, `EntityDamagedEvent`, `EntityDyingEvent`, `EntityDeathEvent`, `EntityDropsEvent`, `PlayerRespawnEvent`, `HitBlockedEvent` and `AttackParriedEvent` ([blocks and parries](/kiln/wiki/damage#blocks-parries-and-combo-timing), 0.2.0-dev.33.42) | hurt, heal, knockback, fall (amounts too), drops, a death |
 | Chat and commands | `ChatMessageEvent`, `CommandExecutingEvent`, `CommandExecutedEvent` | a line (and its text), a command |
 | World and gameplay | `CraftEvent`, `ItemCraftedEvent`, `InteractEvent`, `LootEvent`, `ItemPickingUpEvent`, `ItemPickupEvent`, `ItemTossEvent`, `BuildEvent`, `TeleportEvent` (also redirect), `NaturalSpawnEvent`, `EntityJoinLevelEvent`, `EntityLeaveLevelEvent`, `EntitySpawnedByOwnerEvent` ([spawning](/kiln/wiki/spawning#summon-and-spawned-entity-ownership), 0.2.0-dev.32.30) | craft, interact, loot, a walk-over pickup, toss, teleport, spawns |
 | Building | `BuildEditingEvent`, `BuildEditEvent` | an edit |
