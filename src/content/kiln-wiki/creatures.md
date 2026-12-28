@@ -91,10 +91,15 @@ to fly to a spot and hover. It keeps its AI, animations and attacks, and players
 
 ```csharp
 // Server, tick thread.
-c.Circle(CircleOrder.Of(altar) with { Radius = 40, Height = 25, HoldFire = true });   // no attacks while it circles
-c.FlyTo(perch);
-c.StopCircling();                                                             // back to its own ways
+if (Capabilities.Is("kiln.creatures"))
+{
+    var order = CircleOrder.Of(altar) with { Radius = 40, Height = 25, HoldFire = true };   // no attacks while it circles
+    CircleResult result = c.Circle(order);
+    if (!result.Ok) Log.Warn($"no circle: {result.Reason}");
+}
 ```
+
+`c.FlyTo(place)` sends it to a spot to hover, and `c.StopCircling()` gives it back to its own ways.
 
 A server test had a raven circle a player; other creatures, and how one takes off, have not been tried. All fields:
 [Kiln.Creatures](https://frostdev.io/kiln/api/api/services/Kiln.Creatures.html).

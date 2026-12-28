@@ -144,8 +144,8 @@ New in 0.2.0-dev.16. Animation packs and other tools rarely use your skeleton's 
 - The hips' travel is scaled by the rigs' heights.
 - It works onto a skeleton of your own and onto one of the game's (joints named `j<index>`). Without `retarget`, a clips
   file must use the skeleton's own joint names and rest pose.
-- Since 0.2.0-dev.33.42 a recipe can also move a clip made for one of the game's skeletons onto another, when the mod is
-  prepared (`fromSkeleton`, [animations guide](https://frostdev.io/kiln/api/modding/animations.html)). Not seen in a game yet.
+- Since 0.2.0-dev.33.42 a recipe can also move a clip made for one skeleton (a game creature's walk, say) onto another,
+  when the mod is prepared (`fromSkeleton`, [animations guide](https://frostdev.io/kiln/api/modding/animations.html)). Not seen in a game yet.
 
 Not done: foot IK after a retarget (feet can slide when leg lengths differ), and mirroring left onto
 right. A clip made from another clip can be mirrored and reworked at cook time, and since 0.2.0-dev.33.28 `feet` on a

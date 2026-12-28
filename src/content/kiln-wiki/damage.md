@@ -150,7 +150,7 @@ Since 0.2.0-dev.33.42. Not seen in a real fight yet.
 
 ```csharp
 Events.On<HitBlockedEvent>(e => Log.Info($"blocked, guard broken: {e.GuardBroken}"));
-ComboHandover.Set(player, 0.75);      // server: the next swing may start sooner
+ComboHandover.Set(player.Entity, 0.75);      // server: the next swing may start sooner
 ```
 
 All calls: [Kiln.Combat](https://frostdev.io/kiln/api/api/services/Kiln.Combat.html).
