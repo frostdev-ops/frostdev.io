@@ -15,14 +15,14 @@ const LINUX = 'Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, a curren
 const art = '/kiln/glimmer';
 const support = 'https://discord.com/channels/1568454645683195976/1570878082993365042';
 const title = 'Glimmer · A workshop for Enshrouded magic effects by Frostdev';
-const description = 'Glimmer is a desktop app for Windows and Linux. Make magic effects for spells, weapons and armor, watch a figure use them and export them for your Enshrouded mod.';
+const description = 'Glimmer is a desktop app for Windows and Linux. Make magic effects for spells, weapons, armor and gliders, watch a figure use them and export them for your Enshrouded mod.';
 
 const reasons = [
   ['More room for large effects', 'It draws straight on your graphics card, with no browser in between. That leaves more of your PC for spells with many layers.'],
   ['The game’s own figures', 'With Enshrouded installed you see your character, your weapons, the enemies and their real animations. Glimmer only reads the game’s files, and it sends nothing to anyone.'],
   ['Real casts', 'Take a staff’s own start, hold and release from the game and lay your effects under it. Pull the hold longer and the release moves along.'],
   ['Your own models', 'Drop in a sword or a helmet as a .glb file, or open your mod and pick one of its items. Glimmer puts the effect on it and, if you like, straight into the mod.'],
-  ['Your AI agent works with you', 'Claude Code, Codex, Cursor or Claude Desktop build in the same window. You watch, change things and undo what you don’t like.'],
+  ['Your AI agent works with you', 'Claude Code, Codex, Cursor or Claude Desktop build in the same window. You watch, change things and undo what you don’t like. It keeps going while Glimmer is behind other windows.'],
   ['It works offline', 'No account. Your projects are files in your own folders, and an export can go straight into your mod’s folder.'],
 ];
 const browser = ['You don’t want to download anything', 'You are on a Mac, a tablet or a phone', 'You only want to look around', 'Somebody sent you a link to an effect'];
@@ -32,7 +32,7 @@ const pictures = [
     text: 'A cast is one sequence on the time line. Your effects lie below it and start exactly where you put them, down to the millisecond.',
     alt: 'Glimmer’s window at night: ice bursts around the target as the caster lets go. Below, a time line with the movements Start, Hold and End over six rows of effects.' },
   { name: 'layers', title: 'Open an effect up',
-    text: 'Every effect is made of layers. Swap a picture for your own, change how a layer moves, grows and fades, or set keyframes.',
+    text: 'Every effect is made of layers. Swap a picture for your own, change how a layer moves, grows and fades, or set keyframes. A right click on almost anything shows what you can do with it.',
     alt: 'The effect blast-frost is opened up. Its layers glow, spike, crystal, cloud, sparkle, wisp and light have a bar each, and the panel on the right has curves for size and opacity.' },
   { name: 'target', title: 'Choose who casts and who is hit',
     text: 'With Enshrouded installed, the list has your characters and the game’s enemies, animals and weapons. Without it, plain figures stand in.',
@@ -157,7 +157,7 @@ const reading = [
 
     <section class="kh-wrap kp-section kp-section-ruled" id="gear" aria-labelledby="gear-title">
       <div class="kp-section-head">
-        <h2 id="gear-title">For weapons and armor, too</h2>
+        <h2 id="gear-title">For weapons, armor and gliders, too</h2>
         <p>Choose <strong>For weapons, armor, gliders</strong> in Glimmer or in the <a href="/kiln/effect-builder">Effect Builder</a> and start from one of twelve looks. The effect follows the item through every swing, and all of it is yours to change.</p>
       </div>
       <ul class="gl-looks">
@@ -171,18 +171,18 @@ const reading = [
       <ol class="gl-way">
         <li>
           <h3>Pick the item</h3>
-          <p>Take a plain sword, shield or helmet. In the app you can also use your own model, an item from your mod or one from the game.</p>
+          <p>Take a plain sword, shield, helmet or glider. In the app you can also use your own model, an item from your mod or one from the game.</p>
         </li>
         <li>
-          <h3>Swing it</h3>
-          <p>See how the flames follow the blade. <strong>Stays on it</strong> sets how long they hold on before they drift off.</p>
+          <h3>Choose when it plays</h3>
+          <p>All the time, or only at a moment: while you glide, when you get hit, when your health is low, or while a whole set is on. <strong>Try it</strong> shows it on the figure.</p>
         </li>
         <li>
           <h3>Take it into your mod</h3>
           <p>The app shows you what it is going to change and writes it into your mod when you agree. You can undo that. Or export the files and add them yourself.</p>
         </li>
       </ol>
-      <p class="gl-note">One effect on a weapon in the right hand, such as a sword or a staff, usually needs nothing but Kiln. For bows, shields, daggers, two-handed axes and hammers, and for armor, your players also need the GlimmerFX library, version 0.1.2 or newer.</p>
+      <p class="gl-note">One effect on a weapon in the right hand, such as a sword or a staff, usually needs nothing but Kiln. For bows, shields, daggers, two-handed axes and hammers, and for armor, your players also need the GlimmerFX library, version 0.1.2 or newer. Effects that wait for a moment need version 0.1.3.</p>
     </section>
 
     <section class="kh-wrap kp-section kp-section-ruled" aria-labelledby="mod-title">
@@ -228,6 +228,7 @@ const reading = [
           <p>Tell your agent once where Glimmer is. From then on it opens the app by itself when you ask for an effect. Start with something like:</p>
           <blockquote>Make me a portal of ice in Glimmer.</blockquote>
           <blockquote>Use Glimmer to put fire on the sword in my mod.</blockquote>
+          <blockquote>Give my glider falling feathers while I fly.</blockquote>
           <p>Put in the folder where you unpacked Glimmer. On Windows the program is <code>glimmer.exe</code>. In the app, the plug in the top bar has these lines with the right path, ready to copy.</p>
           <p>Glimmer only lets in agents on your own computer, and the switch “Agents may come in” shuts them out. What your agent passes on to its own service is up to the agent.</p>
         </div>
