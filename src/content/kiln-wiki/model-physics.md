@@ -3,7 +3,7 @@ title: "Cloth and bone chains on models"
 nav: "Cloth and chains"
 description: "Make a banner, cape or skirt hang and sway as cloth, and a tail, braid or pendant swing on a chain of bones: cooked into your model, simulated by the game on each player's machine."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+).** The cook writes cloth and chains with no switch. If yours hangs wrong, the cook's
@@ -50,9 +50,13 @@ One file names every model's physics, by the model file's path in the mod:
 | `particleRadius` | 0 m | the size of a chain joint against its colliders |
 | `colliders` (chain, since 0.2.0-dev.33.28) | none, up to 4 | spheres the chain does not pass through; the game reads no capsule for a chain |
 | `gravityScale`, `angleLimit`, `reach`, `inertia` (chain, since 0.2.0-dev.33.34) | 1, none, 1 to 3 m, 0.2 | how much gravity pulls, how far each link may bend and move, how much of the body's motion it takes over |
+| `wind` (chain, since 0.2.0-dev.33.42) | 0, 0 to 10 (more warns) | how much the game's breeze moves the chain, also while the character stands: 0.5 is a good start for hair, 1 suits long loose hair |
 
-Everything else is fixed by Kiln (wind, drag, the solver rate and so on). The wind moves cloth, not chains. The
-`ModelPhysics` sample in the Kiln repository shows the banner and the pendant. All fields:
+Everything else is fixed by Kiln (drag, the solver rate and so on). The wind moves cloth by itself and a chain only with its
+own `wind`, which nobody has judged in a game yet. The character in the inventory, at the barber and in character creation
+has room for 256 chains, all that it wears together (since 0.2.0-dev.33.42; the game alone has 32). Since that version
+models with chains and blend shapes are also prepared much faster. A model with cloth is still prepared the slow way, so
+keep cloth in a small model of its own. The `ModelPhysics` sample in the Kiln repository shows the banner and the pendant. All fields:
 [Physics in the models guide](https://frostdev.io/kiln/api/modding/models.html#physics).
 
 **From Blender.** `tools/modelcook/blender/kiln_physics_export.py` writes a model's entry from what you painted: a vertex

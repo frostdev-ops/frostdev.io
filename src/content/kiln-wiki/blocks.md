@@ -2,7 +2,7 @@
 title: "Building blocks"
 description: "Say what you mean: a spell, a sword, a potion, a status, a creature. Kiln picks the game data, the ids and the programs."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 > **Works** since 0.2.0-dev.14. See [What works today](/kiln/wiki/status) for current feature coverage.
@@ -243,8 +243,11 @@ Blocks.Define("ember-sword", new WeaponBlock
   with the reason, in `MovesStatus`). If the take-back can't be verified, Kiln takes every change of that mod off and
   the status says so; its other weapons and rules come back at the next content pass. Capability
   `blocks.move_followups` is available on servers and clients since 0.2.0-dev.29.
-- **A VFX on it (new):** `Visual = new VisualBlock { Vfx = ... }` shows a VFX on the item in the hand, at the grip;
-  `Offset` moves it up the blade.
+- **A VFX on it (new):** `Visual = new VisualBlock { Vfx = ... }` shows a VFX on the item in the hand. `Offset` moves it.
+  Since 0.2.0-dev.33.42 it should follow the item's own hand (bows, great axes and hammers: the left one; shields: the left
+  arm), light both daggers (`Slot = VfxSlot.LeftHand` or `RightHand` lights one), take `Tint`, `Size` and `Parameters`,
+  and an `Offset` of zero means the grip. Leave `Offset` out to keep the old place. These places have not been seen in
+  a game yet. Armour takes an effect through `look.vfx` instead ([Glowing armour](/kiln/wiki/visuals#glowing-armour-and-clothes)).
 - **Armour:** `Slot`, `Set`, `Physical`, `Magical`, `Bonus`; its look is a game item's or a model of your own.
 - **Water containers:** `Kind = ItemKind.WateringCan` or `WaterPouch`, with `Holds` (charges, up to 1,023) and `Flow`
   (how fast it fills and pours).
@@ -455,6 +458,16 @@ It draws with the game's own shaders. A model step in `assets/cook.json` names i
 materials can become blocks by themselves. Use `blocks/*.json` for materials, since the game lists them once at start.
 Players need the mod (`clients: mod`). With `"replaces"`, a material takes the place of one of the game's: see
 [Material reskins](/kiln/wiki/shaders#reskinning-a-game-material).
+
+Since 0.2.0-dev.33.42 a material of your own can do more. Nobody has seen these in a game yet, and a mod that uses
+them needs `"kiln": ">=0.2.0-dev.33.42"` in its manifest's `dependencies`.
+
+- `tintMask` says where the wearer's skin, eyebrow and eye colours, or the three dye colours, show.
+- `gradient` takes the player's hair or beard colour, and `anisotropy` gives the shine of the game's hair.
+- `subsurface` lets light go into skin and through thin parts such as ears. `edits` adds only that to one of the game's
+  materials. Players can switch it off ([Graphics](/kiln/wiki/in-game#graphics)).
+
+All fields: [the materials guide](https://frostdev.io/kiln/api/modding/materials.html).
 
 ## What players' games need
 

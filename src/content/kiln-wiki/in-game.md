@@ -3,7 +3,7 @@ title: "Kiln in the game"
 nav: "In the game"
 description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler and when it turns itself off, chat history and the chat log, other mods' slash commands, and the keys of Kiln's menus."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
@@ -86,7 +86,8 @@ bottom right corner; it keeps the size you gave it, per window, between game sta
 120 or 140 %), **Blur behind menus** (**On**, **Dim only** or **Off**), **Interface sounds**, **Reduced motion**,
 **Controller glyphs** (Automatic, Xbox, PlayStation or Nintendo Switch; Automatic shows Xbox buttons for now, so pick yours
 with another controller), **Language**, and **Match game UI scale** (on by default). **Settings > Graphics** has Kiln's
-frame cap, the DLSS preset and render size, the upscaler and the readout ([below](#graphics)).
+frame cap, the DLSS preset and render size, the upscaler, the readout ([below](#graphics)) and, since 0.2.0-dev.33.42,
+**Light under the skin**.
 
 **Keys.** Choose a cell and press the new key, mouse button or controller button. Hold LB, RB, LT or RT and press another
 button for a combination. **Esc** or **B** cancels. You can reset one binding or all of an owner's, or unbind it. Actions that
@@ -143,8 +144,10 @@ If something looks wrong, send `kiln/logs/kiln.log`.
 
 Since 0.2.0-dev.29.18: Kiln's own graphics tools, under **Settings > Graphics** in the Kiln menu (Insert) and in the launcher
 under **Settings**, **Graphics**. They do what players used extra mods for. **Everything is off until you turn it on**,
-and nothing changes for anyone who doesn't.
+and nothing changes for anyone who doesn't. Light under the skin, below, is the exception.
 
+- **Light under the skin** (since 0.2.0-dev.33.42, on by default). Skin and ears of a mod that uses it get softer light;
+  everything else stays exactly the game's own picture. A change applies at the next start. Not seen in a game yet.
 - **Frame cap.** Paces the frames the game renders, from 20 to 500 a second: the finished frame shows at once, and the
   game starts its next one on time. The lowest limit wins, so the game's own frame limit or V-Sync at a lower rate
   decides over Kiln's cap. With V-Sync, set the cap a few frames below the display's rate (57 on a 60 Hz display, 141

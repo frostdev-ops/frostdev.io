@@ -3,7 +3,7 @@ title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 > **New in 0.2.0-dev.16.**
@@ -55,12 +55,17 @@ Kiln's overlay draws all of these on the client only.
   it (16 ms to an hour) until `StopCapturing`. Draw `texture.Image` anywhere a `UiImage` draws, over any four screen corners
   with `RenderDraw.ImageQuad`, or on a plane at a world position with `WorldDraw.Image` (drawn over the game's picture, not
   hidden by the world; check `Render.WorldImagesAvailable`). A refused capture returns a reason and never throws. The capture
-  is always the player's own view: there is no second camera and no texture on a game model. Limits: 16 textures and 128 MiB
-  a mod, and at most 4 captures a frame. Textures end when you dispose them, your mod unloads or the client world changes.
+  is always the player's own view: there is no second camera and no texture on a game model. At most 4 captures a frame.
+  Kiln tested 16 textures and 256 MiB a mod (64 and 512 MiB in all); since 0.2.0-dev.33.42 more is not refused, the log
+  says once which mod is past it. Textures end when you dispose them, your mod unloads or the client world changes.
   Since 0.2.0-dev.33.3 `CaptureWorld` and `CaptureWorldEvery` take the world before the game draws its HUD, and
   `Render.DrawSurface` puts a texture on a rectangle in the world that whatever stands in front of it hides: a screen on a
   wall, a portal, a window. Check `Render.SurfacesAvailable`; see
   [Kiln.Ui](https://frostdev.io/kiln/api/api/services/Kiln.Ui.html).
+- **A picture of your own** (0.2.0-dev.33.42, `Render.TexturesUploadAvailable`). `Render.CreateTextureFromPng`, or
+  `SetPng` and `SetPixels` on a render texture, put your PNG or RGBA pixels on it, with transparency and mipmaps, for
+  posters, frames, signs and slideshows. With `Render.DrawSurface` it hangs in the world behind whatever stands in front.
+  Read a big PNG on a worker. Not seen in a game yet. See [Kiln.Ui](https://frostdev.io/kiln/api/api/services/Kiln.Ui.html).
 - **Translucent faces in the world** (0.2.0-dev.32.16, `Render.FacesAvailable`). `Render.CreateFaces(faces, options)` gives a
   batch of four-sided `WorldFace`s (a corner, two edges and a colour each), drawn at every frame until you dispose it, in one
   GPU draw. `WorldFaceOptions.Depth` decides how they meet the scene: `Tested` (hidden where the scene is nearer),

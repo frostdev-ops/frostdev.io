@@ -3,7 +3,7 @@ title: "Visual overrides and transmog"
 nav: "Visuals"
 description: "Override armour, shields, weapons and gliders on players, layer overrides across mods by priority, and render local try-on previews in UiCharacterPreview."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. Native checks and Kiln's lab test mod pass.
@@ -105,6 +105,17 @@ if (Visuals.HeldGlowAvailable)
 To tint or glow a creature, or give it another model, see
 [Creatures](/kiln/wiki/creatures#change-how-a-living-creature-looks).
 
+## Glowing armour and clothes
+
+Since 0.2.0-dev.33.42 the `look` of an armour piece, a set's slot or a vanity piece can carry an effect (C#:
+`WornLook.Vfx`). It shows on whoever wears the piece, while the piece is visible. Each player who looks needs Kiln
+0.2.0-dev.33.42 and the mod. Nobody has seen it in a game yet. Offsets, tint and size:
+[Worn effects](https://frostdev.io/kiln/api/modding/cosmetics.html).
+
+```json
+"look": { "like": "Vanity_TX_noble_Gloves", "vfx": "glow" }
+```
+
 ## The player's body (experimental)
 
 The slots above swap what the game draws. A mod can also change the character itself (`KILNX037`, opt in with
@@ -112,6 +123,13 @@ The slots above swap what the game draws. A mod can also change the character it
 pieces of the game's body and bones of your own with clips; heights, mod looks and creator tabs are older. These should
 draw, and nobody has seen the new body features in a real game yet. Start at
 [The player's body](https://frostdev.io/kiln/api/modding/player-body.html).
+
+Since 0.2.0-dev.33.42, none of it seen in a game yet:
+
+- The character at the barber, in character creation and in the inventory should show a mod's body size and body parts.
+  On a joined server with this version the barber keeps the whole choice.
+- A head or face of your own can be a tile next to the game's faces: `"inCreator": true` on a `characterPresets`
+  block, with a picture as `preview` ([how](https://frostdev.io/kiln/api/modding/cosmetics.html)). The server needs the mod too.
 
 ```csharp
 // Server. "my-mod:fin" is a bodyParts block with "place": "back" in blocks/*.json.
