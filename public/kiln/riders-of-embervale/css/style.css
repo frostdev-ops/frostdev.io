@@ -1778,6 +1778,11 @@ button {
   aspect-ratio: 1920 / 804;
 }
 
+.feature__head--second {
+  margin-top: clamp(2.8rem, 6vw, 4.6rem);
+  scroll-margin-top: 6rem;
+}
+
 .cinema-play--center {
   align-items: center;
   padding: 0.5rem;

@@ -702,6 +702,7 @@
   initFeatureLoops();
   initDragonFire();
   initCinema("gameplay");
+  initCinema("taming-film");
   initCinema("full-film");
   initLightbox();
   initScrollEnhancements();
