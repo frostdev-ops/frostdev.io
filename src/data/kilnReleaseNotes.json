@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.41",
-  "latestId": "dev-33-41",
-  "totalCount": 170,
+  "latestVersion": "0.2.0-dev.33.42",
+  "latestId": "dev-33-42",
+  "totalCount": 171,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 42,
-      "latest": "0.2.0-dev.33.41",
-      "latestId": "dev-33-41",
+      "count": 43,
+      "latest": "0.2.0-dev.33.42",
+      "latestId": "dev-33-42",
       "latestDate": "2026-12-28",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.42",
+      "id": "dev-33-42",
+      "short": "dev.33.42",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-28",
+      "title": "Looks, settings and fighting",
+      "summary": "A large patch for Kiln, the framework for Enshrouded mods. Mods should be able to make armor glow, hang their own pictures in the world, bring hair and skin that take your colors, and show their settings in your language. A crash in the inventory and at the barber should be gone, and saved effects should stay when a mod has a mistake in it. Players should get onto servers with some large creature mods again. Mod API 0.2.82. No installed mod is prepared again because of this update. Only the game data that EML mods change may be built once more at the first start.",
+      "apiVersion": "0.2.82",
+      "apiUnchanged": false,
+      "changeCount": 35,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Held effects",
+        "Impact patches",
+        "Native plugins",
+        "look.vfx (C#: WornLook.Vfx) should put an effect on whoever wears an armor piece, a set's slo…"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.42"
+    },
     {
       "version": "0.2.0-dev.33.41",
       "id": "dev-33-41",

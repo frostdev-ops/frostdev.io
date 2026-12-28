@@ -1,5 +1,8 @@
 # Api (Kiln.Api): part 4 of 4
 
+## LibrarySubscriptionState `0.2.64` — Lifecycle of a listener registration, including pending installation and retirement.
+enum: Unavailable, AcceptedPending, Ready, Closing, Disabled, Stale
+
 ## LibraryVote `0.2.64` — Response of one decision listener.
 enum: Pass, Allow, Deny
 
@@ -183,7 +186,7 @@ enum: Handles, Messages
 
 ## Mods — The mod list, per-mod state and inter-mod messages.
 - `static All { get; } -> IReadOnlyList<ModEntry>` — Every mod Kiln found, in load order (loaded first), then the ones that did not load.
-- `const ApiVersion = "0.2.81" -> string` — The Kiln mod API version this Kiln implements; a manifest's `apiVersion` is checked against it.
+- `const ApiVersion = "0.2.82" -> string` — The Kiln mod API version this Kiln implements; a manifest's `apiVersion` is checked against it.
 - `static BootState(string modId) -> BootModReport` `0.2.3` — A mod's part in this process's boot generation (Mod.OnBoot, chapter 08): its state, its committed definitions...
 - `static Current { get; } -> ModEntry?` — The mod whose code is running on this thread (null outside mod code).
 - `static Get(string id) -> ModEntry?` — The mod with `id`, loaded or not; null when Kiln never saw it.
@@ -464,6 +467,12 @@ enum: Booting, Starting, Running, Stopping, Idle
 
 ## ServerWaitHandler — Runs on the thread that waits (the server loop, once a pass): `waitNanoseconds` is what the loop picked; set it to change it.
 - `Invoke(ref long waitNanoseconds) -> void`
+
+## ShowWhenAttribute `0.2.82` — The setting appears while another setting of the same class has a certain value.
+- `ShowWhenAttribute(string setting, params object[] values)`
+- `Greyed { get; set; } -> bool` — Keep an unused row visible and grey it out.
+- `Setting { get; } -> string` — The other setting's C# name, as given.
+- `Values { get; } -> IReadOnlyList<object>` — The values the other setting needs, any one of them, as given; empty: `true`.
 
 ## SubscribeAttribute — Marks a method of a `Mod` (or of an object passed to `Events.Register`) as an event handler.
 - `SubscribeAttribute(EventPriority priority = EventPriority.Normal)` — Marks the method as a handler that runs at `priority`.
