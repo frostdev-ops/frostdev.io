@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.40",
-  "latestId": "dev-33-40",
-  "totalCount": 169,
+  "latestVersion": "0.2.0-dev.33.41",
+  "latestId": "dev-33-41",
+  "totalCount": 170,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 41,
-      "latest": "0.2.0-dev.33.40",
-      "latestId": "dev-33-40",
-      "latestDate": "2026-12-27",
+      "count": 42,
+      "latest": "0.2.0-dev.33.41",
+      "latestId": "dev-33-41",
+      "latestDate": "2026-12-28",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.41",
+      "id": "dev-33-41",
+      "short": "dev.33.41",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-28",
+      "title": "Gear and furniture",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. Gear in a chest should keep what mods put on it after a server restart, mods' items should be there on dedicated servers and no longer vanish after a faulty mod update, and modded furniture should work with many more looks. When a server turns you away because one of your mods was switched off, Kiln now says so. Mod API 0.2.81, unchanged.",
+      "apiVersion": "0.2.81",
+      "apiUnchanged": true,
+      "changeCount": 18,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Items.SetPerk and InstanceData on items in chests",
+        "Items.Give with unlocked perks",
+        "Gems.AddSocket checks the item's level before it takes the item. It answers Refused when the…",
+        "Items added through the items registry"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.41"
+    },
     {
       "version": "0.2.0-dev.33.40",
       "id": "dev-33-40",
