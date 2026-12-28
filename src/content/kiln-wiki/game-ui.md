@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -163,9 +163,10 @@ for each (`ui.screen_rows.FlameAltar`, `ui.screen_rows.AltarUpgrade`). The sampl
 only). `Ui.GameHints.Set(id, new GameHint(label) { Key / Pad / Binding, Screens, When })` adds an entry, with the key cap or
 controller glyph of the player's device, to the bar at the foot of the game's menu screens; the entry only shows a key, so
 act on it with a `KeyBinding`. `Ui.GameCompass.Set(id, new GameCompassMark(position) { ... })` draws a star, diamond, dot or
-your own image on the play HUD's compass. Since 0.2.0-dev.33.40 the hint should show the key or controller button
-the player chose for your binding. If there is no key, it should show just the label. This has not been checked
-on a player's screen yet.
+your own image on the play HUD's compass. Since 0.2.0-dev.33.40 the hint shows the key the player chose for
+your binding, and just the label when the key has no picture (seen in the game with keyboard and mouse; controller buttons
+not yet). The bar doesn't wrap: with four hints beside the game's own entries its left end was cut off at 2560 x 1440, so
+keep to one or two on a screen.
 
 ## The game's own HUD
 
