@@ -2,7 +2,7 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
@@ -181,6 +181,21 @@ alone does not cook your mods again.
   cooked files stay outside the file.
 - The launcher doesn't cook mods you put into the game folder by hand, nor the mods of a server it runs. Use
   `kiln cook` for those ([cooking on a server](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
+
+### Cooking without the launcher
+
+Since 0.2.0-dev.33.41 `kilnctl` can do this too, for a setup without the launcher. Close the game, then run:
+
+```
+kilnctl client activate PROFILE --real
+kilnctl cook --real
+```
+
+For a copy of the game outside Steam, write `--dir "path to the game"` instead of `--real` in both lines.
+`kilnctl cook --check` only looks: exit code 0 means nothing is waiting, 1 means a mod needs its cook, 2 means the check
+itself failed. If one mod fails, the others are still cooked. It needs Python 3.10 or newer with zstd (built in from 3.14;
+before, the `zstandard` package). For a server's mods, see
+[Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe).
 
 ### Game data for OnBoot mods
 

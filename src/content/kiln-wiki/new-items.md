@@ -3,7 +3,7 @@ title: "New items and recipes"
 nav: "New items"
 description: "Add items and recipes, borrow other items' models, name them in every language, and place them in loot and traders."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-28"
 ---
 
 A new item is a copy of an existing one (its **base**) with its own GUID, name, texts and values.
@@ -170,6 +170,11 @@ Its items stay valid until restart, and its recipes leave the menu. After a rest
 `[Missing: <mod>:<item>]`. Stacks and gear survive, and the item returns with the mod. Since 0.2.0-dev.29.11 a mod's
 gems stay as such placeholders too, in the inventory or in a socket, instead of turning into their base gem; a gem whose
 effect was the mod's own code then does nothing ([Gems](/kiln/wiki/gems)).
+
+The same should hold for an item Kiln can't accept, for example after a mod update with a mistake in it (since
+**0.2.0-dev.33.41**, tested on a server, not yet seen by a player): its stacks stay as `[Missing: ...]` in chests, bags
+and gear, and become the real item again once the mod is repaired. Before, they were gone with the next save, and what
+was lost that way doesn't come back by itself. `kiln.log` names the item and the reason.
 
 In the chests of a world you host from the game this holds since **0.2.0-dev.33.30** (not yet seen in a running game);
 before, only bags, gear and dedicated servers were covered. If you lost items that way, the launcher's **Saves** page,
