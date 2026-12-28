@@ -1,6 +1,7 @@
 // A small field for a number: typing, arrow keys, and dragging sideways over its name.
 import { drag, h } from '../dom.ts';
 import { clamp, round } from '../../model/values.ts';
+import { numberIn, speaks } from './value.ts';
 
 export interface NumberField {
   node: HTMLElement;
@@ -65,14 +66,26 @@ export function numberField(o: NumberOptions): NumberField {
     },
   };
 }
+/** The menu of a right click on a node is about the number in this field. What it brings goes in as if somebody typed it. */
+export function numberSpeaks(node: Element, field: NumberField, label: string, usual?: string, empty?: string): void {
+  const { input } = field;
+  speaks(node, { label, kind: 'number', usual, now: () => (input.value === empty ? '' : input.value), read(text) {
+    const found = numberIn(text);
+    if (found === null) return false;
+    input.value = String(found);
+    input.dispatchEvent(new Event('change'));
+    return true;
+  } });
+}
 const WORDS: Record<string, string> = { m: 'meters', s: 'seconds', '°': 'degrees', 'm/s': 'meters a second', '%': 'percent' };
 
 /** A field with its name above it. Dragging the name changes the number. */
-export function namedNumber(o: NumberOptions & { tip?: string }): NumberField {
+export function namedNumber(o: NumberOptions & { tip?: string; /** what it is without anybody's doing */ usual?: number }): NumberField {
   const field = numberField(o);
   if (o.tip) field.input.setAttribute('aria-description', o.tip);
   const name = h('span', { class: 'eb-named-label', 'data-tip': o.tip }, o.label);
   const node = h('label', { class: 'eb-named' }, name, field.node);
+  numberSpeaks(node, field, o.label, o.usual === undefined ? undefined : shown(o.usual, o.step), o.empty);
   drag(name, (start) => {
     const from = Number(field.input.value) || 0;
     start.preventDefault();

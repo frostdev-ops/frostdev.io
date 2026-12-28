@@ -55,7 +55,7 @@ export function moveRows(studio: Studio, end: End, o: Scale): MoveRows {
     // only its name is a button: a press beside it moves the marker, as on every row
     const stance = row === 'body' ? h('button', { type: 'button', class: 'eb-stance', 'data-tip': 'How they stand before, between and after. Press to pick another stance', on: { click: () => studio.openList({ end, which: 'stances', instead: null }) } }) : null;
     const lane = h('div', { class: 'eb-lane' }, row === 'body' ? h('i', { class: 'eb-stands', 'aria-hidden': 'true' }) : null, stance, ties);
-    return { node: h('div', { class: 'eb-row eb-move-row', 'data-row': row }, h('div', { class: 'eb-who', 'data-tip': about }, h('span', { class: 'eb-row-name' }, word)), lane), lane, stance, ties };
+    return { node: h('div', { class: 'eb-row eb-move-row', 'data-row': row }, h('div', { class: 'eb-who', 'data-tip': `${about}. Right-click for more` }, h('span', { class: 'eb-row-name' }, word)), lane), lane, stance, ties };
   }
   function makeBar(id: string): Bar {
     const now = () => bars.get(id)!.span;

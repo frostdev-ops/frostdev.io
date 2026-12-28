@@ -6,10 +6,12 @@ import { isUsualView, needsDesktop, stageOf, withStage } from '../model/staging.
 import { carry, newProject, pictureOf } from '../model/project.ts';
 import { bar } from './bar.ts';
 import { FIRST } from './choices.ts';
+import { CopiedEffect } from './copied.ts';
 import { desktopLine } from './desktop-line.ts';
 import { h, icon, pressed, typing } from './dom.ts';
 import { exportSheet, linkOf } from './export-sheet.ts';
 import { gearSheet } from './gear.ts';
+import { here } from './here.ts';
 import type { IconName } from './icons.ts';
 import { importSheet, picturesIn } from './import-sheet.ts';
 import { inHand } from './in-hand.ts';
@@ -17,6 +19,7 @@ import { canKeep, isUrgent, keepProject, keptLater, keptProject, leaveProject, u
 import { rowOf } from './keying.ts';
 import { keys } from './keys.ts';
 import { knobs } from './knobs.ts';
+import { menus, type Menus } from './menus.ts';
 import { moveList } from './move-list.ts';
 import { onStage } from './on-stage.ts';
 import { onWay } from './on-way.ts';
@@ -82,7 +85,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   // what one sees on the time line, for those who hear the page
   const spoken = h('p', { class: 'eb-off-screen', role: 'status' });
   const add = (name: string, at?: number) => {
-    const from = studio.add(name, at);
+    const to = spot.take(name, at), from = studio.add(name, to.at, undefined, to.change);
     if (from === null) return;
     play.introduce(from);
     spoken.textContent = `${name} added, starts at ${from / 1000} seconds`;
@@ -90,8 +93,8 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   /** An effect made from somebody's own picture: on the stage, open, with its keyframes there to be set. */
   const begin = (project: Project, name: string) => {
     // before the chest and not in it, where half of it would be hidden
-    const on = project.steps.some((s) => s.on);
-    const from = studio.add(name, undefined, on ? carry(project, name) : project, on ? {} : { ahead: 0.8 }), step = studio.chosen!;
+    const on = project.steps.some((s) => s.on), to = spot.take(name, undefined, project);
+    const from = studio.add(name, to.at, on ? carry(project, name) : project, on ? to.change : { ahead: 0.8, ...to.change }), step = studio.chosen!;
     if (from === null) return;
     studio.open(step);
     studio.keying.open(rowOf(step, 0));
@@ -103,22 +106,24 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   const bring = importSheet(root, studio, { begin, used: () => turnTo('knobs') });
   const about = ownSheet(root, studio, { begin, used: () => turnTo('knobs'), replace: (path) => bring.open([], path) });
   const view = stageView(studio, { add, large, desktop: place.desktop });
-  let line: Timeline, under: Transport;
+  let line: Timeline, under: Transport, more: Menus;
   const play = player(studio, { view, bar: () => under, time: () => line, still });
   under = transport(studio, { toggle: () => play.toggle(), zoom: (times) => line.zoom(times), back: () => studio.close() });
   line = timeline(studio, small, { seek: (seconds) => play.seek(seconds), by: (seconds) => play.by(seconds), length: () => play.length, zoomed: (times) => under.zoomed(times) });
   // the later one lies under the other: a point of a way is above the ring of its effect
   const ways = onWay(studio, view, { seek: (seconds) => play.seek(seconds) }), holds = onStage(studio, view);
-  const hand = inHand(studio, view);
-  const takeHold = (stage: Stage) => (holds(stage), ways(stage), hand.bind(stage));
+  const hand = inHand(studio, view), spot = here(studio, view, () => line), copied = new CopiedEffect(studio);
+  const takeHold = (stage: Stage) => (holds(stage), ways(stage), hand.bind(stage), spot.bind(stage));
   // what somebody can do, over the shelf while it is open
   let paneBefore: Pane = 'time';
   const drops = { time: () => line, stage: view.node, drop: add };
   const list = moveList(studio, {
     attempt: (end, actor) => play.attempt(end, actor),
     pull: pulling(root, drops),
+    at: () => spot.moment,
     put(at) {
       if (at === null) return;
+      spot.drop();
       play.introduce(at);
       spoken.textContent = `The movement starts at ${at / 1000} seconds`;
     },
@@ -128,7 +133,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
       turnTo(on ? 'shelf' : paneBefore);
     },
   });
-  const goods = shelf(studio, small, { more: [desktopLine(place.desktop), list.node], tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open }, add, pull: puller(root, drops) });
+  const goods = shelf(studio, small, { more: [desktopLine(place.desktop), list.node], tab: mine ? 'all' : FIRST.shelf, mine: { bring: () => bring.open(), about: about.open, menu: (name, button) => more.card(name, button) }, add, pull: puller(root, drops) });
   const right = knobs(studio, small, {
     shelf: (tab) => (goods.part(tab), turnTo('shelf')), unfolded: () => turnTo('time'),
     look: (id) => play.focus(id),
@@ -190,7 +195,9 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
   root.append(goods.node, middle, right, panes, spoken);
   tips(root);
   turnTo('shelf');
-  keys(root, studio, play, { large: { on: () => isLarge, set: large }, hand: hand.key, close: view.close });
+  const size = { on: () => isLarge, set: large };
+  more = menus(root, studio, { play, line, view, here: spot, copied, knobs: right, large: size, turnTo, search: goods.search, about: about.open, add, begin });
+  keys(root, studio, play, { large: size, hand: hand.key, close: view.close, copied });
 
   // ---- what stays -----------------------------------------------------------------------------------------------------------
   let later = 0, told = false, lost = false;
@@ -272,11 +279,11 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     if (images.length || bring.node.open) bring.open(images.length ? images : files, bring.instead());
     else void open.take(files[0]);
   });
-  // a picture can be pasted wherever one is, and copied keys where the marker stands
+  // a picture can be pasted wherever one is, and copied effects, movements and keys where the marker stands
   document.addEventListener('copy', (e) => {
-    if ((studio.keying.clip || studio.acting.copiedLast) && getSelection()?.isCollapsed !== false && !typing(e.target)) {
+    if (copied.words && getSelection()?.isCollapsed !== false && !typing(e.target)) {
       // or a picture that was copied before them would come back in their place
-      e.clipboardData?.setData('text/plain', studio.acting.copiedLast ? 'Movements of the Effect Builder' : 'Keyframes of the Effect Builder');
+      e.clipboardData?.setData('text/plain', copied.words);
       e.preventDefault();
     }
   });
@@ -286,7 +293,7 @@ export async function app(root: HTMLElement, data: Data, place: Place): Promise<
     // a table or a paragraph is copied as text and as a picture of it: in a field it is the text that is meant
     const field = typing(e.target), images = field && e.clipboardData?.types.includes('text/plain') ? [] : picturesIn(e.clipboardData?.files ?? []);
     if (images.length) bring.open(images, bring.instead());
-    else if (other || field || !(studio.acting.paste() || studio.keying.paste())) return;
+    else if (other || field || !(studio.acting.paste() || studio.keying.paste() || copied.paste())) return;
     e.preventDefault();
   });
 

@@ -43,7 +43,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: ()
   const acts = h('div', { class: 'eb-acts3' }, h('button', { type: 'button', class: 'eb-open', on: { click: () => studio.open(id) } }, icon('layers'), h('b', {}, 'Open it up'), h('span', {}, `${layers} ${layers === 1 ? 'layer' : 'layers'}`)), signButton('copy', 'Duplicate', () => studio.copy(id), { class: 'eb-square' }), signButton('trash', 'Remove', () => studio.remove(id), { class: 'eb-square' }));
 
   // color
-  const any = colorField({ label: 'Color', change: (tint) => edit({ tint }, 'tint'), done });
+  const any = colorField({ label: 'Color', made: { is: () => step().tint === null, again: () => (edit({ tint: null }, 'swatch'), done()) }, change: (tint) => edit({ tint }, 'tint'), done });
   const swatches = tintSwatches({ tints: library.tints, bare: '', change: (tint) => (edit({ tint }, 'swatch'), done()) });
   const why = limitsOf(info, 'tint').why;
   const color = part([mark(h('span', {}, 'Color'), 'tint'), bind(any, () => colorOf(studio, step()))], bind(swatches, () => step().tint), why ? h('p', { class: 'eb-why' }, why) : null);
@@ -55,7 +55,7 @@ function stepPanel(studio: Studio, pictures: Pictures, first: Step, unfolded: ()
 
   // place
   const range = (word: keyof typeof STEP_RANGE) => ({ min: STEP_RANGE[word][0], max: STEP_RANGE[word][1] });
-  const number = (label: string, word: 'side' | 'ahead' | 'up' | 'yaw' | 'pitch' | 'spin' | 'arc', unit: string, by: number, tip: string) => bind(namedNumber({ label, tip, unit, step: by, ...range(word), change: (v) => edit({ [word]: v }, word), done }), () => step()[word]);
+  const number = (label: string, word: 'side' | 'ahead' | 'up' | 'yaw' | 'pitch' | 'spin' | 'arc', unit: string, by: number, tip: string) => bind(namedNumber({ label, tip, unit, step: by, ...range(word), usual: 0, change: (v) => edit({ [word]: v }, word), done }), () => step()[word]);
   const where = used?.where ?? 'hit', flat = where === 'ground' || where === 'wave', line = where === 'beam';
   const maps = placeMaps({ change: (spot) => edit(spot, 'place'), done });
   also(() => {

@@ -2,6 +2,7 @@
 import { h, pressed, vars } from '../dom.ts';
 import { parseHex, toHex } from '../../model/values.ts';
 import type { Control } from './slider.ts';
+import { colorIn, speaks, type Value } from './value.ts';
 
 /** From red round the circle and to the pale ones, so that neighbors look alike. */
 const ORDER = ['blood', 'red', 'ember', 'fire', 'orange', 'gold', 'holy', 'light', 'earth', 'bone', 'poison', 'nature', 'green', 'life', 'teal', 'wind', 'water', 'frost', 'blue', 'lightning', 'metal', 'force', 'moon', 'thunder', 'arcane', 'shadow', 'violet', 'rose', 'pink', 'smoke', 'white'];
@@ -11,7 +12,7 @@ export function inOrder(tints: Record<string, string>): [string, string][] {
 }
 
 /** A dot that opens the browser's color picker, and the color as text beside it. */
-export function colorField(o: { label: string; change(hex: string): void; done(): void }): Control<string> {
+export function colorField(o: { label: string; /** for the color of a whole effect */ made?: Value['made']; change(hex: string): void; done(): void }): Control<string> {
   let now = '#ffffff';
   const well = h('input', { type: 'color', 'aria-label': `${o.label}, pick any` });
   const text = h('input', { type: 'text', class: 'eb-hex', maxlength: 7, size: 7, autocomplete: 'off', spellcheck: 'false', 'aria-label': `${o.label}, as #rrggbb` });
@@ -38,6 +39,11 @@ export function colorField(o: { label: string; change(hex: string): void; done()
     text.value = now;
   });
   text.addEventListener('keydown', (e) => e.key === 'Enter' && text.blur());
+  speaks(node, { label: o.label, kind: 'color', now: () => now, made: o.made, read(words) {
+    const found = colorIn(words);
+    if (found) (o.change(found), o.done());
+    return !!found;
+  } });
   return {
     node,
     set(hex) {

@@ -16,6 +16,12 @@ export function tips(root: HTMLElement): void {
     box.textContent = text;
     box.hidden = false;
     const at = target.getBoundingClientRect(), size = box.getBoundingClientRect();
+    // beside a menu, or it would lie over the next line
+    const menu = target.closest('.eb-menu')?.getBoundingClientRect();
+    if (menu) {
+      const right = menu.right + 6;
+      return vars(box, { left: `${Math.round(right + size.width <= innerWidth - 6 ? right : Math.max(6, menu.left - size.width - 6))}px`, top: `${Math.round(at.top + (at.height - size.height) / 2)}px` });
+    }
     const below = at.bottom + 8 + size.height < innerHeight;
     vars(box, {
       left: `${Math.round(Math.max(6, Math.min(innerWidth - size.width - 6, at.left + at.width / 2 - size.width / 2)))}px`,

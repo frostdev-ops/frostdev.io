@@ -27,7 +27,8 @@ export class Camera {
     const on = <K extends keyof HTMLElementEventMap>(type: K, f: (e: HTMLElementEventMap[K]) => void): void => canvas.addEventListener(type, f, { signal: this.off.signal, passive: false });
     canvas.style.touchAction = 'none';
     if (canvas.tabIndex < 0) canvas.tabIndex = 0;
-    on('contextmenu', (e) => e.preventDefault());
+    // the right button moves it. With Shift the browser shows its own menu, as everywhere
+    on('contextmenu', (e) => e.shiftKey || e.preventDefault());
     on('pointerdown', (e) => {
       canvas.setPointerCapture(e.pointerId);
       this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -37,7 +38,8 @@ export class Camera {
     on('pointercancel', gone);
     on('pointermove', (e) => {
       const had = this.fingers.get(e.pointerId);
-      if (!had) return;
+      // (a browser may put in a move without a button when the picture under the pointer changes: nobody pulls then)
+      if (!had || !e.buttons) return;
       const [dx, dy] = [e.clientX - had[0], e.clientY - had[1]], other = [...this.fingers].find(([id]) => id !== e.pointerId)?.[1];
       this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
       if (other) {

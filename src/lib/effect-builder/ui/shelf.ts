@@ -18,6 +18,8 @@ type Tab = 'all' | 'ready' | 'own' | Where;
 export interface Mine {
   bring(): void;
   about(path: string): void;
+  /** everything one can do with an effect of one's own, under the button that asks for it */
+  menu(name: string, button: HTMLElement): void;
 }
 export interface Shelf {
   node: HTMLElement;
@@ -70,7 +72,7 @@ export function shelf(studio: Studio, pictures: Pictures, o: { /** what stands u
       const blank: Card = { id: ' blank', name: 'blank effect', about: 'Starts with one soft glow. Open it and build from there.', picture: () => h('span', { class: 'eb-shot eb-blank' }, icon('plus')), press: startBlank };
       const face = (n: string) => () => { const node = h('span', { class: 'eb-face' }); pictures.row(node, faceOf(studio, n, null)); return node; };
       const files = Object.entries(studio.project.pictures ?? {}).filter(([path]) => !query || path.includes(query.toLowerCase()));
-      field.show([...(query ? [] : [blank]), ...names.map((n): Card => ({ ...effectCard(n, `Your own effect with ${layerNames(studio.project.own[n].block).length} layers`), picture: face(n), on: undefined, press: () => o.add(n) })),
+      field.show([...(query ? [] : [blank]), ...names.map((n): Card => ({ ...effectCard(n, `Your own effect with ${layerNames(studio.project.own[n].block).length} layers`), picture: face(n), on: undefined, press: () => o.add(n), more: { label: `Copy, rename or delete ${n}`, run: (button) => o.mine.menu(n, button) } })),
         ...files.map(([path]): Card => ({ id: path, name: stem(path), note: 'picture', about: `Your own picture. ${placesOf(studio.project, path).length ? `Used by ${placesOf(studio.project, path).join(' and ')}` : 'Not used yet'}`, picture: () => pictures.file(path), press: () => o.mine.about(path), add: { label: `Rename, replace or remove ${stem(path)}`, run: () => o.mine.about(path), sign: 'more' } }))], nothing(query));
       fill(count, h('span', {}, `${names.length} ${names.length === 1 ? 'effect' : 'effects'}, ${files.length} ${files.length === 1 ? 'picture' : 'pictures'}`));
     } else {

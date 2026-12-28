@@ -1,6 +1,6 @@
 // The stage of the page: shows a project, plays it, and lets somebody walk round it.
 import type { Texture } from 'three';
-import type { Actor, CreateStage, Library, OwnPicture, Project, Setup, Spot, Stage, StageEvents, StageOptions, StageStats, View as Looking, Where } from '../types.ts';
+import type { Actor, CreateStage, Library, OwnPicture, Project, Setup, Spot, Stage, StageEvents, StageOptions, StageStats, Step, View as Looking, Where } from '../types.ts';
 import { decodePicture } from '../model/import-picture.ts';
 import { valueAt } from '../model/keys.ts';
 import { given } from '../model/library.ts';
@@ -316,14 +316,15 @@ class Theatre implements Stage {
   }
 
   // ---- a step in the picture ----
-  private find(step: string): { part: Part; at: V3; project: (p: V3) => [number, number] | null; view: View } | null {
-    const part = this.parts.find((p) => p.id === step), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    if (!part || !w || !h) return null;
+  private lens(): { view: View; project: (p: V3) => [number, number] | null } | null {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (!w || !h) return null;
     const view = this.camera.view(), [right, up, ahead] = axes(view.turn), k = h / 2 / Math.tan((view.fov * Math.PI) / 360);
-    return {
-      part, view, at: placeAt(part, this.age(part)).position,
-      project: (p) => { const d = minus(p, view.eye), z = dot(d, ahead); return z > 0.05 ? [w / 2 + (dot(d, right) / z) * k, h / 2 - (dot(d, up) / z) * k] : null; },
-    };
+    return { view, project: (p) => { const d = minus(p, view.eye), z = dot(d, ahead); return z > 0.05 ? [w / 2 + (dot(d, right) / z) * k, h / 2 - (dot(d, up) / z) * k] : null; } };
+  }
+  private find(step: string): { part: Part; at: V3; project: (p: V3) => [number, number] | null; view: View } | null {
+    const part = this.parts.find((p) => p.id === step), lens = part && this.lens();
+    return part && lens ? { part, ...lens, at: placeAt(part, this.age(part)).position } : null;
   }
   spot(step: string): { x: number; y: number; box: [number, number, number, number] } | null {
     const f = this.find(step), at = f?.project(f.at);
@@ -347,6 +348,42 @@ class Theatre implements Stage {
     if (!(far > 0 && far * long(way) < 80)) return null;
     const [dx, dy, dz] = minus(times(way, far), to);
     return upright ? [0, dy, 0] : [dx, 0, dz];
+  }
+
+  // ---- the ground, and who stands on it ----
+  ground(x: number, y: number): Spot | null {
+    const lens = this.lens(), at = lens && this.pointed(lens.view, [0, 0, 0], x, y, false);
+    return at && [at[0], 0, at[2]];
+  }
+  onGround(step: Step, project: Project, ground: Spot): Pick<Step, 'side' | 'ahead'> | null {
+    const part = step.on ? null : partOf(step, project, this.library);
+    if (!part) return null;
+    const [mine] = this.crew.give([part], given([part])), at = placeAt(mine, 0).position, { side, ahead } = moved(mine, [ground[0] - at[0], 0, ground[2] - at[2]], false);
+    return { side, ahead };
+  }
+  seen(at: Spot): [number, number] | null {
+    return this.lens()?.project([at[0], at[1], at[2]]) ?? null;
+  }
+  /** Round one of the two as they stand now. */
+  private around(end: End): V3[] | null {
+    const who = this.setup[end] && this.crew.somebody(end);
+    if (!who) return null;
+    const k = who.scale, [wide, high, deep] = who.body === animal ? [0.3 * k, 1.45 * k, 0.9 * k] : [0.4 * k, 1.85 * k, 0.3 * k];
+    const at = (end === 'caster' ? 0 : this.setup.distance + BEHIND) + this.crew.gone(end, (this.tick * 1000) / RATE);
+    return [-wide, wide].flatMap((x) => [0, high].flatMap((y) => [at - deep, at + deep].map((z): V3 => [x, y, z])));
+  }
+  body(end: End): [number, number, number, number] | null {
+    const project = this.lens()?.project, seen = project && this.around(end)?.map(project).filter((p) => p !== null);
+    if (!seen?.length) return null;
+    const xs = seen.map((p) => p[0]), ys = seen.map((p) => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  }
+  lookAt(end: End): void {
+    const points = this.around(end), { az, el } = this.camera.side;
+    if (!points) return;
+    this.followed = null;
+    this.camera.frame(points, az, el, false);
+    this.camera.touched = true;
   }
 
   // ---- the way of the keys ----

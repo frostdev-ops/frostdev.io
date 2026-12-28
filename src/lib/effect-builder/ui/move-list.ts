@@ -15,7 +15,7 @@ export interface MoveList {
   node: HTMLElement;
 }
 const touch = (): boolean => matchMedia('(pointer: coarse)').matches;
-export function moveList(studio: Studio, o: { attempt(end: End, actor: Actor | null): void; pull(what: Pulled, event: PointerEvent): void; put(at: number | null): void; opened(on: boolean): void }): MoveList {
+export function moveList(studio: Studio, o: { /** where the next one goes in, when somebody said so (ms) */ at(): number | null; attempt(end: End, actor: Actor | null): void; pull(what: Pulled, event: PointerEvent): void; put(at: number | null): void; opened(on: boolean): void }): MoveList {
   const { acting } = studio;
   let shown = '', trying: { end: End } | null = null, asked: Element | null = null;
   const find = h('input', { type: 'search', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Search movements', on: { input: () => draw(), keydown: (e) => {
@@ -47,7 +47,7 @@ export function moveList(studio: Studio, o: { attempt(end: End, actor: Actor | n
       if (what.kind === 'move' && instead) {
         acting.replace(end, instead, what.clip);
         studio.openList(null);
-      } else o.put(acting.put(end, what));
+      } else o.put(acting.put(end, what, o.at()));
     };
     const line = h('button', { type: 'button', class: 'eb-move-line', tabindex: -1, 'aria-label': `${what.kind === 'stance' ? 'Stand like this: ' : instead ? 'Replace with ' : 'Add '}${name}${note ? `, ${note}` : ''}`, 'aria-pressed': what.kind === 'stance' ? String(on) : null }, h('span', {}, name), parts, note ? h('small', {}, note) : null);
     let pulled = false;
@@ -83,8 +83,8 @@ export function moveList(studio: Studio, o: { attempt(end: End, actor: Actor | n
   });
 
   function say(end: End): void {
-    const { open } = acting, last = acting.last(end);
-    where.textContent = !open || open.instead ? 'Takes the place of the picked movement.' : open.which === 'stances' ? 'How they stand before, between and after their movements.' : last ? `Goes in at ${round(last.at, 2)} s, after ${last.name}` : `Goes in at the ${studio.clock.playing ? 'beginning' : 'marker'}${touch() ? '' : ', or where you drag it'}`;
+    const { open } = acting, last = acting.last(end), at = o.at();
+    where.textContent = !open || open.instead ? 'Takes the place of the picked movement.' : open.which === 'stances' ? 'How they stand before, between and after their movements.' : at !== null ? `Goes in at ${round(at / 1000, 2)} s` : last ? `Goes in at ${round(last.at, 2)} s, after ${last.name}` : `Goes in at the ${studio.clock.playing ? 'beginning' : 'marker'}${touch() ? '' : ', or where you drag it'}`;
   }
   function draw(): void {
     const { open } = acting;

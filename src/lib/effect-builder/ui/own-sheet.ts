@@ -13,6 +13,14 @@ export function placesOf(project: Project, path: string): string[] {
   return usesOfPicture(project, path).map(({ effect, layer }) => `${effect}, layer ${project.own[effect].names?.[layer] ?? layer + 1}`);
 }
 
+export function removeOwnPicture(studio: Studio, path: string): void {
+  const used = usesOfPicture(studio.project, path).length > 0;
+  studio.settle();
+  studio.change(removePicture(studio.project, studio.library, path));
+  studio.settle();
+  studio.note({ text: `${stem(path)} is gone.${used ? ' What used it shows soft dots now.' : ''}`, action: studio.back() });
+}
+
 export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: Project, name: string): void; used(): void; replace(path: string): void }): Omit<Sheet, 'open'> & { open(path: string): void } {
   let path = '';
   const reel = film('Your picture'), grounds = groundChoice((next) => (reel.ground(next), grounds.set(next)));
@@ -31,12 +39,8 @@ export function ownSheet(root: HTMLElement, studio: Studio, o: { begin(project: 
     if (called) o.begin(project, called);
   }, 'eb-main');
   const away = act('trash', 'Remove', () => {
-    const count = usesOfPicture(studio.project, path).length, called = stem(path);
     it.close();
-    studio.settle();
-    studio.change(removePicture(studio.project, studio.library, path));
-    studio.settle();
-    studio.note({ text: count ? `${called} is gone. What used it shows soft dots now.` : `${called} is gone.`, action: studio.back() });
+    removeOwnPicture(studio, path);
   });
   const it = sheet(root, 'Your picture', 'eb-owning', h('div', { class: 'eb-own-in' },
     h('div', { class: 'eb-bring-see' }, h('div', { class: 'eb-bring-both' }, h('figure', { class: 'eb-comes-out' }, reel.node)), h('div', { class: 'eb-bring-under' }, grounds.node)),

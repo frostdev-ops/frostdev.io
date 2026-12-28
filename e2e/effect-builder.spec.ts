@@ -994,8 +994,8 @@ test('what was changed last is there again, however soon the page is left', asyn
   await started(page);
   await empty(page);
   await (await bring(page, await drawn(page, 'blade', 'sickle.png'))).getByRole('button', { name: 'New effect' }).click();
-  await pause(page);
   await expect(note).toContainText('my-sickle is on the stage');
+  await pause(page);
   await expect.poll(kept).toBe('indexeddb');
   await page.locator('.eb-back').click();
   await size.fill('3');

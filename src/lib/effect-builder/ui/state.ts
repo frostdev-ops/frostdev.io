@@ -255,7 +255,7 @@ export class Studio {
       // a project that begins with a ready sequence is called like it
       if (!this.#fresh(project.steps.length === ids.length && project.name === newProject().name ? renameProject(project, name) : project)) return null;
     } else {
-      const { project, id } = addStep(base, name, { ...newRow(this.library, effectOf(base, this.library, name)), at: start, ...change, ...(on ? { on } : {}) });
+      const { project, id } = addStep(base, name, { ...newRow(this.library, effectOf(base, this.library, name)), at: start, ...change, ...(on && !('on' in change) ? { on } : {}) });
       this.chosen = id;
       if (!this.#fresh(project)) return null;
     }

@@ -5,6 +5,7 @@ import { momentLabel } from '../model/moments.ts';
 import { fill, h, icon, pressed, relabel, signButton } from './dom.ts';
 import { segments, type Choice } from './controls/small.ts';
 import { people } from './people.ts';
+import type { End } from '../model/staging.ts';
 import type { Alone, Note, Studio } from './state.ts';
 import { momentText } from './tracks.ts';
 
@@ -25,6 +26,8 @@ export interface StageView {
   large(on: boolean): void;
   /** closes a small window over the stage. true: one was open */
   close(): boolean;
+  /** opens the small window about one of the two */
+  who(end: End): void;
 }
 
 export function stageView(studio: Studio, o: { add(name: string): void; large(on: boolean): void; desktop: string | null }): StageView {
@@ -112,6 +115,7 @@ export function stageView(studio: Studio, o: { add(name: string): void; large(on
       next.turn = turns;
     },
     close: who.close,
+    who: who.show,
     hold(what) {
       middle.hidden = what.kind === 'none';
       node.classList.toggle('eb-no-stage', what.kind === 'broken');

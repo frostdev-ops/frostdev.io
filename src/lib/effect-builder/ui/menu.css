@@ -1,0 +1,41 @@
+/* The menu of a right click. */
+.eb-menu { position: fixed; left: 0; top: 0; z-index: 85; width: max-content; min-width: 162px; max-width: calc(100vw - 12px); max-height: calc(100vh - 12px); padding: 6px; overflow: hidden auto; overscroll-behavior: contain; border-radius: 10px; border: 1px solid var(--eb-line-strong); background: #1b1816; box-shadow: 0 8px 26px #0009; user-select: none; -webkit-user-select: none; }
+.eb-menu:focus { outline: none; }
+.eb-menu-line { display: flex; align-items: center; gap: 28px; height: 28px; padding: 0 11px; border-radius: 6px; color: var(--eb-dim); font-size: 13px; font-weight: 450; white-space: nowrap; cursor: pointer; }
+.eb-menu-line:focus { outline: none; background: var(--eb-lift); color: var(--eb-text); }
+.eb-menu-text { flex: 1; }
+.eb-menu-key { color: var(--eb-faint); font-size: 12px; font-weight: 400; }
+.eb-menu-line[aria-disabled] { color: color-mix(in srgb, var(--eb-faint) 55%, transparent); cursor: default; }
+.eb-menu-line[aria-disabled]:focus { background: var(--eb-raised); }
+.eb-menu-line[aria-disabled] .eb-menu-key { color: inherit; }
+.eb-menu-line .eb-ease { width: 26px; height: 22px; margin: 0 -20px 0 -4px; }
+.eb-menu-line .eb-i { width: 15px; height: 15px; margin-right: -4px; color: var(--eb-accent); stroke-width: 2.2; }
+.eb-menu-gap { height: 1px; margin: 4px; background: var(--eb-line-strong); }
+/* somebody who sees colors of their own choice sees which line has the focus, too */
+@media (forced-colors: active) { .eb-menu-line:focus { outline: 2px solid; outline-offset: -2px; } }
+@media (pointer: coarse) {
+  .eb-menu-line { height: 44px; font-size: 14px; }
+  .eb-menu-key { display: none; }
+  /* a finger that rests on them asks for the menu, not for the words */
+  .eb-card, .eb-who, .eb-key-who, .eb-who-button, .eb-knob-name { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .eb-card > .eb-card-name { user-select: text; -webkit-user-select: text; }
+}
+
+/* where "Add an effect here" is on the ground */
+.eb-here { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.eb-here svg { display: block; width: 100%; height: 100%; }
+.eb-here path { fill: none; stroke: #0008; stroke-width: 5; }
+.eb-here path + path { stroke: var(--eb-ember); stroke-width: 2.5; }
+
+/* a card that gets another name */
+.eb-card > .eb-card-name { position: absolute; left: -4px; right: -4px; bottom: -4px; z-index: 1; min-width: 0; height: 26px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--eb-accent); background: var(--eb-deep); color: var(--eb-text); font-size: 12.5px; }
+.eb-card > .eb-card-name:focus-visible { outline: none; }
+/* the second round button, beside the first */
+.eb-plus.eb-more { right: 42px; }
+.eb .eb-told .eb-grid:not(.eb-by3) .eb-card.eb-has-more { padding-right: 76px; }
+.eb .eb-told .eb-grid:not(.eb-by3) .eb-plus.eb-more { right: 36px; }
+@media (pointer: coarse) {
+  .eb-plus.eb-more { right: 50px; }
+  .eb .eb-told .eb-grid:not(.eb-by3) .eb-card.eb-has-more { padding-right: 90px; }
+  .eb .eb-told .eb-grid:not(.eb-by3) .eb-plus.eb-more { right: 44px; }
+}
