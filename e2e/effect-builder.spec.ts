@@ -1831,6 +1831,8 @@ test('moments on a glider follow the wing and export independent clocks @every',
   await expect(field('While')).toHaveValue('gliding');
   await expect(field('While')).toContainText('the wing is open');
   await expect(field('While').locator('[value="not worn"]')).toHaveCount(0);
+  // A project that is still loading begins at 0 again: let it run before the clock is stopped.
+  await expect.poll(async () => Number(await page.locator('.eb-clock b').textContent()), { timeout: 20000 }).toBeGreaterThan(0.3);
   await pause(page);
   const before = await page.locator('.eb-clock b').textContent();
   await button('Repeat').click();
