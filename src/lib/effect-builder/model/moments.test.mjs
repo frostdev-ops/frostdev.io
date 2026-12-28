@@ -176,6 +176,7 @@ test('Try it repeats only its group and refreshes the timer without rewinding or
     return rehearse(library, project, project.steps[0], 'helmet');
   };
   assert.equal(once({ when: 'equip' }).until, 3.18);
+  for (const when of ['blocked', 'parry']) assert.equal(once({ when }).project.stage.caster.moves[0].clip, 'plain:block');
   assert.equal(once({ when: 'equip', until: 'land' }).until, Infinity);
   const timed = once({ when: 'hit', for: 3000 });
   assert.match(rehearse(library, timed.project, timed.project.steps[0], 'helmet', { ...timed, elapsed: 0.1 }), /cooldown/);

@@ -78,7 +78,7 @@ export function rehearse(library: Library, project: Project, step: Step, kind: G
   const word = listOfWords(m.when)[0] ?? listOfWords(m.while)[0] ?? 'worn';
   const glide = word === 'gliding' || word === 'gliding-start' || (word === 'worn' && kind === 'glider');
   const clips = new Map([['hit', 'hit'], ['strike', 'swing'], ['kill', 'swing'], ['jump', 'jump'], ['airborne-start', 'jump'],
-    ['land', 'land'], ['airborne-end', 'land'], ['blocking', 'block'], ['blocking-start', 'block'], ['sprinting', 'walk'], ['sprinting-start', 'walk']]);
+    ['land', 'land'], ['airborne-end', 'land'], ['blocking', 'block'], ['blocking-start', 'block'], ['blocked', 'block'], ['parry', 'block'], ['sprinting', 'walk'], ['sprinting-start', 'walk']]);
   const clip = clips.get(word);
   if (stage.caster) {
     const caster = { ...stage.caster };

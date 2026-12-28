@@ -1850,7 +1850,7 @@ test('moments on a glider follow the wing and export independent clocks @every',
   await field('Plays').selectOption('when');
   await expect(field('When')).toHaveValue('gliding-start');
   await expect(field('When')).toContainText('you equip the glider');
-  await expect(field('When').locator('[value="parry"], [value="blocked"]')).toHaveCount(0);
+  await expect(field('When').locator('[value="parry"], [value="blocked"]')).toHaveText(['you block a hit', 'you parry']);
   await expect(rows(page).locator('small')).toHaveText(['1 · While you glide', '2 · When you open the glider']);
   await field('When').selectOption('hit');
   const enter = async (name: string, value: string) => {
@@ -1883,6 +1883,11 @@ test('moments on a glider follow the wing and export independent clocks @every',
     { play: 'feathers-2', when: 'hit', for: 3000, cooldown: 500, min: 15, damage: 'fire', while: 'health<42', until: 'gliding-end' },
   ]);
   expect(Object.keys(data.effects)).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await field('When').selectOption('parry');
+  await expect(field('At least, damage')).toHaveCount(0);
+  await button('Export').click();
+  for (const text of ['"glimmerfx": "^0.1.4"', '"kiln": ">=0.2.0-dev.33.42"', '<KilnDependency Include="kiln" Version=">=0.2.0-dev.33.42" />']) await expect(sheet).toContainText(text);
   expect(errors).toEqual([]);
 });
 
