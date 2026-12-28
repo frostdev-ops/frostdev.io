@@ -2,7 +2,7 @@
 title: "Game data"
 description: "Tune spells, creatures, attacks, buffs, perks and skill nodes with data packs, and clone them into new ones."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-28"
 ---
 
 Same rules as items: changes belong to your mod, come off when it unloads, and reach Kiln players through the server. They
@@ -78,6 +78,11 @@ Spawn it by name. `perks` and `buffs` take clones too, with names per language. 
 in a real game, joined, with the mod on both sides. A perk runs only once its enhancement is unlocked.
 
 Players' games must know clones: set `"clients": "kiln"`.
+
+Since 0.2.0-dev.33.42 a clone of a `sequences` entry can also get events its base doesn't have, copied whole from any
+sequence: `addEvents` in a data pack, `GameDataClone.AddEvents` and `GameDataEventCopy` in C#. Players who join need
+that version. In a data pack the plain GUID of a sequence means every part of it, and `<guid>#0` the first part alone.
+A server's change to one part should now stay on that part in players' games. Not yet tried with a real join.
 
 **A clone can name a drop table** (since 0.2.0-dev.32.25, kiln#198). On a template **clone** such as a crop's growth stage,
 `DefaultInventory.defaultInventory` (and `TransformToLoot.defaultInventory`) takes a [drops](/kiln/wiki/registries#a-drop-table-of-your-own-for-a-custom-crop)

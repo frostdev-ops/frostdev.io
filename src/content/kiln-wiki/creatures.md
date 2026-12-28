@@ -2,7 +2,7 @@
 title: "Creatures"
 description: "Change one creature, make variants like an Elite Vukah, swap them into natural spawns, and give orders."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 This runs on the server, so players without Kiln see the results. For a creature of your own with its AI and rules,
@@ -85,6 +85,19 @@ c.Command.MoveTo(position);
 
 A guard follows, catches up when stuck or behind, and goes after whoever hurts the player. `Creatures.GuardOrders` lists them.
 Following has worked with a player, and the defense behaviour passed a server test.
+
+**Circling** (since 0.2.0-dev.33.42). A creature with the game's enemy AI can be told to circle a place or somebody, or
+to fly to a spot and hover. It keeps its AI, animations and attacks, and players without Kiln should see it too.
+
+```csharp
+// Server, tick thread.
+c.Circle(CircleOrder.Of(altar) with { Radius = 40, Height = 25, HoldFire = true });   // no attacks while it circles
+c.FlyTo(perch);
+c.StopCircling();                                                             // back to its own ways
+```
+
+A server test had a raven circle a player; other creatures, and how one takes off, have not been tried. All fields:
+[Kiln.Creatures](https://frostdev.io/kiln/api/api/services/Kiln.Creatures.html).
 
 `CreatureStateEvent` and `CreatureTargetEvent` let you watch behaviour. They don't cancel.
 

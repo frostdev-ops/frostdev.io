@@ -3,7 +3,7 @@ title: "Join a modded server"
 nav: "Join a modded server"
 description: "What a modded server needs from your game, and how the launcher installs its modpack with your consent."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 This page is about the modpack a **server** offers when you join it. For packs your friends share with a link or a
@@ -46,6 +46,10 @@ How Kiln's handshake and mod check work: [Kiln.Network](/kiln/wiki/network).
 
 You see a message listing the missing mods, then the game's own "An update of the game is available" error. The game
 shows that for any refused login. The Kiln message says what's actually missing. Without Kiln you only get the game's error.
+
+New building or ground materials on a running server come in at its next start. Since 0.2.0-dev.33.42 a player refused
+until then should read that the server needs one more restart, and which mod it is for, and the server's log says
+`restart needed: ...`. Not seen in a real game yet.
 
 ## Install the server's modpack
 

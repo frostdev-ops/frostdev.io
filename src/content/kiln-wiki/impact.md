@@ -2,7 +2,7 @@
 title: "Impact programs"
 description: "Read the game's spell programs as text, clone and change them, write new ones, and call your own C#."
 status: "partial"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 > **Partly built.** Reading, writing, checking and cooking work for all of the game's programs. A heal-over-time buff
@@ -30,6 +30,10 @@ It reads your installed game, read-only. The [VS Code extension](/kiln/wiki/vsco
 
 Listings of the game's programs are game data: never commit or ship them. Ship a **recipe** instead: the program's GUID plus
 your edits. The cook applies them on the player's machine.
+
+Since 0.2.0-dev.33.42 the code you put into a clone can jump to the base program's positions (`@<pc>`) and to labels you
+name, and an edit can remove or replace a whole range of instructions. In an older recipe, `@<pc>` now means a position
+of the base program ([what else changed](https://frostdev.io/kiln/api/modding/impact.html)).
 
 ```
 MyMod/
