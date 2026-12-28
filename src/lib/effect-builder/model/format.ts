@@ -31,7 +31,7 @@ function effectText(effect: Effect, indent: string): string {
   return `{\n${parts.join(',\n')}\n${indent}}`;
 }
 
-export const SCHEMA = 'https://raw.githubusercontent.com/frostdev-ops/kiln/main/schema/kiln-blocks.schema.json';
+export const SCHEMA = 'https://raw.githubusercontent.com/Kiln-Team/kiln/main/schema/kiln-blocks.schema.json';
 
 /** A whole block file: the effects, and what else a mod puts beside them. */
 export function blockFile(effects: Record<string, Effect>, comment: string, more: Record<string, unknown> = {}): string {

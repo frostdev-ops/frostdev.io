@@ -1626,7 +1626,7 @@ test('requests UI: player text stays text, only https and issue links become lin
   assert.ok(host.textContent.includes(HOSTILE));
   assert.ok(!host.textContent.includes('Picked one'), 'Waiting for the owner is the default tab');
   const links = all(host).filter((n) => n.tagName === 'a').map((n) => n.attrs.href);
-  assert.deepEqual(links.sort(), ['https://frostdev.io/kiln', 'https://github.com/frostdev-ops/kiln/issues/12', 'https://github.com/frostdev-ops/kiln/issues/12', 'https://github.com/frostdev-ops/kiln/issues/13']);
+  assert.deepEqual(links.sort(), ['https://frostdev.io/kiln', 'https://github.com/Kiln-Team/kiln/issues/12', 'https://github.com/Kiln-Team/kiln/issues/12', 'https://github.com/Kiln-Team/kiln/issues/13']);
   assert.equal(all(host).filter((n) => n.tagName === 'a' && n.textContent === HOSTILE).length, 0, 'a where label that is not a GitHub issue is not a link');
   for (const a of all(host).filter((n) => n.tagName === 'a')) assert.equal(a.attrs.rel, 'noopener noreferrer');
   assert.ok(host.textContent.includes('[click](javascript:alert(1))'), 'a non-https link stays text');

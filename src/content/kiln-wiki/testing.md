@@ -2,7 +2,7 @@
 title: "Testing"
 description: "Tests that run inside the server with Kiln.Testing, and unit tests with no game under dotnet test with Kiln.TestKit."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-27"
 ---
 
 Kiln.Testing runs tests in a running server, on the tick thread, so they can touch game state. It's Kiln's take on Forge's GameTest.
@@ -10,6 +10,7 @@ Kiln.Testing runs tests in a running server, on the tick thread, so they can tou
 Add `Testing` to `KilnServices`, or use the `mod` template with `tests=true`:
 
 ```csharp
+using Kiln;
 using Kiln.Testing;
 using Assert = Kiln.Testing.Assert;
 
@@ -21,8 +22,7 @@ public sealed class MyTests
     [KilnTest(TimeoutSeconds = 10)]
     public async Task Happens_within_a_few_steps(TestContext t)
     {
-        StartIt();
-        await t.Until(() => Done, TimeSpan.FromSeconds(5), "it to finish");
+        await t.Until(() => Mods.IsLoaded("my-mod"), TimeSpan.FromSeconds(5), "the mod to load");
         await t.Ticks(3);
     }
 
@@ -61,7 +61,12 @@ Spawn creatures far away, use chests and villagers in the world, read values bef
 
 ## Guided checks in the game
 
+Put this method in your mod class and add `using Kiln.Testing;` at the top of the file.
+Your mod supplies `SpawnDummyInFrontOf`, `Hits` and `Despawn`.
+
 ```csharp
+using Kiln.Testing;
+
 [ClientCheck("blocks.frost-flash", "Frost flash on hit", Tags = [ClientCheckTags.Visual], Needs = ClientCheckNeeds.Hosted)]
 public async Task Frost_flash(CheckContext c)
 {
@@ -91,22 +96,39 @@ next to a failed assertion is counted as failed.
 own loader, steps it, runs console commands and joins fake players. Your `[KilnTest]` methods run there as xunit tests
 too.
 
+Run these commands from the folder containing the `MyMod` folder. The path after `--mod` is relative to the new test project.
+
 ```sh
-dotnet new kiln-unit-test -n MyMod.Tests --mod ../MyMod/MyMod.csproj
+dotnet new kiln-unit-test -n MyMod.Tests --mod ../MyMod/MyMod.csproj --feed "<feed>"
 dotnet test MyMod.Tests
 ```
 
+`<feed>` is the folder with Kiln's `.nupkg` files, `Kiln.TestKit` among them
+([what you need](/kiln/wiki/first-mod#what-you-need)). Without `--feed` the new project's `nuget.config` holds a
+placeholder and nothing can be restored until you put the folder there.
+
 ```csharp
-[Fact]
-public void The_mod_loads_and_sees_a_player()
+using Kiln;
+using Kiln.TestKit;
+using Xunit;
+
+public sealed class PlayerTests
 {
-    using var kiln = new KilnHarness();
-    var mod = kiln.Load<MyMod.MyModMod>();
-    kiln.Step();
-    Assert.True(mod.IsLoaded, mod.Error ?? kiln.DumpLogs());
-    kiln.Players.Join("Ada");
-    kiln.Step();
-    Assert.Equal(1, kiln.Run(() => Players.Count));
+    [Fact]
+    public void The_mod_loads_and_sees_a_player()
+    {
+        using var kiln = new KilnHarness();
+        var mod = kiln.Load<MyMod.MyModMod>();
+        kiln.Step();
+        Assert.True(mod.IsLoaded, mod.Error ?? kiln.DumpLogs());
+        kiln.Players.Join("Test player");
+        kiln.Step();
+        kiln.Run(() =>
+        {
+            if (!Capabilities.Is("kiln.players")) throw new InvalidOperationException("Players unavailable");
+            Assert.Equal(1, Players.Count);
+        });
+    }
 }
 ```
 
@@ -157,8 +179,14 @@ creature, give bait, call `Pets` and `Taming` through `kiln.Run`, and step until
 using var kiln = new KilnHarness();
 kiln.Step();
 var who = kiln.Pets.Join(HarnessPets.Character(1), new WorldPosition(10, 0, 10));          // a PlayerRef in the kit's world
-Assert.True(kiln.Run(() => Pets.Define(new PetDefinition { Id = "my-mod:wolf", Creature = "game:enemy_wildbeast_wolf" })).Ok);
-var t = kiln.Run(() => Pets.Grant(who, "my-mod:wolf", PetRequest.New()));
+var t = kiln.Run(() =>
+{
+    if (!Capabilities.Is("pets.definitions") || !Capabilities.Is("pets.records"))
+        throw new InvalidOperationException("Pet service unavailable");
+    var wolf = new PetDefinition { Id = "my-mod:wolf", Creature = "game:enemy_wildbeast_wolf" };
+    Assert.True(Pets.Define(wolf).Ok);
+    return Pets.Grant(who, "my-mod:wolf", PetRequest.New());
+});
 kiln.StepUntil(() => t.IsCompleted, maxSteps: 50);
 Assert.True(t.Result.Ok, t.Result.Reason);
 kiln.Pets.Down(t.Result.Pet!.Id);                                                           // the test makes a pet go down
@@ -169,6 +197,10 @@ the target and the bait. The kit keeps no walking and no save receipts, its tami
 exact costs (`ItemCosts`) have no fake yet: test those rules as plain functions and the flow on a test server. For registry edits,
 `kiln.Registry.RunReauthored` runs your pass as a re-author does, off the world tick, and `Refused` names a call Kiln would refuse whole
 ([Registries](/kiln/wiki/registries#testing)).
+
+New in 0.2.0-dev.33.23: `kiln.Combat.Revive` plays a friend's revive, `kiln.Combat.GiveUp` a respawn, and
+`kiln.AmmoList` stands in for the game's ammunition lists. Since 0.2.0-dev.33.40 pets and taming find their owner again
+when a fake player joins with that account.
 
 Not faked: the Shroud Forge's actions (`Gems.Socket`, `Unsocket`, `Upgrade`, `Recycle`, new in 0.2.0-dev.29.11) and
 production stations (`Stations`, new in 0.2.0-dev.29.14). Under the kit they answer unavailable, so test those in a server.

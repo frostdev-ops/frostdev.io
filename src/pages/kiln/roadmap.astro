@@ -35,7 +35,7 @@ const featureCount = (r: RoadmapRelease) => r.features.filter((f) => f.kind !== 
 const fixCount = (r: RoadmapRelease) => r.features.filter((f) => f.kind === 'fix').length;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const notesHref = (r: RoadmapRelease) =>
-  hasReleaseNotes(r.id) ? releaseNotesPath(r.id) : `https://github.com/frostdev-ops/kiln/releases/tag/v${r.version}`;
+  hasReleaseNotes(r.id) ? releaseNotesPath(r.id) : `https://github.com/Kiln-Team/kiln/releases/tag/v${r.version}`;
 const after = (r: RoadmapRelease) => milestones.filter((m) => m.after === r.version);
 // A milestone remains ahead of us when the release it follows has shipped.
 const afterReleased = milestones.filter((m) => releasedReleases.some((r) => r.version === m.after));
@@ -473,7 +473,7 @@ const totalItems =
         <button type="button" class="kh-btn-ghost" data-clear>Clear the filters</button>
       </div>
 
-      <p class="kiln-rm-foot">What works today, feature by feature, is on the wiki’s <a href="/kiln/wiki/status">status page</a>. Ideas and requests: <a href="https://github.com/frostdev-ops/kiln/issues">GitHub issues</a>.</p>
+      <p class="kiln-rm-foot">What works today, feature by feature, is on the wiki’s <a href="/kiln/wiki/status">status page</a>. Ideas and requests: <a href="https://github.com/Kiln-Team/kiln/issues">GitHub issues</a>.</p>
     </div>
   </div>
 </KilnLayout>

@@ -3,7 +3,7 @@ title: "A persistent bag, quiver or spellbook"
 nav: "Player storage"
 description: "Register a storage that belongs to each player and stays apart from the backpack: store and retrieve stacks, choose its filter and death rule, show it in the HUD's ammunition lists, and what happens when the mod is off."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.30.7 (mod API 0.2.16).** Registering, moving, saving and the death rules ran in Kiln's tests.
@@ -11,7 +11,7 @@ updated: "2026-12-19"
 A mod can give every player a storage of its own: a quiver, a spellbook, a satchel. It is not the backpack. The game's
 backpack screen never shows it, crafting does not use it, and it travels with the character through Kiln's character
 save. When the mod is off, what it holds waits under the same key. Thanks to **Fuzen777** for
-[#128](https://github.com/frostdev-ops/kiln/issues/128).
+[#128](https://github.com/Kiln-Team/kiln/issues/128).
 
 ## Register one
 
@@ -30,11 +30,15 @@ public override void OnLoad()
 
 Kiln puts your mod id in front of the key: a mod named `example-quiver` gets `example-quiver:quiver`. A key has 1 to 32
 lowercase letters, digits, `.`, `_` or `-`, and starts with a letter or digit. Changing the full key makes the old one an
-orphan, not an empty copy of the same save. A storage has 1 to 64 slots; one mod may register 8 storages, within a budget
-of 256 slots per player in total (each registration counts its slots rounded up to 8).
+orphan, not an empty copy of the same save. A storage has 1 to 64 slots; one mod may register 32 storages. All mods
+together have 1,024 slots per player and 128 storages (each storage counts its slots rounded up to 8). Before
+0.2.0-dev.33.9 the limits were 8 storages per mod and 256 slots per player.
 
 Registering does not mean a player's storage is ready. Wait for `PlayerStorageRestoredEvent`, or check `IsReady(player)`
 on each use. A mod registered after a player joined can still get that player's parked records back live.
+
+A character that was never saved has `PlayerStorageState.Waiting` until the first world save after it joins (since
+0.2.0-dev.33.26, usually within half a minute). Treat `Waiting` as "try again soon", not as empty.
 
 ## Read it and move things in and out
 
@@ -97,7 +101,7 @@ Log.Info(_ammo.ToString());   // "... shown", or why not here (a dedicated serve
   storage's.
 - On the server it takes the player's pick of a row (checked: the storage is theirs, the item is in it and is ammunition,
   at most 4 picks a second).
-- **Default pick vs. `Activate` vs. `InPlace`** ([#186](https://github.com/frostdev-ops/kiln/issues/186)): by default, picking a
+- **Default pick vs. `Activate` vs. `InPlace`** ([#186](https://github.com/Kiln-Team/kiln/issues/186)): by default, picking a
   row moves the stack out of the storage into the backpack and selects it there (nothing moves it back).
   `PlayerStorageAmmoOptions { Activate = true }` uses `PlayerStorage.Activate(player, index)` instead: it moves the stack
   into the backpack, equips it, then returns the stack it last activated for that slot if the remembered backpack cell

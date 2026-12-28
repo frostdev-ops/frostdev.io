@@ -94,7 +94,7 @@ Title only. Owner picks; launcher/UI lane.
 - 32.17: kiln#181 (bisdot). Navigation override.
 
 ## A shape nobody planned
-Something new, with **bold** and a [link](https://github.com/frostdev-ops/kiln/issues/9).
+Something new, with **bold** and a [link](https://github.com/Kiln-Team/kiln/issues/9).
 `;
 
 const MODIFIED = Date.parse('2026-12-03T19:00:00Z');
@@ -501,7 +501,7 @@ test('LOG_HEADING only matches genuine log digests and never hijacks bracket-tag
 test('status classification handles Dec 6-9 tag formats, precedence, later/parked, triage filters, and body fallbacks', () => {
   const md = `# Kiln request list
 
-## [NEW · 12-09 4:00 AM ET · GitHub frostdev-ops/kiln#236 (tester)] Full skill-tree control
+## [NEW · 12-09 4:00 AM ET · GitHub Kiln-Team/kiln#236 (tester)] Full skill-tree control
 - Waiting on owner pick for A vs B.
 
 ## [NEW · 12-09 9:18 AM ET · Nexus 301 #1000002 (tester)] Launcher: remember window position
@@ -687,7 +687,7 @@ Not routed to anyone yet; waiting on owner pick.
 test('applyDecisions round-trips cleanly across NEW, QUEUED owner picks, IDEA, OWNER PICKS, LATER, and PARKED formats', () => {
   const md = `# Kiln request list
 
-## [NEW · 12-09 4:00 AM ET · GitHub frostdev-ops/kiln#236 (tester)] Full skill-tree control
+## [NEW · 12-09 4:00 AM ET · GitHub Kiln-Team/kiln#236 (tester)] Full skill-tree control
 - Waiting on owner pick.
 
 ## [QUEUED · owner picks · 12-08 9:09 PM ET] Launcher GitHub update check
@@ -755,7 +755,7 @@ test('applyDecisions round-trips cleanly across NEW, QUEUED owner picks, IDEA, O
   const laterApproved = applyDecisions(md, [{ seq: 1, card: idOf('Secret stair'), decision: 'approve', at: t1 }], { modified: mod });
   assert.match(laterApproved.text, /^- \*\*\[OWNER GO via HQ 12-09 12:10 pm\]\*\* 12-08 5:47 AM ET, Pebble: Secret stair/m);
   const newApproved = applyDecisions(md, [{ seq: 1, card: idOf('Full skill-tree'), decision: 'approve', at: t1 }], { modified: mod });
-  assert.match(newApproved.text, /^## \[OWNER GO via HQ 12-09 12:10 pm\] \[was: NEW · 12-09 4:00 AM ET · GitHub frostdev-ops\/kiln#236 \(tester\)\] Full skill-tree control/m);
+  assert.match(newApproved.text, /^## \[OWNER GO via HQ 12-09 12:10 pm\] \[was: NEW · 12-09 4:00 AM ET · GitHub Kiln-Team\/kiln#236 \(tester\)\] Full skill-tree control/m);
   const queuedApproved = applyDecisions(md, [{ seq: 1, card: idOf('Launcher GitHub'), decision: 'approve', at: t1 }], { modified: mod });
   assert.match(queuedApproved.text, /^## \[OWNER GO via HQ 12-09 12:10 pm\] \[was: QUEUED · owner picks · 12-08 9:09 PM ET\] Launcher GitHub update check/m);
 

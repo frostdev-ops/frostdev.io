@@ -2,7 +2,7 @@
 title: "Impact programs"
 description: "Read the game's spell programs as text, clone and change them, write new ones, and call your own C#."
 status: "partial"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **Partly built.** Reading, writing, checking and cooking work for all of the game's programs. A heal-over-time buff
@@ -118,6 +118,13 @@ GameType? one = GameTypes.ByImpactName("float32");                     // keen::
 ```
 
 Capability `types.impact_names`.
+
+## How many programs fit
+
+Since 0.2.0-dev.33.40 Kiln can expand the game's list of 2,047 Impact programs when mods add spells or buffs.
+This has not been checked in a real game on a player's own PC. There is nothing to change in a mod. Where Kiln cannot make the list longer, `kiln.log` says
+once in a world how many programs were left out and whose, and Kiln Doctor names it too. A program registered when the
+list is full may start one server step later.
 
 ## Rules the checker enforces
 

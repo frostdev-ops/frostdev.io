@@ -255,4 +255,4 @@ station outputs and named chests, the lab also covered fills and a character's c
 charcoal while its queued logs stayed in place.
 
 The full guide is in Kiln's repository, `docs/kiln/services/stations.md`, on
-[GitHub](https://github.com/frostdev-ops/kiln).
+[GitHub](https://github.com/Kiln-Team/kiln).

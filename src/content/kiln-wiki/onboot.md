@@ -3,7 +3,7 @@ title: "OnBoot: content on the first start"
 nav: "OnBoot and boot mods"
 description: "Boot mods: statuses, effects, items, spells, talents and changes to the game's own data that are there before the game reads them, from the very first start."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.28 on dedicated servers, and since 0.2.0-dev.29 in a player's game too** (a world they host and a
@@ -123,17 +123,19 @@ var logs = boot.GameData.Read("item:Material_T1_Wood_Logs");    // also template
 The game hasn't loaded anything yet, so the answers come from the **boot snapshot**: a copy of those records that Kiln
 makes from the game's files. The launcher makes it when it starts the game with an enabled mod that has `"boot"`:
 half a minute to a minute and about 300 MB, once per game update. On a server you start yourself, run
-`kiln boot-snapshot --game <server folder>`.
+`kiln boot-snapshot --game <server folder>`. Since 0.2.0-dev.33.34, where there is no snapshot, Kiln answers from the
+game's own files instead, as on a rented server. Reading the files has not been seen in a real game yet.
 
 **Any resource** (0.2.0-dev.29.17). `names:resources/<qualified type name>` lists every resource of a type
 (`names:resources/keen::SceneResource`), and `resource:<GUID>/<type>/<part>` reads one of any type, not only items and
 templates. The snapshot holds them since 0.2.0-dev.29.17 (that is why it grew from about 200 MB); an older snapshot is
 made again once, at the next start through the launcher.
 
-- Without a snapshot of this game build, `mods.boot.game_data` is off and `Read` throws `KilnUnavailableException`.
-  A mod that can do without it checks `Capabilities.Is("mods.boot.game_data")` first and keeps its own defaults.
-- **Starting from Steam** makes no snapshot: it uses one that is there already. Start the game through the launcher
-  once, or run `kiln boot-snapshot`, for each game version.
+- When there is no snapshot of this game build and the files can't be read either (before 0.2.0-dev.33.34: whenever
+  there is no snapshot), `mods.boot.game_data` is off and `Read` throws `KilnUnavailableException`. A mod that can do
+  without it checks `Capabilities.Is("mods.boot.game_data")` first and keeps its own defaults.
+- **Starting from Steam** makes no snapshot: Kiln uses one that is there, else reads the game's files.
+- One record is at most 4 MiB, and one mod reads at most 16 MiB in all.
 - The snapshot shows the game's own values: not another loader's patches, and not resource patches (they are written
   later).
 

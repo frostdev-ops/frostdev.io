@@ -61,13 +61,13 @@ A file that is not there means the defaults apply. Kiln writes most of them the 
 | `rules.json` | what Creative and mods may give players: character flight, no-clip, free building and so on | [Server limits](/kiln/wiki/player-rules#server-limits) |
 | `rules/creative.json` | what Creative mode gives | [Creative mode](/kiln/wiki/player-rules#creative-mode) |
 | `permissions.json` | who may use which command | [Permissions](/kiln/wiki/permissions#permissionsjson) |
-| `locked-settings.json` | on a server or a world you host: the settings joined players cannot change | [Locked settings](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/server-locked-settings.md) |
-| `sync.json` | whether your game takes a server's settings while you play there | [Settings sync](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/sync.md) |
+| `locked-settings.json` | on a server or a world you host: the settings joined players cannot change | [Locked settings](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/server-locked-settings.md) |
+| `sync.json` | whether your game takes a server's settings while you play there | [Settings sync](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/sync.md) |
 | `keybinds.json` | the keys you changed in Kiln's menu | [Settings and keys](/kiln/wiki/kiln-menu#settings-and-keys) |
 | `menus-client.json`, `game-look-client.json`, `backdrop-client.json`, `ui-placement.json`, `_hud-layout.json` | how Kiln's menu, windows and the HUD look on your screen | [The look of Kiln's menus](/kiln/wiki/in-game#the-look-of-kilns-menus), [Arrange the HUD](/kiln/wiki/kiln-menu#arrange-the-hud) |
-| `native.json`, the `.schema` folder | which native mods are on, and what each setting is. Kiln and the launcher keep them: leave them alone | [Native mods](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/native-mods.md), [Kiln's config guide](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/config.md) |
+| `native.json`, the `.schema` folder | which native mods are on, and what each setting is. Kiln and the launcher keep them: leave them alone | [Native mods](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/native-mods.md), [Kiln's config guide](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/config.md) |
 
-A dedicated server has a few more: see [its settings](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/dedicated-servers.md#kilns-server-settings-kilnconfig).
+A dedicated server has a few more: see [its settings](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/dedicated-servers.md#kilns-server-settings-kilnconfig).
 
 A mod can also keep settings for each world. Those are in the world's own folder,
 `<game or server folder>/kiln/data/worlds/<world id>/config/`, never in the settings folder.
@@ -105,4 +105,4 @@ server's does, and yours does not count.
 | How Kiln itself starts (not a mod's settings) | `<game folder>/kiln/kiln.json`, read at the start of the game |
 
 For people who write mods: never build these paths yourself. See
-[profile.json in short](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/profiles.md#profilejson-in-short) and [Kiln's config guide](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/config.md).
+[profile.json in short](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/profiles.md#profilejson-in-short) and [Kiln's config guide](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/config.md).

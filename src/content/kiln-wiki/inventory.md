@@ -3,7 +3,7 @@ title: "Inventory transfers"
 nav: "Inventory transfers"
 description: "Move gear with its state, put items on and take them off, swap whole sets of gear, react to items a player received, replace one item, read and set container names, keep items out of quick stack or move all, and keep data on one item."
 status: "works"
-updated: "2026-12-19"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.20.** These APIs require the dev.20 runtime and MDK or newer.
@@ -24,7 +24,9 @@ await Items.QuickStack(player, chest);       // items the chest already holds
 await Items.MoveAll(chest, otherChest);      // every stack that fits
 ```
 
-Check `Items.MovesAvailable` first. `count: 0` means the whole stack. `MoveResult` reports `Done`, `Partial`, `NoRoom`,
+Check `Items.MovesAvailable` first. `count: 0` means the whole stack. Since 0.2.0-dev.33.29 one call can move any part
+of a stack (before, it stopped at 128). On a game build where Kiln cannot find the game's function for a chosen amount,
+one call still moves at most 128 of a part, and `Message` says so. `MoveResult` reports `Done`, `Partial`, `NoRoom`,
 `NotEnough`, `NoInventory`, `SlotChanged`, `Refused`, `Unavailable` or `Dropped`. Its `Changes` ledger lists the first 16
 changes, including source, destination, item, amount and gear entity; totals cover all changes.
 
@@ -158,6 +160,20 @@ move returns at once: `Ok` means queued, `ClientMove.State` turns `Sent` when th
 the server did. Item instances and move marks belong to the server, so a client read has none. Capabilities `items.client_reads`
 and `items.client_moves`. Credit to GreeneyeDS's Quick Deposit and Find for the reference.
 
+## Give an item
+
+```csharp
+if (!Items.Available) return;
+ItemsResult given = await Items.Give(player, "Token_SkillPoint", 2);
+if (given.Status == ItemsStatus.Unavailable) Log.Info("the game's items are not read yet: try again");
+else if (!given.Ok) Log.Warn(given.Reason ?? "could not give skill points");
+```
+
+- A give by name answers `Unavailable` while the game's items are not read yet: in the first seconds of a server's world,
+  and always in a game that joined a server (since 0.2.0-dev.33.35; before, it answered `UnknownItem`).
+- Since 0.2.0-dev.33.36 giving `Token_SkillPoint` to a player should give them skill points (not seen in a real game
+  yet). The item itself does nothing in any inventory, so a chest is refused and it is never dropped.
+
 ## Equip and unequip
 
 ```csharp
@@ -173,7 +189,7 @@ their own. `EquipResult` says what moved where, or why not; `EquipOptions.DryRun
 both.
 
 By default, `Items.Equip` with a slot of a [player storage](/kiln/wiki/player-storage) moves the stack into the backpack
-first and equips it there, without moving it back ([kiln#186](https://github.com/frostdev-ops/kiln/issues/186)).
+first and equips it there, without moving it back ([kiln#186](https://github.com/Kiln-Team/kiln/issues/186)).
 Since **0.2.0-dev.32.30** (mod API **0.2.51**, check `Items.InPlaceEquipsAvailable`), pass
 `new EquipOptions { InPlace = true }` to select `Generic`-kind items (`Arrow`, `Spell`, `FishingBait`, `RangedWeapon`)
 directly inside an owned player-storage cell or Generic player cell without touching the backpack (`Items.Unequip`
@@ -338,7 +354,7 @@ CostReceipt back = await ItemCosts.Refund(receipt, Guid.NewGuid());          // 
 - A receipt is **Committed**, **Refused** (nothing changed, with a reason) or **Uncertain** (a fault inside the game's change:
   whether it was paid is not known; it is never refunded).
 - Not promised: atomicity with anything else. A pet record or your own data is another store and is saved on its own.
-- A walkthrough (a blessing that costs three twigs, refunded if it fails) is `docs/kiln/modding/item-costs.md` in Kiln's repository, on [GitHub](https://github.com/frostdev-ops/kiln).
+- A walkthrough (a blessing that costs three twigs, refunded if it fails) is `docs/kiln/modding/item-costs.md` in Kiln's repository, on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## With shroudlink and with players
 

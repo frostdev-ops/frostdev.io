@@ -1,8 +1,299 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 40,
+  "count": 41,
   "releases": {
+    "dev-33-40": {
+      "version": "0.2.0-dev.33.40",
+      "id": "dev-33-40",
+      "short": "dev.33.40",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-27",
+      "title": "EMF mods on servers",
+      "summary": "A bug-fix patch for Kiln, the framework for Enshrouded mods. EMF mods can now be put on a server from the launcher, and all of a portrait pack's pictures should be drawn. Key hints from mods should show the key you really have to press. Servers with loot, pickup or spell mods should have less to do. Mod API 0.2.81, unchanged.",
+      "apiVersion": "0.2.81",
+      "apiUnchanged": true,
+      "changeCount": 17,
+      "sectionKinds": [
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Ui.GameHints",
+        "player.IsInCombat and PlayerStateId.HasAggro on a player's own game",
+        "Visual.Model on a ContainerBlock, and on a prop that starts from an animated item: when the m…",
+        "Building a mod packs every picture, model and sound your JSON files name,"
+      ],
+      "githubUrl": "https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.40",
+      "lead": [
+        "A bug-fix patch for Kiln, the framework for Enshrouded mods. EMF mods can now be put on a server from the launcher, and all of a portrait pack's pictures should be drawn. Key hints from mods should show the key you really have to press. Servers with loot, pickup or spell mods should have less to do. Mod API 0.2.81, unchanged.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "playing",
+          "kind": "other",
+          "title": "Playing",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "EMF portraits",
+                  "body": "a pack with more than 32 pictures should now show all of them. Before, only the first 32 were drawn in one start."
+                },
+                {
+                  "body": "**Key hints from mods** should show the key or controller button the mod really uses, also after you change it. When a key has no picture, only the text shows. Before, the hint could show the key of the game's own action instead. Reported by TerconTercon."
+                },
+                {
+                  "lead": "Loot from a wild creature",
+                  "body": "should no longer go missing when the creature has the same number as a summoned one that died shortly before."
+                },
+                {
+                  "lead": "Your look and key settings",
+                  "body": "when `kiln.json` can't be read at the start, a change you make in the menus is kept and saved as soon as the file can be read again. When another program holds `keybinds.json` for a moment, Kiln tries again for a tenth of a second before it uses the default keys."
+                },
+                {
+                  "lead": "Chests and other furniture from mods",
+                  "body": "that use the model of a plain item, such as a cabinet, should now show in the world and under the cursor. Before, they were most likely invisible. What is stored in chests you placed earlier stays."
+                },
+                {
+                  "body": "**Greeneye and Enshwick mods** should now start when Windows doesn't let your account list a folder above the game, for example a Steam library inside another person's user folder. Before, Kiln refused them with \"error 5\"."
+                },
+                {
+                  "body": "**A mod's settings window** (the Kiln menu's **Server** page) should no longer stay empty when you open it from the pause menu of an offline world. It says that the game is paused and which key opens the menu from the running game, and it fills by itself when the game goes on."
+                },
+                {
+                  "lead": "Very many spells and buffs from mods",
+                  "body": "should all work now. The game has room for about 1,475 effects of mods. Past that, spells and buffs did nothing, the game said nothing about it, and `kiln.log` filled up. Kiln now makes the room larger when your mods need it."
+                },
+                {
+                  "lead": "Going from one world into another",
+                  "body": "should leave nothing of the old one behind in Kiln's lists: item pictures that were still loading, changed bones of a player's body, and the limits on pet commands."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "An installation that was cut off",
+                  "body": "should no longer lock you out: you can start again without deleting a file. While one launcher or `kilnctl` installs or updates Kiln, a second one says that another is at work."
+                },
+                {
+                  "body": "**Kiln Doctor** now finds a line in `chain.ini` for a DLL next to the game that is gone, and switches it off when you say so. Before, you were told at every start that a mod did not load, and nothing in the launcher helped."
+                },
+                {
+                  "body": "**Deleting a profile** tells you the folder in which its settings are kept, and that your saves and mods stay."
+                },
+                {
+                  "lead": "\"Mod Manager Download\" links",
+                  "body": "an expired link is reported once, and a second link can start while the first one still loads. A download that failed is deleted."
+                },
+                {
+                  "body": "**7z files** with entries that would overwrite each other are refused before anything is unpacked. The other files you dropped with them still go in."
+                },
+                {
+                  "lead": "Changing a switch of a mod on the Config page",
+                  "body": "should no longer undo another change made at the same moment."
+                },
+                {
+                  "lead": "Modpacks",
+                  "body": "settings with a dot in their name, or written in another letter case, are merged correctly. Undoing an update checks its records first, and changes nothing if they are damaged. An update that is waiting survives a second try and a change to another profile."
+                },
+                {
+                  "lead": "The Mod Manager list, the deck editor and the rented server's panel",
+                  "body": "say why something can't be done, where they used to do nothing."
+                },
+                {
+                  "lead": "Mods that check GitHub for updates",
+                  "body": "keep getting them when the author renames the repository or moves it to another owner. Before, the check for such a mod failed."
+                },
+                {
+                  "lead": "Long sessions",
+                  "body": "the launcher no longer keeps every finished task in memory."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servers",
+          "kind": "other",
+          "title": "Servers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "EMF mods on a server",
+                  "body": "The launcher, `kilnctl` and the Docker image now put EMF mods into `emf/mods` on your own server or a rented one, alone, in a larger download or in a modpack. Before, they were left out without a word. A mod whose own file says it is off at first is switched on, unless you already decided that in its settings. EMF mods that you put there by hand stay as they are. One that you switched off, or that couldn't start, is no longer listed as needed by players."
+                },
+                {
+                  "lead": "What was left out",
+                  "body": "when a part of a download or modpack doesn't belong on a server, the launcher now lists it and says why."
+                },
+                {
+                  "body": "**When a creature dies,** a server with loot mods should have less to do for the next half minute. On a server of ours this took about 6 milliseconds, five times a second, and now takes under 4."
+                },
+                {
+                  "lead": "Pickup mods and spells aimed at the ground",
+                  "body": "should cost less server time while players walk around. Pickup mods took about 1 millisecond in every step of a server of ours."
+                },
+                {
+                  "body": "**A remote server's log** always shows the newest answer. The console no longer replaces what you typed while it was looking for the end of a command. After settings were saved only in part, the page shows what the server really has."
+                },
+                {
+                  "lead": "Servers and games under Wine or Proton with another tool's `dbghelp.dll` in the game folder",
+                  "body": "Kiln's C# mods should now start there. Before, .NET stopped with `0x8007013d`, because the file lacks functions that Wine takes from it. `kiln.log` and the support report name such a file."
+                },
+                {
+                  "lead": "Kiln's server characters on a server that already has players",
+                  "body": "the guide now has a ready setup that takes over what each character has. The built-in `fresh` profile starts everybody at level 1 there. It is in Kiln's docs, on the page \"Server characters\"."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "matenm found that EMF mods never arrived on servers. They also found and repaired the fault with the portraits, the one with the loot, and nearly all of those under \"Launcher\". Thanks to matenm and TerconTercon."
+            }
+          ]
+        },
+        {
+          "id": "for-mod-authors",
+          "kind": "authors",
+          "title": "For mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "`Ui.GameHints`",
+                  "body": "the key cap comes from your binding, for keyboard and controller. An entry that has no key for the device in use shows its label without a cap. If a game build doesn't have the place Kiln needs for this, `kiln.log` says so and the hint is drawn as before."
+                },
+                {
+                  "lead": "`player.IsInCombat` and `PlayerStateId.HasAggro` on a player's own game",
+                  "body": "should now be right for that player, and their events come. Until now both always said no there, also in the middle of a fight. On a server they were right already. `HasAggro` is on as soon as an enemy has noticed the player, `IsInCombat` from the first attack."
+                },
+                {
+                  "body": "**`Visual.Model` on a `ContainerBlock`,** and on a prop that starts from an animated item: when the model isn't skinned for the starter's animation, Kiln leaves that animation out, as it already did for stations. The model of a game chest with the same skeleton keeps its moving lid. For a skinned model of your own, set `Lid` with `OpenState` to keep it. A `DoorBlock` with a model of its own gets a warning: a game door needs its animation to open, so such a model most likely won't show."
+                },
+                {
+                  "lead": "Building a mod packs every picture, model and sound your JSON files name,",
+                  "body": "whatever folder it is in, and the PNGs in `textures/`. Before, a PNG outside a few folders was left out of the `.kiln` without a word, and its material was missing in the game. When a material's PNG doesn't exist, the build warns with the material's name and the path (`KILN049`)."
+                },
+                {
+                  "lead": "`KILN030`",
+                  "body": "blocks that need the running game no longer give a warning each. The build says it in one line."
+                },
+                {
+                  "body": "**Server windows** (`Kiln.Blocks`): nothing to change in your mod. A button pressed while the hosted world is paused reaches your `Submit` once when the world goes on, also when the player has closed the window. A window that waits longer than two seconds says that the server has not answered yet."
+                },
+                {
+                  "lead": "Your mod's spells and buffs",
+                  "body": "no longer share the game's 2,047 places for Impact programs with those of all other mods. There is nothing to change in your mod. Where Kiln can't make the list longer, `kiln.log` says once in a world how many programs were left out and whose. Kiln Doctor names it too. A program you register when the list is full may start one server step later."
+                },
+                {
+                  "lead": "`EntityDropsEvent`",
+                  "body": "nothing to change in your mod. When Kiln has to look at every container in the world again, `kiln.log` says why."
+                },
+                {
+                  "lead": "`ItemPickingUpEvent` and `Blocks.UseGroundAim`",
+                  "body": "nothing to change in your mod. Kiln now looks at what changed instead of at everything in every step."
+                },
+                {
+                  "lead": "EMF mods on servers",
+                  "body": "a mod for players only says `\"side\": \"client\"` in its `mod.json`; Kiln then leaves it off the server and says so. With `\"clients\": \"mod\"` the server's list of mods for players names it, and packs for players carry it."
+                },
+                {
+                  "lead": "EMF Lua",
+                  "body": "`emf.command` raises its errors in a way that can't hold up other mods. A pattern with a back-reference counts toward the script's time limit. The tables that Kiln's own objects share are locked again; since 33.39 a mod could change them for all others."
+                },
+                {
+                  "body": "**An early native plugin** with a long id or version is started, and its name is shortened in the log. Before, Kiln took back its rights after it had run."
+                },
+                {
+                  "body": "**`CreatureRef.Reset`** also reports a change when it lets go of a target that `PreferTarget` held without an end. Before, Kiln took such a hold for one that was already over."
+                },
+                {
+                  "body": "**Shield bars** over a mod's limit write a line to `kiln.log`."
+                },
+                {
+                  "lead": "`KilnHarness`",
+                  "body": "pets and taming find their owner again when a `FakePlayer` joins with that account."
+                },
+                {
+                  "lead": "The templates `kiln-creature` and `kiln-body`",
+                  "body": "only clear away creatures they made themselves."
+                },
+                {
+                  "body": "**Pack Studio** keeps the changes of two editors of one `kiln-pack.json`."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Everything here was tested without the game, and parts of it on a server of ours with test players. Nobody has seen these in a real game yet:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "the key hints on a player's own screen"
+                },
+                {
+                  "body": "the combat state on a player's own game"
+                },
+                {
+                  "body": "a portrait pack with more than 32 pictures"
+                },
+                {
+                  "body": "a server or game with a real tool's `dbghelp.dll` beside it (tried with stand-ins of ours)"
+                },
+                {
+                  "body": "a chest or other furniture with the model of a plain item"
+                },
+                {
+                  "body": "Greeneye and Enshwick mods with the game inside another person's user folder"
+                },
+                {
+                  "body": "the words of a mod's settings window while the game is paused"
+                },
+                {
+                  "body": "EMF mods that the launcher put on a real server or a rented one, and players who join it"
+                },
+                {
+                  "body": "more spells and buffs from mods than the game has room for, in a world on your own PC"
+                },
+                {
+                  "body": "the lower load on a server with many players"
+                },
+                {
+                  "body": "matenm's repairs, except for what tests without the game can show"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-39": {
       "version": "0.2.0-dev.33.39",
       "id": "dev-33-39",

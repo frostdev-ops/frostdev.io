@@ -120,7 +120,8 @@ test('a PNG that is damaged, too large or no PNG is refused', () => {
 });
 
 test('a small file that stands for gigabytes is stopped early', () => {
-  const few = (run) => { const start = performance.now(); run(); return performance.now() - start; };
+  // the work it takes, not the clock: on a busy machine the clock counts the waiting too
+  const few = (run) => { const start = process.cpuUsage(); run(); const used = process.cpuUsage(start); return (used.user + used.system) / 1000; };
   // 300 MB of nothing behind the header of a picture of 8 by 8
   const good = pngOf(8, 8, 6, 8, () => [1, 2, 3, 4]), bomb = deflateSync(new Uint8Array(300 << 20)), end = good.length - 12;
   const at = good.findIndex((_, i) => String.fromCharCode(...good.subarray(i, i + 4)) === 'IDAT') - 4;

@@ -3,7 +3,7 @@ title: "Map menus, markers and personal pins"
 nav: "Map and markers"
 description: "Add map actions with permission checks, draw session markers and read or change the local character's saved map pins."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Kiln provides the **framework for map mods**: players see nothing new until a mod uses it. `Kiln.Map` handles map views,
@@ -124,6 +124,33 @@ with a reason.
   shows the ones the game hides because the player has not found them (`Show`; do that only when the player asks).
   `MapGameMarkers.Current` lists the game's rows with a `DisplayName`, and since 0.2.0-dev.32.23 `Details` also gives each
   row's entity. Nothing is saved: when your rules go, the game's markers are back at the next step.
+
+## A minimap on the HUD
+
+Since 0.2.0-dev.33.3 `Map.DrawCanvas` draws the game's own map into a box on the HUD.
+`Map.LimitPan(bounds)` keeps the big map from scrolling past an area.
+Since 0.2.0-dev.33.17 you can set `Shape = MapCanvasShape.Round` for a circle (experimental `KILNX002`). Draw a ring over its stepped edge.
+
+```csharp
+// client: a 280 by 280 minimap, 600 metres across, centred on a position
+var p = position;
+MapCanvas minimap = Map.DrawCanvas(new MapCanvasView(
+    new MapWorldBounds(p.X - 300, p.Z - 300, p.X + 300, p.Z + 300),
+    new UiRect(1620, 20, 280, 280), "Minimap"));
+// minimap.Update(view) when the player moves; minimap.Dispose() to take it away. Reason says why it is not Ready.
+```
+
+See [Map views and pan limits](https://frostdev.io/kiln/api/modding/map-views-and-pan.html).
+
+## Ground heights
+
+Since 0.2.0-dev.33.17 a client mod can read the ground height in metres from the data the world map is drawn from
+(experimental, `KILNX002`), for relief shading or a height read-out. It is the world as the game ships it: no caves,
+building or terraforming.
+
+```csharp
+float? height = MapTerrain.HeightAt(position.X, position.Z);   // null where it can't tell
+```
 
 ## Session markers and labels
 

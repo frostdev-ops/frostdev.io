@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/frostdev-ops/kiln/main/schema/kiln-blocks.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Kiln-Team/kiln/main/schema/kiln-blocks.schema.json",
   "format": 1,
   // Flame Blade: made with Glimmer.
   "vfx": {

@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -21,7 +21,7 @@ For a Steam server on your PC, [Your first modded server](/kiln/wiki/first-modde
 | Docker, Compose, Unraid or Portainer | the container image (`registry.frostdev.io/kiln/server:latest`) | `docker compose up -d` ([Docker server](/kiln/wiki/docker-server)) |
 
 Downloads: the [download page](/kiln/download) has the server pack, `kilnctl`, the runtime zip and the systemd units,
-each with its size and SHA-256. They are also on every [Kiln release on GitHub](https://github.com/frostdev-ops/kiln/releases),
+each with its size and SHA-256. They are also on every [Kiln release on GitHub](https://github.com/Kiln-Team/kiln/releases),
 and the optional files on [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/301?tab=files). On Nexus the server pack
 is the optional file **Kiln server pack**; kilnctl is in **Kiln runtime (manual install)**.
 
@@ -107,8 +107,9 @@ Prefer Docker? See [Docker dedicated server](/kiln/wiki/docker-server) for a con
 On Linux the server runs under Wine. `kilnctl` does the whole job without Steam or a desktop: it installs the game with
 SteamCMD, makes the Wine prefix, installs Kiln, and runs the server.
 
-You need `steamcmd`, GE-Proton (in a Steam `compatibilitytools.d` folder) or your distro's wine, and Linux 6.14 or newer
-for `/dev/ntsync` (or set `require_ntsync = false` in the instance file).
+You need `steamcmd`, GE-Proton 11 (in a Steam `compatibilitytools.d` folder) or your distro's Wine 10 or newer, and
+Linux 6.14 or newer for `/dev/ntsync` (or set `require_ntsync = false` in the instance file). GE-Proton 10 can't run the game's current server, and under Wine
+9 a mod's long calculation can freeze the server.
 
 From the [download page](/kiln/download#servers), put `kilnctl` in `~/.local/bin` (on GitHub it's called
 `kilnctl-<version>-linux-x86_64`) and keep [`kiln-runtime-<version>.zip`](/kiln/download/runtime) somewhere. Then:
@@ -201,7 +202,7 @@ list.** The last kiln.log lines and the file in `kiln/state/` name the mods.
 | Chat commands (`/help` in game) | everywhere | admin rights: a user group in `enshrouded_server.json` that may kick and ban, or a rule in `kiln/config/permissions.json` ([Permissions](/kiln/wiki/permissions)) |
 | The console folder | everywhere, also over FTP | write access to `kiln/control/console/` |
 | `kilnctl cmd myserver <command>` | your own Linux server | kilnctl |
-| The Kiln Launcher's server pages | a server on the same PC, or a Linux server it reaches over SSH | the launcher ([Admin pages](/kiln/wiki/admin-pages)) |
+| The Kiln Launcher's server pages | a server on the same PC, a Linux server it reaches over SSH, or one linked through the [control port](/kiln/wiki/docker-server#control-port-manage-the-server-from-the-kiln-launcher) (since 0.2.0-dev.33.3) | the launcher ([Admin pages](/kiln/wiki/admin-pages)) |
 
 **The console folder.** Put a text file ending in `.cmd` into `kiln/control/console/`, one command per line (the
 leading `/` is optional, `//` starts a comment):
@@ -239,7 +240,7 @@ holding until the next restart.
 **NoClip is off until you allow it.** `/noclip` lets an admin fly through the ground and walls; set
 `"allowNoClip": true` in `kiln/config/rules.json` to allow it (edits apply within a second). See
 [NoClip](/kiln/wiki/player-rules#noclip). On a player's own game the config folder is often another one:
-[Where Kiln keeps your files](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md).
+[Where Kiln keeps your files](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/files.md).
 
 ## Mods on the server
 
@@ -248,7 +249,7 @@ holding until the next restart.
 | Kiln mod | `kiln/mods/<mod>/` (the folder with its `kiln.mod.json`), or one `kiln/mods/<id>.kiln` file ([mods as one `.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file), since 0.2.0-dev.32.23) |
 | Native Kiln mod | `kiln/native/<mod>/` |
 | EML or ShroudForge mod | `mods/<mod>/` ([EML and ShroudForge](/kiln/wiki/eml-shroudforge)) |
-| EMF mod | `emf/mods/<mod>/`, then `enabled=1` in `kiln/config/emf/<mod>.ini` ([EMF mods](/kiln/wiki/emf-mods)) |
+| EMF mod | `emf/mods/<mod>/`, then `enabled=1` in `kiln/config/emf/<mod>.ini`. Since 0.2.0-dev.33.40 the launcher, `kilnctl` and the Docker image can install them for you ([EMF mods on a server](/kiln/wiki/emf-mods#on-a-server)) |
 | Enshwick, Shroudtopia or Creative Mode mod | `mods/` ([More frameworks](/kiln/wiki/more-frameworks)) |
 | SET mod | `shrouded_engine_tweaks/mods/<mod>/` |
 | shroudlink mod | `shroudlink_mods/<name>.dll` |
@@ -416,7 +417,7 @@ Every Enshrouded update changes the server program. Kiln checks the build at eve
   build usually follows; then update Kiln (below). Kiln also leaves single features off on a build it has not measured,
   and kiln.log names each with its reason.
 
-Kiln is measured on dedicated server builds 27094742, 27054986 and 26430253.
+Kiln knows the dedicated server builds 27410843 (the current one), 27235125, 27094742, 27054986, 26430253 and 26404334.
 
 ### A start without Kiln's mods backs up the world first (0.2.0-dev.32.9)
 
@@ -461,10 +462,11 @@ and can be restored like any backup.
 ### The network receive budget (0.2.0-dev.32.9)
 
 The game handles every waiting incoming packet before it sends anything, so an overloaded server could stop sending for
-good: its packet pool stayed full until a restart. On the two server builds Kiln measured it on (27054986 and
-26430253), Kiln now ends that step after 512 packets or 25 ms, so acks and world updates go out. It does not empty a pool
-that is already full: kiln.log then warns "the game's network session looks stuck", and a restart is still the way out.
-`tick-stats.jsonl` has a `net` section with the packet pool use and the game's network error counts.
+good: its packet pool stayed full until a restart. Kiln supports a receive budget on dedicated server builds 26430253,
+27054986, 27094742, 27235125 and 27410843. Check the `net: session watch` line in `kiln.log` for `receive budget on`.
+When on, the budget ends a receive step after 512 packets or 25 ms so the server can send replies and world updates.
+It cannot empty a pool that is already full. If the log says "the game's network session looks stuck", restart the
+server. The `net` section in `tick-stats.jsonl` shows packet pool use and network errors.
 
 ### Busy servers with big modpacks (0.2.0-dev.32.24)
 
@@ -490,7 +492,8 @@ plan instead of the mods' current registry edits (`--clear` ends it), and, since
 ([Registries](/kiln/wiki/registries#other-loaders-packages-conflicts-and-effect-replay)). The launcher's Conflicts page shows both.
 
 On Linux, `kilnctl update myserver` stops the server, backs up the save, updates the game through SteamCMD, says
-whether Kiln knows the new build, and starts the server again.
+whether Kiln knows the new build, and restarts a server that was running. Since 0.2.0-dev.33.39 it should also restart
+that server after a failed update if the game files were unchanged. This has not been tried with a real failed download.
 
 ## Updating Kiln
 
@@ -515,7 +518,7 @@ With the server pack:
 1. Stop the server.
 2. Delete `dinput8.dll` and the `kiln` folder. To keep your mods' saved data, copy `kiln/data` (and `kiln/config` for
    their settings) somewhere first.
-3. Start the server. It runs vanilla; your savegame isn't touched.
+3. Start the server only if you are ready to play without mods. Saving the world can remove modded items and buildings.
 
 With kilnctl: `kilnctl bundle uninstall --dir ~/srv/enshrouded/myserver`. It removes Kiln's files and puts back
 whatever it replaced, byte for byte (another loader's `dinput8.dll` too). The `kiln` folder stays with your mods,

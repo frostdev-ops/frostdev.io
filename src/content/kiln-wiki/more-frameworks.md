@@ -3,7 +3,7 @@ title: "Greeneye, Enshwick, SET and more"
 nav: "More frameworks"
 description: "How Kiln runs mods for SET, Greeneye Loader, Creative Mode's Flame, Shroudtopia, Enshwick, shroudlink, Enshrouded ModLoader and Ember."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 Kiln has a part for each of these frameworks. All of them come with Kiln, so you don't install the framework. Each
@@ -73,6 +73,9 @@ Hollow Halls Progression.
   and Enshwick preserves top-level `settings.*` / `config.*`), parking any collided Library fallback runtime output instead
   of overwriting live settings.
 - **You don't need** Greeneye's `dbgcore.dll`.
+- **Dedicated servers** (since 0.2.0-dev.33.18): a mod whose `mod.json` says `"side": "both"` or `"server"` also runs on
+  a server. Add it on the launcher's server **Mods** page, or put its zip into a Docker server's mods folder. Not yet
+  seen on a running server.
 - **Updates.** Authors can add an [update source](/kiln/wiki/manifest#update-checks-updates) to the mod's root
   `mod.json`. The launcher uses a player's source override first. A folder containing only instructions and
   example settings, such as `greeneye/linux`, stays on disk without appearing as an installed mod.
@@ -138,15 +141,16 @@ Mods for Shroudtopia 0.1.1 and its Enshrouded 1.0 release: minimaps, first-perso
 
 ## Enshwick
 
-Enshwick mods of every kind: DLL mods, Luau mods (`main.luau`) and data packs (`pack.toml`), for Enshwick
-1.0.0-alpha.14 (bundled since dev.23).
+Enshwick mods of every kind: DLL mods, Luau mods (`main.luau`) and data packs (`pack.toml`), for Enshwick 1.0.0
+(since 0.2.0-dev.33.33). DLL mods built for one of Enshwick's alpha releases don't run on it until their author has
+built them again. Script mods and data packs aren't affected. `kiln.log` names each mod it skips.
 
 - **Folder:** `mods/<author.name>/`.
 - **You don't need Enshwick.** Kiln ships Enshwick's own loader, built from Enshwick's source, and starts it. Every
   Enshwick feature is Enshwick's own code: settings per world, the Mods screen, the server console command, the join
   check.
-- **Enshwick installed too:** your own copy wins. Kiln uses the loader in `mods/enshwick/` when it's there, and its own
-  copy only when it isn't (setting `"loader": "auto"` in `kiln/config/kiln-enshwick.json`). If Enshwick's
+- **Enshwick installed too:** your own copy wins, also an older one (`kiln.log` then warns). Kiln uses the loader in
+  `mods/enshwick/` when it's there, and its own copy only when it isn't (setting `"loader": "auto"` in `kiln/config/kiln-enshwick.json`). If Enshwick's
   `powrprof.dll` starts by itself, Kiln starts nothing, and since dev.22 it copies new profile mods into `mods/` for it.
   Enshwick's loader may see a mod that was copied while it was already running only from the next start.
 - **Linux and Steam Deck:** you don't need the `WINEDLLOVERRIDES=powrprof=n,b` launch option.
@@ -199,8 +203,9 @@ to AndyPimms for the loader and its documented SDK, which Kiln follows.
   and you don't run its `Install.cmd` for Kiln. Kiln places the mod in `Mods/EnshroudedModLoader/<id>/` in the game
   folder, where the loader reads its mods, and files a mod writes there (Belt Lantern's `characters/`) are kept across
   updates.
-- **Where:** in the game, with Enshrouded ModLoader 0.6.12 on its measured client build 26430625 only, in single player and when you host. Not on a dedicated server: these
-  mods have no server side, and players who join you need nothing.
+- **Where:** in the game, with Enshrouded ModLoader 0.6.12 on its measured client build 26430625 only, in single player
+  and when you host. That is an older version of the game, so on a newer one Kiln starts none of these mods. Not on a
+  dedicated server: these mods have no server side, and players who join you need nothing.
 - **When:** as with the loader, when a world of your own starts, once per game session and for one world. Another world
   needs a restart of Enshrouded, and joining another player's world with these mods on is refused with a message.
 - **A mod that can't start** keeps the world from starting, with a message box that names it: a world opened without

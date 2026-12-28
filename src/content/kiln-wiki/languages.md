@@ -3,7 +3,7 @@ title: "Kiln in your language"
 nav: "Languages"
 description: "Pick the launcher's and Kiln's in-game language (English, Simplified Chinese and nine more), help translate Kiln, give your own mod texts in several languages, follow Kiln's language in a mod, and read the game's own texts."
 status: "works"
-updated: "2026-12-06"
+updated: "2026-12-27"
 ---
 
 New in 0.2.0-dev.29.16. The Kiln Launcher and Kiln's own texts in the game (its menus, windows and messages) can be
@@ -11,7 +11,7 @@ translated. A text a translation doesn't have yet shows in English, so a transla
 
 **Simplified Chinese** (简体中文) is Kiln's first language besides English, since 0.2.0-dev.29.18: the whole launcher
 and all of Kiln's own texts in the game as they were then, translated by XiaoHuLi666 (XHL). Thank you, XiaoHuLi666! Messages that come
-from Kiln itself in the launcher (errors, task names) are still English.
+from Kiln itself in the launcher (errors, for example) are still English.
 
 **Nine more languages** since 0.2.0-dev.29.19: **Deutsch, Español, Français, Italiano, 日本語, 한국어, Polski, Português
 (Brasil) and Русский**, again the whole launcher and all of Kiln's own texts in the game as they were then. They are
@@ -20,20 +20,20 @@ what to look at first, and a comment there or a pull request is all it takes:
 
 | Language | Tag | Review issue |
 |---|---|---|
-| Deutsch (German) | `de` | [#90](https://github.com/frostdev-ops/kiln/issues/90) |
-| Русский (Russian) | `ru` | [#91](https://github.com/frostdev-ops/kiln/issues/91) |
-| Français (French) | `fr` | [#92](https://github.com/frostdev-ops/kiln/issues/92) |
-| Español (Spanish) | `es` | [#93](https://github.com/frostdev-ops/kiln/issues/93) |
-| Português (Brasil) (Brazilian Portuguese) | `pt-BR` | [#94](https://github.com/frostdev-ops/kiln/issues/94) |
-| 日本語 (Japanese) | `ja` | [#95](https://github.com/frostdev-ops/kiln/issues/95) |
-| Polski (Polish) | `pl` | [#96](https://github.com/frostdev-ops/kiln/issues/96) |
-| Italiano (Italian) | `it` | [#97](https://github.com/frostdev-ops/kiln/issues/97) |
-| 한국어 (Korean) | `ko` | [#98](https://github.com/frostdev-ops/kiln/issues/98) |
+| Deutsch (German) | `de` | [#90](https://github.com/Kiln-Team/kiln/issues/90) |
+| Русский (Russian) | `ru` | [#91](https://github.com/Kiln-Team/kiln/issues/91) |
+| Français (French) | `fr` | [#92](https://github.com/Kiln-Team/kiln/issues/92) |
+| Español (Spanish) | `es` | [#93](https://github.com/Kiln-Team/kiln/issues/93) |
+| Português (Brasil) (Brazilian Portuguese) | `pt-BR` | [#94](https://github.com/Kiln-Team/kiln/issues/94) |
+| 日本語 (Japanese) | `ja` | [#95](https://github.com/Kiln-Team/kiln/issues/95) |
+| Polski (Polish) | `pl` | [#96](https://github.com/Kiln-Team/kiln/issues/96) |
+| Italiano (Italian) | `it` | [#97](https://github.com/Kiln-Team/kiln/issues/97) |
+| 한국어 (Korean) | `ko` | [#98](https://github.com/Kiln-Team/kiln/issues/98) |
 
 You choose them as Simplified Chinese, below. Russian and Polish plurals read right in the game since 0.2.0-dev.29.19.
 
-**Italian and Polish are complete** (since 0.2.0-dev.32.25). The launcher and the in-game Kiln menu are now fully
-translated into both, with every text that was added since the first translation. The existing translations were also
+**Italian and Polish were brought up to date** in 0.2.0-dev.32.25: the launcher and the in-game Kiln menu were then
+fully translated into both. Texts added since then show in English until someone translates them. The translations were also
 checked against the game's own Italian and Polish texts, so Kiln now uses the game's words for the Shroud, gliders,
 chests, workstations, skills, character classes, attributes and the world settings, and texts whose English had changed
 since they were translated were fixed. They are still machine translations: a native speaker's review is welcome.
@@ -44,7 +44,7 @@ parts.
 
 ## Choose a language
 
-In the launcher, **Settings > Language**:
+In the launcher, **Settings > General > Language**:
 
 - **Launcher:** the launcher's own language. **System** (the default) follows your computer's, so a Chinese or German
   system gets the launcher in Chinese or German. Dates and numbers follow the language. On a Steam Deck, Deck mode's **Settings** has a
@@ -52,7 +52,7 @@ In the launcher, **Settings > Language**:
 - **Kiln in game:** Kiln's texts in the game. **Same as the game** (the default) follows the game's text language,
   and changes with it. Pick a language to force it, for example Chinese or French menus in an English game.
 
-In the game, **Mods > Kiln settings > Language** (under Look) sets the same, and a change shows at once. Both write
+In the game, **Settings > Kiln > Language** in the Kiln menu (**Insert**) sets the same, and a change shows at once. Both write
 `"ui": {"language": "auto"}` in `kiln/kiln.json` (`auto`, or a tag such as `"zh-CN"`).
 
 Mods' own texts follow the game's language, whatever Kiln's is.
@@ -72,7 +72,7 @@ game's fonts now, for Kiln's texts and a mod's.
 | The launcher | `launcher/src/i18n/en.json` | `launcher/src/i18n/<language>.json` |
 | Kiln in the game | `runtime/locales/en.json` | `runtime/locales/<language>.json` |
 
-Both are in Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln). Name the file by its language tag:
+Both are in Kiln's repository on [GitHub](https://github.com/Kiln-Team/kiln). Name the file by its language tag:
 `zh-CN.json`, `zh-TW.json`, `de.json`, `pt-BR.json`. A main language (`de.json`) serves all its regions; a regional
 file wins for its region.
 
@@ -88,11 +88,12 @@ file wins for its region.
 
 ### Try it
 
-- **Launcher:** Settings > Language shows the folder for "Your translation files" (`locales` in the launcher's data
-  folder). Put your file there, press reload next to it, and choose your language. Your file wins over a built-in one of
+- **Launcher:** under **Settings > General > Language**, **More** on the **Launcher** row shows the folder for "Your
+  translation files" (`locales` in the launcher's data folder). Put your file there, press reload next to it, and choose
+  your language. Your file wins over a built-in one of
   the same language. A broken file is named there with what is wrong.
-- **In the game:** put the file in the game folder's `kiln/locales/`, then choose it under **Mods > Kiln settings >
-  Language** or in the launcher.
+- **In the game:** put the file in the game folder's `kiln/locales/`, then choose it under **Settings > Kiln >
+  Language** in the Kiln menu, or in the launcher.
 - With the repository checked out, `bun scripts/i18n-check.ts path/to/zh-CN.json` (from `launcher/`) lists unknown
   keys, wrong placeholders and what is still untranslated. Since 0.2.0-dev.29.18 it, and Kiln's tests, also refuse
   number formats that differ from English, markup, links, invisible characters, and confirm words with a space in them.
@@ -149,4 +150,4 @@ if (Content.TextAvailable)                       // false on a dedicated server
 - Native plugins get `text` and `text_info` in `kiln_content.h`.
 
 The translators' guides are in Kiln's repository, `docs/kiln/translating.md` and `docs/kiln/translating-game.md`, on
-[GitHub](https://github.com/frostdev-ops/kiln).
+[GitHub](https://github.com/Kiln-Team/kiln).

@@ -3,7 +3,7 @@ title: "Damage and attack speed"
 nav: "Damage and speed"
 description: "Read the parts of a landed hit, change its final damage and crit flag, and set action speed by player and weapon category."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 **Since 0.2.0-dev.32.9, mod API 0.2.37.** Add `Combat` to `KilnServices` and declare
@@ -45,6 +45,45 @@ with rounding that keeps the total exact; unknown proportions go to `Unattribute
 These are pending-hit points, not health lost after overkill or a later guard.
 
 Every zone-spell tick that lands raises `EntityHurtEvent`, not just the first. Blizzard's repeated damage is included.
+
+A blow that you cancel comes again in every step it lasts. Since 0.2.0-dev.33.31 `EntityHurtEvent.IsRepeat` marks those,
+so ask it before you count a blow, play a sound or take a cost. To end a blow instead, set `Amount` to 0 and don't cancel.
+On your own creature with `hitShapes`, `HitShapeName` and `HitShapeDamageFactor` say which part was hit
+(see [a creature with its own model](/kiln/wiki/creatures#a-creature-with-its-own-model)).
+
+## Hit with one damage kind
+
+Since 0.2.0-dev.33.23 (mod API 0.2.71) `Combat.DamageOfKind` deals the game's own hit of one kind, not Kiln's true
+damage. The target's resistance applies, and its armour where the game armours that kind (not poison or lightning).
+The game should show the damage number and handle kill credit and hit events as usual. Kiln's tests checked
+the calculation offline. The result against an armoured target has not been checked in a real game.
+
+```csharp
+if (!Capabilities.Is("kiln.combat")) return;
+HitResult hit = await Combat.DamageOfKind(target, 40, DamageType.Fire, attacker,
+    new DamageOptions { Blockable = true });      // Blockable and BlockFrom: since 0.2.0-dev.33.31
+if (hit.Blocked) Log.Info("they blocked it");
+```
+
+In a block, damage can also take a share of the target's maximum health, with a cap and its own numbers for elites and
+bosses: `"damage": { "poison": 6, "maxHealthShare": { "poison": 0.02 }, "maxHealthCap": 80, "boss": { "maxHealthCap": 40 } }`.
+A spell's or a weapon's own item damage can't take a share. See
+[blocks](https://frostdev.io/kiln/api/modding/blocks.html).
+
+## Downed players and revives
+
+Since 0.2.0-dev.33.23 `Players.IsDowned(player)` says whether a player is down, and `Players.Revive` stands them up with the
+game's own revive. `PlayerDownedEvent`, `PlayerRevivedEvent` and `PlayerGaveUpEvent` report it. In a block, the effect
+`"revives": { "health": 0.5 }` should revive the downed players it reaches. A revive from a mod has not been checked
+in a real game yet.
+
+```csharp
+if (Capabilities.Is(Players.ReviveCapability) && Players.IsDowned(friend))
+{
+    PlayerReviveResult r = await Players.Revive(friend, 0.5f, reviver: helper);   // half health
+    if (!r.Ok) Log.Info(r.Reason ?? "not revived");
+}
+```
 
 ## Landed hits and heals: `EntityDamagedEvent` and `EntityHealEvent`
 
@@ -99,6 +138,8 @@ that weapon's `GameComboSpeed`: its `Factor`, swing times and skill nodes. It is
 not a record to construct or deconstruct. The result can be null for a weapon with no light-attack combo.
 
 ## Limits
+
+`Combat.SetInvulnerable` on a player stays with that player number until your mod ends it. End it when the player leaves.
 
 High melee speeds need care: above 2× Kiln can fill gaps between sampled swing poses on the server. Speeds above about
 3–5× on busy servers are untested.

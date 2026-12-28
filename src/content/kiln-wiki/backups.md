@@ -3,10 +3,10 @@ title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
 status: "works"
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
-**A modded world loaded without Kiln's mods loses the blocks and items those mods added when the game saves.**
+**Saving a modded world without its mods can permanently remove the blocks and items they added.**
 The game has no template for them without the mod. A backup lets you recover; it does not make that start safe.
 
 ## An unverified game version
@@ -34,18 +34,32 @@ The policy is separate for client and server, in `kiln/kiln.json`:
 Since 0.2.0-dev.32.8, the launcher warns and backs up before starts where Kiln's mods are or may be off:
 **Vanilla**, **Without mods**, an unverified build under `verified-only`, and a start that may ask the question.
 
+The launcher's backup is on by default. Since 0.2.0-dev.33.2 you can turn off **Back up saves before Play when mods
+change** under **Settings**, **Game & Kiln**, **Games**. If you turn it off, keep a backup of your own.
+
 The copy holds your saves **and Kiln's own records of each world**. On the **Saves** page, press **Backups** at the top to jump to the list and look for
 **before a start without mods** or **before an unverified start**. If the backup fails, the game does not start.
 The oldest recovery backup marked as a start without mods is kept until you delete it. Kiln copies the saves;
 it does not rewrite the game's save files to make this backup.
 
-**From Steam's Play button, Kiln backs up first too** (since 0.2.0-dev.32.14). The first time a game version Kiln does
-not know starts, Kiln copies your saves and Kiln's records of your worlds before any mod runs and before the in-game
-question, however the game was started. The question then says where the copy is: `kiln/backups/new-build/` in the
-game folder. In the **Backups** box on the **Saves** page it shows as **before a new game version**. This happens once per game version, so
-a later Steam start of that version has no backup before the question. Kiln keeps the newest 3, and skips a copy
-bigger than 4 GiB or one that would leave less than 2 GiB free (kiln.log says so). For a modded world, keep its mods
-on, or wait for a Kiln update that verifies the game version.
+**A new game version** (since 0.2.0-dev.32.14). The first time Kiln sees a game version it has not verified, it
+tries to copy your saves and Kiln's world records before any mod runs or the in-game question appears. This also
+applies when you start from Steam. If Kiln made the copy, the question gives its location under
+`kiln/backups/new-build/` in the game folder. Look for **before a new game version** on **Saves**, **Backups**.
+Kiln keeps the newest three such copies by default. It does not make a new one each time you start that version.
+
+**A missing mod** (since 0.2.0-dev.33.23). If your world has chests or other things placed by a mod that is missing,
+disabled or failed to load, Kiln tries to copy the world before its first save. The same applies if Kiln refused one
+of the mod's blocks. Check `kiln.log` or **Doctor** for the missing mod and either the copy's location or an error.
+To recover, install the mod again and restore the copy from **Backups** on **Saves** or on the server's **Backups**
+page. This has only been tested offline.
+
+Both copies are separate from the launcher's Play backup. Kiln skips them if `new_build_backup.enabled` is false in
+`kiln/kiln.json`, the copy would exceed the size limit (4 GiB by default), or it would leave less than 2 GiB free.
+Check that you have a backup before you risk a modded world.
+
+**Items in chests** (since 0.2.0-dev.33.30). Items from a mod you switched off should now stay in the chests of worlds
+you host. They show as "[Missing: ...]" and come back when you switch the mod on again. Not yet seen in a real game.
 
 A start with **Without mods** also puts the game's clean data files back first, when Kiln or ShroudForge can prove that
 their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, not your saves, and it is not a backup. See
@@ -65,7 +79,7 @@ optional note, freeing up save slots without losing old runs:
 - **Restore** puts an archived world or character back into any free or occupied slot (automatically backing up anything
   it replaces first, and reminding you to keep local files if Steam Cloud prompts).
 
-If you use multiple mod sets, profiles can also opt into isolated per-profile saves under **Settings > Profiles**
+If you use multiple mod sets, profiles can also opt into isolated per-profile saves under **Settings** → **Mods & profiles** → **Profiles**
 ([Profiles and mods](/kiln/wiki/profiles#profiles)).
 
 ## Dedicated servers: backups before mods are off
@@ -86,8 +100,12 @@ save and set of world records reuse the newest copy, so a restart loop does not 
 
 If copying fails, the server does not start. `kilnctl run` exits 1 and kilnctl's systemd unit does not restart it.
 Read the log, make space or fix the backup folder, or restore a start with mods. A host's panel or a server executable
-started directly makes **no Kiln backup** this way. Since 0.2.0-dev.32.14 the first start of a game version Kiln does
-not know still copies the world to `kiln/backups/new-build/` in the server folder, however the server was started.
+started directly makes **no Kiln backup** this way. If Kiln itself loads, it can still make the separate
+[new game version or missing mod copies](#your-game-launcher-backups) in `kiln/backups/new-build/` in the server folder.
 
 Stop the server before restoring. On its **Backups** page choose the copy marked **before mods off**. The launcher checks
 the files, backs up what it replaces, and restores the save and Kiln records together. Start with mods again.
+
+Since 0.2.0-dev.33.29, Kiln unpacks a server archive before it replaces the live files. If a restore is interrupted,
+start through Kiln so it can check the files before opening the world. Since 0.2.0-dev.33.31 you can also restore
+the previous files from a `before-restore-...` folder on the **Backups** list.

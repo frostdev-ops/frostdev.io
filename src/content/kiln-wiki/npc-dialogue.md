@@ -122,6 +122,6 @@ _ = Npcs.Topics(npc).Set(new NpcTopic("feed", "Here, have some bread.")
   and topics, and a pick of a topic.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/npc-dialogue.md` (a walkthrough first) and `docs/kiln/services/npc-speech.md` (the contract and
-every limit), on [GitHub](https://github.com/frostdev-ops/kiln). The complete example is `HungryCrafter` there (`/hunger starve` and `/hunger feed`): hungry NPCs complain, their menus open
+every limit), on [GitHub](https://github.com/Kiln-Team/kiln). The complete example is `HungryCrafter` there (`/hunger starve` and `/hunger feed`): hungry NPCs complain, their menus open
 with a plea, and a topic feeds them. It was asked for by Marshall (Ryrin) for survival add-ons.
 Related: [Friendly NPCs](/kiln/wiki/npcs), [Quests and dialogue](/kiln/wiki/quests), [Multiplayer](/kiln/wiki/multiplayer).

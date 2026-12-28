@@ -1,7 +1,7 @@
 ---
 title: "Your first mod in 5 minutes"
 description: "Install Kiln, make a small Wood Logs mod with a preset and check its load order in Enshrouded before opening a world."
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
 Start with Enshrouded installed in Steam and the game closed. You'll make a mod that lets Wood Logs stack to 1,000. You can check that Kiln loaded it without opening a world.
@@ -29,7 +29,7 @@ When you try other people's mods, download only from sources you trust. A mod ca
 
 ## See it in the game
 
-1. On the launcher's **Play** page, use **Add mods** to pick the ZIP. Camp Logs appears in the list.
+1. On the launcher's **Play** page, use **Add** to pick the ZIP. Camp Logs appears in the list.
 2. Check the icon beside Camp Logs. New mods are on by default. If the icon is dim, click it to switch the mod on.
 3. Press **Play**. Wait for Enshrouded's main menu.
 4. Choose **Mods**. Find Camp Logs in Kiln's **Mods** section.

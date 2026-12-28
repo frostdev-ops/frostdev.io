@@ -79,7 +79,7 @@ test('a release folder gives the fields /kiln reads, the file list, sizes and ha
     runtime: 'runtime/kiln-runtime-0.2.0-dev.22.zip',
     sums: 'SHA256SUMS',
   });
-  assert.equal(data.github, 'https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.22');
+  assert.equal(data.github, 'https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.22');
   assert.equal(data.nexus, 'https://www.nexusmods.com/enshrouded/mods/301');
   assert.deepEqual(data.groups.map((group) => group.id), ['launcher', 'servers', 'manual', 'authors', 'source']);
   const setup = find(data, data.files.windows);

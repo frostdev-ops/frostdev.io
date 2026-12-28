@@ -2,7 +2,7 @@
 title: "Data packs"
 description: "Change items, recipes, loot and drops with JSON in your mod. They apply at world load and come off with the mod."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-27"
 ---
 
 [Data pack or code?](/kiln/wiki/data-pack-or-code) compares edits to game data with changes that need C#.
@@ -59,6 +59,8 @@ A recipe with `"unlock": "always"` appears in the game's crafting list only afte
 ingredients in that world. That is the game's rule. Use another unlock, such as a talent, NPC or quest, if players need
 the recipe from the start.
 
+New recipes show in the game's crafting list after the game's own, in the order of your list (since 0.2.0-dev.33.19).
+
 The same files hold [game data](/kiln/wiki/game-data) and [new items](/kiln/wiki/new-items). Since **0.2.0-dev.32.30**
 (#198), template clones also support `"copyComponents"`, `"growArrays"` and forward references across `"templates.add"`,
 `"drops"` `"add"` entries support `"fields": { "entries": [...] }` while `"alter"` entries support
@@ -113,6 +115,11 @@ original value:
 | `{"min": 1, "max": 9999}` | keep within limits |
 | `{"raiseOnly": true}` | only ever raise it |
 | `{"set": 5}` | set it |
+
+A field that points to something else (a model, a template, a perk) takes `"item:<name>"`, a GUID or `"none"`. On a game
+item that needs `"@refs": true` in the rule. Since 0.2.0-dev.33.33 a target Kiln can't find is written all the same, with
+a warning in `kiln.log` that names the mod, the file and the rule, so read the log. Be careful with UI images: the game
+stops when it draws one that doesn't exist.
 
 ## A recipe's water
 
@@ -199,7 +206,7 @@ a file's values through that mapping **where it gives the same bytes**. At every
 registry's copy only when the two are identical; otherwise the old way, with the reason in `kiln/state/registry.json`
 (`frontEnds`). Nothing changes in your file or in the game. A registry edit of the same field still wins over the file. The `gear`
 section stays a data pack on purpose: one registry edit per gear key doesn't always mean what the rule means. `lootRarityRates` is
-still refused: use [`lootRules`](/kiln/wiki/loot-rules). A walkthrough (a mod of one manifest and one data file) is `docs/kiln/modding/gear-rules.md` in Kiln's repository, on [GitHub](https://github.com/frostdev-ops/kiln).
+still refused: use [`lootRules`](/kiln/wiki/loot-rules). A walkthrough (a mod of one manifest and one data file) is `docs/kiln/modding/gear-rules.md` in Kiln's repository, on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## When two mods disagree
 

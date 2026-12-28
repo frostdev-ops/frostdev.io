@@ -209,4 +209,4 @@ Essence VII paid from the Magic chests and none in the backpack; refused when th
 recycled; and offers withdrawn, leaving the player's own gems.
 
 The full guides are in Kiln's repository, `docs/kiln/services/gems.md` (with `gems-new.md`, `gems-forge.md` and
-`gems-sockets.md`) and `docs/kiln/ui-gemforge.md`, on [GitHub](https://github.com/frostdev-ops/kiln).
+`gems-sockets.md`) and `docs/kiln/ui-gemforge.md`, on [GitHub](https://github.com/Kiln-Team/kiln).

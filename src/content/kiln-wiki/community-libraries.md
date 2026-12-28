@@ -37,9 +37,9 @@ client that uses them. A server-only library does not require every guest to ins
 
 ## Try the Shop example
 
-Use .NET 10, Python 3 and the [33.8 release](https://github.com/frostdev-ops/kiln/releases/tag/v0.2.0-dev.33.8).
+Use .NET 10, Python 3 and the [33.8 release](https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.8).
 Put the matching `Kiln.Api`, `Kiln.Sdk`, `Kiln.TestKit` and `Kiln.Templates` NuGet packages in a folder named
-`sdk`. Extract the [library examples ZIP](https://github.com/frostdev-ops/kiln/releases/download/v0.2.0-dev.33.8/kiln-library-examples-0.2.0-dev.33.8.zip)
+`sdk`. Extract the [library examples ZIP](https://github.com/Kiln-Team/kiln/releases/download/v0.2.0-dev.33.8/kiln-library-examples-0.2.0-dev.33.8.zip)
 beside it. You should see `examples/selection.py` and `sdk/` under the same parent.
 In Bash, start in that parent folder and choose a fresh output directory.
 

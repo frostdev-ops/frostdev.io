@@ -235,4 +235,4 @@ kiln.Entities.BusyWrites = 1;                                        // the next
 - How long a write holds the gate on native Windows under load has not been measured yet.
 
 The reference is in Kiln's repository, `docs/kiln/services/world.md` ("World reads from task threads" and "World writes
-from task threads"), with the guide in `docs/kiln/modding/tasks.md`, on [GitHub](https://github.com/frostdev-ops/kiln).
+from task threads"), with the guide in `docs/kiln/modding/tasks.md`, on [GitHub](https://github.com/Kiln-Team/kiln).

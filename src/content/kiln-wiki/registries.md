@@ -3,12 +3,12 @@ title: "Registries: game data by stable names"
 nav: "Registries"
 description: "Edit items, recipes, loot, drops and balance through names Kiln supplies and keeps stable across game updates: entry points, transactions, adding and hiding entries, how mods stack, and what is still refused."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
-> **Since 0.2.0-dev.31 (mod API 0.2.17); more registries, views and `Registries.Reauthor` since
-> 0.2.0-dev.32 (mod API 0.2.33).** The registry types carry the diagnostic `KILNX031` and may change in any
-> release until each registry is marked stable; at API 1.0.0 the stable ones are frozen (additive only).
+> Registries first appeared in 0.2.0-dev.31 (mod API 0.2.17).
+> Since 0.2.0-dev.32 (mod API 0.2.33) there are more registries, views and `Registries.Reauthor`.
+> The registry types carry the diagnostic `KILNX031` and may change in any release.
 
 A registry is a piece of the game's data under names Kiln gives it. You edit `items.maxStack` of
 `game:material_t1_wood_logs`, never a game function, a field path or an address. Kiln maps each field onto the game for
@@ -82,7 +82,7 @@ public sealed class Stacks : Mod
 **`Registries` since dev.32.** The entry class was `Registry` in dev.31, which is also the name of its namespace, so code inside a
 `Kiln.*` namespace needed an alias (`using DataRegistry = Kiln.Registry.Registry;`). Dev.32 names it `Registries`, with the same
 members. A mod built for dev.31 keeps building and running: `Registry` is still there, marked obsolete (a warning that names
-`Registries`), and it goes no earlier than 1.0. The loot field `ItemLootEntry.FixedRarity` has the same treatment: the new name is
+`Registries`). The loot field `ItemLootEntry.FixedRarity` has the same treatment: the new name is
 `Rarity` (a `RegistryRarity?`, null for none). The creature kind and an arsenal's attack element are `RegistryCreatureKind` and
 `RegistryArsenalAttack`, so a file with `using Kiln;` and `using Kiln.Registry;` can name them. `RegistryContext`, `RegistryEntryPoint` and `RegistryPhase` live in namespace `Kiln`
 with `Mod.OnRegistry`; the typed data (entries, the stage) is `Kiln.Registry`'s.
@@ -204,7 +204,7 @@ if (context.EntryPoint == RegistryEntryPoint.GameStart)
 ## A drop table of your own, for a custom crop
 
 New in 0.2.0-dev.32.25 (mod API 0.2.49, capability `registry.drops.add`, experimental `KILNX031`; asked for in
-[kiln#198](https://github.com/frostdev-ops/kiln/issues/198)). `Drops.AddLike(id, like, configure)` adds a **copy of a game
+[kiln#198](https://github.com/Kiln-Team/kiln/issues/198)). `Drops.AddLike(id, like, configure)` adds a **copy of a game
 drop table under your mod's id**, at GameStart. The game's table never changes: the copy starts with its stacks, and you edit
 them like any table's (counts, chances, weights, appended stacks), in `configure` or in a later stage.
 

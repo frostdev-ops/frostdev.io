@@ -36,7 +36,7 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { upsertReleaseNotesFromFolder } from './kiln-release-notes.mjs';
 
-export const GITHUB_RELEASES = 'https://github.com/frostdev-ops/kiln/releases/tag/';
+export const GITHUB_RELEASES = 'https://github.com/Kiln-Team/kiln/releases/tag/';
 export const NEXUS_PAGE = 'https://www.nexusmods.com/enshrouded/mods/301';
 const SITE_DATA = fileURLToPath(new URL('../src/data/kilnRelease.json', import.meta.url));
 const EXCLUDED_DIRS = new Set(['nexus', 'updates']);

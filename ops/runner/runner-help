@@ -34,8 +34,8 @@ runner-lab build installs labbot-test, policy any, local labPort 26700.
 Use Python from the checkout per tools/lab/README.md; no Steam client bot/login.
 
 Other branch/PR later (as data, not shell):
-  git -C ~/kiln fetch https://github.com/frostdev-ops/kiln refs/heads/BRANCH
-  git -C ~/kiln fetch https://github.com/frostdev-ops/kiln refs/pull/123/head
+  git -C ~/kiln fetch https://github.com/Kiln-Team/kiln refs/heads/BRANCH
+  git -C ~/kiln fetch https://github.com/Kiln-Team/kiln refs/pull/123/head
   git -C ~/kiln checkout --detach FETCH_HEAD
   git -C ~/kiln submodule update --init --recursive
   runner-lab build && runner-lab start

@@ -2,7 +2,7 @@
 
 Wiki: [dev kit](https://frostdev.io/kiln/wiki/dev-kit), [your first mod](https://frostdev.io/kiln/wiki/first-mod).
 
-`Kiln.Api`, `Kiln.Sdk`, `Kiln.Templates` and `Kiln.TestKit` share the full MDK pack version: `0.2.0-dev.33.39` for this release
+`Kiln.Api`, `Kiln.Sdk`, `Kiln.Templates` and `Kiln.TestKit` share the full MDK pack version: `0.2.0-dev.33.40` for this release
 (the four `.nupkg` files on its GitHub release), or a unique
 `0.2.0-dev.local.<date>.<time>` for a local pack. `0.2.0` is only the source's base version. These packages use a local feed,
 not nuget.org: pass the MDK feed as `--feed` or `$KILN_FEED`. Every template writes a `nuget.config` that clears the sources and maps
@@ -50,13 +50,13 @@ installed MDK to confirm availability. These add typed blocks and/or `blocks/*.j
 **dev.26+:** `dotnet new kiln-unit-test -n MyMod.Tests --mod ../MyMod/MyMod.csproj` makes an xunit project on
 the `Kiln.TestKit` package ([testing.md](testing.md)). `Game` in `KilnServices` references `Kiln.Game` (`Kiln.Ecs` typed reads);
 the build then writes `kiln.gametypes.json` beside the mod, which Kiln checks at load. Release packs carry their full version
-(`0.2.0-dev.32.9`) and an SDK feed folder (`sdk/feed/`). The launcher can move its data folder (Settings, Library, Data
+(`0.2.0-dev.33.40`) and an SDK feed folder (`sdk/feed/`). The launcher can move its data folder (Settings, Library, Data
 folder); after a move, delete a native mod project's `build` folder once (CMake keeps the old SDK path). Not run in a real
 launcher window yet.
 
 The project file:
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.33.39">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.40">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
@@ -80,6 +80,7 @@ The project file:
 | `KilnEntryType` | the only public `Mod` subclass | `entryType` |
 | `KilnGate` (dev.32+) | 1 | `gate`: 0 keeps generation 0 (relative ops on the game's value), KILN141 names an op whose base moves |
 | `KilnIcon` (dev.32.2+) | unset (`mod-icon.png` beside the project file is copied and found automatically) | `icon`: an optional different PNG path within the mod (`docs/kiln/modding/mod-icons.md`) |
+| `KilnSettingsFor` (dev.33.7+) | none | `settingsFor`: this mod is the settings of another engine's mod (`greeneye:radiance`); `docs/kiln/modding/manifest.md` |
 | `KilnBoot` (dev.28+) | none | `boot`: `true` or `required` ([boot.md](boot.md)) |
 | `KilnUpdatesRepository` (dev.28+), `KilnUpdatesTagPattern`, `KilnUpdatesAsset`, `KilnUpdatesChannel`; `KilnUpdatesNexusModId`, `KilnUpdatesNexusFileChainId`; `KilnUpdatesProvider` | | `updates` ([manifest.md](manifest.md)) |
 | `KilnFeatures`, `KilnExports` | | `features`, `exports` (KILN121 counts `KilnFeatures` as asked) |
@@ -91,7 +92,7 @@ Not in the manifest:
 | `KilnServices` | services to reference: Abilities, Assets, Audio, Blocks, Build, Chat, Client, Combat, Content, Creatures, Gameplay, Hooks, Items, Network, Permissions, PlayerAnim, Players, Quests, Rules, Saves, Settings, Skills, Spawn, Time, Ui, Vfx, World; dev.28+ CreatureControl, Queries, Terrain; dev.29+ Systems, Sigs; dev.29.15+ Stations (Kiln.Blocks without Blocks' defaults); dev.31+ Camera, Markers, ModValues, Registry (with `<NoWarn>$(NoWarn);KILNX031</NoWarn>`); dev.32+ Pets, Taming, Map, Gate (with `<NoWarn>$(NoWarn);KILNX032</NoWarn>`); `Game` (`Kiln.Ecs` types); and `Testing`. Gems are in Abilities, Bases and Stations in Blocks, tasks in Kiln.Api |
 | `KilnServer`, `KilnModsDir` | deploy target |
 | `KilnReload` | KilnDeploy also reloads the mod |
-| `KilnModFolders` | data folders copied into the mod; includes `blocks`, content, assets, skills, quests, icons, Impact and audio sources; inspect the installed SDK for the full list. dev.33.27+: with the default list also the compiled shaders `shaders/**/*.spv` (not sources or `*.linked.spv`); before, add `<None Update="shaders/build/*.spv" CopyToOutputDirectory="PreserveNewest" />` |
+| `KilnModFolders` | data folders copied into the mod; includes `blocks`, content, assets, skills, quests, icons, Impact and audio sources; inspect the installed SDK for the full list. dev.33.27+: with the default list also the compiled shaders `shaders/**/*.spv` (not sources or `*.linked.spv`); before, add `<None Update="shaders/build/*.spv" CopyToOutputDirectory="PreserveNewest" />`. dev.33.40+: also `textures/**/*.png`, and from any folder the pictures, models and sounds the mod's JSON names; before, a PNG in `textures/` needs a `None Update` line of its own |
 | `KilnPackExclude` | left out of the zip; default `assets/cooked/**` |
 | `KilnAnalyzers` | false: no KILN1xx |
 | `KilnGameIds`, `KilnCatalog` | game-id constants |
@@ -100,6 +101,8 @@ Not in the manifest:
 | `KilnBakeWorldTables` | dev.29+: true bakes C# world-table blocks (material pools) into the mod for its first start |
 | `KilnGameTypes` | false: no layout stamp `kiln.gametypes.json` |
 | `KilnIncludeModFolders`, `KilnPackageOutputPath` | false: copy no data folder automatically; where `KilnPack` writes the zip (default next to the output folder; relative = under the project folder, from any shell folder since dev.32.17) |
+
+A `launcher-icon.png` beside the project file is the picture the launcher shows instead of `mod-icon.png` (dev.33.14+).
 
 Items: `KilnDependency` (`Version`, `Optional`), `KilnLoadBefore`, `KilnLoadAfter`, `KilnIncompatible` (`Version`).
 

@@ -9,7 +9,7 @@ import { dayName, redactStatsError, writeAtomic } from './kiln-downloads.mjs';
 
 export const SOURCES = {
   'github:glaze': { kind: 'github', repo: 'frostdev-ops/glaze', product: 'glaze' },
-  'github:kiln': { kind: 'github', repo: 'frostdev-ops/kiln', product: 'kiln' },
+  'github:kiln': { kind: 'github', repo: 'Kiln-Team/kiln', product: 'kiln' },
   'nexus:kiln': { kind: 'nexus', game: 5811, mod: 301, product: 'kiln', page: 'https://www.nexusmods.com/enshrouded/mods/301' },
   'amo:glaze': { kind: 'amo', slug: 'glaze', product: 'glaze', page: 'https://addons.mozilla.org/en-US/firefox/addon/glaze/' },
   'cws:glaze': { kind: 'cws', id: 'jmmaeoajomodnbnlmdikjooalmcilooh', product: 'glaze', page: 'https://chromewebstore.google.com/detail/jmmaeoajomodnbnlmdikjooalmcilooh' },

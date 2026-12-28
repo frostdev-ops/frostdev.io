@@ -2,7 +2,7 @@
 title: "Code mods"
 description: "The Mod class, the tick thread, events, configs, commands, permissions, saved data, other mods, what a call does when it cannot work, game-build capabilities and ownership of live changes."
 status: "works"
-updated: "2026-12-18"
+updated: "2026-12-27"
 ---
 
 Start with [Data pack or code?](/kiln/wiki/data-pack-or-code) to see which parts of your idea need a program.
@@ -86,8 +86,10 @@ public sealed class MyConfig
     public int MaxHomes { get; set; } = 3;
 }
 
-_config = Config.Register<MyConfig>();     // kiln/config/my-mod.json
-var homes = _config.Value.MaxHomes;        // always current
+private ModConfig<MyConfig> _config = null!;
+
+public override void OnLoad() => _config = Config.Register<MyConfig>();   // kiln/config/my-mod.json
+private int Homes => _config.Value.MaxHomes;                              // always current
 ```
 
 Kiln writes a commented file, keeps the player's values, fixes bad ones and reloads on change. `[RequiresRestart]` applies
@@ -118,7 +120,9 @@ private string Heal(Player target, [Range(1, 1000)] int amount = 100) =>
 Typed arguments (players, `~` positions, items, durations, `@p`/`@a`/`@e`), `/help` and tab completion come with it.
 Every command has a permission node (`<mod>.command.<name>`) at its level.
 `Permissions.Register("mymod.fly", PermissionLevel.Everyone)` and `Permissions.Has(player, "mymod.fly")` add your own
-nodes, which admins grant to groups in `kiln/config/permissions.json`: [Permissions](/kiln/wiki/permissions).
+nodes, which admins grant to groups in `kiln/config/permissions.json`: [Permissions](/kiln/wiki/permissions). If one mod
+registers two chat commands with the same name, the later one wins, and since 0.2.0-dev.33.31 `kiln.log` names both
+places.
 
 Two more things for command authors. `Arg.Suggest((prefix, source) => names)` (0.2.0-dev.32.17) gives an argument live
 suggestions: Kiln asks your mod each time a player completes the word (chat Tab completion, the Commands page), so changing
@@ -130,7 +134,8 @@ A command that takes a password, a PIN or another secret should say so, so that 
 in their chat history or chat log (0.2.0-dev.32.24, mod API 0.2.48):
 
 ```csharp
-Commands.Register("login", ctx => Accounts.Login(ctx.Source.Player, ctx.Arg(0)), usage: "<password>").Sensitive();
+public override void OnLoad() =>
+    Commands.Register("login", ctx => Accounts.Login(ctx.Source.Player, ctx.Arg(0)), usage: "<password>").Sensitive();
 
 [Command("vault open", Sensitive = true)]       // on a RegisterAll command: the whole command
 public string Open(int pin) => Vaults.Open(pin);
@@ -143,6 +148,7 @@ without Kiln, knows only its built-in list (`/login`, `/password`, `/register`, 
 ## Saved data
 
 ```csharp
+if (!Capabilities.Is("kiln.saves")) return;
 var ledger = WorldData.Get<Ledger>("ledger");             // saved with the world
 var wallet = PlayerData.Get<Wallet>(steamId, "wallet");   // per player, online or not
 EntityData.Set(chest, "owner", new Owner { Name = name }); // follows one entity
@@ -195,7 +201,8 @@ Each part of the game is a service. List the ones you use in `KilnServices`:
 
 | Service | For |
 |---|---|
-| Players, Chat | who's online, [chat](/kiln/wiki/chat), commands, [progression](/kiln/wiki/progression), [a player's own rules](/kiln/wiki/player-rules) |
+| Players, Chat | who's online, [chat](/kiln/wiki/chat), commands, [progression](/kiln/wiki/progression) |
+| Rules | [a player's own rules](/kiln/wiki/player-rules) |
 | Items, Spawn, World | [inventories](/kiln/wiki/inventory), [player storage](/kiln/wiki/player-storage), [spawning](/kiln/wiki/spawning), positions, teleport |
 | Combat, Gameplay | health, damage, deaths; interactions, crafting, loot, zones |
 | Time, Settings, Saves | time, weather, world settings, saved data, backups |
@@ -209,9 +216,14 @@ Each part of the game is a service. List the ones you use in `KilnServices`:
 | Ui, Client, Network | [game UI](/kiln/wiki/game-ui), [looks and themes](/kiln/wiki/ui-looks), [multiplayer](/kiln/wiki/multiplayer), [channels](/kiln/wiki/network) |
 | Visuals | [visual overrides and transmog](/kiln/wiki/visuals) |
 | Assets, Audio | [icons and textures](/kiln/wiki/assets), [sounds](/kiln/wiki/sounds) |
+| Blocks, Vfx | [building blocks](/kiln/wiki/blocks), [screen effects](/kiln/wiki/screen-effects) |
+| Camera, Map | [camera control](/kiln/wiki/camera), [map menus and markers](/kiln/wiki/map) |
+| Pets, Taming | [pets](/kiln/wiki/pets), [taming](/kiln/wiki/taming) |
+| Replication | [sidecars, watching and stand-ins](/kiln/wiki/replication) |
 
-A mod using the 32.9 APIs declares `"apiVersion": "0.2.37"` and needs Kiln 0.2.0-dev.32.9 or later. Mods using older
-APIs keep loading unchanged.
+The SDK writes the mod API it built your mod with as `"apiVersion"`, so an older Kiln refuses the mod instead of
+failing at a missing call. To keep older servers working, set a lower one: [Versions](/kiln/wiki/manifest#versions).
+Mods built for older APIs keep loading unchanged.
 
 ## When a call cannot work
 
@@ -227,6 +239,7 @@ Since 0.2.0-dev.27 every service answers the same way (mod API 0.2.2):
 if (!Capabilities.Is("items.equip")) return "not on this server";
 EquipResult r = await Items.Equip(player, from);
 if (!r.Ok) return $"not equipped: {r.Reason}";
+return "equipped";
 ```
 
 `KilnUnavailableException` is still a `NotSupportedException`, so an existing `catch` keeps working. Capability rows
@@ -254,15 +267,20 @@ A mod built for mod API 0.2.33 or later is Gate generation 1; `"gate": 1` in the
 ## Weather
 
 ```csharp
-WeatherResult w = await Time.SetWeather("rain", TimeSpan.FromMinutes(10));   // no duration: until ReleaseWeather
-await Time.ReleaseWeather();
+if (!Time.WeatherChoiceAvailable) return;
+WeatherResult w = await Time.SetWeather("rain", TimeSpan.FromMinutes(10));
+if (!w.Ok) Log.Warn(w.Reason ?? "weather change refused");
 ```
 
 New in 0.2.0-dev.27 (service Time). `Time.SetWeather` starts a weather phenomenon by its name, on every weather layer
 that has one of that name, or on one layer; `"none"` is a clear sky. The game runs the change, with its fades, and tells
 every player's game. `Time.WeatherPhenomena` lists the names, `Time.Weather` the layers, and `WeatherChangedEvent`
 reports every change, the game's own rolls too (`ByKiln` tells them apart). Capability `time.weather_choose`. A hold
-doesn't outlast a server restart. The sample `SkyControl` uses it.
+without a duration lasts until you call `Time.ReleaseWeather()` or the server restarts. The sample `SkyControl` uses it.
+
+Since 0.2.0-dev.33.34 a mod can also ask how windy it is at one place: `Time.KilnWindAt(position)` in the server world,
+on the tick thread (capability `time.wind`). It returns a `KilnWind?` with a `Strength` from 0 to 1, a word for it and a
+direction. The game itself has no wind, so trees and grass do not follow this number. Not seen in a real game yet.
 
 ## Native APIs
 

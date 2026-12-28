@@ -3,7 +3,7 @@ title: "Pets: owned creatures that follow you"
 nav: "Pets"
 description: "Give a player a pet that follows, fights, goes down and is revived: how to define one, what Kiln keeps for you, what your mod decides, and what players see."
 status: "works"
-updated: "2026-12-05"
+updated: "2026-12-27"
 ---
 
 > **Since 0.2.0-dev.32 (mod API 0.2.33).**
@@ -82,6 +82,22 @@ when allowed and retires it on going down. Without Brain mode, Kiln's follower r
 Patch #2 adds **Pipsqueak**, a piglet, to the game content pet and taming mods can use. Kiln provides the framework,
 not a pet mod that automatically gives it to you.
 
+## A creature in the world as the pet (since 0.2.0-dev.33.28)
+
+A creature the player meets can stay where it is and become theirs: the same creature, with no second body.
+`Pets.Adopt` with `KeepBody` does it for a new pet. `Pets.SummonInto` puts a pet you already have into such a creature.
+`Pets.SetFree` is the way back: the body stays in the world as a wild creature and the record is released.
+`Pets.SetMaxHealth(owner, petId, 450, PetRequest.New())` gives one pet its own maximum health.
+
+```csharp
+if (!Capabilities.Is(Pets.RecordsCapability) || !Capabilities.Is(Pets.SummonCapability)) return;
+var owner = PlayerRef.Of(player);
+PetResult r = await Pets.Adopt(owner, "my-mod:horse", EntityRef.Of(horse), PetRequest.New(), new PetAdoptOptions { KeepBody = true });
+if (!r.Ok) return;                                             // nothing changed: the horse is as it was
+r = await Pets.SetFree(owner, r.Pet!.Id, PetRequest.New());    // later: it is wild again
+if (!r.Ok) Log.Info($"not set free: {r.Reason}");
+```
+
 ## Give, summon, order, revive
 
 ```csharp
@@ -158,7 +174,7 @@ otherwise it still follows by catching up to its owner on safe ground. Kiln ship
 measured and for bodies three or more creatures share (most walking enemies at their normal size). Since 0.2.0-dev.33.27 a profile
 measured on an older game version still counts while the body is the same; before, pets could stay put and then jump to their owner
 after a game update. A creature of your own needs a profile of your own, made in a lab with a Kiln source checkout on Linux
-(`tools/pets-clearance/calibrate.sh`, [the guide](https://github.com/frostdev-ops/kiln)); a body wider than 2 m or taller than 3 m
+(`tools/pets-clearance/calibrate.sh`, [the guide](https://github.com/Kiln-Team/kiln)); a body wider than 2 m or taller than 3 m
 cannot get one.
 
 ## The owner's bar
@@ -178,4 +194,4 @@ it per pet (`PetHudPolicy`), a player can hide it on their own game (`PetsClient
   through logout, and pets that cross worlds.
 
 The full guides are in Kiln's repository, `docs/kiln/modding/pets.md` (a walkthrough first, then the reference) and `docs/kiln/services/pets.md`
-(the contract, every event and every reason), on [GitHub](https://github.com/frostdev-ops/kiln). The API reference chips under the title open the service reference. Related: [Taming](/kiln/wiki/taming), [Creatures](/kiln/wiki/creatures), [Multiplayer](/kiln/wiki/multiplayer).
+(the contract, every event and every reason), on [GitHub](https://github.com/Kiln-Team/kiln). The API reference chips under the title open the service reference. Related: [Taming](/kiln/wiki/taming), [Creatures](/kiln/wiki/creatures), [Multiplayer](/kiln/wiki/multiplayer).

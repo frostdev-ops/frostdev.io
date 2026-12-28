@@ -3,7 +3,7 @@ title: "Hooks and patches"
 nav: "Hooks"
 description: "Native APIs for detours, mid hooks, memory patches and symbols on game code and inside other mods' DLLs, from C# or a native plugin, through Kiln's one hook registry."
 status: "works"
-updated: "2026-12-18"
+updated: "2026-12-27"
 ---
 
 > **Changed in 0.2.0-dev.21.** Every hook Kiln places on the game exe now goes through one registry, kiln.hooks v2.
@@ -89,7 +89,7 @@ its own functions, which become classes `Kiln.Sigs.<ModId>.<Name>`. Those classe
 - **Faults.** An exception in a handler is caught, and the game gets the original's result, also one returned in a
   buffer. A null reference in your handler's own code is caught like any exception; any other access violation (in
   native code your handler calls, or at another address) still ends the game, as anywhere in managed code.
-- **Cost.** On a lab server `GetItemVolume` through `Invoke` took about 0.6 microseconds a call, with a pass-through
+- **Cost.** On a test server `GetItemVolume` through `Invoke` took about 0.6 microseconds a call, with a pass-through
   hook adding about 10 ns.
 - The generator warns with KILN180 to KILN182 about a descriptor it can't use.
 
@@ -105,6 +105,14 @@ Hooks.Mid("GetEntityTransform", (ref Registers r) => Log.Info($"entity arg r8 = 
 - `r.Rax`, `r.Rcx` ... `r.Rip`, and `r.XmmD(n)` / `r.Xmm(n)` for vector registers. `r.Rsp` is read-only.
 - `r.TrampolineRsp` starts at `r.Rsp - 8`. The game resumes at the address on top of that stack.
 - At a function's first instruction, return early with `r.Rax = value; r.TrampolineRsp = r.Rsp;`.
+
+## Hooks in a player's game
+
+A mod can hook the game client the same way (since 0.2.0-dev.30): a client-only mod says `"side": "client"` and ships
+`sigdb/client.json`. What such a hook changes stays in that player's game; the server still decides inventories, damage
+and loot. The handler runs on whatever thread calls the function (the render thread, a UI or worker thread), not the
+tick thread, so don't call server-world APIs from it. A typed hook of a C# mod has not been seen in a real game client
+yet.
 
 ## Memory and patches
 
@@ -222,7 +230,7 @@ Rules:
 - Order: `KilnHookOrder` takes a priority, `before` and `after` (comma-separated owner names, for example `kiln.chat`).
   With `flags = KILN_HOOK_NEWEST_FIRST`, flagged links at one priority run newest first.
 
-The full contract is in Kiln's repository, `docs/kiln/services/hooks.md`, on [GitHub](https://github.com/frostdev-ops/kiln).
+The full contract is in Kiln's repository, `docs/kiln/services/hooks.md`, on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## The hook map
 
@@ -256,7 +264,7 @@ Kiln keeps working in both cases. When a DLL mod's hooks get in the way, see
   Don't call tick-thread APIs (most of `World`, `Items` ...) from it.
 - The first hook on a function stops the game's other threads for a moment. Place it in `OnLoad` or on the tick thread.
   Later hooks on the same function stop nothing.
-- Cost, measured on a lab server under Wine on `GetComponent`: about 6 ns per call through an empty chain and 59 ns
+- Cost, measured on a test server under Wine on `GetComponent`: about 6 ns per call through an empty chain and 59 ns
   through a C# handler. dev.20 measured about 65 ns and 100 ns.
 
 ## Limits

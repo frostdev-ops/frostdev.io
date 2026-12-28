@@ -1,7 +1,7 @@
 ---
 title: "Your first modpack"
 description: "Publish a link-only pack in Pack Studio, then use its code to install a separate copy as a player."
-updated: "2026-12-16"
+updated: "2026-12-27"
 ---
 
 A modpack lets friends install a set of mods together. You'll publish one on Crucible, Kiln's sharing service, and try the code yourself before passing it on.
@@ -44,7 +44,7 @@ Ready to share? Send friends the link or code. They need the Kiln Launcher with 
 
 ## If it doesn't work
 
-- **Studio missing?** Check **Settings** → **General** → **Tabs**.
+- **Studio missing?** Check **Settings** → **General** → **Tabs at the top**.
 - **Publish unavailable?** Check the sign-in prompt and read the list under **Checks**.
 - **Nothing to download?** Kiln can reuse files already in your Library. The profile is still separate.
 

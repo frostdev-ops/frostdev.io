@@ -3,7 +3,7 @@ title: "Docker dedicated server"
 nav: "Docker server"
 description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
 status: "works"
-updated: "2026-12-20"
+updated: "2026-12-27"
 ---
 
 > **Status:** live-tested end-to-end on Linux with Enshrouded dedicated server build `27235125`, Kiln `0.2.0-dev.32.33`, `/dev/ntsync`, and opt-in Kilnwarden `0.3.1` (non-root `PUID=1000`, SteamCMD bootstrap, `starting -> healthy` UDP `A2S_INFO`, Kilnwarden HTTPS `200`, atomic `savegame/` + `kiln/data/` backup and offline restore, and clean `SIGTERM` exit `0`). Report any host-specific quirks or multi-player issues in Discord or GitHub.
@@ -172,7 +172,7 @@ Drop any of the following into `/data/mods`:
 | `kiln.mod.json` | `kiln/mods/<mod>` |
 | `kiln.native.json`, `native.json`, or multiple `.dll` files | `kiln/native/<mod>` |
 | `pack.toml`, `flame.json`, or `shroudtopia.json` | `mods/<mod>` |
-| `mod.json` (`loader: "emf"` or `emfVersion`) | `emf/mods/<mod>` |
+| EMF mod: `mod.json` (`loader: "emf"`, `emf`, `emfVersion` or a Lua `main`), or an EMF DLL | `emf/mods/<mod>` |
 | `mod.json` (`loader: "eml"`, `entryAssembly`, or `native-plugin.ini`) | `kiln/eml/mods/<mod>` |
 | Other `mod.json` (ShroudForge / Enshwick) | `mods/<mod>` |
 | `init.lua` | `shrouded_engine_tweaks/mods/<mod>` |
@@ -180,6 +180,8 @@ Drop any of the following into `/data/mods`:
 To place mods under an explicit framework directory (for folders or zips without a manifest of their own), put them inside a subfolder under `/data/mods/` named `kiln/`, `native/`, `plugins/`, `eml/`, `emf/`, `shroudforge/`, `flame/`, `shroudtopia/`, `enshwick/`, `set/`, `greeneye/`, `shroudlink/`, or `ember/`.
 
 Manifest tracking (`/data/state/mods-sync-manifest.json`) removes synced mods from `/data/server` when you delete them from `/data/mods`.
+
+**EMF mods** reach the server since Kiln 0.2.0-dev.33.40. A mod whose `mod.json` says `"side": "client"` is left off. A mod that is off at first is switched on, unless its settings already decide that. Not seen on a real server with players yet. See [EMF mods on a server](/kiln/wiki/emf-mods#on-a-server).
 
 > Mods that require a cook recipe (`assets/cook.json`) or a boot snapshot must still have those assets prepared on a matching game build before players join. See [Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe) and [Boot mods](/kiln/wiki/dedicated-servers#boot-mods).
 

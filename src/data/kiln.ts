@@ -1,5 +1,5 @@
 // Kiln's public repository. Link the repository itself, never a file in it: its docs paths move and its planning files aren't public.
-export const kilnSource = 'https://github.com/frostdev-ops/kiln';
+export const kilnSource = 'https://github.com/Kiln-Team/kiln';
 
 // The Kiln wiki's sections and page order. Each slug is a Markdown file in src/content/kiln-wiki/; the wiki pages
 // fail the build when a file is missing here or a slug has no file, so the two lists cannot drift.
@@ -83,6 +83,13 @@ export const kilnApiBeta: Record<string, string> = {};
 export const kilnWikiApi: Record<string, readonly string[]> = {
   'abilities': ['Kiln.Abilities'],
   'affixes': ['Kiln.Blocks'],
+  'blast-and-grapple': ['Kiln.Abilities'],
+  'gems': ['Kiln.Abilities'],
+  'npcs': ['Kiln.Blocks'],
+  'stations': ['Kiln.Blocks'],
+  'world-blocks': ['Kiln.Blocks'],
+  'screen-effects': ['Kiln.Vfx'],
+  'shaders': ['Kiln.Vfx'],
   'assets': ['Kiln.Assets'],
   'blocks': ['Kiln.Blocks'],
   'chat': ['Kiln.Chat'],
@@ -112,7 +119,7 @@ export const kilnWikiApi: Record<string, readonly string[]> = {
   'loot-rules': ['Kiln.Registry'],
   'mod-values': ['Kiln.ModValues', 'Kiln.Saves'],
   'model-physics': ['Kiln.Blocks'],
-  'models': ['Kiln.Assets'],
+  'models': ['Kiln.Assets', 'Kiln.PlayerAnim'],
   'multiplayer': ['Kiln.Players'],
   'packages': ['Kiln.Api'],
   'network': ['Kiln.Network'],

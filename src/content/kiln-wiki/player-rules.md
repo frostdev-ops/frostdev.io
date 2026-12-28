@@ -3,7 +3,7 @@ title: "Player rules and creative mode"
 nav: "Player rules, creative"
 description: "Let players fly and build anywhere, fly through walls with NoClip, change building costs and digging, keep health or water full, freeze the Shroud timer. /creative is one preset."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 Some things the game decides for itself: where a player may fly and build, what building costs, how fast tools dig, how
@@ -22,6 +22,8 @@ the line in a console file, `kiln/control/console/<name>.cmd` in the game folder
 What it gives:
 
 - the game's building fly mode anywhere; you land where the flight ends
+- your character can fly too: `/creative flight unlimited|buildingarea|off`, or the Creative menu. Since
+  0.2.0-dev.33.27 this needs no change in `rules.json`; `"allowCharacterFlight": false` there forbids it
 - building outside bases, in no-build zones, near enemies and in the Shroud
 - free building (dismantling gives nothing back); tools that break blocks and terrain in one hit
 - no damage; health, stamina, mana and water containers kept full
@@ -54,7 +56,7 @@ in the server's `rules.json` switches it off for every player. `/creative` tells
 - **Off until the server allows it.** Set `"allowNoClip": true` in the server's `kiln/config/rules.json`. For a world you
   host it's your own `rules.json`: with a launcher profile loaded, the one in the profile's config folder, not in the
   game folder's `kiln/config`
-  ([Where Kiln keeps your files](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md)).
+  ([Where Kiln keeps your files](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/files.md)).
   It needs the Admin level or the permission node `kiln.command.noclip`. Since
   0.2.0-dev.29 NoClip reads that file itself and follows your edits, also in a world where no mod has applied rules yet
   (a Friends Only or Offline world with only a NoClip key mod, for one); before, it could say "rules.json does not allow
@@ -128,7 +130,9 @@ Creative.Set(player, true);
 | `MinHealth`, `MinStamina`, `MinMana` | kept at least this full, 0 to 1 |
 | `FreezeShroudTimer`, `MinShroudTime` | the Shroud timer held, or kept above a share |
 | `UnlimitedGliding`, `GlideSink`, `GlideBoost` | gliding with no stamina, a slower sink, plane-like flight |
-| `GlideSteer` | the glider's nose follows the movement keys: S raises it (up to `MaxClimbAngle` degrees, 85), a centred stick holds the pitch, W dives as in the game. Only for a player whose game confirms it steers too; others glide as before |
+| `GlideSteer` | the glider's nose follows the movement keys: S raises it (up to `MaxClimbAngle` degrees, 85), a centred stick holds the pitch, W dives as in the game. Only for a player whose game confirms it steers too; others glide as before. Since 0.2.0-dev.33.36 a joined player's own game should steer as well |
+| `CharacterFlight` | the character flies: `CharacterFlightMode.Unlimited` (anywhere) or `BuildingArea` (only in a base's building zone). `CharacterFlightTakeoff` and `FlightPose` set how it starts and looks |
+| `FlightVerticalSpeed`, `FlightVerticalSprintFactor` | how fast that flight and NoClip climb and sink: 8 m/s, and 2.5 times that with sprint, by default (0.2.0-dev.33.23; a joined player needs that Kiln too) |
 | `NoClip` | flies through terrain, building blocks and props ([NoClip](#noclip)); only if the server allows it |
 | `NoGlider` | the glider cannot be opened (0.2.0-dev.32.12): the game's own "may the glider open" check answers no each step. One already open ends as in the game. A joined game predicts it too (0.2.0-dev.32.16) |
 | `FallSpeed` | how fast the character falls outside a glide, as a multiplier (0.2.0-dev.32.12): 0.5 falls at half speed, 0 does not fall, at most 10; a jump still rises as before. Only for a player whose game confirmed the hook |
@@ -150,6 +154,19 @@ the game's rules. `Rules.Of(player)` says what applies now, also right after `Ru
 // rules/easy-farming.json
 { "water": { "chargesPerSecond": 2, "items": ["Tool_T1_WateringCan"] }, "digDamage": 3, "minStamina": 0.5 }
 ```
+
+## Rising air for gliders
+
+Since 0.2.0-dev.33.37 a server mod can put a column of rising air in the world, above a fire for one. Open gliders that
+fly through it are lifted. A player with an older Kiln, or none, glides as usual. Not seen in a real game yet.
+
+```csharp
+if (!Capabilities.Is(AirCurrents.Capability)) return;
+AirCurrents.Create(new AirColumn(fire, fire.Y + 60, 5, 18, 10) { SoftEdge = 2, SoftTop = 7, RampIn = 0.5, RampOut = 1 });
+```
+
+The values are the foot, the top (a world height), the radius in metres, the air speed in metres per second and the
+time in seconds. Keep the returned `AirCurrent` to call it off early (`Dispose`) or change it (`Update`).
 
 ## Teleport without falling through the ground
 
@@ -200,7 +217,7 @@ without.
 
 ## Server limits
 
-`rules.json` in the server's Kiln config folder ([which folder that is](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/files.md))
+`rules.json` in the server's Kiln config folder ([which folder that is](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/files.md))
 caps what any mod may give: `allowFlyAnywhere`, `allowBuildOutsideBases`,
 `allowInvulnerable`, `allowIgnoreBasePermissions` (off by default), `minBuildCost`, `maxDigDamage`, `maxGlideSpeed`,
 `allowGlideSteer` (on by default), `maxGlideSteerAngle` (0 to 85 degrees), `allowNoClip` (off by default) and more. Edits apply within a second. Since 0.2.0-dev.29 a rules mod switches on the game's building hooks only when one of its rule sets keeps builds

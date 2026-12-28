@@ -1,14 +1,68 @@
 ---
 title: "Server characters"
 nav: "Server characters"
-description: "Give everyone a fresh start on your Enshrouded server and let them keep what they earn there."
+description: "Start with the characters your players bring or give everyone a fresh start. Keep their progress on your server."
 status: "works"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 **Enshrouded 1.0.2.5** uses dedicated server build 27410843. If everyone gets “Server characters are unavailable” and the startup log says “Unknown character parser result format”, update Kiln on the server to 0.2.0-dev.33.7 or later and restart it. Keep the same profile, key and progress settings. Switching off Server Characters lets players bring their local characters instead.
 
+**Choose the starting profile before you turn it on.** The first join after that makes the server's copy of a character, and the profile decides what goes into it. The built-in `fresh` starts every character at level 1 with empty bags, also for people who have played on your server for months. If your server already has players, use the next setup.
+
+## Your server already has players: keep what they have
+
+Use this setup when you first turn on server characters. It accepts what players bring, including edits. It has not been checked in a real game yet. Try it with one character on a copy of the server first.
+
+**What stays behind.** A server character starts without the mod quests, world-specific values, extra storage and per-item data that mods kept for that character on this server. The explored map stays on the player's PC. Only the player's own Kiln can send mod data that travels with the character, and only on that first join. If `kiln/config/characters.json` has `"importProgress": false`, the server refuses this profile at join.
+
+1. Stop the server and back up its world, `kiln/data` and `kiln/config`. Ask players to back up their local characters before joining.
+2. Save this file as `kiln/config/character-profiles/keep-everything.json`. Include all ten parts. A missing part follows `fresh`, which keeps only appearance.
+
+```json
+{
+  "name": "keep-everything",
+  "displayName": "Keep everything",
+  "revision": 1,
+  "parts": {
+    "quests": "keep",
+    "knowledge": "keep",
+    "level": "keep",
+    "skills": "keep",
+    "inventory": "keep",
+    "equipment": "keep",
+    "buffs": "keep",
+    "appearance": "keep",
+    "spawn": "keep",
+    "modData": "keep"
+  }
+}
+```
+
+3. Put this in `kiln/config/server-characters.json`:
+
+```json
+{
+  "enabled": true,
+  "profile": { "default": "keep-everything" },
+  "key": "character",
+  "mode": "persist"
+}
+```
+
+4. Start the server. Before anyone joins, check `kiln/logs/kiln.log` for `server-characters: enabled, profile keep-everything, mode persist, key character`. At each character's first join, look for `server-characters: created`, the profile name, the level and `Applied` for every part. When the player rejoins, look for `server-characters: resumed`.
+
+At that first join the server takes the character as the player brings it, and from then on plays its own copy. Leave `mode` on `persist`: with `everyJoin` it would take the player's own file again at each join.
+
+Save a new character once in a local world before joining. The server refuses a character without a complete save, with a skill the server lacks or with more skill points spent than the server grants.
+
+**Already started with `fresh` by mistake?** Changing the default profile leaves existing server characters alone. Deleting one loses its progress on this server, including its mod data and extra storage. If you want to keep that progress, leave the record in place.
+
+To start again from the player's local save, back up the server first. For the setup above with one record per character, set up `keep-everything` and restart. While the player is offline, run `chars list`, check the name, level and profile, then run `chars delete <key>` with the full key of just the affected character. Its next join uses the local save. The player may need to choose a respawn point again. With `"key": "account"`, one record covers the whole account.
+
 ## Turn it on with fresh
+
+This is for a new server or a new season: everyone begins at level 1.
 
 1. Stop the [dedicated server](/kiln/wiki/dedicated-servers) and back up the world and its Kiln data.
 2. In the launcher, open your server and choose **Players → Server characters**. Turn on **Use server characters**, choose **fresh** and **Keep progress between visits**, then select **Save settings**.

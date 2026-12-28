@@ -9,7 +9,7 @@
 'use strict';
 (() => {
   const ROOT = '/hq';
-  const ISSUES = 'https://github.com/frostdev-ops/kiln/issues/';
+  const ISSUES = 'https://github.com/Kiln-Team/kiln/issues/';
   const { el, fmt } = globalThis.HQCharts;
   const FILTERS = [['waiting', 'Waiting for the owner'], ['picked', 'Owner OK / picked up'], ['done', 'Done / shipped'], ['declined', 'Declined / not now'], ['other', 'Other'], ['all', 'All']];
   const BADGE = { waiting: 'pending', picked: 'rq-picked', done: 'published', declined: 'removed', other: '' };

@@ -2,7 +2,7 @@
 title: "Talents"
 description: "Add nodes to the game's own skill tree, or give your mod a whole talent tree of its own."
 status: "works"
-updated: "2026-12-01"
+updated: "2026-12-27"
 ---
 
 Two ways, both in `skills/*.json`, both with `"side": "both"` and `"clients": "mod"`, because the game builds the same tree
@@ -36,10 +36,10 @@ from the same files. Start with `kiln new talents MyTalents`.
 - Also `program`, `iconFile`, `unlocksAbility`. From code: `GameTree.Define(...)`. Since 0.2.0-dev.27 Kiln.Sdk
   [bakes](/kiln/wiki/dev-kit#definitions-baked-at-build) such nodes into the mod at build, so they count from the first
   start; with `KilnBake=false`, a dedicated server counts them from the next start.
-- `"type": "Root"` (since 0.2.0-dev.33.19, [#355](https://github.com/frostdev-ops/kiln/issues/355)) starts a mod's own
+- `"type": "Root"` (since 0.2.0-dev.33.19, [#355](https://github.com/Kiln-Team/kiln/issues/355)) starts a mod's own
   section on the inner ring, like the game's twelve roots. It is never bought or saved, the nodes next to it can be
   learned from the start, and its `color` colours the section. See
-  [a mod's own root](https://github.com/frostdev-ops/kiln/blob/main/docs/kiln/services/skills.md#a-mods-own-root-a-sections-start-at-the-inner-ring-kiln355-since-020-dev3319)
+  [a mod's own root](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/services/skills.md#a-mods-own-root-a-sections-start-at-the-inner-ring-kiln355-since-020-dev3319)
   in the skills guide.
 
 ### Showing a level total without adding an effect
@@ -78,6 +78,46 @@ it and its level. If the game's rules refuse a node moving back, its points come
 
 Remove a mod and its nodes are taken out and refunded at the next join. On a server without Kiln, the game resets the whole
 tree instead if the save holds Kiln nodes.
+
+### A section of your own on the SKILLS page
+
+A node with `"entry": true` (since 0.2.0-dev.32.37) starts your own section: a player with enough points can learn it
+first. Nodes linked to it make up the section. Since 0.2.0-dev.33.4 a section uses none of the game's few free node
+slots, and it can link to the game's own nodes. Since 0.2.0-dev.33.9 such a link should go both ways. This has
+not been checked in a real game. Update the server and the players together. Add `Skills` to `KilnServices`.
+
+```csharp
+if (!Capabilities.Is("kiln.skills")) return;
+var start = new GameNodeDefinition
+{
+    Guid = new Guid("0b9f6f5e-2d4f-4a43-9a43-6d3f2f8e1a01"), Name = "sb_start", Entry = true,
+    Position = (7000, 4300), Cost = 1, Like = "0xcfa5985b", Color = new Color(0xb0, 0x4c, 0xff),
+};
+GameTree.Define(start, new GameNodeDefinition
+{
+    Guid = new Guid("0b9f6f5e-2d4f-4a43-9a43-6d3f2f8e1a02"), Name = "sb_next", From = ["sb_start"],
+    Position = (7000, 4550), Cost = 1, Like = "0xcfa5985b",
+});
+
+// a label like the game's "Wizard" or "Tank", drawn by the game (client, since 0.2.0-dev.33.4)
+GameTree.DefineJson("""
+    {"labels": [{"name": "spellblade", "text": "Spellblade", "position": [7000, 4000], "class": "Mage"}]}
+    """);
+
+// glide the open SKILLS page to the section (client)
+var moved = SkillTreeCanvas.CenterOn(start.Id);
+if (!moved.Ok) Log.Warn(moved.Reason ?? "could not move the skill tree");
+```
+
+- **Colour.** `color` on a node sets its glow and the tint of its card. On an entry or a root it colours the whole
+  section. It is only the look: the node's class still decides the rules.
+- **Labels.** `gameTree.labels` (or `DefineJson`) can also move, recolour, rename or hide the game's own labels, and
+  `SkillTreeCanvas.Labels` reads what the page draws. Moving the game's labels has been seen in a real game. New
+  labels, label texts and colours, hiding and node colours have not yet.
+- Players without Kiln, and servers, see none of this look.
+
+The [skills guide](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/services/skills.md) says how the game's tree
+and its limits work.
 
 ### Colouring links on the SKILLS page
 

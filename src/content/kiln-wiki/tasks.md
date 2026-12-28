@@ -447,4 +447,4 @@ if (tasks && tasks->header.size >= 56)   /* submit_in was appended: check the si
   capability reason say whether it is supported. Other builds answer `Unavailable`. The task pool itself doesn't depend on the game build.
 
 The full guide is in Kiln's repository, `docs/kiln/modding/tasks.md`, and the pool's contract (limits, states, settings,
-exit, the native table) in `docs/kiln/services/tasks.md`, on [GitHub](https://github.com/frostdev-ops/kiln).
+exit, the native table) in `docs/kiln/services/tasks.md`, on [GitHub](https://github.com/Kiln-Team/kiln).

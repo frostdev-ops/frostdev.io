@@ -3,7 +3,7 @@ title: "Building input: build as the local player"
 nav: "Building input"
 description: "BuildingInput in Kiln.Client: select, place, remove, undo and dismantle through the local player's own building input. The server still checks permissions, resources and range. New in 0.2.0-dev.30.3."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-27"
 ---
 
 > **New in 0.2.0-dev.30.3 (mod API 0.2.13).** A supported Kiln API on the game client builds Kiln has mapped
@@ -150,6 +150,28 @@ Each call returns a `BuildingInputResult` (`Ok`, `Reason`, `Refusal`, `Request`)
 
 Any code Kiln runs is mod code: `OnLoad`, ticks, `Client.Tick`, `Client.Post` work, event handlers, Kiln tasks.
 
+## Attack, block, dodge (GameInput)
+
+For the player's other actions there is `GameInput`, also in Kiln.Client (since 0.2.0-dev.31.30): attack, block, dodge,
+the weapon special and more. It reads them, and can press or release one. Since 0.2.0-dev.33.18 `GameInput.Play()` plays
+them from your code, and every step answers with a result:
+
+```csharp
+private GameInputPlayer? _player;       // keep one for the mod's life
+
+public async Task Attack()
+{
+    if (!GameInput.Available) return;
+    _player ??= GameInput.Play();
+    var r = await _player.Press(GameAction.PrimaryAttack);
+    if (!r.Ok) Log.Info($"not played: {r.Reason}");     // a menu is open, no world, ...
+}
+```
+
+The game's menus and chat, Kiln's own UI and a window that is not in the foreground stop it (a mod can ask to keep
+playing unfocused). Most of this has not been seen in a real game yet. All of it is in the
+[Game input guide](/kiln/api/modding/game-input.html).
+
 ## Native mods (C)
 
 In `kiln_client.h`, service `kiln.client` v1. The members are appended to `KilnClientApi`; check
@@ -168,7 +190,7 @@ In `kiln_client.h`, service `kiln.client` v1. The members are appended to `KilnC
 `KILN_ERR_UNAVAILABLE`, `KILN_CLIENT_ERR_BUILDING_STALE` (201), `KILN_CLIENT_ERR_BUILDING_BUSY` (200).
 
 The full reference, with every field rule and the order of refusals, is `docs/kiln/services/client-building-input.md`
-in Kiln's repository on [GitHub](https://github.com/frostdev-ops/kiln).
+in Kiln's repository on [GitHub](https://github.com/Kiln-Team/kiln).
 
 ## Tested
 

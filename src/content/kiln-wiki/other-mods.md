@@ -3,7 +3,7 @@ title: "Mods for other frameworks"
 nav: "Other frameworks"
 description: "Kiln runs mods made for EML, ShroudForge, EMF, SET, Greeneye, Creative Mode, Shroudtopia, Enshwick, shroudlink and Enshrouded ModLoader, unchanged, next to Kiln mods."
 status: "partial"
-updated: "2026-12-15"
+updated: "2026-12-27"
 ---
 
 Kiln loads mods made for other Enshrouded mod frameworks without rewriting them. It supplies the runtimes listed
@@ -18,16 +18,16 @@ mods next to ShroudForge mods, Flame mods from the game's `mods` folder, and not
 | Framework | Its mods | What Kiln does | Status | What you do |
 |---|---|---|---|---|
 | **EML** (Enshrouded Mod Loader) 0.2.0 | data mods: stats, stacks, recipes, new items | runs EML's own code before the game starts. Installed by default | works | drop the mod in, or import it in the launcher. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
-| **ShroudForge** 1.8.2 (bundled) | Lua mods, with settings | ships ShroudForge's runtime and runs it. Installed by default. Your own ShroudForge can be used instead | works | drop the mod in, or import it. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
+| **ShroudForge** 1.8.5 (bundled) | Lua mods, with settings | ships ShroudForge's runtime and runs it. Installed by default. Your own ShroudForge (up to 1.8.4) can be used instead | works | drop the mod in, or import it. [EML and ShroudForge](/kiln/wiki/eml-shroudforge) |
 | **EMF** 0.3.3 through 0.6.22 / API v49 | DLL and Lua mods, server tools, commands | gives EMF mods EMF's API on Kiln, without EMF's own loader. Installed by default | 103 full / 41 partial C slots | drop the mod in, or import it, then switch it on. [EMF mods](/kiln/wiki/emf-mods) |
 | **SET** (Shrouded Engine Tweaks) 0.2.0 | Lua mods with windows and tweaks | runs SET's Lua API on Kiln, also on dedicated servers | server probe 39/0; API limits remain | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#set) |
-| **Greeneye Loader** 1.2.2 | client mods: The Worst Map Mod, Find, Quick Deposit, Town Portals | gives them Greeneye's whole API. Works on Linux too | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#greeneye-loader) |
+| **Greeneye Loader** 1.2.2 | The Worst Map Mod, Find, Quick Deposit, Town Portals | gives them Greeneye's whole API. Works on Linux too | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#greeneye-loader) |
 | **Flame** | Creative Mode | starts Creative Mode without its loader, from the game's `mods` folder | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#creative-mode-flame) |
 | **Shroudtopia** 0.1.1 and 1.0 | minimaps, first-person view, older tweaks | gives them Shroudtopia's whole API | works. Shroudweave's mods: untried | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#shroudtopia) |
-| **Enshwick** 1.0.0-alpha.14 | DLL, Luau and data-pack mods | runs Enshwick's own loader. Kiln ships it, so you don't need Enshwick | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#enshwick) |
+| **Enshwick** 1.0.0 | DLL, Luau and data-pack mods | runs Enshwick's own loader. Kiln ships it, so you don't need Enshwick | works | drop the mod in, or import it. [More frameworks](/kiln/wiki/more-frameworks#enshwick) |
 | **shroudlink** 0.8.0 | server mods: chestsort, assistants, storage, meter, gemforge | runs shroudlink's own server part. Its client addon (the in-game MODS tab) imports as a mod of its own | works | put the mods on the server, or import them. [More frameworks](/kiln/wiki/more-frameworks#shroudlink) |
 | **Ember** (server SDK) | private-chests | finds and lists the mods; doesn't run them | not yet: Ember hasn't published its loader | nothing to do yet. [More frameworks](/kiln/wiki/more-frameworks#ember) |
-| **Enshrouded ModLoader** (AndyPimms) | CarryOn, Belt Lantern and the loader's other mods | runs them itself, without the loader's `dinput8.dll`, when a world of your own starts (since 0.2.0-dev.29.19). Game client only | works | add the mod's zip in the launcher and switch it on. [More frameworks](/kiln/wiki/more-frameworks#enshrouded-modloader) |
+| **Enshrouded ModLoader** (AndyPimms) | CarryOn, Belt Lantern and the loader's other mods | runs them itself, without the loader's `dinput8.dll`, when a world of your own starts (since 0.2.0-dev.29.19). Game client only | works on game build 26430625 only, an older version of the game | add the mod's zip in the launcher and switch it on. [More frameworks](/kiln/wiki/more-frameworks#enshrouded-modloader) |
 | Stand-alone `dinput8.dll` mods | one DLL each | loads them next to Kiln | works | install Kiln; it keeps them. [Below](#stand-alone-dinput8-mods) |
 | Closed-source DLL mods (XHL-Core, Auto Loot Plus, trainers) | one or more DLLs | loads them next to Kiln, early or after Kiln | works | switch on **Load after Kiln and ShroudForge** if they clash. [Below](#closed-source-dll-mods) |
 | Kiln DLL mods | DLLs with a `native.json` | loads them at the time you choose | works | add them in the launcher. [Below](#kiln-dll-mods) |
@@ -35,7 +35,7 @@ mods next to ShroudForge mods, Flame mods from the game's `mods` folder, and not
 ## Adding mods in the launcher
 
 The launcher imports mods of every framework above. Drop a mod anywhere on the launcher window, or choose it with
-**Add mods** above the list on **Play**. The launcher says which framework the mod is for and adds it to that list,
+**Add** above the list on **Play**. The launcher says which framework the mod is for and adds it to that list,
 switched on, with its kind next to its name. Its menu (the three dots, or a right click) has its settings where the mod
 has them, its versions, its folder and Remove. Something Kiln can't run is skipped with the reason. It is never added as
 a plain DLL. Since dev.22 mods are taken the way they are shared:
@@ -76,7 +76,7 @@ a plain DLL. Since dev.22 mods are taken the way they are shared:
 - **EMF's whole download** (0.2.0-dev.29.18): its Lua mods are added as EMF mods, beside its DLL mods, and EMF's own
   files (its core and tools) are no longer added as DLL mods ([EMF mods](/kiln/wiki/emf-mods#install-a-mod)).
 - **Kiln mods as one `.kiln` file** (since 0.2.0-dev.32.23). A `.kiln` is a ZIP with `kiln.mod.json` at its root. Drop it
-  on the window or choose it with **Add mods**, like any other mod; it is kept as it is in the Library. A `.kiln`
+  on the window or choose it with **Add**, like any other mod; it is kept as it is in the Library. A `.kiln`
   is a single Kiln mod, not a modpack (`.kilnpack`), and not a native plugin; a renamed ZIP is not converted
   ([Mods as one `.kiln` file](/kiln/wiki/install#mods-as-one-kiln-file)).
 - **Logs are left out** (since 0.2.0-dev.32.24). Adding another loader's mod (EML, XHL, ShroudForge, SET, Greeneye, Flame,
@@ -146,7 +146,7 @@ Check the guide for your framework before combining loaders; use one startup own
   A mod never runs twice. A mod you put in that folder yourself is never touched, and when it is the same mod, yours
   runs. A copy a mod changed (settings written into its folder) is left as it is.
 - **Press Play in the launcher after you install or remove such a loader.** The copies are made when a profile is loaded
-  (Settings, Profiles) and when the launcher brings the profile up to date before a start. Install the loader later and
+  (**Settings**, **Mods & profiles**, **Profiles**) and when the launcher brings the profile up to date before a start. Install the loader later and
   start once from the launcher's **Play**, not Steam's; the same goes the other way: remove the loader, start from
   the launcher, and the copies go.
 - **EML mods next to ShroudForge mods.** ShroudForge carries EML. While it runs, it patches the game's data and runs an
@@ -204,7 +204,7 @@ enabled ShroudForge mod, and Enshwick, when it has an Enshwick mod. SET has no s
 | ShroudForge | server and game, as each mod says | the same mods, when a mod is for both sides |
 | EMF | server and game. Mods marked `client` only in the game | client mods only for themselves |
 | SET | a world you host, and dedicated servers | nothing for server mods. Windows and keys work only in the game |
-| Greeneye Loader | the game (a mod can say `server`) | the mod, for themselves |
+| Greeneye Loader | the game. Since 0.2.0-dev.33.18 also dedicated servers, for a mod that says `both` or `server` | the mod, for themselves |
 | Creative Mode | the game | the mod, for themselves |
 | Shroudtopia | mostly the game; some mods on servers | the mod, for themselves |
 | Enshwick | server and game | the same version of each mod that has a join check, or Enshwick refuses the join |
@@ -284,7 +284,7 @@ marked failed with a crash report, and the game carries on. DLL mods never unloa
 **One DLL for Kiln and for Ultimate ASI Loader** (0.2.0-dev.29.17). Kiln hands its API only to a DLL it loaded itself.
 A mod that should also run without Kiln ships a `native.json`, so Kiln loads it, and keeps its ASI entry for a PC where
 Kiln isn't installed; one of the two starts the mod. Kiln's docs on
-[GitHub](https://github.com/frostdev-ops/kiln) have the pattern, with a C example. When a package carries both forms of one mod, the launcher places only the Kiln
+[GitHub](https://github.com/Kiln-Team/kiln) have the pattern, with a C example. When a package carries both forms of one mod, the launcher places only the Kiln
 native mod and says so.
 
 The official launcher has no Nexus Catalog, account sign-in or Mod Manager Download handler.
@@ -438,8 +438,8 @@ loads them, Kiln never runs them.
 - **XHL-Core's line in the main menu.** Since 0.2.0-dev.29.19 Kiln's line reads "Kiln 0.2.0-dev.29.19 with XHL-Core - N
   Mods Loaded", and while XHL-Core reports a problem ("Game updated", "Mod conflict") its red line shows under Kiln's
   again and opens XHL-Core's diagnostics, as without Kiln ([Kiln in the game](/kiln/wiki/in-game#the-line-on-the-main-menu)).
-  From 0.2.0-dev.29.11 to 29.18 Kiln's line took the place of XHL-Core's. Kiln setting **mainMenuFooter** (Mods page,
-  Kiln settings) turns Kiln's line off and leaves XHL-Core's as it is.
+  From 0.2.0-dev.29.11 to 29.18 Kiln's line took the place of XHL-Core's. Kiln setting **mainMenuFooter** (**Settings >
+  Kiln** in the Kiln menu) turns Kiln's line off and leaves XHL-Core's as it is.
 
 ## Logs
 
