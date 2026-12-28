@@ -10,7 +10,7 @@ import * as m from './index.ts';
 import { library, load, needsLibrary } from './testlib.mjs';
 
 // Reference downloads made by Glimmer. Zip metadata is different on each machine.
-for (const name of ['feathers', 'guard', 'healer', 'on-foot', 'three', 'together', 'one-piece']) {
+for (const name of ['feathers', 'guard', 'healer', 'on-foot', 'three', 'together', 'one-piece', 'shield']) {
   test('same project and every exported byte as Glimmer for ' + name, needsLibrary, async () => {
     const read = (file) => fs.readFileSync(new URL('./fixtures/moments/' + name + '/' + file, import.meta.url), 'utf8');
     const { item, kind, ...pieces } = JSON.parse(read('item.json'));
@@ -68,7 +68,7 @@ test('moving the start of each group keeps the keys and shares motion and block 
 });
 
 test('unreadable conditions never become unconditional plays', needsLibrary, () => {
-  const bad = [{ when: 'blocked' }, { when: 'parry' }, { while: 'mana<100' }, { when: 'health<0-start' }, { when: 'worn-end' },
+  const bad = [{ while: 'blocked' }, { when: 'parry-start' }, { when: 'blocked', damage: 'fire' }, { while: 'mana<100' }, { when: 'health<0-start' }, { when: 'worn-end' },
     { when: [] }, { when: 'jump', min: 0 }, { until: 'death' }, { when: 'hit', damage: 'water' }, { cooldown: 5 },
     { when: 'hit', for: 99 }, { when: 'land', for: 600001 }, { when: 'hit', min: -1 }, { when: 'land', cooldown: 2.5 },
     { play: 'oops' }, { when: 'my-mod:/path' }, { while: 'save:My Name' }, { when: 'my-mod:' + 'x'.repeat(194) },
@@ -81,6 +81,22 @@ test('unreadable conditions never become unconditional plays', needsLibrary, () 
   assert.equal(project.steps.length, 0);
   assert.deepEqual(m.readMoment({ when: ['mine:bell'], while: ['not mine:busy'], until: 'mine:safe-start', for: 600000 }),
     { while: 'not mine:busy', when: 'mine:bell', for: 600000, until: 'mine:safe-start' });
+});
+
+test('a blocked hit or a parry asks for the newer library and the newer Kiln, a step that is off does not', needsLibrary, () => {
+  const made = (moment, more) => m.exportGear(library, m.addStep(m.newProject('Shield'), 'hit-star', { on: 'offhand', moment, ...more }).project, 'swan-shield', 'shield');
+  for (const moment of [{ when: 'parry' }, { when: ['hit', 'blocked'] }, { when: 'hit', until: 'parry' }]) {
+    const { range, kiln, readme } = made(moment);
+    assert.deepEqual([range, kiln], ['^0.1.4', '>=0.2.0-dev.33.42']);
+    assert.match(readme, /"\^0\.1\.4" and "kiln": ">=0\.2\.0-dev\.33\.42" under/);
+    assert.match(readme, /<KilnDependency Include="kiln" Version=">=0\.2\.0-dev\.33\.42" \/>/);
+  }
+  const { range, kiln, readme } = made({ when: 'blocking-start' });
+  assert.deepEqual([range, kiln], ['^0.1.3', null]);
+  assert.doesNotMatch(readme, /"kiln"/);
+  const both = m.addStep(m.addStep(m.newProject('Shield'), 'hit-star', { on: 'offhand', moment: { when: 'parry' }, off: true }).project, 'hit-spark', { on: 'offhand', moment: { when: 'hit' } }).project;
+  assert.equal(m.exportGear(library, both, 'swan-shield', 'shield').range, '^0.1.3');
+  assert.equal(m.momentLabel('shield', { when: ['blocked', 'parry'] }), 'When you block a hit or you parry');
 });
 
 test('a pattern, a place, a glider or a group always uses the new dependency', needsLibrary, () => {

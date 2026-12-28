@@ -8,6 +8,9 @@ export { WORDS };
 export const listOfWords = (word?: string | string[]): string[] => word === undefined ? [] : typeof word === 'string' ? [word] : word;
 export const shortWords = (words: string[]) => words.length === 1 ? words[0] : words.length ? words : undefined;
 export const takesDamage = (m: Moment) => listOfWords(m.when).some((w) => w === 'hit' || w === 'strike');
+/** A blocked hit and a parry came later than the other moments, with a newer Kiln. */
+export const answersGuard = (steps: readonly Step[]): boolean => steps.some(({ off, moment }) => !off &&
+  [...listOfWords(moment?.when), ...listOfWords(moment?.until)].some((w) => w === 'blocked' || w === 'parry'));
 export const customWord = (s: string) => s.length <= 200 && /^[a-z0-9_.-]+:[a-z0-9_.-]+$/i.test(s);
 export function phrase(kind: GearType, word: string): string {
   const byItem = WORDS.byItem as Record<string, Record<string, string>>;
@@ -75,7 +78,7 @@ export function readMoment(value: unknown): Moment | string {
           if (!state(word.replace(/^not /, ''))) return 'Choose a state like gliding or a threshold from 1 to 99%.';
         } else if (key === 'damage') {
           if (!Object.hasOwn(WORDS.damage, word)) return 'Choose a damage type like fire, ice or cut.';
-        } else if (!event(word)) return word === 'parry' || word === 'blocked' ? 'This moment needs Kiln 1.0.' : 'Choose a moment like hit, equip or gliding-start.';
+        } else if (!event(word)) return 'Choose a moment like hit, equip or gliding-start.';
       }
       out[key] = shortWords(words);
     }

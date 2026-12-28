@@ -1,0 +1,7 @@
+{
+  "glimmerfx": 1,
+  "sequences": {"shield": ["hit-star on=offhand"], "shield-2": ["hit-frost on=offhand"]},
+  "gear": {
+    "swan-shield": [{"play": "shield", "when": "blocked"}, {"play": "shield-2", "when": "parry", "cooldown": 300}]
+  }
+}

@@ -1,10 +1,11 @@
 // The item compiler starts with a right-handed axe. Anything it cannot express goes through GlimmerFX.
 import { strToU8, zipSync } from 'fflate';
 import type { Library, Project, Spot, Step } from '../types.ts';
-import { withFile, GEAR_RANGE, MOMENTS_RANGE } from './export-library.ts';
+import { withFile, GEAR_RANGE, GUARD_KILN, GUARD_RANGE, MOMENTS_RANGE } from './export-library.ts';
 import { baked, filesOf, keyedModules, later, libraryFiles, make, type Load, type Made, type Taken } from './export-own.ts';
 import { blockFile, inline, pretty } from './format.ts';
 import { ITEM_TYPES, kindOf, socketsOf, weaponOf, type GearType } from './gear.ts';
+import { answersGuard } from './moments.ts';
 import { isName, slugOf } from './names.ts';
 import { prepare } from './prepare.ts';
 import { stageOf } from './staging.ts';
@@ -27,6 +28,8 @@ export function itemType(project: Project): GearType {
 
 export interface GearExport {
   range: string;
+  /** The Kiln this needs beyond what GlimmerFX asks for itself. */
+  kiln: string | null;
   slug: string;
   blocks: { path: string; text: string } | null;
   file: { path: string; text: string } | null;
@@ -94,10 +97,11 @@ export function exportGear(library: Library, project: Project, name: string, kin
   const item = prefix + name, slug = slugOf(project.name), steps = project.steps.filter((s) => !s.off);
   const title = prefix ? undefined : game;
   const newer = !!prefix || kind === 'glider' || item.includes('*') || item.startsWith('slot:') || item.startsWith('game:') || steps.some((s) => s.moment);
-  const range = newer ? MOMENTS_RANGE : GEAR_RANGE;
+  const guard = answersGuard(steps), kiln = guard ? `>=${GUARD_KILN}` : null;
+  const range = guard ? GUARD_RANGE : newer ? MOMENTS_RANGE : GEAR_RANGE;
   if (!steps.some((s) => s.on)) return 'Choose what the effect sits on first.';
   if (steps.some((s) => !s.on)) return 'Choose Sits on for each step, or switch the other steps off.';
-  const made = newer ? 'This effect needs GlimmerFX 0.1.3.' : title !== undefined ? 'A game item needs GlimmerFX.' : oneBlock(library, project, kind);
+  const made = newer ? `This effect needs GlimmerFX ${range.slice(1)}${guard ? ` and Kiln ${GUARD_KILN}` : ''}.` : title !== undefined ? 'A game item needs GlimmerFX.' : oneBlock(library, project, kind);
   if (typeof made !== 'string') {
     const offset = at(made.steps[0].step);
     // Zero would leave the axe's light 80 cm up.
@@ -113,7 +117,7 @@ ${COPY_FILES} Keep the license.
 Add vfx to the visual of ${item} and keep its other fields.
 ${inline({ visual: { vfx } })}
 `;
-    return { slug, range, blocks, taken, vfx, file: null, why, csharp: '', readme };
+    return { slug, range, kiln, blocks, taken, vfx, file: null, why, csharp: '', readme };
   }
   const out = withFile(library, project, 'my-mod', item), error = out.problems.find((p) => p.level === 'error');
   if (error || !out.files) return error?.message ?? out.csharp.note;
@@ -129,13 +133,13 @@ ${inline({ visual: { vfx } })}
     : item === title ? `For ${item}.\n` : `For ${title} (${item}).\n`;
   const readme = `${about}${made}
 ${COPY_FILES} Keep any license.
-In kiln.mod.json add "${library.id}": "${range}" under dependencies. If your mod has no kiln.mod.json, add this to an ItemGroup of your project file instead:
-${projectDependency(library.id, range)}
+In kiln.mod.json add "${library.id}": "${range}"${kiln ? ` and "kiln": "${kiln}"` : ''} under dependencies. If your mod has no kiln.mod.json, add this to an ItemGroup of your project file instead:
+${projectDependency(library.id, range)}${kiln ? '\n' + projectDependency('kiln', kiln) : ''}
 Every project file also needs this line in an ItemGroup, so that the build takes the files along:
 ${PROJECT_FILES}
 The gear entry should play the effect without code.${newer ? '\n' + NEXT_STEP : ' To register it by hand instead, omit gear and use\n' + csharp}
 `;
-  return { slug, range, blocks, file, taken, vfx: null, why: made, csharp, readme };
+  return { slug, range, kiln, blocks, file, taken, vfx: null, why: made, csharp, readme };
 }
 
 export async function zipGear(out: GearExport, load: Load): Promise<{ name: string; bytes: Uint8Array }> {

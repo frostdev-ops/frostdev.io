@@ -2,7 +2,7 @@
 import type { Stage } from '../types.ts';
 import { advise } from '../model/advice.ts';
 import type { Problem } from '../model/block.ts';
-import { exportLibrary, MOMENTS_RANGE, zipLibrary, type Way } from '../model/export-library.ts';
+import { exportLibrary, GEAR_RANGE, zipLibrary, type Way } from '../model/export-library.ts';
 import { COPY_FILES, exportGear, GEAR_TYPES, projectDependency, PROJECT_FILES, zipGear } from '../model/export-gear.ts';
 import { itemFields, itemOf } from './item.ts';
 import type { GearType } from '../model/gear.ts';
@@ -164,12 +164,12 @@ export function exportSheet(root: HTMLElement, studio: Studio, o: { /** hands th
         h('p', {}, 'Add vfx to the visual of ', h('code', {}, name.trim()), ' and keep its other fields.'),
         codeBlock('In the item’s block', `"visual": ${inline({ vfx: out.vfx })}`),
       ] : [
-        codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${out.range}"`),
-        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id, out.range), true),
+        codeBlock('Under dependencies in kiln.mod.json', `"${library.id}": "${out.range}"${out.kiln ? `,\n"kiln": "${out.kiln}"` : ''}`),
+        codeBlock('No kiln.mod.json? Use an ItemGroup in your .csproj instead', projectDependency(library.id, out.range) + (out.kiln ? '\n' + projectDependency('kiln', out.kiln) : ''), true),
         codeBlock('In every .csproj, add this to an ItemGroup to include the files', PROJECT_FILES, true),
         h('p', {}, 'The gear entry should play the effect without code.'),
         codeBlock(out.file!.path, out.file!.text),
-        out.range !== MOMENTS_RANGE && codeBlock('To register it by hand, leave out gear and use', out.csharp),
+        out.range === GEAR_RANGE && codeBlock('To register it by hand, leave out gear and use', out.csharp),
       ],
       out.blocks && codeBlock(out.blocks.path, out.blocks.text),
       brought(out.taken),

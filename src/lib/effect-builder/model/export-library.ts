@@ -54,6 +54,8 @@ export interface LibraryFiles {
 export const OWN_VERSION = '0.1.1';
 export const GEAR_RANGE = '^0.1.2';
 export const MOMENTS_RANGE = '^0.1.3';
+/** A blocked hit and a parry: the library reads them from this Kiln on. */
+export const GUARD_RANGE = '^0.1.4', GUARD_KILN = '0.2.0-dev.33.42';
 /** Kiln's build does not copy this folder into a mod by itself (the library's FxFile.CopyLine). */
 export const COPY_LINE = '<None Update="glimmer/**" CopyToOutputDirectory="PreserveNewest" />';
 const atLeast = (version: string, least: string): string => (version.localeCompare(least, undefined, { numeric: true }) < 0 ? least : version);

@@ -28,7 +28,7 @@
   },
   "when": {
     "equip": "you put it on", "unequip": "you take it off", "hit": "you are hit",
-    "strike": "you hit something", "kill": "you kill something", "jump": "you jump",
+    "blocked": "you block a hit", "parry": "you parry", "strike": "you hit something", "kill": "you kill something", "jump": "you jump",
     "land": "you land", "death": "you die", "respawn": "you come back to life"
   },
   "byItem": {

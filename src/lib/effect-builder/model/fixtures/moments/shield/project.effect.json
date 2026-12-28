@@ -1,0 +1,60 @@
+{
+ "format": 4,
+ "name": "Shield",
+ "steps": [
+  {
+   "id": "s1",
+   "use": "hit-star",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 0,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "offhand",
+   "moment": {
+    "when": "blocked"
+   }
+  },
+  {
+   "id": "s2",
+   "use": "hit-frost",
+   "tint": null,
+   "size": 1,
+   "speed": 1,
+   "brightness": 1,
+   "count": 1,
+   "at": 100,
+   "for": null,
+   "in": 0,
+   "out": 0,
+   "up": 0,
+   "ahead": 0,
+   "side": 0,
+   "yaw": 0,
+   "pitch": 0,
+   "spin": 0,
+   "along": null,
+   "fly": null,
+   "arc": 0,
+   "on": "offhand",
+   "moment": {
+    "when": "parry",
+    "cooldown": 300
+   }
+  }
+ ],
+ "own": {}
+}
