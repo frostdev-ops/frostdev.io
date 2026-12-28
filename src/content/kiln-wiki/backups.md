@@ -60,7 +60,10 @@ Check that you have a backup before you risk a modded world.
 
 **Items in chests** (since 0.2.0-dev.33.30). Items from a mod you switched off should now stay in the chests of worlds
 you host. They show as "[Missing: ...]" and come back when you switch the mod on again. Not yet seen in a real game.
-Since 0.2.0-dev.33.41 the same should hold for a single item Kiln can't accept from a mod that is on.
+Since 0.2.0-dev.33.41 the same should hold for a single item Kiln can't accept from a mod that is on, and since
+0.2.0-dev.33.42 for a refused perk or buff. A character whose head, body part, hairstyle or beard comes from a missing
+mod should keep the game's own; the choice stays saved and should be back with the mod. None of this has been seen in
+a real game yet.
 
 A start with **Without mods** also puts the game's clean data files back first, when Kiln or ShroudForge can prove that
 their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, not your saves, and it is not a backup. See

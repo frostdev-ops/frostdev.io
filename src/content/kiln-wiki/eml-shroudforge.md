@@ -3,7 +3,7 @@ title: "EML and ShroudForge mods"
 nav: "EML and ShroudForge"
 description: "Kiln runs EML data mods and ShroudForge's Lua mods unchanged, with no extra loader and no Wine settings."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 EML (the Enshrouded Mod Loader) and ShroudForge are the frameworks with the most Enshrouded mods. Both come with Kiln
@@ -47,6 +47,11 @@ How it behaves:
   mod's status name the step and the cause, for example a backup of the game's data that no longer matches what Kiln
   recorded, with what to do: verify the game files in Steam, then start through Kiln again. Before, every EML mod said
   only "the EML run failed (Failed to create AppState)".
+- **FAT and exFAT drives.** Since 0.2.0-dev.33.42 EML mods should work there. Before, they stopped with "The parameter
+  is incorrect (os error 87)". Kiln should also no longer read the whole game at every start there. Tested with a
+  stand-in for such a drive, not on a real one.
+- **Much changed game data.** The game keeps a fixed room for its own data, and all mods that change its data files
+  share what is left. Since 0.2.0-dev.33.42 Kiln checks it at every start and should make more when needed.
 - **Kiln asset packs win.** If a Kiln mod's assets and an EML mod change the same game resource, the Kiln mod's
   version is the one you see.
 - **A Kiln mod in EML's `mods` folder says so** (0.2.0-dev.29.18). A Kiln mod's folder or zip there, or one unzipped

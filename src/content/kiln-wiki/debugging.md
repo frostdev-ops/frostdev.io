@@ -2,7 +2,7 @@
 title: "Debugging"
 description: "Why a mod didn't load, the support report to send, the fault policy, crash reports, the game's impact memory, and breakpoints in a running server."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 ## Start with kiln.log
@@ -72,6 +72,10 @@ launcher's **Logs** page and the admin **Crashes** page.
 | the in-game Mods page is empty next to ReShade or another overlay | since dev.24 Kiln takes the graphics device over when the game makes its swapchain, if the PC has one graphics device. When it can't, kiln.log says why |
 | Steam shows the game as running for about a minute after you quit (Linux) | Steam's networking library crashes while the game shuts down, and the system writes a crash dump of several gigabytes. No Kiln or mod code is in that crash |
 | a long session ends in slow motion, teleporting, then a crash | the game's impact memory filled up. Since 0.2.0-dev.29.19 kiln.log warns before it runs out and names what fills it ([The game's impact memory](#the-games-impact-memory)) |
+| the game crashes in the inventory or at the barber with mods' long hair, tails or ribbons | should be gone since 0.2.0-dev.33.42: the character shown there has room for 256 swinging lines instead of 32. Not seen in a real game yet |
+| joining a server with a creature mod fails with an error such as `no ApplyImpulseEvent #0` | should be gone once the server runs 0.2.0-dev.33.42. Update your game too: an older one can run such moves differently. Not yet tried with a real join |
+| with many mods that change the game's data files, the game stops at its start without a message | the fixed room for the game's own data was full. Since 0.2.0-dev.33.42 Kiln checks it at every start and should make more when needed. A test server that stopped before starts now; not seen on a player's PC |
+| the key that opens ShroudForge (F9) also does something in a mod | since 0.2.0-dev.33.42 Kiln tells you once and marks both on the **Keys** page, where you can give the mod another key. Not seen in a real game yet |
 | a `.rar` is refused | no unrar, 7-Zip or bsdtar on the PC. Extract it and drop the folder |
 | the game slows down for seconds at each autosave, on a hard drive | fixed in 0.2.0-dev.29 and 0.2.0-dev.29.3 (GitHub issue 39): Kiln's save data is no longer written when no mod data changed, and Kiln.Saves does its file work on its own thread. The game's write of the world waits for Kiln's file at most 6 seconds; on a slower drive it goes ahead and kiln.log says so, with how long each part of a save took. If it still happens, send a support report: its `tick-stats.jsonl` tells a slow session from a stall at save time |
 | the game stutters for about 2 seconds every few minutes while you host, on a hard drive | fixed in 0.2.0-dev.29.17: Kiln's EMF part wrote its status file on the world's own thread about once a minute, even with no EMF mods, and the spawn service did the same when a world was first saved. Both now write on a thread of their own. If Kiln's step still takes over 100 ms, kiln.log names the parts that took the time (`slow tick: …`) |

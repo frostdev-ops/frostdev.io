@@ -1,10 +1,10 @@
 ---
 title: "What works today"
 description: "The game builds Kiln works on, what is still off, known limits, and game updates and saves."
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
-This page is current for Kiln **0.2.0-dev.33.40** (mod API 0.2.81). Check the [download page](/kiln/download) for the
+This page is current for Kiln **0.2.0-dev.33.42** (mod API 0.2.82). Check the [download page](/kiln/download) for the
 current release and the SDK.
 For Hotfix 9 (Enshrouded 1.0.2.5), Kiln support starts at dev.33.6. Use **dev.33.7 or later**
 on dedicated servers with [Server Characters](/kiln/wiki/server-characters) enabled. The older build refuses
@@ -100,6 +100,8 @@ What Kiln makes room for today. The game's own limits are lower.
 | Kinds of visual effects, all mods together | 2,485 |
 | Creature and prop templates from mods | about 3,930 |
 | Shared player storage, all mods together | 1,024 slots for each player |
+| Swinging lines (hair, tails, ribbons) on the character in the inventory, at the barber and in character creation | 256, instead of the game's 32 (since 0.2.0-dev.33.42) |
+| Faces in the first tab of the creator and barber | 64, the game's own included (since 0.2.0-dev.33.42) |
 | Archive or folder containing a `.kiln` | [4 GiB unpacked in total](/kiln/wiki/packages#good-to-know) |
 
 Since 0.2.0-dev.33.29 mod packages no longer share a 512 MB limit with saved mod data. A world still has to fit in the game's 64 MiB for a
@@ -115,7 +117,11 @@ These passed Kiln's tests, some also on a test server. Each release's notes have
 - The new creature, player and effect building blocks of 0.2.0-dev.33.37, such as hit shapes and grappling anchors.
 - More than 16 effects on a character you have played for a while (copy your save first if that matters to you).
 - More spells and buffs from mods than the game has room for, in a world on your own PC.
-- The key hints from mods and the combat state on a player's own screen (0.2.0-dev.33.40).
+- The combat state on a player's own screen (0.2.0-dev.33.40), and mods' key hints with a controller.
+- Everything new in 0.2.0-dev.33.42: the larger room for swinging lines, saved effects of a mod with a mistake,
+  glowing armor, mods' own pictures, faces, hair and skin, light under the skin, settings in your language,
+  blocks and parries, and circling creatures. It was tested without the game, some picture work also on a
+  graphics card.
 
 ## Tested in real games
 

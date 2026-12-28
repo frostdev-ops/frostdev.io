@@ -2,7 +2,7 @@
 title: "Abilities"
 description: "Key-bound abilities, per-cast changes to the game's spells, explosions and buffs from code, food and potions used for a player, and animations."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 Spells and attacks run on the server, so this works for players without Kiln. The exception: a key binding needs Kiln and
@@ -119,6 +119,11 @@ The game saves only its own list of effect types with a character. Since 0.2.0-d
 mod's definition marks `isSaved: true` should stay on the character, with its remaining time; the game's own limits for a
 saved character still count (16 good effects, 16 bad ones and 4 meals). Other effects of your mod are gone after a player
 leaves, so give them again when the player joins.
+
+Since 0.2.0-dev.33.42, when Kiln can't accept one of your perk or buff definitions, for example after a game update, a
+stand-in should keep its id, so saved entries stay. `kiln.log` names each one with the reason, and the repaired
+definition takes its place again. A buff you remove from your mod on purpose is still taken off characters when they
+join. Not seen in a real game yet.
 
 ### Buff immunity, cleanses and buff events
 
