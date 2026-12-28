@@ -53,8 +53,8 @@ export function menu(root: HTMLElement): Menu {
   let now: Asked | null = null, lines: HTMLElement[] = [], back: Element | null = null, wide = 0;
   /** the press that opened it is not over: letting go right there picks nothing */
   let fresh = false;
-  /** where the pointer rests since it opened: a menu that a key opened right there keeps its first line */
-  let rests: { x: number; y: number } | null = null;
+  /** where the pointer rests since it opened or a key was pressed, and whether it has moved: until then the line is the one the keys chose */
+  let rests: { x: number; y: number } | null = null, points = false;
 
   const lineOf = (e: Entry): (Node | null)[] => {
     const id = `eb-menu-why-${lines.length}`;
@@ -93,14 +93,17 @@ export function menu(root: HTMLElement): Menu {
   for (const type of ['pointerover', 'pointermove'] as const) node.addEventListener(type, (e) => {
     rests ??= { x: e.clientX, y: e.clientY };
     if (!now || (e.clientX === rests.x && e.clientY === rests.y)) return;
+    points = true;
     if (Math.hypot(e.clientX - now.x, e.clientY - now.y) > 5) fresh = false;
     const line = lines[lineAt(e.target)] ?? node;
     if (document.activeElement !== line) line.focus({ preventScroll: true });
   });
-  node.addEventListener('pointerleave', () => now && node.focus({ preventScroll: true }));
+  node.addEventListener('pointerleave', () => now && points && node.focus({ preventScroll: true }));
   // every key is its own while it is open
   node.addEventListener('keydown', (e) => {
     e.stopPropagation();
+    rests = null;
+    points = false;
     const at = lines.indexOf(document.activeElement as HTMLElement), n = lines.length;
     const to = { ArrowDown: (at + 1) % n, ArrowUp: at < 0 ? n - 1 : (at + n - 1) % n, Home: 0, End: n - 1 }[e.key];
     if (to !== undefined) lines[to].focus({ preventScroll: false });
@@ -129,6 +132,7 @@ export function menu(root: HTMLElement): Menu {
       now = what;
       fresh = true;
       rests = what.key ? null : { x: what.x, y: what.y };
+      points = false;
       wide = innerWidth;
       attributes(node, { 'aria-label': what.label });
       fill(node, what.entries.map(lineOf));

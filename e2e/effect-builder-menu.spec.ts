@@ -65,6 +65,9 @@ test('an effect: what isn’t chosen is chosen, every line does what its button 
     await line(page, 'Move to the marker').hover();
     await expect(page.locator('.eb-tip')).toHaveText('It begins there already', { timeout: 1500 });
   }).toPass();
+  // beside the menu, not over its next line
+  const tip = (await page.locator('.eb-tip').boundingBox())!, list = (await menu(page).boundingBox())!;
+  expect(tip.x >= list.x + list.width || tip.x + tip.width <= list.x, JSON.stringify([tip, list])).toBe(true);
   await page.screenshot({ path: info.outputPath('gray.png') });
   await line(page, 'Move to the marker').click({ force: true });
   await expect(menu(page)).toBeVisible();
@@ -155,7 +158,13 @@ test('on the stage the right button still moves the camera, and a click with it 
   await seek(page, 0.6);
   // the ring of the chosen effect stands still as long as the camera does
   const place = () => ring.evaluate((n) => (n as HTMLElement).style.translate), was = await place();
-  const settled = async () => { for (let last = ''; last !== (last = await place()); ) await page.waitForTimeout(250); };
+  const settled = async () => {
+    for (let last = '', same = 0; same < 5; await page.waitForTimeout(200)) {
+      const now = await place();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  };
   await page.mouse.move(at.x, at.y);
   await page.mouse.down(right);
   await page.mouse.move(at.x - 60, at.y - 20, { steps: 5 });

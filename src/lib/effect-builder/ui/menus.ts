@@ -384,12 +384,13 @@ export function menus(root: HTMLElement, studio: Studio, o: {
 
   // the right button also moves the camera, so on the stage it is known only at its end whether it was a click
   let press: { id: number; x: number; y: number } | null = null, finger: number | null = null;
-  root.addEventListener('pointerdown', (e) => (finger = e.pointerType === 'touch' ? e.pointerId : null), true);
-  canvas.addEventListener('pointerdown', (e) => (press = isRight(e) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null));
+  root.addEventListener('pointerdown', (e) => ((press = null), (finger = e.pointerType === 'touch' ? e.pointerId : null)), true);
+  canvas.addEventListener('pointerdown', (e) => { if (isRight(e)) press = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  // (from here on also what lies on it: the end can come to the ring that was pressed)
   // (without a button it is no pull, see camera.ts)
-  canvas.addEventListener('pointermove', (e) => { if (press?.id === e.pointerId && e.buttons && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) press = null; });
-  canvas.addEventListener('pointercancel', () => (press = null));
-  canvas.addEventListener('pointerup', (e) => {
+  view.node.addEventListener('pointermove', (e) => { if (press?.id === e.pointerId && e.buttons && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) press = null; });
+  view.node.addEventListener('pointercancel', () => (press = null));
+  view.node.addEventListener('pointerup', (e) => {
     const was = press;
     press = null;
     if (was && !e.shiftKey) open(onCanvas(was.x, was.y), was.x, was.y);
