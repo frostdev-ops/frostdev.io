@@ -231,8 +231,8 @@ launcher then shows it and asks for a yes before the mod goes onto a server or i
 
 ## Versions
 
-`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.33.40 ships mod API **0.2.81** and MDK packs
-**0.2.0-dev.33.40**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
+`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.33.42 ships mod API **0.2.82** and MDK packs
+**0.2.0-dev.33.42**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
 Older APIs of the same major version load. The running Kiln's
 API is `Kiln.Mods.RuntimeApiVersion`.
 

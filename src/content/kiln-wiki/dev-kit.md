@@ -23,7 +23,7 @@ is the local package "feed"; pass it to `kiln new` with `--feed <folder>` or set
 
 ## Kiln.Sdk
 
-Use the full version from your MDK pack. The `0.2.0-dev.33.40` SDK defaults to mod API `0.2.81`.
+Use the full version from your MDK pack. The `0.2.0-dev.33.42` SDK defaults to mod API `0.2.82`.
 Local packs have their own version. The template sets the API version in your mod manifest.
 To work on an older Kiln, set `KilnApiVersion` to the lowest API your code needs: `UiKit` needs `0.2.37` (0.2.0-dev.32.9),
 its stepper, item picker and window keys `0.2.48` (0.2.0-dev.32.24), map layers, drop-table copies and spell combat
@@ -32,7 +32,7 @@ Mod API 0.2.51 (0.2.0-dev.32.30) adds `Kiln.Visuals`, `UiCharacterPreview.Rotati
 `Abilities.CauseOf`, `Spawn.OwnerPlayerOf`, linked forge/altar sources and in-place storage equips. Mods that use older APIs keep loading.
 
 ```xml
-<Project Sdk="Kiln.Sdk/0.2.0-dev.33.40">
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.42">
   <PropertyGroup>
     <KilnModId>my-mod</KilnModId>
     <Version>1.0.0</Version>
