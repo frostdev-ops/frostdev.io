@@ -50,8 +50,9 @@ How it behaves:
 - **FAT and exFAT drives.** Since 0.2.0-dev.33.42 EML mods should work there. Before, they stopped with "The parameter
   is incorrect (os error 87)". Kiln should also no longer read the whole game at every start there. Tested with a
   stand-in for such a drive, not on a real one.
-- **Much changed game data.** The game keeps a fixed room for its own data, and all mods that change its data files
-  share what is left. Since 0.2.0-dev.33.42 Kiln checks it at every start and should make more when needed.
+- **Much changed game data.** The game sets aside a set amount of memory for its own data, and all mods that change its
+  data files share what is left. Since 0.2.0-dev.33.42 Kiln checks it at every start and should make more when needed. Not
+  seen on a player's PC yet.
 - **Kiln asset packs win.** If a Kiln mod's assets and an EML mod change the same game resource, the Kiln mod's
   version is the one you see.
 - **A Kiln mod in EML's `mods` folder says so** (0.2.0-dev.29.18). A Kiln mod's folder or zip there, or one unzipped

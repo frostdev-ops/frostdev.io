@@ -101,7 +101,8 @@ if (Capabilities.Is("kiln.creatures"))
 
 `c.FlyTo(place)` sends it to a spot to hover, and `c.StopCircling()` gives it back to its own ways.
 
-A server test had a raven circle a player; other creatures, and how one takes off, have not been tried. All fields:
+A server test had a raven circle a player. Nobody has watched it in a real game, and other creatures, and how one takes
+off, have not been tried. All fields:
 [Kiln.Creatures](https://frostdev.io/kiln/api/api/services/Kiln.Creatures.html).
 
 `CreatureStateEvent` and `CreatureTargetEvent` let you watch behaviour. They don't cancel.

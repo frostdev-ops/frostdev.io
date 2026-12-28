@@ -82,7 +82,7 @@ Players' games must know clones: set `"clients": "kiln"`.
 Since 0.2.0-dev.33.42 a clone of a `sequences` entry can also get events its base doesn't have, copied whole from any
 sequence: `addEvents` in a data pack, `GameDataClone.AddEvents` and `GameDataEventCopy` in C#. Players who join need
 that version. In a data pack the plain GUID of a sequence means every part of it, and `<guid>#0` the first part alone.
-A server's change to one part should now stay on that part in players' games. Not yet tried with a real join.
+A server's change to one part should now stay on that part in players' games. Nobody has seen either in a real game yet.
 
 **A clone can name a drop table** (since 0.2.0-dev.32.25, kiln#198). On a template **clone** such as a crop's growth stage,
 `DefaultInventory.defaultInventory` (and `TransformToLoot.defaultInventory`) takes a [drops](/kiln/wiki/registries#a-drop-table-of-your-own-for-a-custom-crop)

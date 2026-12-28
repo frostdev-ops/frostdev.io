@@ -33,7 +33,7 @@ your edits. The cook applies them on the player's machine.
 
 Since 0.2.0-dev.33.42 the code you put into a clone can jump to the base program's positions (`@<pc>`) and to labels you
 name, and an edit can remove or replace a whole range of instructions. In an older recipe, `@<pc>` now means a position
-of the base program ([what else changed](https://frostdev.io/kiln/api/modding/impact.html)).
+of the base program ([what else changed](https://frostdev.io/kiln/api/modding/impact.html)). Not tried in a real game yet.
 
 ```
 MyMod/

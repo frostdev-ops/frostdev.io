@@ -54,7 +54,7 @@ One file names every model's physics, by the model file's path in the mod:
 
 Everything else is fixed by Kiln (drag, the solver rate and so on). The wind moves cloth by itself and a chain only with its
 own `wind`, which nobody has judged in a game yet. The character in the inventory, at the barber and in character creation
-has room for 256 chains, all that it wears together (since 0.2.0-dev.33.42; the game alone has 32). Since that version
+should have room for 256 chains, all that it wears together (since 0.2.0-dev.33.42; the game alone has 32). Since that version
 models with chains and blend shapes are also prepared much faster. A model with cloth is still prepared the slow way, so
 keep cloth in a small model of its own. The `ModelPhysics` sample in the Kiln repository shows the banner and the pendant. All fields:
 [Physics in the models guide](https://frostdev.io/kiln/api/modding/models.html#physics).
