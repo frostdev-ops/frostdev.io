@@ -167,7 +167,8 @@ first and starts the game after. You don't need Kiln's source.
 While it works, the mod's row on Play says **Cooking**, and the task list shows **Cooking mods in the background**.
 Several mods cook at once (since 0.2.0-dev.33.30), and it also waits while Steam updates the game. A mod is cooked
 again when you update it, when the game updates, when it needs a newer Kiln or when cooked files are missing. A new Kiln
-alone does not cook your mods again.
+alone does not cook your mods again. Since 0.2.0-dev.33.42 preparing models with swinging hair, tails or ribbons, or
+with shapes that change, should be much faster.
 
 - **Cook again** in a mod's menu repeats it (Y on the mod in the Steam Deck's
   **Mods** screen). For a mod that is already cooked, the launcher asks first.

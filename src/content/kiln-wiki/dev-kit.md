@@ -2,7 +2,7 @@
 title: "The dev kit"
 description: "Kiln.Sdk, project templates, the kiln command, a linter, analyzers, a VS Code extension, a debugger and game-id constants."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-28"
 ---
 
 | Part | For |
@@ -54,7 +54,7 @@ mod. Without a `kiln.mod.json`, the build writes one from the properties; with o
 | `KilnServices` | the services you use, and `Testing`. Since 0.2.0-dev.29.15 `Stations` gives [Stations and Bases](/kiln/wiki/stations) alone, without `Blocks`' side and clients defaults, so players without Kiln can still join |
 | `KilnServer` | your test server's folder |
 | `KilnTestsAutoRun` | run tests at server start and after reloads |
-| `KilnModFolders` | data folders to ship; default `content;assets;skills;quests;blocks;icons;impact;audio;vfx;models;registries`. With the default, compiled shaders and `textures/**/*.png` ship too, and what your JSON names from any folder ([packages](/kiln/wiki/packages#make-one)) |
+| `KilnModFolders` | data folders to ship; default `content;assets;skills;quests;blocks;icons;impact;audio;vfx;models;registries`. With the default, compiled shaders and `textures/**/*.png` ship too, and since 0.2.0-dev.33.42 `locales/*.json`, and what your JSON names from any folder ([packages](/kiln/wiki/packages#make-one)) |
 | `KilnAnalyzers`, `KilnGameIds` | [analyzers](/kiln/wiki/lint), [game-id constants](/kiln/wiki/catalogs) |
 | `KilnBake` | bake what the code defines into the mod at build ([below](#definitions-baked-at-build)); on by default with `Quests`, `Skills`, `Blocks` or `Vfx` |
 | `KilnBoot` | `true` or `required`: the mod has [boot content](/kiln/wiki/onboot), and `"boot"` goes into its `kiln.mod.json` |
