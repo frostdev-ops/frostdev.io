@@ -2,13 +2,30 @@
 // on an effect chooses it. The keyboard has the maps in the panel for the same.
 import type { Stage, Step } from '../types.ts';
 import { round } from '../model/values.ts';
-import { drag, h, icon, vars } from './dom.ts';
+import { drag, h, icon, isRight, vars } from './dom.ts';
 import { spanOf } from './light.ts';
 import { snapSpot } from './on-way.ts';
 import type { StageView } from './stage-view.ts';
 import type { Studio } from './state.ts';
 
 const snap = (v: number): number => (Math.abs(v) < 0.04 ? 0 : round(Math.round(v * 20) / 20, 2));
+
+/** The effect under a point of the canvas, and how far it is from it. oval: not in the corners of its box, where one sees only the ground. */
+export function effectAt(studio: Studio, stage: Stage, x: number, y: number, oval = false): { id: string; far: number } | null {
+  if (studio.opened || studio.preview) return null;
+  const now = stage.time;
+  let best: { id: string; far: number } | null = null;
+  for (const step of studio.project.steps) {
+    const { from: begins, ends } = spanOf(studio.library, studio.project, step), spot = step.off || now < begins || now > ends ? null : stage.spot?.(step.id);
+    if (!spot) continue;
+    const [left, top, right, bottom] = spot.box, wide = (right - left) / 2 + 6, high = (bottom - top) / 2 + 6, off = [(x - (left + right) / 2) / wide, (y - (top + bottom) / 2) / high];
+    if (oval ? Math.hypot(...off) > 0.8 : Math.abs(off[0]) > 1 || Math.abs(off[1]) > 1) continue;
+    // the smaller one of two that lie over each other, or nobody could ever reach it
+    const far = Math.hypot(x - spot.x, y - spot.y) + 0.35 * Math.hypot(right - left, bottom - top);
+    if (!best || far < best.far) best = { id: step.id, far };
+  }
+  return best;
+}
 
 export function onStage(studio: Studio, view: StageView): (stage: Stage) => void {
   let stage: Stage | null = null;
@@ -58,21 +75,12 @@ export function onStage(studio: Studio, view: StageView): (stage: Stage) => void
 
   // a press that did not turn the camera
   let from: { x: number; y: number } | null = null;
-  view.canvas.addEventListener('pointerdown', (e) => (from = e.button === 0 && e.isPrimary ? { x: e.clientX, y: e.clientY } : null));
+  view.canvas.addEventListener('pointerdown', (e) => (from = e.button === 0 && e.isPrimary && !isRight(e) ? { x: e.clientX, y: e.clientY } : null));
+  view.canvas.addEventListener('pointercancel', () => (from = null));
   view.canvas.addEventListener('pointerup', (e) => {
-    if (!from || !stage?.spot || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4 || studio.opened || studio.preview) return;
-    const box = view.canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top, now = stage.time;
-    let best: { id: string; far: number } | null = null;
-    for (const step of studio.project.steps) {
-      const { from: begins, ends } = spanOf(studio.library, studio.project, step), spot = step.off || now < begins || now > ends ? null : stage.spot(step.id);
-      if (!spot) continue;
-      const [left, top, right, bottom] = spot.box;
-      if (x < left - 6 || x > right + 6 || y < top - 6 || y > bottom + 6) continue;
-      // the smaller one of two that lie over each other, or nobody could ever reach it
-      const far = Math.hypot(x - spot.x, y - spot.y) + 0.35 * Math.hypot(right - left, bottom - top);
-      if (!best || far < best.far) best = { id: step.id, far };
-    }
-    if (best) studio.choose(best.id);
+    if (!from || !stage || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4) return;
+    const box = view.canvas.getBoundingClientRect(), found = effectAt(studio, stage, e.clientX - box.left, e.clientY - box.top);
+    if (found) studio.choose(found.id);
   });
 
   studio.on('choice', place);

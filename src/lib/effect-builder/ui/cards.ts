@@ -13,6 +13,8 @@ export interface Card {
   press(): void;
   /** the round button that comes with the pointer */
   add?: { label: string; run(): void; sign?: IconName };
+  /** a second one beside it, for everything else */
+  more?: { label: string; run(button: HTMLElement): void };
   /** it can be pulled onto the time line */
   pulls?: boolean;
 }
@@ -23,22 +25,26 @@ export interface Cards {
 }
 export function cards(o: { label: string; columns: 1 | 2 | 3; verb: string; pull?(card: Card, event: PointerEvent, node: HTMLElement): void }): Cards {
   const node = h('div', { class: `eb-grid eb-by${o.columns}`, role: 'list', 'aria-label': o.label });
-  let now: { card: Card; main: HTMLButtonElement; plus: HTMLButtonElement | null; node: HTMLElement }[] = [];
+  let now: { card: Card; main: HTMLButtonElement; round: HTMLButtonElement[]; node: HTMLElement }[] = [];
   const reach = (at: number, focus = true) => {
     now.forEach((c, i) => {
       c.main.tabIndex = i === at ? 0 : -1;
-      if (c.plus) c.plus.tabIndex = i === at ? 0 : -1;
+      for (const b of c.round) b.tabIndex = i === at ? 0 : -1;
     });
     if (focus) now[at]?.main.focus();
   };
   const make = (card: Card, i: number) => {
     const main = h('button', { type: 'button', class: 'eb-pic', 'aria-label': `${o.verb} ${card.name}. ${card.about}`, 'data-tip': card.about, tabindex: i ? -1 : 0 }, card.picture());
     if (card.on !== undefined) pressed(main, card.on);
-    const plus = card.add ? h('button', { type: 'button', class: 'eb-plus', 'aria-label': card.add.label, 'data-tip': card.add.label, tabindex: i ? -1 : 0, on: { click: () => card.add!.run() } }, icon(card.add.sign ?? 'plus')) : null;
-    const one = h('div', { class: 'eb-card', role: 'listitem', 'data-id': card.id }, main, plus, h('span', { class: 'eb-nm', 'aria-hidden': 'true' }, h('span', {}, card.name), card.note ? h('i', {}, card.note) : null), h('p', { class: 'eb-about', 'aria-hidden': 'true' }, card.about));
+    const button = (name: string, label: string, sign: IconName, run: (button: HTMLElement) => void): HTMLButtonElement => {
+      const node = h('button', { type: 'button', class: name, 'aria-label': label, 'data-tip': label, tabindex: i ? -1 : 0, on: { click: () => run(node) } }, icon(sign));
+      return node;
+    };
+    const { add, more } = card, round = [...(add ? [button('eb-plus', add.label, add.sign ?? 'plus', () => add.run())] : []), ...(more ? [button('eb-plus eb-more', more.label, 'more', more.run)] : [])];
+    const one = h('div', { class: more ? 'eb-card eb-has-more' : 'eb-card', role: 'listitem', 'data-id': card.id }, main, round, h('span', { class: 'eb-nm', 'aria-hidden': 'true' }, h('span', {}, card.name), card.note ? h('i', {}, card.note) : null), h('p', { class: 'eb-about', 'aria-hidden': 'true' }, card.about));
     let pulled = false;
     // the name and the words under the picture are pressed and pulled as the picture is
-    const beside = (e: Event) => plus !== null && plus.contains(e.target as Node);
+    const beside = (e: Event) => round.some((b) => b.contains(e.target as Node));
     one.addEventListener('click', (e) => { if (!beside(e)) pulled ? (pulled = false) : card.press(); });
     if (card.add && !card.add.sign) one.addEventListener('dblclick', (e) => beside(e) || card.add!.run());
     main.addEventListener('focus', () => reach(now.findIndex((c) => c.main === main), false));
@@ -70,7 +76,7 @@ export function cards(o: { label: string; columns: 1 | 2 | 3; verb: string; pull
         addEventListener('pointermove', move);
         addEventListener('pointerup', stop);
       });
-    return { card, main, plus, node: one };
+    return { card, main, round, node: one };
   };
   const columns = () => {
     const top = now[0]?.node.offsetTop;

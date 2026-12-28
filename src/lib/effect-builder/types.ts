@@ -410,6 +410,16 @@ export interface Stage {
   way?(step: string, layer?: number | null): { line: [x: number, y: number][]; keys: { x: number; y: number }[] } | null;
   /** The value that brings a place key under a point of the canvas: along the ground at its height, or only up and down. */
   dragKey?(step: string, layer: number | null, key: number, x: number, y: number, upright?: boolean): Spot | null;
+  /** The place on the ground under a point of the canvas. null: the sky. */
+  ground?(x: number, y: number): Spot | null;
+  /** The words that put a step on a place of the ground. It need not be in the project yet. */
+  onGround?(step: Step, project: Project, ground: Spot): Pick<Step, 'side' | 'ahead'> | null;
+  /** Where a place of the world is in the picture. null: behind the camera. */
+  seen?(at: Spot): [x: number, y: number] | null;
+  /** The edges of one of the two in the picture, as they stand now (left, top, right, bottom). null: nobody is there, or behind the camera. */
+  body?(end: 'caster' | 'target'): [number, number, number, number] | null;
+  /** Moves the camera to one of the two. */
+  lookAt?(end: 'caster' | 'target'): void;
   on<K extends keyof StageEvents>(event: K, listener: (value: StageEvents[K]) => void): () => void;
   /** A still picture (PNG). */
   still(width: number, height: number): Promise<Blob>;

@@ -16,6 +16,8 @@ export interface Timeline {
   tick(time: number, running: boolean): void;
   /** the time under the pointer when it is over the rows, in milliseconds */
   timeAt(x: number, y: number): number | null;
+  /** the moment under the pointer in the time of a row's keyframes; null: they are folded */
+  momentAt(row: string, x: number): number | null;
   /** shows where something would land; null takes the mark away */
   mark(milliseconds: number | null): void;
   zoom(times: number): void;
@@ -98,7 +100,7 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     const left = h('u', { class: 'eb-end eb-left' }), right = h('u', { class: 'eb-end eb-rightend' });
     const bar = h('div', { class: 'eb-span', role: 'slider', tabindex: 0, 'aria-valuemin': 0 }, canvas, fades.in, fades.out, left, right, fades.inKnob, fades.outKnob);
     const line = h('div', { class: 'eb-row' }, who, h('div', { class: 'eb-lane' }, bar));
-    const it: Shown = { row, node: h('div', { class: 'eb-item', role: 'listitem' }, line), line, keys: null, unfold, bar, canvas, drawn: '', only, eye, name, picture, fades };
+    const it: Shown = { row, node: h('div', { class: 'eb-item', role: 'listitem', 'data-row': row.key }, line), line, keys: null, unfold, bar, canvas, drawn: '', only, eye, name, picture, fades };
 
     const pull = (target: Element, how: (row: TimeRow, moved: number, free: boolean) => void) =>
       drag(target, (e) => {
@@ -223,13 +225,10 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     line.classList.toggle('eb-off', !row.on);
     line.classList.toggle('eb-alone', row.alone);
     vars(line, { '--c': row.color });
-    if (row.group) {
-      if (it.name.dataset.tip !== row.group || it.name.firstChild?.textContent !== row.name)
-        fill(it.name, h('span', {}, row.name), h('small', {}, row.group));
-      it.name.dataset.tip = row.group;
-    } else {
-      delete it.name.dataset.tip;
-      if (it.name.textContent !== row.name) it.name.textContent = row.name;
+    const tip = `${row.group ? `${row.group}. ` : ''}Right-click for more`;
+    if (it.name.dataset.tip !== tip || it.name.firstChild?.textContent !== row.name) {
+      fill(it.name, row.group ? [h('span', {}, row.name), h('small', {}, row.group)] : row.name);
+      it.name.dataset.tip = tip;
     }
     attributes(it.name, { 'aria-current': row.chosen ? 'true' : null });
     pictures.row(it.picture, row.picture);
@@ -334,7 +333,13 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
     if (list.lastElementChild !== empty) list.append(empty);
     for (const c of cast) c.update();
     place();
+    showLand();
   }
+  let landing: number | null = null;
+  const showLand = () => {
+    land.hidden = landing === null;
+    if (landing !== null) vars(land, { left: `${names + (landing / 1000) * perSecond}px` });
+  };
   const place = () => {
     vars(marker, { left: `${names + now * perSecond}px` });
     vars(top, { left: `${now * perSecond}px` });
@@ -414,9 +419,10 @@ export function timeline(studio: Studio, pictures: Pictures, o: { seek(seconds: 
       if (x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
       return hold(timeOf(Math.max(x, box.left + names)), '', false).time * 1000;
     },
+    momentAt: (row, x) => shown.get(row)?.keys?.momentAt(x) ?? null,
     mark(milliseconds) {
-      land.hidden = milliseconds === null;
-      if (milliseconds !== null) vars(land, { left: `${names + (milliseconds / 1000) * perSecond}px` });
+      landing = milliseconds;
+      showLand();
     },
     zoom: zoomTo,
     resize: later,

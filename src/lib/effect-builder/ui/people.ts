@@ -22,6 +22,8 @@ export interface People {
   node: HTMLElement;
   /** true: one was open */
   close(): boolean;
+  /** opens the window of one of the two */
+  show(end: End): void;
 }
 export function people(studio: Studio, desktop: string | null): People {
   const { acting } = studio;
@@ -112,5 +114,8 @@ export function people(studio: Studio, desktop: string | null): People {
   }, true);
   studio.on('project', () => (buttons(), open && refresh()));
   buttons();
-  return { tools: [row, place], node, close };
+  return { tools: [row, place], node, close, show(end) {
+    if (open !== end) turnTo(end);
+    node.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
+  } };
 }

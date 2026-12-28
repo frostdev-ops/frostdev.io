@@ -1,4 +1,5 @@
 // Keys that work everywhere on the page, as long as nobody writes in a field and no sheet is open.
+import type { CopiedEffect } from './copied.ts';
 import { typing } from './dom.ts';
 import type { Player } from './player.ts';
 import { copyPart, removePart } from './rows.ts';
@@ -7,12 +8,26 @@ import type { Studio } from './state.ts';
 /** Where 1, 3, 7 and 0 look from: degrees round and up. */
 const SIDES: Record<string, readonly [number, number]> = { 1: [180, 8], 3: [-90, 6], 7: [0, 89], 0: [12, 14] };
 
+/** Looks at the stage from where the key with this number does. */
+export function lookFrom({ stage }: Player, key: string): void {
+  const [yaw, pitch] = SIDES[key];
+  stage?.from({ ...stage.view(), yaw, pitch });
+}
+/** Whether a key that was pressed here is meant for the tool. */
+export function forTool(root: HTMLElement, target: Element | null): boolean {
+  const page = target === document.body || target === null || target.id === 'main';
+  if (!(page || root.contains(target)) || document.querySelector('dialog[open]') || typing(target)) return false;
+  // somebody who reads what stands under the tool scrolls with these keys
+  return !page || root.getBoundingClientRect().bottom >= innerHeight / 3;
+}
+
 export function keys(root: HTMLElement, studio: Studio, player: Player, o: {
   large: { on(): boolean; set(on: boolean): void };
   /** what one does with an effect on the stage. true: the key was meant for that */
   hand(e: KeyboardEvent): boolean;
   /** closes a small window over the stage. true: one was open */
   close(): boolean;
+  copied: CopiedEffect;
 }): void {
   const { large } = o;
   // a button that was pressed with the mouse keeps the focus; Space is meant for the stage then, not for that button again
@@ -26,10 +41,7 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, o: {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') pointer = false;
     const target = e.target as Element | null;
-    const here = target === document.body || target === null || root.contains(target) || target.id === 'main';
-    if (!here || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]') || typing(target)) return;
-    // somebody who reads what stands under the tool scrolls with these keys
-    if ((target === document.body || target === null || target.id === 'main') && root.getBoundingClientRect().bottom < innerHeight / 3) return;
+    if (e.defaultPrevented || e.isComposing || !forTool(root, target)) return;
     const press = target?.closest('button, a, summary, input, select');
     const done = () => e.preventDefault();
     const { keying, acting } = studio;
@@ -40,7 +52,7 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, o: {
     if (e.ctrlKey || e.metaKey) {
       const key = e.key.toLowerCase();
       // not kept from the browser: its own copy goes on, and app.ts writes on the clipboard that these are keys
-      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && (keying.copy() || acting.copy())) return;
+      if (key === 'c' && !e.altKey && getSelection()?.isCollapsed !== false && (keying.copy() || acting.copy() || o.copied.copy())) return;
       if (e.altKey) return;
       if (key === 'd' && !studio.preview) {
         // whatever is picked, once more
@@ -84,8 +96,7 @@ export function keys(root: HTMLElement, studio: Studio, player: Player, o: {
       return done();
     }
     if (Object.hasOwn(SIDES, e.key) && player.stage) {
-      const [yaw, pitch] = SIDES[e.key];
-      player.stage.from({ ...player.stage.view(), yaw, pitch });
+      lookFrom(player, e.key);
       return done();
     }
     const field = target?.matches('input, select');

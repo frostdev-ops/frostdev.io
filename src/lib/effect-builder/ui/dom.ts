@@ -74,11 +74,15 @@ export const newId = (name: string): string => `eb-${name}-${++last}`;
 export const typing = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea, select, input:not([type=range], [type=checkbox], [type=color])'));
 
+export const isMac = (): boolean => /^(Mac|iP)/.test(navigator.platform);
+/** The right button, or Ctrl with a click on a Mac: what it does is said by its menu (menus.ts). */
+export const isRight = (e: MouseEvent): boolean => e.button === 2 || (e.button === 0 && e.ctrlKey && isMac());
+
 /** Follows the pointer from a press until it is let go, also outside of the element. */
 export function drag(node: Element, start: (event: PointerEvent) => null | { move(event: PointerEvent): void; end?(event: PointerEvent, cancelled: boolean): void }): void {
   node.addEventListener('pointerdown', (e) => {
     const event = e as PointerEvent;
-    if (event.button !== 0) return;
+    if (event.button !== 0 || isRight(event)) return;
     const held = start(event);
     if (!held) return;
     event.stopPropagation();

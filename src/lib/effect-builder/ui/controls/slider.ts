@@ -1,7 +1,8 @@
 // A slider with a name and a field for the exact number. The range that was seen to look right is drawn as a thicker part; going past it is allowed.
 import { attributes, h, vars } from '../dom.ts';
 import { clamp, round } from '../../model/values.ts';
-import { numberField, shown } from './number.ts';
+import { numberField, numberSpeaks, shown } from './number.ts';
+import { numbersIn, speaks } from './value.ts';
 
 export interface Control<T> {
   node: HTMLElement;
@@ -53,6 +54,7 @@ export function slider(o: SliderOptions): Control<number> {
   const track = h('span', { class: 'eb-track' }, good, dots, usual, input);
   const field = numberField({ label: `${o.label}, exact`, min: o.least ?? o.min, max: o.most ?? o.max, step: o.step, unit: o.unit, change: (v) => (paint(v), o.change(v)), done: o.done });
   const node = h('div', { class: 'eb-knob' }, h('span', { class: 'eb-knob-name', 'data-tip': o.tip }, o.label), track, field.node, o.why ? h('p', { class: 'eb-why' }, o.why) : null);
+  numberSpeaks(node, field, o.label, o.usual === undefined ? undefined : shown(o.usual, o.step));
   const paint = (value: number) => {
     input.value = String(Math.round(place(value) * STEPS));
     vars(track, { '--p': String(place(value)) });
@@ -137,16 +139,20 @@ export function rangeSlider(o: Omit<SliderOptions, 'change' | 'good' | 'only' | 
     });
     input.addEventListener('change', o.done);
   });
+  const hold = (v: number) => clamp(v, o.least ?? o.min, o.most ?? o.max);
   text.addEventListener('change', () => {
     const found = text.value.replaceAll(',', '.').match(/(?:^|(?<=[\s–]))-?\d*\.?\d+|\d*\.?\d+/g)?.map(Number).filter(Number.isFinite) ?? [];
     text.blur();
-    if (found.length) {
-      const hold = (v: number) => clamp(v, o.least ?? o.min, o.most ?? o.max);
-      send(hold(found[0]), hold(found[1] ?? found[0]));
-    } else paint();
+    if (found.length) send(hold(found[0]), hold(found[1] ?? found[0]));
+    else paint();
     o.done();
   });
   text.addEventListener('keydown', (e) => e.key === 'Enter' && text.blur());
+  speaks(node, { label: o.label, kind: 'range', now: () => text.value, read(words) {
+    const found = numbersIn(words);
+    if (found) (send(hold(found[0]), hold(found[1])), o.done());
+    return !!found;
+  } });
   return {
     node,
     set(value) {

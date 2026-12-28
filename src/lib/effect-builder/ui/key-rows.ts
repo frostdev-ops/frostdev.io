@@ -13,6 +13,8 @@ export interface KeyRows {
   update(scale: Scale): void;
   /** the marker went on */
   tick(): void;
+  /** the moment under the pointer, held by what is near */
+  momentAt(x: number): number;
 }
 export interface Scale {
   /** points for one second of the time line, and the width of the names and of the part one sees */
@@ -341,5 +343,5 @@ export function keyRows(studio: Studio, row: string, o: { seek(seconds: number):
     if (studio.clock.playing) return;
     attributes(ruler, { 'aria-valuenow': Math.round(at * 100), 'aria-valuetext': `${Math.round(at * 100)} percent of its life, ${round(at * lifeOf(it.layer!), 2)} seconds after its birth` });
   }
-  return { node, update, tick };
+  return { node, update, tick, momentAt: (x) => hold(atOf(x - lines[0].lane.getBoundingClientRect().left), [], false).at };
 }
