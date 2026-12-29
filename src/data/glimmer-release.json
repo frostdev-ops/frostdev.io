@@ -1,19 +1,19 @@
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "date": "2026-12-29",
-  "commit": "fd6a2fcaebbacb611420ba41ce73b746dc335ea7",
+  "commit": "80773dca4bec9d67d10bfa16d7fa2e0e23e6c40b",
   "files": [
     {
       "system": "windows",
-      "name": "glimmer-0.4.0-windows-setup.exe",
-      "bytes": 52437328,
-      "sha256": "7d9731648331c35d30d09620e3a685f147cb56296fa10c9707cb57341668ae9b"
+      "name": "glimmer-0.4.1-windows-setup.exe",
+      "bytes": 53221312,
+      "sha256": "5e4599b83f9018adfb99b7f6a90dfa9f762bce578e34c5413e37785c58278ed5"
     },
     {
       "system": "linux",
-      "name": "glimmer-0.4.0-linux.AppImage",
-      "bytes": 59677176,
-      "sha256": "83b64dab322a535f81e76188dc3cd2377b6f7621ca5fdbe615b0ab01361f5ed4"
+      "name": "glimmer-0.4.1-linux.AppImage",
+      "bytes": 60803576,
+      "sha256": "e6bf5532341d02400744300e443d4ba78dd3ff8516c2a6e38e8442ad1064816d"
     }
   ]
 }
