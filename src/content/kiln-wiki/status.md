@@ -1,10 +1,10 @@
 ---
 title: "What works today"
 description: "The game builds Kiln works on, what is still off, known limits, and game updates and saves."
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
-This page is current for Kiln **0.2.0-dev.33.42** (mod API 0.2.82). Check the [download page](/kiln/download) for the
+This page is current for Kiln **0.2.0-dev.33.43** (mod API 0.2.83). Check the [download page](/kiln/download) for the
 current release and the SDK.
 For Hotfix 9 (Enshrouded 1.0.2.5), Kiln support starts at dev.33.6. Use **dev.33.7 or later**
 on dedicated servers with [Server Characters](/kiln/wiki/server-characters) enabled. The older build refuses
@@ -52,6 +52,12 @@ copy the world before its first save. This has not been checked on a live server
 
 Since 0.2.0-dev.33.30, items from a mod you switched off should stay in the chests of a world you host: they show
 as "[Missing: ...]" and come back with the mod (not seen in a real game yet).
+
+Since 0.2.0-dev.33.43 ground, blocks, water and removed trees that a mod changes outside a Flame Altar's area should
+stay. The game puts such areas back about 30 minutes after everybody has left, and what a mod had changed there to last
+was lost that way. What is already gone does not come back. Loot, creatures and what players chop still return as
+before. Seen on a test server, not in a real game yet.
+
 Since 0.2.0-dev.32.14 Kiln also tries to back up the saves and world records the first time it sees
 an unknown game version, even when you start from Steam. See [Starts and backups](/kiln/wiki/backups).
 
@@ -73,6 +79,7 @@ an unknown game version, even when you start from Steam. See [Starts and backups
   start works because Kiln turned its overlay off. Since 0.2.0-dev.32.29, 4 GB GPUs have more headroom before Kiln turns
   its overlay off on startup (`Settings > Kiln` toggle or `ui.overlayMemoryCheck`). See
   [Kiln in the game](/kiln/wiki/in-game).
+- **A single mod of 2 GB or more** can be in a modpack, but the game can't load it yet.
 - **Melee hits that never end** (kiln#116): the game can keep a hit running after its target is gone, and enough of them
   fill its impact memory. Since 0.2.0-dev.32.37 mods can see and end such hits (`Abilities.Impacts`), and
   `impacts.orphanCleanup` in `kiln.json` lets Kiln end them (off by default).
@@ -102,7 +109,8 @@ What Kiln makes room for today. The game's own limits are lower.
 | Shared player storage, all mods together | 1,024 slots for each player |
 | Swinging lines (hair, tails, ribbons) on the character in the inventory, at the barber and in character creation | 256, instead of the game's 32 (since 0.2.0-dev.33.42) |
 | Faces in the first tab of the creator and barber | 64, the game's own included (since 0.2.0-dev.33.42) |
-| Archive or folder containing a `.kiln` | [4 GiB unpacked in total](/kiln/wiki/packages#good-to-know) |
+| Archive or folder containing a `.kiln` | [64 GiB a file, 128 GiB in a folder](/kiln/wiki/packages#good-to-know) (since 0.2.0-dev.33.43) |
+| Modpack | 64 GB a file and 128 GB in all (since 0.2.0-dev.33.43) |
 
 Since 0.2.0-dev.33.29 mod packages no longer share a 512 MB limit with saved mod data. A world still has to fit in the game's 64 MiB for a
 save: `kiln.log` says from 70 % how full it is and warns from 90 %.
@@ -122,6 +130,12 @@ These passed Kiln's tests, some also on a test server. Each release's notes have
   glowing armor, mods' own pictures, faces, hair and skin, light under the skin, settings in your language,
   blocks and parries, and circling creatures. It was tested without the game, some picture work also on a
   graphics card.
+- Everything new in 0.2.0-dev.33.43, among it: moving hair and the new chain settings, planned legs and feet that look
+  ahead, mods' creator tabs in their new look, names of placed pieces in your language, Hide HUD with mods' displays,
+  a server that prepares a large mod of a real player's profile, joining with content sync off and added buffs, pieces
+  that share a model file, the new ray under a moving mount, a container that looks like a mod's own prop, and sharing
+  a pack of several GB or installing one on Windows. It was tested without the game. Ground, blocks, water and removed
+  trees that stay were seen on a test server. A pack of 6.6 GB was saved, installed and compared on Linux.
 
 ## Tested in real games
 
