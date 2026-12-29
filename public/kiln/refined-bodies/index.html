@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080e14">
+  <title>Refined Bodies — A Kiln mod for Enshrouded</title>
+  <meta name="description" content="Keep your Enshrouded character. Compare their new face, hair and hands, and see sunlight pass through skin.">
+  <link rel="canonical" href="https://frostdev.io/kiln/refined-bodies">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kiln">
+  <meta property="og:title" content="Refined Bodies — A Kiln mod for Enshrouded">
+  <meta property="og:description" content="Keep your Enshrouded character. Compare their new face, hair and hands, and see sunlight pass through skin.">
+  <meta property="og:url" content="https://frostdev.io/kiln/refined-bodies">
+  <meta property="og:image" content="https://frostdev.io/kiln/refined-bodies/assets/img/share-1200x630.webp">
+  <meta property="og:image:type" content="image/webp">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A gold line divides the original and refined portraits of a bearded character.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script data-cfasync="false">document.documentElement.className = "js";</script>
+  <link rel="icon" type="image/png" href="refined-bodies/assets/img/icon.png">
+  <link rel="preload" as="font" type="font/woff2" href="refined-bodies/assets/fonts/Cinzel.woff2" crossorigin>
+  <link rel="stylesheet" href="refined-bodies/css/style.css">
+  <script data-cfasync="false" src="refined-bodies/js/main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#light">Skip the comparison</a>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="kiln" viewBox="0 0 34 38">
+    <path fill="currentColor" d="M1 34V17a16 16 0 1 1 32 0v17h-7V17a9 9 0 0 0-18 0v17z"/>
+    <path fill="#ffce74" d="m17 19 6 7-6 8-6-8z"/>
+  </symbol>
+  <symbol id="spark" viewBox="0 0 32 32">
+    <path fill="currentColor" d="M16 0c1 13 3 15 16 16-13 1-15 3-16 16C15 19 13 17 0 16 13 15 15 13 16 0"/>
+    <path stroke="currentColor" d="M8 8l16 16M8 24 24 8"/>
+  </symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3 21 12 6 21z"/></symbol>
+  <symbol id="sun" viewBox="0 0 72 72">
+    <g stroke="currentColor" fill="none">
+      <circle cx="36" cy="36" r="16"/><circle cx="36" cy="36" r="21" stroke-dasharray="1 3.12"/>
+      <path d="M36 0v16m0 40v16M0 36h16m40 0h16M10 10l12 12m28 28 12 12M10 62l12-12m28-28 12-12M24 7l5 12m14 34 5 12M7 24l12 5m34 14 12 5M7 48l12-5m34-14 12-5M24 65l5-12m14-34 5-12"/>
+    </g><circle fill="currentColor" cx="36" cy="36" r="10"/>
+  </symbol>
+</svg>
+<main>
+<section class="hero" id="top" aria-label="Compare the original with Refined Bodies">
+  <div class="vale"></div>
+  <div class="motes" aria-hidden="true"></div>
+  <header>
+    <a class="brand" href="https://frostdev.io/kiln"><svg aria-hidden="true"><use href="#kiln"/></svg>Kiln</a>
+    <nav aria-label="On this page">
+      <a href="#light">Light</a><a href="#faces">Faces</a><a href="#hair">Hair</a><a href="#figures">Figures</a>
+      <a class="framed" href="#get">About the mod</a>
+    </nav>
+  </header>
+  <div class="intro">
+    <p class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg>A mod for Enshrouded</p>
+    <h1>Refined <span>Bodies</span></h1>
+    <p>Your character, in finer detail.<br>Skin that lets the sunlight through.</p>
+    <button class="watch" aria-haspopup="dialog">
+      <span class="disc"><svg aria-hidden="true"><use href="#play"/></svg></span>Watch the film <span>1:10</span>
+    </button>
+    <noscript><a href="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/film-1080.mp4">Watch the film</a></noscript>
+  </div>
+  <div class="gallery">
+    <div class="compare" style="--split:50%">
+      <div class="pictures" data-subject="light">
+        <div class="pair">
+          <img src="refined-bodies/assets/img/pairs/light-refined-1500.webp" srcset="refined-bodies/assets/img/pairs/light-refined-900.webp 900w, refined-bodies/assets/img/pairs/light-refined-1500.webp 1500w" sizes="(max-aspect-ratio: 1/1) 100vw, 64vw" alt="A green-eyed face in low light. The refined cheek catches a soft edge of sunlight." fetchpriority="high">
+          <img src="refined-bodies/assets/img/pairs/light-original-1500.webp" srcset="refined-bodies/assets/img/pairs/light-original-900.webp 900w, refined-bodies/assets/img/pairs/light-original-1500.webp 1500w" sizes="(max-aspect-ratio: 1/1) 100vw, 64vw" alt="" fetchpriority="high">
+        </div>
+      </div>
+      <div id="ear-motion" hidden>
+        <video muted loop playsinline preload="none" aria-hidden="true"></video>
+        <button class="toggle" data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-ear.mp4" data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-ear.webm" aria-label="Play changing light"><span><svg aria-hidden="true"><use href="#play"/></svg></span></button>
+        <p class="media-note" role="status" hidden>Couldn’t load the clip.</p>
+      </div>
+      <div class="beam" aria-hidden="true"></div>
+      <div class="grip" aria-hidden="true">
+        <span>Original</span><svg viewBox="0 0 56 56">
+          <circle cx="28" cy="28" r="26"/><path d="M22 21l-7 7 7 7m12-14 7 7-7 7" stroke-width="2"/>
+          <path d="m28 19 2 9-2 9-2-9z" fill="currentColor"/>
+        </svg><span>Refined</span>
+      </div>
+      <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the original on the left and Refined Bodies on the right">
+    </div>
+    <div class="choices" role="group" aria-label="Choose a comparison">
+      <button data-pair="light" aria-pressed="true" aria-label="Light and shade"><img alt="" src="refined-bodies/assets/img/pairs/light-icon.webp"></button>
+      <button data-pair="him" aria-pressed="false" aria-label="Tied hair and beard"><img alt="" src="refined-bodies/assets/img/pairs/him-icon.webp"></button>
+      <button data-pair="dreads" aria-pressed="false" aria-label="Locs and beard"><img alt="" src="refined-bodies/assets/img/pairs/locs-icon.webp"></button>
+      <button data-pair="eyes" aria-pressed="false" aria-label="Eyes and lashes"><img alt="" src="refined-bodies/assets/img/pairs/eye-detail-icon.webp"></button>
+      <button data-pair="low-sun" aria-pressed="false" aria-label="Backlit ear"><img alt="" src="refined-bodies/assets/img/pairs/low-sun-icon.webp"></button>
+      <button data-pair="hands" aria-pressed="false" aria-label="Hands"><img alt="" src="refined-bodies/assets/img/pairs/hands-icon.webp"></button>
+    </div>
+    <p class="sr-only" role="status"></p>
+  </div>
+  <a class="explore" href="#light"><svg viewBox="0 0 20 36" aria-hidden="true"><path d="M10 0v31M3 24l7 7 7-7m-14 5 7 6 7-6"/></svg>Explore</a>
+</section>
+
+<section class="chapter light" id="light">
+
+  <div class="sun-picture">
+    <picture>
+      <source media="(max-width: 900px), (max-height: 540px)" srcset="refined-bodies/assets/img/sun/sun-600-4.webp">
+      <img loading="lazy" width="1200" height="900" src="refined-bodies/assets/img/sun/sun-1200-4.webp" alt="Low sunlight glows orange through the rim of an ear.">
+    </picture>
+  </div>
+  <div class="copy">
+    <svg class="sun" aria-hidden="true"><use href="#sun"/></svg>
+    <h2>Light under <br>the skin</h2>
+    <p>Watch the rim of the ear glow as the sun moves behind it. That’s subsurface scattering. It softens shadows on cheeks and lights up fingertips, too.</p>
+    <label for="angle">Move the sun</label>
+    <div class="dial">
+      <div class="track"><svg aria-hidden="true"><use href="#sun"/></svg></div>
+      <input type="range" id="angle" min="0" max="24" value="24" step="0.1">
+    </div>
+  </div>
+</section>
+
+<section class="chapter faces" id="faces">
+  <div class="copy">
+    <h2>Twenty-five <br>familiar faces</h2>
+    <p>Every face in the game, refined.<br>Thirteen women and twelve men.</p>
+    <div class="portraits" role="group" aria-label="Choose a face by number in the character creator">
+      <button aria-label="Face 2" data-full="refined-bodies/assets/img/faces/current/02.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/02.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 4" data-full="refined-bodies/assets/img/faces/current/04.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/04.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 6" data-full="refined-bodies/assets/img/faces/current/06.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/06.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 8" data-full="refined-bodies/assets/img/faces/current/08.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/08.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 10" data-full="refined-bodies/assets/img/faces/current/10.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/10.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 12" data-full="refined-bodies/assets/img/faces/current/12.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/12.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 14" data-full="refined-bodies/assets/img/faces/current/14.webp" aria-pressed="true"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/14.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 16" data-full="refined-bodies/assets/img/faces/current/16.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/16.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 18" data-full="refined-bodies/assets/img/faces/current/18.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/18.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 20" data-full="refined-bodies/assets/img/faces/current/20.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/20.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 22" data-full="refined-bodies/assets/img/faces/current/22.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/22.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 24" data-full="refined-bodies/assets/img/faces/current/24.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/24.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 25" data-full="refined-bodies/assets/img/faces/current/25.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/25.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 1" data-full="refined-bodies/assets/img/faces/current/01.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/01.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 3" data-full="refined-bodies/assets/img/faces/current/03.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/03.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 5" data-full="refined-bodies/assets/img/faces/current/05.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/05.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 7" data-full="refined-bodies/assets/img/faces/current/07.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/07.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 9" data-full="refined-bodies/assets/img/faces/current/09.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/09.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 11" data-full="refined-bodies/assets/img/faces/current/11.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/11.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 13" data-full="refined-bodies/assets/img/faces/current/13.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/13.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 15" data-full="refined-bodies/assets/img/faces/current/15.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/15.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 17" data-full="refined-bodies/assets/img/faces/current/17.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/17.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 19" data-full="refined-bodies/assets/img/faces/current/19.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/19.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 21" data-full="refined-bodies/assets/img/faces/current/21.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/21.webp" alt="" width="128" height="160"></button>
+      <button aria-label="Face 23" data-full="refined-bodies/assets/img/faces/current/23.webp" aria-pressed="false"><img loading="lazy" src="refined-bodies/assets/img/faces/current/small/23.webp" alt="" width="128" height="160"></button>
+      </div>
+      <p class="face-number" aria-live="polite">No. 14 in the character creator</p>
+  </div>
+  <div class="portrait">
+    <div class="orbit" aria-hidden="true"></div>
+    <img loading="lazy" width="480" height="600" src="refined-bodies/assets/img/faces/current/14.webp" alt="Face 14">
+  </div>
+</section>
+
+<section class="chapter hair" id="hair">
+  <div class="motion">
+    <div class="reel">
+      <video id="run" muted loop playsinline preload="none" aria-hidden="true"></video>
+      <div class="motion-image" role="img" aria-label="Tied long hair, original and refined">
+        <img width="832" height="936" loading="lazy" src="refined-bodies/assets/img/loops/motion-man.webp" alt="">
+        <img width="832" height="936" loading="lazy" src="refined-bodies/assets/img/loops/motion-man.webp" alt="">
+      </div>
+      <span class="seam" aria-hidden="true"></span>
+      <input id="hair-split" type="range" min="0" max="100" value="50" aria-label="Compare original hair on the left with refined hair on the right">
+      <button class="toggle" aria-label="Play hair comparison"><span><svg aria-hidden="true"><use href="#play"/></svg></span></button>
+      <p class="media-note" role="status" hidden>Couldn’t load the clip.</p>
+    </div>
+    <div class="legend" aria-hidden="true"><span>Original</span><span>Refined</span></div>
+  </div>
+  <div class="copy">
+    <h2>Hair in motion</h2>
+    <p>Long hair swings freely from the roots. Watch the braid and ponytail follow each stride. All 39 hairstyles and 13 beards have been remade.</p>
+    <div class="styles" role="group" aria-label="Play a hair comparison">
+      <button data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-man.mp4" data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-man.webm" data-poster="refined-bodies/assets/img/loops/motion-man.webp" aria-pressed="true">Tied back</button>
+      <button data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-braid.mp4" data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-braid.webm" data-poster="refined-bodies/assets/img/loops/motion-braid.webp" aria-pressed="false">Braid</button>
+      <button data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-pony.mp4" data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-pony.webm" data-poster="refined-bodies/assets/img/loops/motion-pony.webp" aria-pressed="false">Ponytail</button>
+      <button data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-bob.mp4" data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-bob.webm" data-poster="refined-bodies/assets/img/loops/motion-bob.webp" aria-pressed="false">Bob</button>
+      <button data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-curls.mp4" data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/motion-curls.webm" data-poster="refined-bodies/assets/img/loops/motion-curls.webp" aria-pressed="false">Curls</button>
+    </div>
+  </div>
+</section>
+
+<section class="chapter figures" id="figures">
+  <div class="copy">
+    <h2>Six figures</h2>
+    <p>New bodies with 4K skin, down to the knuckles and nails. Pick a shape, then use 15 sliders at the barber or in the character creator.</p>
+    <div class="presets" role="group" aria-label="Preview a figure">
+      <button data-figure="game" aria-pressed="false">Game</button>
+      <button data-figure="refined" aria-pressed="true">Refined</button>
+      <button data-figure="slender" aria-pressed="false">Slender</button>
+      <button data-figure="athletic" aria-pressed="false">Athletic</button>
+      <button data-figure="strong" aria-pressed="false">Strong</button>
+      <button data-figure="sturdy" aria-pressed="false">Sturdy</button>
+    </div>
+    <details>
+      <summary>What can I change?</summary>
+      <p>Height, shoulders, chest, waist, hips, arms, arm length, hands, neck, neck length, head, thighs, calves, feet and leg length. Your armor follows your shape. Game keeps the original proportions on the new body.</p>
+    </details>
+  </div>
+  <div class="stand">
+    <div class="models" role="img" aria-label="Refined figure, front view">
+      <img loading="lazy" width="480" height="900" src="refined-bodies/assets/img/figures/current/him-refined.webp" alt="">
+      <img loading="lazy" width="480" height="900" src="refined-bodies/assets/img/figures/current/her-refined.webp" alt="">
+    </div>
+    <div class="views">
+      <button class="original" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12Q12 -3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></svg>
+        <span>Show original</span>
+      </button>
+      <button class="daylight" aria-pressed="false" aria-label="Compare the original and Refined figures in daylight"
+        data-before="refined-bodies/assets/img/figures/together-original.webp" data-after="refined-bodies/assets/img/figures/together-refined.webp">
+        <svg aria-hidden="true"><use href="#sun"/></svg>Daylight
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="get" class="get">
+  <svg class="star" aria-hidden="true"><use href="#spark"/></svg>
+  <h2>Refined Bodies</h2>
+  <p id="availability">Still in development. You’ll need a future version of Kiln to play.</p>
+  <p><strong>Playing together?</strong> Everyone needs the same version of Refined Bodies, including the host or server.</p>
+  <div class="actions">
+    <a class="framed" href="https://frostdev.io/kiln">Explore Kiln <span aria-hidden="true">↗</span></a>
+    <a class="framed" href="https://discord.gg/7pjr8SMTfU">Join the Discord <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div>
+    <p>Enshrouded and its art belong to Keen Games.</p>
+    <p>Refined Bodies is an unofficial mod, not affiliated with or endorsed by Keen Games.</p>
+    <p>The film and pictures were rendered using game and mod assets.</p>
+  </div>
+  <details>
+    <summary>Credits</summary>
+    <p>Original score and sound design for Refined Bodies. Composed, tuned, layered and mixed locally. No game audio.</p>
+    <p>The bodies use our own mesh on a CC0 base, with our own painted sheets. They use no textures and no triangles of the game.</p>
+    <p>The bodies started from the Human Base Meshes by Blender Studio, CC0.</p>
+    <p>SIL Open Font License for <a href="refined-bodies/assets/fonts/Cinzel-OFL.txt">Cinzel</a> and <a href="refined-bodies/assets/fonts/AlegreyaSans-OFL.txt">Alegreya Sans</a>.</p>
+  </details>
+  <a href="#top">Back to top ↑</a>
+</footer>
+<dialog aria-label="Refined Bodies film">
+  <div class="cinema">
+    <div class="film-title" aria-hidden="true"><svg><use href="#spark"/></svg>Refined Bodies</div>
+    <video id="film" muted playsinline preload="none" aria-label="Refined Bodies, rendered using game and mod assets"
+      data-poster="refined-bodies/assets/img/poster-wide-1280.webp" data-mp4="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/film-1080.mp4"
+      data-small="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/film-720.mp4" data-small-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/film-720.webm"
+      data-webm="https://dl.frostdev.io/kiln/refined-bodies/2215e23da1/film-1080.webm"></video>
+    <div class="timing" hidden>
+      <span id="elapsed">0:00</span>
+      <input type="range" id="seek" min="0" value="0" step="0.1" aria-label="Film position">
+      <span id="duration"></span>
+    </div>
+    <div class="controls">
+      <button id="play-film" aria-label="Play film" autofocus><svg aria-hidden="true"><use href="#play"/></svg></button>
+      <button id="sound" class="framed">Turn sound on</button>
+      <button id="retry" class="framed" hidden>Try again</button>
+      <p class="media-note" role="status" hidden>Couldn’t load the film.</p>
+      <button id="expand" aria-label="Enter full screen">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+      <button id="close" aria-label="Close film"><span>Close</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg>
+      </button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

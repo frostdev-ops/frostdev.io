@@ -107,6 +107,12 @@ repository; change it there, not here. Its films lie in the `kiln-downloads` buc
 `https://dl.frostdev.io/kiln/riders-of-embervale/<hash of the films>/`, its pictures from this site. While the mod can't be
 downloaded, its section "How do I get it?" says to install Kiln and wait; update that section when it can.
 
+**Refined Bodies.** `/kiln/refined-bodies` presents the mod of that name, which is still in development. It is a finished
+static page in `public/kiln/refined-bodies` (its own look, no Astro layout), written there by `tools/make-site.py` in the
+page's own repository; change it there, not here. Its films lie in the `kiln-downloads` bucket and load from
+`https://dl.frostdev.io/kiln/refined-bodies/<hash of the films>/`, its pictures from this site. Its section "Refined
+Bodies" says that it is not out yet; update that when it is. Its scripts carry `data-cfasync="false"`: keep that.
+
 **Data Pack Generator.** `/kiln/datapack-generator` builds Kiln data packs and data-only mod ZIPs in the browser.
 Its validators compile schemas mirrored from the release identified in `src/lib/datapack/schema/README.md`.
 Its browsable game index carries identifiers, numeric metadata, buff names, and arsenal sources exported from Kiln’s client catalog. Localized names and art for items and creatures come from `assets.kiln.nexus` for the same data build. The browser can also read a catalog from the user’s installation. To include drop-table labels, pass the output of Kiln’s `tools/registrygen/regmap_entries.py` for the same game build as the third argument to `scripts/export-kiln-datapack-index.mjs`. The exporter checks that every drop-table GUID agrees.
