@@ -3,7 +3,7 @@ title: "Docker dedicated server"
 nav: "Docker server"
 description: "Run a Kiln-modded Enshrouded dedicated server with Docker Compose: coordinated SteamCMD and Kiln updates, isolated mod and config sync, atomic backups, and optional Kilnwarden."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 > **Status:** live-tested end-to-end on Linux with Enshrouded dedicated server build `27235125`, Kiln `0.2.0-dev.32.33`, `/dev/ntsync`, and opt-in Kilnwarden `0.3.1` (non-root `PUID=1000`, SteamCMD bootstrap, `starting -> healthy` UDP `A2S_INFO`, Kilnwarden HTTPS `200`, atomic `savegame/` + `kiln/data/` backup and offline restore, and clean `SIGTERM` exit `0`). Report any host-specific quirks or multi-player issues in Discord or GitHub.
@@ -183,7 +183,7 @@ Manifest tracking (`/data/state/mods-sync-manifest.json`) removes synced mods fr
 
 **EMF mods** reach the server since Kiln 0.2.0-dev.33.40. A mod whose `mod.json` says `"side": "client"` is left off. A mod that is off at first is switched on, unless its settings already decide that. Not seen on a real server with players yet. See [EMF mods on a server](/kiln/wiki/emf-mods#on-a-server).
 
-> Mods that require a cook recipe (`assets/cook.json`) or a boot snapshot must still have those assets prepared on a matching game build before players join. See [Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe) and [Boot mods](/kiln/wiki/dedicated-servers#boot-mods).
+> Since 0.2.0-dev.33.43 the container should prepare mods with a cook recipe (`assets/cook.json`) by itself when the server starts. A mod that needs a boot snapshot must still have it made on a matching game build before players join. See [Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe) and [Boot mods](/kiln/wiki/dedicated-servers#boot-mods).
 
 ### Config files in `/data/config`
 

@@ -2,7 +2,7 @@
 title: "Debugging"
 description: "Why a mod didn't load, the support report to send, the fault policy, crash reports, the game's impact memory, and breakpoints in a running server."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 ## Start with kiln.log
@@ -90,6 +90,14 @@ launcher's **Logs** page and the admin **Crashes** page.
 | another mod's chat command gets "Unknown command" from Kiln | fixed in 0.2.0-dev.29.17: a `/` line that names no Kiln command goes to the game and other mods ([Other mods' slash commands](/kiln/wiki/in-game#other-mods-slash-commands)) |
 | one key press opens and closes a mod's window at once | fixed in 0.2.0-dev.29.3 for a focus change while the key is held. If it still happens, kiln.log has a line `ui: key … went down again … ms after its last press`; send it |
 | a mod's settings page says its file couldn't be saved | a read-only folder or a full disk. Since 0.2.0-dev.29 the page says so until a later save works |
+| ground, blocks or water that a mod changed outside a Flame Altar's area are back as before after a while | the game puts such areas back about 30 minutes after everybody has left. Since 0.2.0-dev.33.43 what a mod changed there should stay, and so should trees a mod removed with the default settings. What is already gone does not come back. Loot, creatures and what players chop still return |
+| after you leave a world and load one again without closing the game, a mod's creatures or riders lose their pose | should be fixed in 0.2.0-dev.33.43 |
+| a mod that picks creatures or objects by their components mixes them up or skips some | should be fixed in 0.2.0-dev.33.43: Kiln kept an old answer when another kind took the same place in memory |
+| the launcher says "Could not find EOCD" | the mod or modpack file is incomplete. Download it again. Since 0.2.0-dev.33.43 the launcher should say so itself |
+| a character with skills from mods doesn't open in the save editor | should open since 0.2.0-dev.33.43 |
+| pictures of mods in the character creator at the main menu are a plain colour | should show since 0.2.0-dev.33.43 |
+| pieces of one mod that share a model file all have the same colours | should be fixed in 0.2.0-dev.33.43, once the mod is prepared again |
+| a player joins a server with about 80 mods or more and has none of them | should be fixed once the server runs 0.2.0-dev.33.43 ([When a server refuses you](/kiln/wiki/modpacks#when-a-server-refuses-you)) |
 | Kiln uses much memory with large mods | since 0.2.0-dev.33.35 kiln.log lists once per start what Kiln holds for each mod (package, cooked files, effects); `kiln/state/memory.json` keeps the highest numbers of the latest session |
 
 ## Save a support report

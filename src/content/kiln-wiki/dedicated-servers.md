@@ -3,7 +3,7 @@ title: "Kiln on a dedicated server"
 nav: "Dedicated servers"
 description: "Put Kiln on an Enshrouded dedicated server: a rented host over FTP, your own Windows PC, or a headless Linux machine."
 status: "partial"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 This page is for server owners. It shows how to put Kiln on an Enshrouded dedicated server, check that it runs, add
@@ -289,7 +289,22 @@ a start either, because ShroudForge reads only its own folder: move them to `mod
 Some Kiln mods make files from the game's own files on each machine (`assets/cook.json`: player animations, models,
 sounds); the mod's archive doesn't carry them. A mod that gives weapons **their own attack animations** needs these files
 on the server too: without them the server leaves those animations out, and then refuses every player whose game has
-them. Cook it on the server:
+them.
+
+**Since 0.2.0-dev.33.43** a server started from the launcher or with `kilnctl` should prepare these mods by itself
+before the world loads. Before, you had to do that by hand, or players who used such animations could be turned away.
+
+- The first start after a mod update can take some minutes longer. The **Overview** page shows which mod is being
+  prepared and for how long, and the console and `kilnctl run` report every 30 seconds.
+- It prepares the enabled mods in `kiln/mods` that need it, folders and `.kiln` files, and skips mods that are only for
+  players' games.
+- If a mod can't be prepared, the server still starts, and the **Overview** page and the console say which mod and why.
+  The same goes for a missing Python.
+
+This has not been seen with a large mod of a real player's profile yet.
+
+**By hand.** If you start the server's program directly, or rent a server without `kilnctl`, prepare these mods
+yourself. To try again after you fixed a problem, stop the server and add `--force`.
 
 ```
 kiln cook <server folder>/kiln/mods/<mod> --game <server folder>
@@ -300,8 +315,8 @@ kiln cook <server folder>/kiln/mods/<mod> --game <server folder>
 needed (a checkout still wins when `KILN_REPO` names one). It needs Python 3.10 or newer on the machine, and says what
 is missing; on Windows, set `KILN_PYTHON` to a `python.exe`. So this works on your own server, not on a rented one with
 only FTP. The cook makes what the server uses and skips the models, which only a player's game draws. For a creature's
-body it still writes a short description, because the server needs that to create the creature. Cook again after every
-game update.
+body it still writes a short description, because the server needs that to create the creature. When you do it by hand,
+cook again after every game update.
 
 **A mod that brings its own creature**, with a model of its own, needs this cook on the server too. That works since
 0.2.0-dev.33.28; before, the server said the creature's model was not cooked and did not load the creature. If you

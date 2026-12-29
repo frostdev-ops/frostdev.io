@@ -2,7 +2,7 @@
 title: "Creatures"
 description: "Change one creature, make variants like an Elite Vukah, swap them into natural spawns, and give orders."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 This runs on the server, so players without Kiln see the results. For a creature of your own with its AI and rules,
@@ -113,6 +113,19 @@ A `CreatureBlock` can bring its own model and animations: you export them from B
 `blocks/*.json`, and run `kiln cook`. The guide goes through it step by step:
 [Make a creature](https://frostdev.io/kiln/api/modding/make-a-creature.html). For a creature that leans into its turns,
 see [A creature that turns](https://frostdev.io/kiln/api/modding/creature-turns.html).
+
+**Feet on the ground.** The game's foot solver can stand a creature's feet on the ground that is there
+([foot solvers](https://frostdev.io/kiln/api/modding/animations.html#foot-solvers)). Since 0.2.0-dev.33.43 a creature
+or mount should lift a foot before it meets a stone or a step, if you set `leadSeconds` in its `feet` (0 to 0.6
+seconds; 0 is off, as before). `leadFromBody` follows the body's speed, `leadSecondsByFoot` sets single feet, and
+`CreatureFeet.TargetHeight` reads the height a foot aims for. Usually the animations needn't be cooked again.
+
+**Legs that plan their steps** (since 0.2.0-dev.33.43, experimental, `KILNX039`) should keep knees and hocks within the
+limits you give each leg. Set `feet.mode` to `"planned"`, tune each foot's lift, ground rays and folding in
+`feet.plans`, and read the landing and its settings with `CreatureFeet.Landing`. The guide:
+[Legs that plan their steps](https://frostdev.io/kiln/api/modding/animations.html#legs-that-plan-their-steps).
+
+A mod that uses either needs `"kiln": ">=0.2.0-dev.33.43"`. Neither has been seen on uneven ground in a real game yet.
 
 Since mod API 0.2.80 (0.2.0-dev.33.37), `hitShapes` on a body puts boxes, capsules and spheres on the joints. They move
 with the animation, and each has a name and a damage factor (a weak head, a hard shell). `visibilityRange` on a creature

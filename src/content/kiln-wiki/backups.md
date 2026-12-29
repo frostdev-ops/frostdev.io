@@ -3,7 +3,7 @@ title: "Starting without mods and backups"
 nav: "Starts and backups"
 description: "The unverified-version question, what a start without mods does to a modded world, and the backups the launcher and kilnctl make first."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 **Saving a modded world without its mods can permanently remove the blocks and items they added.**
@@ -64,6 +64,9 @@ Since 0.2.0-dev.33.41 the same should hold for a single item Kiln can't accept f
 0.2.0-dev.33.42 for a refused perk or buff. A character whose head, body part, hairstyle or beard comes from a missing
 mod should keep the game's own; the choice stays saved and should be back with the mod. None of this has been seen in
 a real game yet.
+
+**Trees a mod removed** (since 0.2.0-dev.33.43). Restoring an older backup should bring back the trees that were
+standing when you made it. Not seen in a real game yet.
 
 A start with **Without mods** also puts the game's clean data files back first, when Kiln or ShroudForge can prove that
 their own mods changed them (since 0.2.0-dev.32.24). That is the game's data, not your saves, and it is not a backup. See

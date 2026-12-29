@@ -1,9 +1,9 @@
 ---
 title: "Visual overrides and transmog"
 nav: "Visuals"
-description: "Override armour, shields, weapons and gliders on players, layer overrides across mods by priority, and render local try-on previews in UiCharacterPreview."
+description: "Override armour, shields, weapons and gliders on players, layer overrides across mods by priority, render local try-on previews in UiCharacterPreview, and mods' tabs in the character creator."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 Added in **0.2.0-dev.32.30** (mod API **0.2.51**). `Kiln.Visuals` provides the framework for transmog, wardrobe and costume mods to build on: players only see visual overrides when a mod uses this service. Native checks and Kiln's lab test mod pass.
@@ -131,12 +131,44 @@ Since 0.2.0-dev.33.42, none of it seen in a game yet:
 - A head or face of your own can be a tile next to the game's faces: `"inCreator": true` on a `characterPresets`
   block, with a picture as `preview` ([how](https://frostdev.io/kiln/api/modding/cosmetics.html)). The server needs the mod too.
 
+Since 0.2.0-dev.33.43 a mod can also bring
+[hair, beards and tails that move](/kiln/wiki/model-physics#hair-beards-and-tails-that-move).
+
 ```csharp
 // Server. "my-mod:fin" is a bodyParts block with "place": "back" in blocks/*.json.
 BodyPlaces.Set(player, "my-mod:back", "my-mod:fin");
 CharacterBody.Set(player, BodyShape.Uniform(1.1f));       // ten percent taller and wider
 CharacterBones.Play(player, "fin-up");                    // a boneClips clip
 ```
+
+## Mods' tabs in the character creator and at the barber
+
+Since 0.2.0-dev.33.43 a mod's tab should look like the game's own, there and at the barber: framed pictures and
+colours, and switches, choices, buttons and sliders like the game's rows.
+
+- A tab that is taller than the screen should scroll above **Next** and **Back**. With a controller you should be able
+  to reach and use every control on it.
+- With several mods' tabs, all the icons and the rightmost column of pictures should stay in view.
+- At the main menu, the pictures of mods' creator tabs, their icons and mods' tiles in the **Body type** list should
+  show. Before, you saw a plain colour or the game's own body type. The name on a picture has a dark strip behind it.
+- The tiles should stay in place. Before, a long name or a short row could make the list jump while you scrolled.
+
+None of this has been seen in a real game yet.
+
+**For mod authors.** A mod adds a tab with `CharacterEditor.SetTab`. New are a row with several choices
+(`EditorChoiceRow`), text tabs (`TextTabs` on `EditorTilesRow`) and a lower form of switches, choices, buttons and
+sliders (`Small`). Sliders can be dragged, and `TileAspect` goes up to 6. Tabs you already have should take the new
+look without a change. A mod that uses the new parts needs `"kiln": ">=0.2.0-dev.33.43"`.
+
+**Reset** at the barber should now raise `CharacterEditorDraftResetEvent`, so your tab can put its controls back. If a
+guest's game can't send the mod changes, it should try again, and warn if that fails too. See
+[Kiln.Visuals](https://frostdev.io/kiln/api/api/services/Kiln.Visuals.html).
+
+**The order of the tabs** (since 0.2.0-dev.33.43): `Place = EditorTabPlace.First` on your tab should put it first, so the
+editor opens on it. `Last`, `Before` and `After` work too, also next to one of the game's tabs, for example
+`EditorTabPlace.Before(EditorTabRef.Name)`. `CharacterEditor.SetTabOrder` puts the game's tabs and mods' tabs in the order
+you list. A list can't hide a tab. If two mods want different orders, the later call wins. See
+[Ordering tabs](https://frostdev.io/kiln/api/services/character-editor.html#ordering-tabs-since-020-dev3343).
 
 ## Multiplayer and vanilla clients
 

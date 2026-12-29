@@ -3,7 +3,7 @@ title: "Crucible: share your mods"
 nav: "Share your mods"
 description: "Turn the mods you play into a link and a short code for your friends, update that link when your mods change, or save the pack as a file."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 **Crucible** is Kiln's modpack service on frostdev.io. You share the mods you play as a link and an eight-letter code.
@@ -74,6 +74,7 @@ for an existing anonymous link; removal by moderation must be resolved with the 
 **Save as file** in the share box writes the pack as one
 `.kilnpack` file in a folder you pick. Send it any way you like. Your friend drops it on the launcher window and gets the same preview as for a link,
 with the pack's checks. A file works without Crucible and without a sign-in.
+A saved file has only the pack's own limits: 64 GB a file and 128 GB in all.
 
 ## Your shared packs
 
@@ -85,4 +86,10 @@ version.
 ## Good to know
 
 - Share only mods you may share, and credit their authors when you publish publicly ([terms](/kiln/terms)).
+- Since 0.2.0-dev.33.43 the launcher should share packs of up to 4 GB when you are signed in, and of up to 512 MB
+  without an account (each file up to 256 MB). If a pack is too large to share, it says so before anything is sent,
+  with the size and the limit. A large upload that was cut off should go on where it stopped.
+- A pack with a file over 512 MB, or with more than 2 GB in all, needs 0.2.0-dev.33.43 on every player's PC. An older
+  launcher may only say that the file is too large.
+- Sharing a pack of several GB, and installing one on Windows, have not been tried yet.
 - What Crucible keeps about you: [privacy](/kiln/privacy). Your friends install with [Crucible: install a pack](/kiln/wiki/crucible-install).

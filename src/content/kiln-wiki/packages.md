@@ -3,7 +3,7 @@ title: "Shipping a mod as a .kiln file"
 nav: ".kiln packages"
 description: "One read-only file per mod: kiln pack, the release ZIP, deploying one, reading your own files through Context.Files, and keeping saved state outside the package."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 > **New in 0.2.0-dev.32.23 (mod API 0.2.47).** Built and tested on test servers and in the launcher's own tests.
@@ -52,14 +52,19 @@ What goes in:
   It looks for PNG, GLB, glTF, WAV, FLAC, OGG and MP3 files. Keep files named only in C# in a data folder.
   A missing material PNG gives warning `KILN049`.
 - Not files cooked from the player's own game. `KilnPackExclude` leaves out `assets/cooked/**` by default: those are made on
-  each player's machine by the launcher's cook (and `kiln cook <server>/kiln/mods/<id>.kiln --game <server>` on a dedicated
-  server), never inside the `.kiln`. Ship `assets/assets.json`, `assets/cook.json` and `blocks/*.materials.json` as your own
-  cook writes them.
+  each player's machine by the launcher's cook, never inside the `.kiln`. A dedicated server started from the launcher or
+  with `kilnctl` should make them itself since 0.2.0-dev.33.43; otherwise run
+  `kiln cook <server>/kiln/mods/<id>.kiln --game <server>` there. Ship `assets/assets.json`, `assets/cook.json` and
+  `blocks/*.materials.json` as your own cook writes them.
 - Not the player's settings, state or caches. Keep those out of the build output you pack.
 
 Packing stops with `KILN047` when the package would hold files made from the game's own models (since
 0.2.0-dev.33.34). `kiln pack` also stops when the game would leave blocks of your mod out; `--allow-left-out` packs it
 all the same (since 0.2.0-dev.33.31).
+
+Since 0.2.0-dev.33.43 packing checks the free space first and keeps the last good package until the new one is
+complete. With .NET SDK 10.0.1xx, `WarningsAsErrors=KILN049` should now stop the package too. Before, the build failed
+but the `.kiln` was still written.
 
 `kiln publish --project` uses the release ZIP and audits the mod inside it. The publisher still leaves out `.pdb` files, so
 for a release you publish this way set `KilnPackExclude` to `assets/cooked/**;**/*.pdb`.
@@ -146,9 +151,12 @@ unpacks it into for the game's own readers.
 - The identity Kiln compares for a mod's required version (a `kdh1:` hash) comes from the files **inside** the package, not
   from the ZIP's bytes, so how you compress it does not matter.
 - Removing a `.kiln` from the folder while the game runs keeps the running copy until you unload it or restart.
-- Since 0.2.0-dev.33.39 the launcher accepts up to 4 GiB in total when unpacking a `.zip`, `.7z` or `.rar` or
-  importing a folder. Each file must be smaller than 4 GiB. Loose DLLs, ASI files and manifests such as
-  `kiln.mod.json` have a lower limit of 512 MiB each.
+- Since 0.2.0-dev.33.43 the launcher accepts up to 64 GiB a file when unpacking a `.zip`, `.7z` or `.rar` or importing
+  a folder, and a folder may hold 128 GiB. An archive may unpack to 128 times its packed size, but always to 4 GiB and
+  never to more than 128 GiB. Loose DLLs, ASI files and manifests such as `kiln.mod.json` keep a limit of 512 MiB
+  each. The launcher checks the free space first.
+- The game and a dedicated server read a whole `.kiln` into memory, so it must be under 2 GiB. The launcher can keep a
+  larger one and put it in a modpack, but the game can't load it yet.
 - Boot content and side changes keep their usual restart rules. A package that opts into [boot content](/kiln/wiki/onboot)
   is prepared before the game starts, like a folder.
 - **Windows exFAT and FAT32 drives** (since **0.2.0-dev.32.30**): Kiln loads `.kiln` packages on exFAT and FAT32 volumes

@@ -2,7 +2,7 @@
 title: "The manifest"
 description: "kiln.mod.json: id and version, where the mod runs, what players need, boot content, update checks, dependencies and load order."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 Every mod has a `kiln.mod.json`, at the root of its folder or of its [`.kiln` package](/kiln/wiki/packages): packaging
@@ -231,8 +231,8 @@ launcher then shows it and asks for a yes before the mod goes onto a server or i
 
 ## Versions
 
-`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.33.42 ships mod API **0.2.82** and MDK packs
-**0.2.0-dev.33.42**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
+`apiVersion` is the mod API you built against. Kiln 0.2.0-dev.33.43 ships mod API **0.2.83** and MDK packs
+**0.2.0-dev.33.43**. Use the full version from your MDK pack for `Kiln.Sdk`, not the mod API number.
 Older APIs of the same major version load. The running Kiln's
 API is `Kiln.Mods.RuntimeApiVersion`.
 
@@ -278,7 +278,8 @@ storage equips; `0.2.80` for the air currents, grapple anchors and new creature 
 for `Content.Buffs.GetSlotBudget`). Under `dependencies`, give players the matching minimum Kiln version.
 For example, a mod that needs API `0.2.81` can say `"kiln": ">=0.2.0-dev.33.38"`. A mod that uses something new from
 0.2.0-dev.33.42 (API `0.2.82`) says `"kiln": ">=0.2.0-dev.33.42"`, since older versions refuse blocks with the new
-fields. Settings texts alone need no newer version.
+fields. Settings texts alone need no newer version. A mod that uses something new from
+0.2.0-dev.33.43 (API `0.2.83`) says `"kiln": ">=0.2.0-dev.33.43"`.
 
 **Two builds of one numbered release are the same Kiln** (since 0.2.0-dev.32.24). A release's runtime and SDK can be built
 from different commits; the launcher's "needs a newer Kiln" check and `KilnBuild.IsNewerThan` treat `0.2.0-dev.32.23` and

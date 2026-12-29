@@ -2,7 +2,7 @@
 title: "Install Kiln"
 description: "Install Kiln for Enshrouded, import downloaded mod archives and single-file .kiln mods, play with or without mods, what happens on a game version Kiln has not verified, the launcher's tray and notices, play a copy of the game Steam doesn't know, Kiln's Discord in the launcher, and antivirus help."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 > **Early access.** Download the launcher: [Windows installer](/kiln/download/windows), [Linux AppImage](/kiln/download/linux)
@@ -31,8 +31,8 @@ under Wine with such paths, not on a Windows PC.
 3. Drop a mod's archive (zip, 7z or rar), a `.kiln` file, a folder or a DLL anywhere on the launcher window, or choose
    it with **Add** on Play. It shows up in the list on Play, switched on; **Undo** takes it out again. A rar needs a tool
    that is already on your PC (unrar, 7-Zip, bsdtar or Windows' tar); without one the launcher says to extract it first.
-   The limit is 4 GiB in total after unpacking, with [lower limits for some files](/kiln/wiki/packages#good-to-know)
-   (since 0.2.0-dev.33.39).
+   Since 0.2.0-dev.33.43 a file may be up to 64 GiB and a folder up to 128 GiB, with
+   [lower limits for some files](/kiln/wiki/packages#good-to-know).
 4. Press **Play**. The launcher shows what the start is doing until the game's main menu
    ([When you press Play](#when-you-press-play)).
 
@@ -180,8 +180,9 @@ with shapes that change, should be much faster.
   **Cook again**, the launcher finishes or cancels the cook before changing that mod.
 - A mod installed as a single [`.kiln` file](#mods-as-one-kiln-file) is cooked too (since 0.2.0-dev.32.25), and its
   cooked files stay outside the file.
-- The launcher doesn't cook mods you put into the game folder by hand, nor the mods of a server it runs. Use
-  `kiln cook` for those ([cooking on a server](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
+- The launcher doesn't cook mods you put into the game folder by hand. Use `kiln cook` for those. A server you start
+  from the launcher should prepare its own mods by itself since 0.2.0-dev.33.43
+  ([cooking on a server](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
 
 ### Cooking without the launcher
 
@@ -565,6 +566,9 @@ The editor's rules:
 
 - Your changes stay when you leave the page. The editor asks before it drops them, for another character and for
   **Discard**. (Closing the desktop window with unsaved changes doesn't ask yet.)
+- Since 0.2.0-dev.33.43 you should be able to edit characters who learned skills from mods. The **Skills** tab shows
+  how many mod skills you have, and saving leaves them unchanged. Before, such a character didn't open at all. Taking
+  off a piece of armour in the editor also no longer changes which arrows and weapons the character's slots point to.
 - If the game wrote the save after the editor read it, the editor doesn't overwrite it: it offers **Read again**. When
   you changed nothing, it reads the save again by itself after you played.
 - An item that stacks takes any amount up to 65,535, which is what the save holds, with a note when that is above the

@@ -2,7 +2,7 @@
 title: "World edits"
 description: "Dig, build, flatten and paint terrain, place props, paste schematics, lay terrain overlays, and ask the world about ground, sight and paths. Players without Kiln see it all."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 Kiln uses the game's own building and terraforming, so every player sees the edits. It adds the areas it edits to the save, so
@@ -47,6 +47,9 @@ EntityId chest = Build.PlaceProp("Prop_Decoration_T1_Storage_24", position, rota
 Build.RemoveProp(chest);
 var placed = Build.Props(box);    // what players built in an area
 ```
+
+Since 0.2.0-dev.33.43 trees and other world props that a mod removes with `RemoveProp` or `TryRemoveProp` and the
+default settings should stay gone ([what stays outside a base](#what-stays-outside-a-base)).
 
 **Scale (0.2.0-dev.28).** `World.SetTransformScale(entity, new Scale3(1.25f, 0.75f, 1.5f))` sets an entity's scale for
 each axis as one tracked write: list `CurrentTransform` under [`writes`](/kiln/wiki/manifest#tracked-writes-writes)
@@ -132,16 +135,33 @@ from `OnLoad`. The sample `OreVein` makes a mound from C# and a vein from `vein.
   is taken as absent and written again.
 - **Transient patches** (`TerrainPersistence.Transient`, and `BuildFlags.Transient` for a `Build` edit) are gone after
   the next restart, also inside a player base or next to a kept edit: Kiln notes them before each save and puts back
-  what was there at the next start. A cell someone changed since keeps that change. `Transient` with `Unloaded` is
-  refused.
+  what was there at the next start. Outside a base it can also disappear at an area reset. A cell someone changed since
+  keeps that change. `Transient` with `Unloaded` is refused.
 
 Dedicated servers have it, and since 0.2.0-dev.29 a world a player hosts too (`terrain.overlays`). A process where
 Kiln can't see the world stop refuses persistent terrain writes. Hosting one world
 after another no longer files a new world's kept terrain under the world you had open before.
 
+## What stays outside a base
+
+The game puts ground, blocks and water outside a Flame Altar's area back as they were, about 30 minutes after everybody
+has left. Before 0.2.0-dev.33.43 that also took what a mod had changed there to last, and the next save kept the loss.
+
+- **Since 0.2.0-dev.33.43** what a mod builds, digs or clears away there should stay, on dedicated servers and in hosted
+  worlds. What is already gone does not come back.
+- **Trees and other world props** that a mod removes with the default settings should stay gone. Earlier removals can
+  still come back. Restoring an older backup should bring back the trees that were standing when you made it.
+- Loot, creatures and what players chop still return as before. A prop removal made with `GameSave` or `Transient`
+  follows the game's rules.
+- `Build.Release(box)` lets the game reset an area again.
+
+This was seen on a test server, not in a real game yet. The full rules:
+[Kiln.Build](https://frostdev.io/kiln/api/api/services/Kiln.Build.html).
+
 ## Questions about the world
 
-New in 0.2.0-dev.28 (service Queries). Read-only questions, on the server's tick thread:
+New in 0.2.0-dev.28 (service Queries). Read-only questions, on the server's tick thread (the
+[ray on the player's own game](#a-ray-on-the-players-own-game) is the exception):
 
 | Member | Answers |
 |---|---|
@@ -162,6 +182,23 @@ New in 0.2.0-dev.28 (service Queries). Read-only questions, on the server's tick
 - Not from inside a [world program](/kiln/wiki/world-programs) or a hook: cast the ray in a tick handler and hand the
   result in.
 - Kiln.TestKit fakes the queries (`kiln.Queries`), so this code runs under `dotnet test`.
+
+### A ray on the player's own game
+
+Since 0.2.0-dev.33.43 `Queries.RaycastClient` and `RaycastClientBatch` should find the real collision surfaces of the
+ground, rocks, logs and placed props, in a client Before or After
+([client programs](/kiln/wiki/world-programs#in-the-players-client-world)). With `staticOnly: true` players and
+creatures are left out. The TestKit can stand in for ground and props. A mod that uses it needs
+`"kiln": ">=0.2.0-dev.33.43"`. Nobody has seen it under a moving mount yet. All details:
+[Kiln.Queries](https://frostdev.io/kiln/api/api/services/Kiln.Queries.html).
+
+```csharp
+if (!Queries.ClientRayAvailable) return;
+var hit = Queries.RaycastClient(above, new WorldPosition(0, -1, 0), 6,
+    exclude: mount, staticOnly: true);
+if (!hit.Ok) return; // Unknown. Keep the usual movement.
+if (hit.Hit) Plant(hit.Position.Y, hit.Layer == ClientRayMask.Solid);
+```
 
 ### Doors, and water that is already there
 

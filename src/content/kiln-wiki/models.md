@@ -2,7 +2,7 @@
 title: "3D models"
 description: "Give an item a new mesh, or a new item its own model: model in Blender, ship glTF and a recipe, cook on the player's machine."
 status: "partial"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 > **Partly built.** Rigid weapon models, skinned models, worn looks and animations cook from glTF. Retargeted animations
@@ -33,13 +33,24 @@ MyWeapons/
 `kiln cook` reads the game read-only, writes `assets/cooked/`, and checks the result: valid ranges, materials that exist, the base
 model's vertex format. Players don't run it: since 0.2.0-dev.33.29 their launcher cooks the mod in the background when
 they install it (and finishes any remaining work if they press **Play** first;
-[Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)), and a server owner runs `kiln cook` from a
-release's `sdk/` folder ([Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
+[Mods the launcher cooks](/kiln/wiki/install#mods-the-launcher-cooks)). Since 0.2.0-dev.33.43 a server started from the
+launcher or with `kilnctl` should prepare them by itself; other server owners run `kiln cook` from a release's `sdk/`
+folder ([Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)).
 
 Each cook records what it wrote in the game's `kiln/state/cook-receipts`. A cooked file no receipt of that game lists
 (shipped inside a mod, copied in, or changed afterwards) loads with a warning. So ship recipes and sources, never `assets/cooked`: `kiln pack` leaves it out. `kiln cook --force` cooks every recipe
 again. A mod's assets are read from its own folder only: a link that leads out of it, or to another mod's cooked file,
 is an error.
+
+Since 0.2.0-dev.33.43:
+
+- `kiln cook` prints what the model cook warns about, one line for each kind of warning. Before, that was only in
+  `cook-report.json`. Two warnings no longer come up for models that are fine: an empty object in a skinned file, and
+  faces that point away from their normals when the game's own model does the same.
+- A damaged glTF file gives one sentence that names the file.
+- Looks that share one model file but name their own `materials`, `attach`, `lods` or `pixelSizes` should each show
+  their own, once the mod is prepared again. What a look leaves out comes from the file's first look. Players with an
+  older Kiln still see the plain model.
 
 ## A new item with its own model
 
@@ -105,7 +116,8 @@ edit the graph (Kiln refuses an override of it): you list your states in `assets
   overlay such as a cast while walking, a `SetAnimationOverlayEvent`.
 - The manifest must state `"side": "both", "clients": "mod"`: the server plays every player's graph and every player's
   game draws it. A player whose graph differs from the server's is refused at the join, also under `modSync: warn`. A
-  dedicated server needs the cooked clips too: run the mod's cook against the server's folder.
+  dedicated server needs the cooked clips too: one started from the launcher or with `kilnctl` should make them itself
+  since 0.2.0-dev.33.43, otherwise run the mod's cook against the server's folder.
 - `PlayerAnimStates.Find(mod, name)` says whether a state is `Live` or why it was refused; the capability is
   `anim.player_states`. The sample `PlayerStates` is a sword with its own attacks and guard.
 

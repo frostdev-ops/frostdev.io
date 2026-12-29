@@ -1,9 +1,9 @@
 ---
 title: "Cloth and bone chains on models"
 nav: "Cloth and chains"
-description: "Make a banner, cape or skirt hang and sway as cloth, and a tail, braid or pendant swing on a chain of bones: cooked into your model, simulated by the game on each player's machine."
+description: "Make a banner, cape or skirt hang and sway as cloth, and a tail, braid or pendant swing on a chain of bones: cooked into your model, simulated by the game on each player's machine. Also hair, beards and tails that Kiln moves itself."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+).** The cook writes cloth and chains with no switch. If yours hangs wrong, the cook's
@@ -13,6 +13,59 @@ Models built with a [recipe](/kiln/wiki/models) can now carry **cloth** (one glT
 banner, a cape, a skirt) and **bone chains** (2 to 8 joints of the model's own skeleton that swing: a pendant, a tail, a
 braid). The game simulates them on each player's machine with its own cloth and chain code. A dedicated server only
 serves the cooked files, and Kiln adds no hook and no runtime call. Players need the mod.
+
+## Hair, beards and tails that move
+
+Since 0.2.0-dev.33.43 a mod can give you hair, beards, tails and ribbons that should hang, swing when you move and stay
+out of the body, also at the barber and in the character creator. The game's own hair stays as it is unless a mod
+changes it. Not seen in a real game yet.
+
+**For mod authors.** A bone set can take `strands`, and Kiln's own solver then moves lines of 2 to 153 bones, with
+presets, a resting pose, the female body and colliders. You can also replace one of the game's own hairstyles. It is
+experimental (`KILNX037`). The smallest working example is a beard with five strands of ten bones. The manifest,
+`kiln.mod.json`:
+
+```json
+{
+  "id": "my-beard",
+  "name": "My Beard",
+  "version": "1.0.0",
+  "apiVersion": "0.2",
+  "side": "both",
+  "clients": "mod",
+  "dependencies": { "kiln": ">=0.2.0-dev.33.43" }
+}
+```
+
+`blocks/beard.json`, with `models/beard.glb` from the
+[example files](https://dl.frostdev.io/kiln/examples/moving-hair-1.zip):
+
+```json
+{
+  "format": 1,
+  "boneSets": {
+    "long_beard": {
+      "model": "models/beard.glb",
+      "strands": [
+        { "rootJoint": "outer_L_00", "tipJoint": "outer_L_09", "preset": "beard" },
+        { "rootJoint": "inner_L_00", "tipJoint": "inner_L_09", "preset": "beard" },
+        { "rootJoint": "centre_00", "tipJoint": "centre_09", "preset": "beard" },
+        { "rootJoint": "inner_R_00", "tipJoint": "inner_R_09", "preset": "beard" },
+        { "rootJoint": "outer_R_00", "tipJoint": "outer_R_09", "preset": "beard" }
+      ]
+    }
+  },
+  "beards": {
+    "long_locks": {
+      "name": "Long Locks",
+      "look": { "model": "models/beard.glb", "bones": "long_beard" }
+    }
+  }
+}
+```
+
+Run `kiln cook` in the mod's folder. The guide goes through it, with the presets and every field:
+[Hair, beards, tails and ribbons that move](https://frostdev.io/kiln/api/modding/strands.html).
 
 ## Step by step
 
@@ -51,6 +104,7 @@ One file names every model's physics, by the model file's path in the mod:
 | `colliders` (chain, since 0.2.0-dev.33.28) | none, up to 4 | spheres the chain does not pass through; the game reads no capsule for a chain |
 | `gravityScale`, `angleLimit`, `reach`, `inertia` (chain, since 0.2.0-dev.33.34) | 1, none, 1 to 3 m, 0.2 | how much gravity pulls, how far each link may bend and move, how much of the body's motion it takes over |
 | `wind` (chain, since 0.2.0-dev.33.42) | 0, 0 to 10 (more warns) | how much the game's breeze moves the chain, also while the character stands: 0.5 is a good start for hair, 1 suits long loose hair |
+| `bendStiffnessTipScale`, `angleLimits`, `inertiaVertical`, `angularInertia`, `centrifugalInertia`, `friction`, `restCurvatureScale`, `stretchLimit`, `compressionLimit` (chain, since 0.2.0-dev.33.43) | all optional | stiff at the root and loose at the tip, a limit for each bend, and how much the chain follows a jump or a turn |
 
 Everything else is fixed by Kiln (drag, the solver rate and so on). The wind moves cloth by itself and a chain only with its
 own `wind`, which nobody has judged in a game yet. The character in the inventory, at the barber and in character creation
@@ -58,6 +112,10 @@ should have room for 256 chains, all that it wears together (since 0.2.0-dev.33.
 models with chains and blend shapes are also prepared much faster. A model with cloth is still prepared the slow way, so
 keep cloth in a small model of its own. The `ModelPhysics` sample in the Kiln repository shows the banner and the pendant. All fields:
 [Physics in the models guide](https://frostdev.io/kiln/api/modding/models.html#physics).
+
+The nine settings of 0.2.0-dev.33.43 also work in a bone set's `swing`. They should make a line easier to keep stiff at
+the root and loose at the tip. A mod that uses one needs `"kiln": ">=0.2.0-dev.33.43"`. Nobody has seen them move in a
+real game yet.
 
 **From Blender.** `tools/modelcook/blender/kiln_physics_export.py` writes a model's entry from what you painted: a vertex
 group `pin` on the cloth mesh and the bone names of each chain, and exports the glTF so the ids match.

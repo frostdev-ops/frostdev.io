@@ -3,7 +3,7 @@ title: "Mods for other frameworks"
 nav: "Other frameworks"
 description: "Kiln runs mods made for EML, ShroudForge, EMF, SET, Greeneye, Creative Mode, Shroudtopia, Enshwick, shroudlink and Enshrouded ModLoader, unchanged, next to Kiln mods."
 status: "partial"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 Kiln loads mods made for other Enshrouded mod frameworks without rewriting them. It supplies the runtimes listed
@@ -40,6 +40,8 @@ switched on, with its kind next to its name. Its menu (the three dots, or a righ
 has them, its versions, its folder and Remove. Something Kiln can't run is skipped with the reason. It is never added as
 a plain DLL. Since dev.22 mods are taken the way they are shared:
 
+- **Add-ons.** Since 0.2.0-dev.33.43 HD Map and Mini Map is known as a mod that takes add-ons: if you add an add-on for
+  it first, the launcher should say which mod to install.
 - **Archives.** `.zip`, `.7z` and `.rar`. The launcher reads 7z itself. A rar needs a tool that is already on your PC:
   `unrar`, 7-Zip, `bsdtar`, or the `tar` that comes with Windows. Without one, the launcher says to extract the archive
   first and drop the folder. A password-protected or split archive is refused the same way. A modpack must be a zip.
