@@ -619,6 +619,7 @@ def engine_status(d, version, began, now, live):
                 if at is None:
                     continue
                 news = max(news, at)
+                at = max(at, began)          # a run that goes on: what an earlier start did takes no time in this one
                 if step not in weight:
                     continue
                 if ev == 'start':
@@ -762,6 +763,12 @@ def log_status(now):
 
 def upload(doc):
     data = json.dumps(doc, separators=(',', ':'))
+    if HOST == 'local':      # it runs on the web server itself
+        with open(REMOTE + '.tmp', 'w', encoding='utf-8') as f:
+            f.write(data)
+        os.chmod(REMOTE + '.tmp', 0o644)
+        os.replace(REMOTE + '.tmp', REMOTE)
+        return True
     ctl = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'kiln-build-status.ssh')
     cmd = ['ssh', '-o', 'BatchMode=yes', '-o', 'ControlMaster=auto', '-o', f'ControlPath={ctl}', '-o', 'ControlPersist=120',
            '-o', 'LogLevel=ERROR', HOST, f'umask 022; mkdir -p {os.path.dirname(REMOTE)} && cat > {REMOTE}.tmp && mv {REMOTE}.tmp {REMOTE}']
