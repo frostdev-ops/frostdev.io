@@ -13,8 +13,8 @@ const built = JSON.parse(readFileSync(path.join(root, 'src/data/glimmer-release.
 const good = (version = '0.2.0') => ({
   version, date: '2027-01-05', commit: 'abcdef1',
   files: [
-    { system: 'windows', name: `glimmer-${version}-windows.zip`, bytes: 55536536, sha256: 'a'.repeat(64) },
-    { system: 'linux', name: `glimmer-${version}-linux.tar.gz`, bytes: 58005110, sha256: 'B'.repeat(64) },
+    { system: 'windows', name: `glimmer-${version}-windows-setup.exe`, bytes: 55536536, sha256: 'a'.repeat(64) },
+    { system: 'linux', name: `glimmer-${version}-linux.AppImage`, bytes: 58005110, sha256: 'B'.repeat(64) },
   ],
 });
 const but = (change) => { const r = structuredClone(good()); change(r, r.files[0]); return r; };
@@ -30,7 +30,7 @@ test('a release that fits is taken, without anything else that lies in it', () =
   assert.deepEqual(Object.keys(r), ['version', 'date', 'files']);
   assert.deepEqual(r.files.map((f) => Object.keys(f).join()), ['system,name,bytes,sha256', 'system,name,bytes,sha256']);
   assert.equal(r.files[1].sha256, 'b'.repeat(64));
-  assert.equal(fileAddress(r.version, r.files[0].name), 'https://glimmer-dl.frostdev.io/0.2.0/glimmer-0.2.0-windows.zip');
+  assert.equal(fileAddress(r.version, r.files[0].name), 'https://glimmer-dl.frostdev.io/0.2.0/glimmer-0.2.0-windows-setup.exe');
   assert.equal(sumsAddress('0.2.0'), 'https://glimmer-dl.frostdev.io/0.2.0/SHA256SUMS');
 });
 
@@ -50,7 +50,7 @@ test('anything that does not fit is refused', () => {
     'a foreign address as a name': but((_, f) => { f.name = 'https://example.com/0.2.0.zip'; }),
     'a path as a name': but((_, f) => { f.name = '../../0.2.0.zip'; }),
     'the two files swapped': but((r) => { [r.files[0].name, r.files[1].name] = [r.files[1].name, r.files[0].name]; }),
-    'a name of another version': but((_, f) => { f.name = 'glimmer-0.1.0-windows.zip'; }),
+    'a name of another version': but((_, f) => { f.name = 'glimmer-0.1.0-windows-setup.exe'; }),
     'markup in a name': but((_, f) => { f.name = '<b>0.2.0</b>'; }),
     'no size': but((_, f) => { f.bytes = 0; }),
     'a size in words': but((_, f) => { f.bytes = '55536536'; }),

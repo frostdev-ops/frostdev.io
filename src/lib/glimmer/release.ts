@@ -13,7 +13,7 @@ export const fileAddress = (version: string, name: string): string => `${DOWNLOA
 export const sumsAddress = (version: string): string => fileAddress(version, 'SHA256SUMS');
 /** As the rest of the site writes sizes: 1 MB = 1024 × 1024 bytes. */
 export const megabytes = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
-export const packed = (name: string): string => (name.endsWith('.zip') ? 'zip' : name.endsWith('.tar.gz') ? 'tar.gz' : 'file');
+export const packed = (name: string): string => (name.endsWith('-setup.exe') ? 'setup' : name.endsWith('.AppImage') ? 'AppImage' : 'file');
 export const dayOf = (date: string): string => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 const VERSION = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, NAME = /^[A-Za-z0-9._-]{1,120}$/, SHA = /^[0-9a-f]{64}$/i;
@@ -34,7 +34,7 @@ export function readRelease(value: unknown, atLeast = '0.0.0'): GlimmerRelease |
     const [file, second] = files.filter((f) => f?.system === system);
     if (!file || second) return null;
     const { name, bytes, sha256 } = file;
-    if (typeof name !== 'string' || !NAME.test(name) || !name.includes(`${version}-${system}.`)) return null;
+    if (typeof name !== 'string' || !NAME.test(name) || ![`${version}-${system}.`, `${version}-${system}-`].some((n) => name.includes(n))) return null;
     if (!Number.isSafeInteger(bytes) || bytes <= 0 || typeof sha256 !== 'string' || !SHA.test(sha256)) return null;
     return { system, name, bytes, sha256: sha256.toLowerCase() };
   };
