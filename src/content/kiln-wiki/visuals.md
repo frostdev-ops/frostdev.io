@@ -168,7 +168,7 @@ guest's game can't send the mod changes, it should try again, and warn if that f
 editor opens on it. `Last`, `Before` and `After` work too, also next to one of the game's tabs, for example
 `EditorTabPlace.Before(EditorTabRef.Name)`. `CharacterEditor.SetTabOrder` puts the game's tabs and mods' tabs in the order
 you list. A list can't hide a tab. If two mods want different orders, the later call wins. See
-[Ordering tabs](https://frostdev.io/kiln/api/services/character-editor.html#ordering-tabs-since-020-dev3343).
+[Ordering tabs](https://github.com/Kiln-Team/kiln/blob/main/docs/kiln/services/character-editor.md#ordering-tabs-since-020-dev3343).
 
 ## Multiplayer and vanilla clients
 
