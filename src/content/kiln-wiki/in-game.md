@@ -3,7 +3,7 @@ title: "Kiln in the game"
 nav: "In the game"
 description: "Kiln's line on the main menu (also with XHL-Core), the Kiln menu and its sections, the look of Kiln's menus, Kiln's graphics tools and the upscalers behind the game's FSR 3, Kiln's overlay next to OptiScaler and when it turns itself off, chat history and the chat log, other mods' slash commands, and the keys of Kiln's menus."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 What Kiln adds to the game itself, besides your mods: the line on the main menu, the Kiln menu, its look and graphics
@@ -109,6 +109,12 @@ typing. The hints show Xbox buttons until you pick your controller under **Setti
 **Notices.** The notices that Kiln and mods show stack at the left of the screen, clear of the quest list, the minimap and
 the hotbar, each with an icon, its kind and its message. A server's notice shows at the top centre, under the compass. Mods'
 HUD lines sit in small boxes clear of the game's own HUD. With **Reduced motion** they appear at once.
+
+**Hide HUD** (since 0.2.0-dev.33.43). When you choose **Hide HUD** in the game's Esc menu, the panels, lines, minimaps
+and markers of mods should disappear too, and so should Kiln's own Creative line and messages. Mods' keys keep working,
+and windows you open yourself still show. A message that arrives while the HUD is hidden shows as soon as you open a
+menu, if its time isn't over by then. A mod that draws its display in a way of its own may still show it. Not seen in a
+real game yet.
 
 If a hand-copied, older `kiln-ui.dll` is in your game folder, you get an older menu. Reinstall Kiln from the launcher to get
 everything.

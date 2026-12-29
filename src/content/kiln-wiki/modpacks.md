@@ -3,7 +3,7 @@ title: "Join a modded server"
 nav: "Join a modded server"
 description: "What a modded server needs from your game, and how the launcher installs its modpack with your consent."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 This page is about the modpack a **server** offers when you join it. For packs your friends share with a link or a
@@ -51,6 +51,14 @@ New building or ground materials on a running server come in at its next start. 
 until then should read that the server needs one more restart, and which mod it is for, and the server's log says
 `restart needed: ...`. Not seen in a real game yet.
 
+Since 0.2.0-dev.33.43, on a server that doesn't send its mods' content, or with your own game set not to take it, you
+should get in when you have the same mods with added buffs installed. If you can't get in, the message should say why.
+Not seen in a real game yet.
+
+A server with about 80 mods or more could not send its list to a joining player. Kiln then stayed off for that player
+without a word. Since 0.2.0-dev.33.43 the server should send a shorter list, which holds about 180 mods. If even that
+is too long, a server whose mods need Kiln tells you so, instead of letting you in without the mods.
+
 ## Install the server's modpack
 
 If the server offers a modpack, the **Play** page shows a banner after the refusal. Press **Get modpack**. The window
@@ -93,6 +101,18 @@ owner's settings.
 - **Server owners:** your modpack doesn't need building again for this update, but players need the updated launcher.
 
 Joining a server never checked these mods, and still doesn't.
+
+**Very large mods** (since 0.2.0-dev.33.43). A modpack can hold mods of more than 512 MB, up to 64 GB a file and
+128 GB in all.
+
+- A pack with a file over 512 MB, or with more than 2 GB in all, needs this version of Kiln on every player's PC. An
+  older launcher may only say that the file is too large.
+- A single mod of 2 GB or more can be in a pack, but the game can't load it yet.
+- The launcher and `kilnctl` check the free space before they save or unpack something large. The old file stays until
+  the new one is complete.
+- If a mod or modpack file is incomplete, the launcher should say so. Download it again.
+
+Sharing and installing a pack of several GB on Windows has not been tried yet.
 
 ## Put a pack on a server
 

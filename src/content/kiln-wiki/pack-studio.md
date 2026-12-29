@@ -3,7 +3,7 @@ title: "Pack Studio: make your own modpack"
 nav: "Pack Studio"
 description: "Build a Crucible pack with optional mods, your settings, your own item and recipe changes, a test run, credits, and publish it as a link or for everyone."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 **Pack Studio** is the launcher's pack editor. Where [Share to Crucible](/kiln/wiki/crucible-share) shares your mods as
@@ -214,3 +214,6 @@ The same asks and Undo are on the server's own Mods page ([Run a server](/kiln/w
 - **Delete** (top right) moves the pack's draft to Kiln's backups. Its profile stays, and what you published stays on
   Crucible.
 - Share only mods you may share ([terms](/kiln/terms)).
+- Since 0.2.0-dev.33.43 a pack can hold mods of more than 512 MB, up to 64 GB a file and 128 GB in all. Saving such a
+  pack failed before. Everybody who installs a pack with a file over 512 MB, or with more than 2 GB in all, needs that
+  version of Kiln. [Sharing has its own limits](/kiln/wiki/crucible-share#good-to-know).

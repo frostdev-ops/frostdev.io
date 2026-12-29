@@ -3,7 +3,7 @@ title: "Crucible: install a pack"
 nav: "Install a pack"
 description: "Open a pack from a link or a code, read its preview, install it as a profile of its own, and take its updates without losing your own changes."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 A friend sent you a Crucible link or code, or you found a pack on the [Crucible website](/kiln/wiki/crucible-website).
@@ -125,6 +125,9 @@ Open **Settings**, **Mods & profiles**. The Crucible card lists your installed p
 - **"We couldn't find that code."** Check the code with your friend. Codes have eight letters and numbers.
 - **"Kiln can't reach Crucible."** Ask your friend for the pack file (**Save as file**) and drop it on the launcher.
 - **"This pack is no longer on Crucible."** Its creator deleted it, or it was taken down.
+- **The file is too large.** A pack with a file over 512 MB, or with more than 2 GB in all, needs Kiln
+  0.2.0-dev.33.43. Update Kiln and try again.
+- **A download stopped early.** If a mod or modpack file is incomplete, the launcher should say so. Download it again.
 - **"Close Enshrouded first."** Some steps of a pack can't run while the game does. An update can still download and wait
   for your next Play (above), and an install adds the pack and waits for you to load it once the game is closed.
 
