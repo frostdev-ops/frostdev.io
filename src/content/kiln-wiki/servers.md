@@ -3,7 +3,7 @@ title: "Run a server"
 nav: "Run a server"
 description: "Install, update and run dedicated servers with Kiln, from the launcher or kilnctl on Linux."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 > Rented server with only FTP, or a server without the launcher? See
@@ -41,7 +41,7 @@ from **Overview**. **Import** adds a server folder you already have.
 
 | Page | What you do |
 |---|---|
-| Overview | state, players, uptime; the server's folder; update the game, install or update Kiln |
+| Overview | state, players, uptime; the server's folder; update the game, install or update Kiln; while a start prepares mods, which one and for how long (since 0.2.0-dev.33.43) |
 | Console | live output, Kiln commands; tabs for log files, tick stats and crashes |
 | Players | who is on, [server characters](/kiln/wiki/server-characters), permissions, combat |
 | World | map, zones, spawn, creatures and world rules |
@@ -52,6 +52,10 @@ from **Overview**. **Import** adds a server folder you already have.
 The live tools on these pages are described in [Admin pages](/kiln/wiki/admin-pages).
 
 Stopping saves first. A Steam server won't stop from the launcher while players are online.
+
+Since 0.2.0-dev.33.43 a start should prepare mods with a cook recipe by itself
+([Mods with a cook recipe](/kiln/wiki/dedicated-servers#mods-with-a-cook-recipe)). If one can't be prepared, the server
+still starts, and **Overview** and the console say which and why.
 
 Since 0.2.0-dev.32.25 the server's folder shows under its name and on **Overview**, with **Open folder** and **Copy
 path** (a rented or remote server shows its host and folder, with Copy). The `···` menu and the server list's
@@ -145,6 +149,10 @@ A player let in without a mod doesn't get that mod's entities. The check covers 
 aren't compared yet. Every key of `network.json` (version matching, optional mods, the hold, rate limits, the modpack
 address): [Network](/kiln/wiki/network#networkjson). Who may run which command is in `kiln/config/permissions.json`:
 [Permissions](/kiln/wiki/permissions).
+
+Since 0.2.0-dev.33.43 a server with very many mods (about 80 or more) should be able to send its list to a joining
+player. The shorter list holds about 180 mods. If even that is too long, a server whose mods need Kiln tells the player
+so, instead of letting them in without the mods.
 
 A player without Kiln is held before any world data, at most `vanillaHoldSeconds` (default 5), until the server decides. They're
 refused when:
