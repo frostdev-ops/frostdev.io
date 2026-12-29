@@ -236,8 +236,8 @@ async function dress(button, outside = false, showOriginal = false) {
   models.replaceChildren(...next);
   original.setAttribute("aria-pressed", showOriginal);
   const preset = outside ? "Refined" : button?.textContent || "Refined";
-  $("span", original).textContent = showOriginal ? "Show " + preset : "Show original";
-  models.setAttribute("aria-label", (showOriginal ? "Original" : preset) + " figures, front view" + (outside ? " in daylight" : ""));
+  $("span", original).textContent = showOriginal ? "Show mod body" : "Show game body";
+  models.setAttribute("aria-label", (showOriginal ? "Game bodies" : preset + " figures") + ", front view" + (outside ? " in daylight" : ""));
 }
 for (const button of all("[data-figure]")) {
   button.addEventListener("click", () => dress(button));

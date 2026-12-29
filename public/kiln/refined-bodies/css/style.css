@@ -340,11 +340,17 @@ summary{min-height:44px;list-style:none;color:var(--gold);display:flex;align-ite
 summary::-webkit-details-marker{display:none}
 summary:before{content:"+";font-size:1.3em}
 details[open] summary:before{content:"−"}
-.get{display:grid;justify-items:center;text-align:center;padding:8vw var(--gutter) 10vw}
+.get{display:grid;justify-items:center;text-align:center;padding:5vw var(--gutter) 6vw}
 .get:before{z-index:-1;background:linear-gradient(var(--night),#181512ac 40%,#030b15b0 75%,var(--night)),url("../assets/img/art/vale.webp") center 38%/cover}
 .star{font-size:1.9em;color:#ffdb98;filter:drop-shadow(0 0 16px #ff7e1a);margin-bottom:.78em}
-.get p{max-width:44ch;color:#fff7e9;text-wrap:balance}
-.actions{gap:1.3em;margin-top:1.8em}
+.get p{max-width:55ch;color:#fff7e9;text-wrap:balance}
+#availability{margin:0 0 .9em;color:var(--gold);font-weight:700;font-size:clamp(14px,1.25vw,22px);letter-spacing:.13em;text-transform:uppercase}
+.get h3{font:600 1.15em var(--display);margin:1.8em 0 0;color:#ffe2af}
+.get h3+p{margin-top:.55em}
+.get p span{white-space:nowrap}
+.get p a,.community{color:#ffdfa9;text-decoration:underline;text-underline-offset:.19em}
+.community{margin-top:1em;display:inline-flex;align-items:center;gap:.35em;min-height:44px}
+.actions{gap:1.3em;margin-top:1.4em}
 .actions a:first-child{background:#f1cc95;color:#171009;border-color:#f1cc95}
 .actions a:hover{background:#ffe7b6;color:#171009}
 footer{padding:2.7em var(--gutter);color:#b0b6bd;font-size:clamp(15px,1.05vw,22px);display:flex;align-items:flex-start;gap:3em;border-top:1px solid #e0c19335;line-height:1.5}
@@ -416,10 +422,10 @@ body:has(dialog[open]){overflow:hidden}
   .presets button{font-size:clamp(12px,3.5vw,16px)}
   .models{width:min(80vw,420px);margin:auto}
   summary{margin:auto}
-  .get{padding-block:90px}
+  .get{padding-block:54px}
   .get p{text-wrap:pretty;font-size:18px}
   .actions{gap:1em;flex-wrap:wrap;justify-content:center}
-  .actions a{min-width:192px}
+  .actions a{width:min(100%,280px);padding-inline:.65em;letter-spacing:.1em}
   footer{flex-direction:column;gap:1.25em}
   footer summary,footer details{margin:0}
 }
