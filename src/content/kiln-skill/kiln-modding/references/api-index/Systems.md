@@ -72,7 +72,7 @@
 - `State { get; } -> WrapState` — The wrap's state: `WrapState.Active` while a stage is in the chain, Pending until then, Removed after Dispose...
 - `Stats { get; } -> WrapStats` — What the wrap's stages did so far.
 - `When(Func<SliceInfo, bool> filter) -> ProgramWrap` — Runs the stages only on slices `filter` accepts (called per slice, on its thread).
-- `WhenArchetype(IEnumerable<string> has, IEnumerable<string>? lacks = null) -> ProgramWrap` — Runs the stages only on slices whose archetype has every component of `has` and none of `lacks`; decided once per...
+- `WhenArchetype(IEnumerable<string> has, IEnumerable<string>? lacks = null) -> ProgramWrap` — Runs the stages only on slices whose archetype has every component of `has` and none of `lacks`.
 - `World { get; } -> WorldKind` — The wrap's world.
 
 ## `ProgramWrap<T>` `0.2.4` — A typed wrap (`Systems.Wrap`): the stages of `ProgramWrap` plus per-entity stages that see the program's typed view `T`, and `ProgramWrap.AroundEach`.
@@ -134,7 +134,7 @@
 - `SliceInfo()`
 - `SliceInfo(string Program, WorldKind World, int Count, ulong Step, bool OnWorldThread, nint Layout)`
 - `Count { get; init; } -> int` — Entities in the slice (0 for a SYSTEM program).
-- `Layout { get; init; } -> nint` — The slice's archetype key; 0 when not known.
+- `Layout { get; init; } -> nint` — The slice's current archetype address (reused after an archetype empties); 0 when not known.
 - `OnWorldThread { get; init; } -> bool` — True on the world's own thread, false on a game task worker.
 - `Program { get; init; } -> string` — The program's name.
 - `Step { get; init; } -> ulong` — The world's step.

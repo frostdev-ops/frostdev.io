@@ -1,4 +1,4 @@
-# Native ABI rows (mod API 0.2.82): part 3 of 5
+# Native ABI rows (mod API 0.2.83): part 3 of 5
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
 
@@ -258,7 +258,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_npcspeech.h `KilnNpcSpeechApi.topics` @88 `0.2.33` — The NPC's Kiln topics (0..KILN_SPEECH_MAX_TOPICS; replaces the last call's, n 0 clears): rows after the...
 
 ## services/kiln_own_bones.h — service `kiln.internal.own_bones`
-### KilnOwnBonesApi — 72 bytes
+### KilnOwnBonesApi — 80 bytes
 - kiln_own_bones.h `KilnOwnBonesApi.set_sets` @8 `0.2.79` — This owner's bone sets (count 0: none).
 - kiln_own_bones.h `KilnOwnBonesApi.set_clips` @16 `0.2.79` — This owner's clips, the same way.
 - kiln_own_bones.h `KilnOwnBonesApi.set_player_skeleton` @24 `0.2.79` — The parents of the player skeleton's 102 joints (0xffff: none), for where a bone is in the character.
@@ -267,6 +267,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_own_bones.h `KilnOwnBonesApi.drawn` @48 `0.2.79` — Where a bone of one character's set is.
 - kiln_own_bones.h `KilnOwnBonesApi.clear_owner` @56 `0.2.79` — Forgets everything 'owner' gave.
 - kiln_own_bones.h `KilnOwnBonesApi.status` @64 `0.2.79`
+- kiln_own_bones.h `KilnOwnBonesApi.set_player_rest` @72 `0.2.83` — The parent-local rest transforms of the player skeleton's 102 joints (orientation, position, scale)...
 
 ## services/kiln_pacing.h — service `kiln.pacing`
 ### KilnPacingApi — 48 bytes
@@ -418,7 +419,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_progress.h `KilnProgressApi.mark` @40 `0.2.2`
 
 ## services/kiln_queries.h — service `kiln.queries`, `kiln.queries.cells`
-### KilnQueriesApi — 240 bytes
+### KilnQueriesApi — 248 bytes
 - kiln_queries.h `KilnQueriesApi.ray_voxels` @8 `0.2.3`
 - kiln_queries.h `KilnQueriesApi.entities` @16 `0.2.3`
 - kiln_queries.h `KilnQueriesApi.path_submit` @24 `0.2.3`
@@ -448,6 +449,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_queries.h `KilnQueriesApi.ray_usage` @216 `0.2.80` — ray_usage: tick thread.
 - kiln_queries.h `KilnQueriesApi.colliders_by` @224 `0.2.80`
 - kiln_queries.h `KilnQueriesApi.entities_with_by` @232 `0.2.80` — As entities_by, of the entities that also have the per-entity component 'component', a name as...
+- kiln_queries.h `KilnQueriesApi.client_rays` @240 `0.2.83` — Since 0.2.0-dev.33.43 (mod API 0.2.83).
 ### KilnQueriesCellsApi — 24 bytes
 - kiln_queries.h `KilnQueriesCellsApi.ground` @8 `0.2.74` — 'owner': the asking mod's KilnOwner, 0: none.
 - kiln_queries.h `KilnQueriesCellsApi.cast` @16 `0.2.74`
@@ -487,13 +489,3 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_registry_live.h `KilnRegistryLiveApi.revert` @32 `0.2.17`
 - kiln_registry_live.h `KilnRegistryLiveApi.read` @40 `0.2.17`
 - kiln_registry_live.h `KilnRegistryLiveApi.status` @48 `0.2.17`
-
-## services/kiln_registry_view.h — service `kiln.registry.view`
-### KilnRegistryViewApi — 64 bytes
-- kiln_registry_view.h `KilnRegistryViewApi.views_json` @8 `0.2.33` — Every view: {"format": 1, "views": [{"name", "tier": "stable" | "advanced", "fields": n, "registry"?...
-- kiln_registry_view.h `KilnRegistryViewApi.fields_json` @16 `0.2.33` — One view's fields: {"view", "tier", "fields": [{"path", "type": "int" | "float" | "bool" | "enum" |...
-- kiln_registry_view.h `KilnRegistryViewApi.read` @24 `0.2.33` — One field of one entry, as JSON.
-- kiln_registry_view.h `KilnRegistryViewApi.select` @32 `0.2.33` — The ids a selector names, as a JSON array in the view's order: an id, a case-insensitive glob over ids...
-- kiln_registry_view.h `KilnRegistryViewApi.entry_json` @40 `0.2.33` — Every field of one entry: {"view", "id", "tier", "fields": {"\<path>": value}, "refused": {"\<path>"...
-- kiln_registry_view.h `KilnRegistryViewApi.kind_fields_json` @48 `0.2.33` — (since 0.2.0-dev.32 J1d; header.size >= 56) The fields of one kind of a variant field, kind =...
-- kiln_registry_view.h `KilnRegistryViewApi.read_many_json` @56 `0.2.33` — (since 0.2.0-dev.32; header.size >= 64) Many fields of many entries in one call, each value and each...

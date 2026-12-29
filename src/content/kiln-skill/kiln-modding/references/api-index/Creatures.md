@@ -241,7 +241,7 @@ enum: Unknown, Invalid, Init, Start, Idle, Roam, Sitting, Sleep, Wakeup, Eating,
 enum: Left, Right
 
 ## CircleOrder `0.2.82` — A circle for a creature to fly (or walk), for `CreatureRef.Circle`.
-- `Around { get; init; } -> EntityId` — A living entity to circle (a player, a creature): the centre follows it.
+- `Around { get; init; } -> EntityId` — The centre follows this entity.
 - `Center { get; init; } -> WorldPosition` — The place to circle.
 - `Direction { get; init; } -> CircleDirection?` — Which way round.
 - `DisplayName { get; } -> string` — What the order does, in plain English (never null or empty).

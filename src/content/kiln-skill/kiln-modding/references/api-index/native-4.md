@@ -1,6 +1,16 @@
-# Native ABI rows (mod API 0.2.82): part 4 of 5
+# Native ABI rows (mod API 0.2.83): part 4 of 5
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
+
+## services/kiln_registry_view.h — service `kiln.registry.view`
+### KilnRegistryViewApi — 64 bytes
+- kiln_registry_view.h `KilnRegistryViewApi.views_json` @8 `0.2.33` — Every view: {"format": 1, "views": [{"name", "tier": "stable" | "advanced", "fields": n, "registry"?...
+- kiln_registry_view.h `KilnRegistryViewApi.fields_json` @16 `0.2.33` — One view's fields: {"view", "tier", "fields": [{"path", "type": "int" | "float" | "bool" | "enum" |...
+- kiln_registry_view.h `KilnRegistryViewApi.read` @24 `0.2.33` — One field of one entry, as JSON.
+- kiln_registry_view.h `KilnRegistryViewApi.select` @32 `0.2.33` — The ids a selector names, as a JSON array in the view's order: an id, a case-insensitive glob over ids...
+- kiln_registry_view.h `KilnRegistryViewApi.entry_json` @40 `0.2.33` — Every field of one entry: {"view", "id", "tier", "fields": {"\<path>": value}, "refused": {"\<path>"...
+- kiln_registry_view.h `KilnRegistryViewApi.kind_fields_json` @48 `0.2.33` — (since 0.2.0-dev.32 J1d; header.size >= 56) The fields of one kind of a variant field, kind =...
+- kiln_registry_view.h `KilnRegistryViewApi.read_many_json` @56 `0.2.33` — (since 0.2.0-dev.32; header.size >= 64) Many fields of many entries in one call, each value and each...
 
 ## services/kiln_render.h — service `kiln.render`
 ### KilnRenderApi — 480 bytes
@@ -382,7 +392,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_types.h `KilnTypesApi.event_post_by` @216 `0.2.33` — Since 0.2.0-dev.32 (the Gate, lane G10): event_post owned by the caller's KilnOwner. system_set_enabled...
 
 ## services/kiln_ui.h — service `kiln.ui`, `kiln.ui.tick`, `kiln.craftmenu`
-### KilnUiApi — 1144 bytes
+### KilnUiApi — 1152 bytes
 - kiln_ui.h `KilnUiApi.status` @8
 - kiln_ui.h `KilnUiApi.subscribe_frame` @16
 - kiln_ui.h `KilnUiApi.subscribe_key` @24
@@ -525,6 +535,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_ui.h `KilnUiApi.draw_scope_end` @1120 `0.2.45`
 - kiln_ui.h `KilnUiApi.is_window_hovered` @1128 `0.2.50` — Additive size-guarded tail (0.2.0-dev.32.28; check header.size >= offsetof(KilnUiApi, is_window_hovered) +...
 - kiln_ui.h `KilnUiApi.mod_keys_blocked` @1136 `0.2.57` — Any thread.
+- kiln_ui.h `KilnUiApi.hud_hidden` @1144 `0.2.83` — Additive size-guarded tail (0.2.0-dev.33.43; check header.size >= offsetof(KilnUiApi, hud_hidden) +...
 ### KilnUiTickApi — 32 bytes
 - kiln_ui.h `KilnUiTickApi.subscribe` @8
 - kiln_ui.h `KilnUiTickApi.unsubscribe` @16

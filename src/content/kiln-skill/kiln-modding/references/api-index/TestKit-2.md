@@ -1,5 +1,13 @@
 # TestKit (Kiln.TestKit): part 2 of 3
 
+## TestKit.FakeVoxelAnswer `0.2.3` — What the fake answers a voxel ray: `FakeVoxelAnswer.Clear`, `FakeVoxelAnswer.Hit`, or `FakeVoxelAnswer.Refused` with one of the service's reasons (`NotLoaded`...
+- `static Clear { get; } -> TestKit.FakeVoxelAnswer` — Loaded, and nothing on the segment.
+- `Equals(TestKit.FakeVoxelAnswer other) -> bool`
+- `static Hit(WorldPosition at, uint material = 1, ushort voxel = 65281) -> TestKit.FakeVoxelAnswer` — The first voxel surface is at `at`.
+- `static operator !=(TestKit.FakeVoxelAnswer left, TestKit.FakeVoxelAnswer right) -> bool`
+- `static operator ==(TestKit.FakeVoxelAnswer left, TestKit.FakeVoxelAnswer right) -> bool`
+- `static Refused(string reason) -> TestKit.FakeVoxelAnswer` — Nothing is known, for `reason`: `NotLoaded`, `OutOfGrid`.
+
 ## TestKit.FakeVoxelRay `0.2.3` — A voxel ray a mod asked for (`Queries.RaycastVoxels`, `GroundBelow`, `VoxelLineOfSight`, a brain's sight).
 - `FakeVoxelRay()`
 - `FakeVoxelRay(WorldPosition From, WorldPosition To, byte Realm)`
@@ -378,6 +386,9 @@
 - `Updates(string program) -> int` — How many slices of `program` the game's update (the declared one) ran on.
 
 ## TestKit.HarnessQueries `0.2.3` — The fake kiln.queries of a harness (`KilnHarness.Queries`): Kiln.Queries' own code runs on it.
+- `ClientGround { get; set; } -> double?` `0.2.83` — World Y of the horizontal World plane, in metres.
+- `ClientProps { get; set; } -> IReadOnlyList<TestKit.FakeClientProp>` `0.2.83` — Solid boxes for the client ray.
+- `ClientRayReady { get; set; } -> bool` `0.2.83` — False (default) makes client rays unknown.
 - `MaxRaysPerStep { get; set; } -> int` — How many rays the fake admits per step before it refuses with `BudgetExceeded` (the service's default: 64).
 - `OpenPaths { get; } -> int` — How many path requests hold a slot now (not ended, or ended and not yet delivered).
 - `PathRequests { get; } -> IReadOnlyList<TestKit.FakePathRequest>` — Every path request that was admitted, in order.

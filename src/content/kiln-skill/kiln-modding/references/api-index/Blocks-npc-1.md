@@ -239,6 +239,9 @@ enum: Normal, Retaliate, CounterAttack, StunBreak, Special, Initiate, InitiateFo
 - `VisibilityRange { get; init; } -> double?` `0.2.80` — Server-only horizontal replication visibility range in metres (since mod API 0.2.80 (0.2.0-dev.33.37)): how far from...
 - `Was { get; init; } -> string?` — The name before a rename: ids come from the oldest name.
 
+## CreatureFeet `0.2.83` — The generic foot solver on this game client's creatures.
+- `static TargetHeight(EntityId creature, int leg) -> float?` — The world Y in metres the look ahead gave this foot before the game's plane blend, as of the last completed client step.
+
 ## CreatureFlightStates `0.2.58` — The declared flight animation state IDs from the body's cooked graph.
 - `CreatureFlightStates()`
 - `CreatureFlightStates(uint Grounded, uint Takeoff, uint Hover, uint Forward, uint Touchdown)`
@@ -312,6 +315,9 @@ Extension members (C# 14): call them on the receiver (`CreatureRef.X`), not on `
 
 ## FeetBlock `0.2.74` — A creature's feet for the game's foot solver (`AnimationBlock.Feet`, since 0.2.0-dev.33.28).
 - `Along { get; init; } -> IReadOnlyDictionary<string, string>?` — Joints that hang on a leg's joint and go where it goes, each with the joint it hangs on: `{ "hoof_L": "toe_L" }`.
+- `LeadFromBody { get; init; } -> bool` `0.2.83` — Start at the swinging foot and follow the body's measured horizontal velocity.
+- `LeadSeconds { get; init; } -> double` `0.2.83` — Seconds to look ahead along a swinging foot's horizontal motion, from 0 (default, off) to 0.6.
+- `LeadSecondsByFoot { get; init; } -> IReadOnlyDictionary<string, double>?` `0.2.83` — Override `FeetBlock.LeadSeconds` by the last joint name of each chosen leg.
 - `Legs { get; init; } -> IReadOnlyList<IReadOnlyList<string>>` — Each leg: its joints from the one the solver starts with down to the foot, `["thigh_L", "shin_L", "toe_L"]`.
 - `Off { get; init; } -> IReadOnlyList<string>?` — States in which the solver rests, such as a jump.
 - `Settings { get; init; } -> Json.Nodes.JsonObject?` — The game's `FeetIKSettings`, field by field; what you leave out is Kiln's for a four-legged creature.

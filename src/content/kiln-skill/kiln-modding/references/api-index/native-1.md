@@ -1,4 +1,4 @@
-# Native ABI rows (mod API 0.2.82): part 1 of 5
+# Native ABI rows (mod API 0.2.83): part 1 of 5
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
 
@@ -307,7 +307,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_caps.h `KilnCapsApi.generation` @56 `0.2.1` — Counts the changes a reader can see, from 1.
 
 ## services/kiln_character_editor.h — service `kiln.character_editor`
-### KilnCharacterEditorApi — 136 bytes
+### KilnCharacterEditorApi — 160 bytes
 - kiln_character_editor.h `KilnCharacterEditorApi.status` @8 `0.2.68`
 - kiln_character_editor.h `KilnCharacterEditorApi.state` @16 `0.2.68`
 - kiln_character_editor.h `KilnCharacterEditorApi.set_tab` @24 `0.2.68`
@@ -324,6 +324,9 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_character_editor.h `KilnCharacterEditorApi.mark_preset` @112 `0.2.82`
 - kiln_character_editor.h `KilnCharacterEditorApi.draft_preset` @120 `0.2.82`
 - kiln_character_editor.h `KilnCharacterEditorApi.supply_png` @128 `0.2.82` — supply_png: supply_image from a PNG's bytes, cut to width : height around its middle, scaled to that size...
+- kiln_character_editor.h `KilnCharacterEditorApi.set_tab_order` @136 `0.2.83` — 0.2.0-dev.33.43: tab order (check header.size >= sizeof(KilnCharacterEditorApi)). set_tab_order: register...
+- kiln_character_editor.h `KilnCharacterEditorApi.remove_tab_order` @144 `0.2.83`
+- kiln_character_editor.h `KilnCharacterEditorApi.get_tab_order` @152 `0.2.83`
 
 ## services/kiln_chat.h — service `kiln.chat`
 ### KilnChatApi — 112 bytes

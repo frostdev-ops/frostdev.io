@@ -64,6 +64,7 @@ enum: Region, Dungeon, PointOfInterest
 - `Placement { get; init; } -> PartRef<PlacementBlock>?` — Where and how a player can place it, as a block or the name of one defined once.
 - `Provides { get; init; } -> bool` — A recipe elsewhere can ask for it nearby: `NeedsProps = ["cold-forge"]` in a `RecipeBlock`.
 - `Recipe { get; init; } -> RecipeBlock?` — How the item that places it is made.
+- `Texts { get; init; } -> IReadOnlyDictionary<string, ItemTexts>?` `0.2.83` — Texts of the item that places it, per language: `["fr"] = new ItemTexts { Name = "...", Description = "..." }`...
 - `Tweak { get; init; } -> FieldValues` — Game fields this block does not cover, set on the item it makes: `Tweak = { { GameFields.Items.MaxStackSize, 5 } }`.
 - `TweakPlaced { get; init; } -> FieldValues` — The same for the template it places: `TweakPlaced = { { GameFields.Templates.Shelter.CheckRange, 20 } }`.
 - `Visual { get; init; } -> PartRef<VisualBlock>?` — What it looks like, as a block or the name of one defined once.

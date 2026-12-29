@@ -1,8 +1,337 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 43,
+  "count": 44,
   "releases": {
+    "dev-33-43": {
+      "version": "0.2.0-dev.33.43",
+      "id": "dev-33-43",
+      "short": "dev.33.43",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-29",
+      "title": "Hair that moves and large modpacks",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Mods can now give you hair, beards and tails that should hang and swing when you move. What a mod builds, digs or clears away outside a Flame Altar's area should now stay. Modpacks can hold very large mods, a server should prepare its mods by itself when it starts, and the game's \"Hide HUD\" should hide what mods show too. Mod API 0.2.83. No installed mod is prepared again because of this update.",
+      "apiVersion": "0.2.83",
+      "apiUnchanged": false,
+      "changeCount": 26,
+      "sectionKinds": [
+        "other",
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Ground, blocks and water that mods change outside a Flame Altar's area should now stay",
+        "Trees and other world props that a mod removes with the default settings should stay gone",
+        "Poses and animations of mods in the second world",
+        "Mods that filter creatures or objects by their components should no longer mix them up or ski…"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.43",
+      "lead": [
+        "A patch for Kiln, the framework for Enshrouded mods. Mods can now give you hair, beards and tails that should hang and swing when you move. What a mod builds, digs or clears away outside a Flame Altar's area should now stay. Modpacks can hold very large mods, a server should prepare its mods by itself when it starts, and the game's \"Hide HUD\" should hide what mods show too. Mod API 0.2.83. No installed mod is prepared again because of this update.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "playing",
+          "kind": "other",
+          "title": "Playing",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Hair that moves",
+                  "body": "hair, beards, tails, ribbons and chains of mods that use it should hang, swing and stay out of the body. You should see it in the world, and on your character in the inventory, in the dye window, at the barber and in the character creator. The game's own hair stays as it is unless a mod changes it. Where Kiln can't move the hair, for example on a game version it doesn't know yet, it should stand still."
+                },
+                {
+                  "lead": "Mods' tabs in the character creator",
+                  "body": "should look like the game's own, there and at the barber: framed pictures and colors, and switches, choices, buttons and sliders like the game's rows. A tab that is taller than the screen should scroll above Next and Back.",
+                  "children": [
+                    {
+                      "body": "With several mods' tabs, all the icons and the rightmost column of pictures should stay in view."
+                    },
+                    {
+                      "body": "With a controller, you should be able to reach and use every control on a mod's tab, even when the page needs to scroll."
+                    }
+                  ]
+                },
+                {
+                  "lead": "Hide HUD",
+                  "body": "when you choose \"Hide HUD\" in the game's Esc menu, the panels, lines, minimaps and markers of mods should disappear too, and so should Kiln's own Creative line and messages. Mods' keys keep working meanwhile, and windows you open yourself still show. Messages that arrive while the HUD is hidden show as soon as you open a menu, if their time isn't over by then. A mod that draws its display in a way of its own may still show it."
+                },
+                {
+                  "lead": "Names in your language",
+                  "body": "props, stations, containers, doors, beds and seats of a mod should now show their name and description in your language, if the mod brings the texts."
+                },
+                {
+                  "lead": "Joining a server that doesn't send its mods' content,",
+                  "body": "or with your own game set not to take it: you should now get in when you have the same mods with added buffs installed. If you can't get in, the message should say why."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixes",
+          "kind": "fixed",
+          "title": "Fixes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Ground, blocks and water that mods change outside a Flame Altar's area should now stay",
+                  "body": "About 30 minutes after everybody has left an area, the game puts it back as it was. What a mod such as Kiln Shaper had changed there to last was lost that way, and the next save kept the loss. Inside an altar's area everything always stayed. What is already gone does not come back. Loot, creatures and what players chop or mine still return as before."
+                },
+                {
+                  "lead": "Trees and other world props that a mod removes with the default settings should stay gone",
+                  "body": "Outside a Flame Altar's area they used to return about 30 minutes after everyone left. Earlier removals can still come back. Restoring an older backup should bring back the trees that were standing when you made it. What players chop, mine or loot works as before."
+                },
+                {
+                  "lead": "Poses and animations of mods in the second world",
+                  "body": "when you left a world and loaded one again without closing the game, creatures and riders of mods lost the pose a mod had given them. They should now keep it."
+                },
+                {
+                  "lead": "Mods that filter creatures or objects by their components should no longer mix them up or skip them",
+                  "body": "When the last creature or object of one kind left the world and another kind took its slot in memory, Kiln kept the old yes-or-no answer for that slot instead of checking the new kind."
+                },
+                {
+                  "lead": "Pictures in the character creator at the main menu should now show",
+                  "body": "the pictures of mods' creator tabs, their icons and mods' tiles in the Body type list waited for a world. You saw a plain color, or the picture of the game's own body type. The name on a picture now has a dark strip behind it."
+                },
+                {
+                  "lead": "The character creator's tiles should stay in place",
+                  "body": "a long name, for example on a mod's tile in the Body type list, or a row with fewer tiles made one column wider, and the list jumped while you scrolled."
+                },
+                {
+                  "lead": "Pieces of one mod that share a model file",
+                  "body": "but have different colors or materials should each show their own, once the mod is prepared again."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher-and-modpacks",
+          "kind": "other",
+          "title": "Launcher and modpacks",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Very large mods in modpacks",
+                  "body": "a modpack can now hold mods of more than 512 MB, up to 64 GB a file and 128 GB in all. Saving such a pack failed before. **Everybody who installs a pack like this needs this version of Kiln.** That goes for packs with a file over 512 MB or with more than 2 GB in all. An older launcher may only say that the file is too large, and not that it needs an update."
+                },
+                {
+                  "lead": "Sharing a modpack",
+                  "body": "the launcher should now share packs of up to 4 GB when you are signed in, and of up to 512 MB without an account. If a pack is too large to share, it says so before anything is sent, with the size and the limit. A large upload that was cut off should go on where it stopped."
+                },
+                {
+                  "lead": "Free space",
+                  "body": "the launcher and `kilnctl` now check the free space on the drive before they save or unpack something large. The old file stays until the new one is complete."
+                },
+                {
+                  "lead": "Downloads that stopped early",
+                  "body": "if a mod or modpack file is incomplete, the launcher now says so and tells you to download it again. Before, it said \"Could not find EOCD\"."
+                },
+                {
+                  "lead": "Save editor",
+                  "body": "you can now edit characters who learned skills from mods. The Skills tab shows how many mod skills you have, and saving leaves them unchanged. Before, such a character didn't open at all. Taking off a piece of armor in the editor also no longer changes which arrows and weapons the character's slots point to."
+                },
+                {
+                  "lead": "A mod's settings in your language",
+                  "body": "the launcher's Configs window should now also show the description of a section in your language, if the mod brings the text. Reported by ZZIIIPP."
+                },
+                {
+                  "lead": "Greeneye mods you once installed by hand",
+                  "body": "if you deleted such a mod from the game folder and only its settings are left there, the launcher now puts its own copy into that folder. Your settings stay. Before, Kiln left the folder alone for good, and an add-on for that mod was never installed. If the same settings file is in both places, the newer one is used and the older one is kept beside it. Contributed by [Greeneye0](https://github.com/Greeneye0)."
+                },
+                {
+                  "lead": "HD Map and Mini Map",
+                  "body": "is now known as a mod that takes add-ons: if you add an add-on for it first, the launcher says which mod to install."
+                },
+                {
+                  "lead": "A single mod of 2 GB or more",
+                  "body": "can be in a pack, but the game can't load it yet."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servers",
+          "kind": "other",
+          "title": "Servers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Very many mods",
+                  "body": "a server with about 80 mods or more could not send its list to a joining player. Kiln then stayed off for that player without a word, while the server counted them as joined with Kiln. The server now sends a shorter list, which holds about 180 mods. If even that is too long, a server whose mods need Kiln tells the player so, instead of letting them in without the mods."
+                },
+                {
+                  "lead": "Mods with their own models and animations",
+                  "body": "a server started from the launcher or with `kilnctl` should now prepare these mods by itself before the world loads. Before, you had to do that by hand, or players who used such animations could be turned away. The first start after a mod update can take some minutes longer. The Overview page shows which mod is being prepared and for how long."
+                },
+                {
+                  "lead": "If a mod can't be prepared,",
+                  "body": "the server still starts, and the Overview page and the console say which mod and why."
+                },
+                {
+                  "lead": "If you start the server's program directly",
+                  "body": "or rent a server without `kilnctl`, you still prepare these mods by hand, as described in [Dedicated servers](/kiln/wiki/dedicated-servers)."
+                },
+                {
+                  "lead": "Mounts",
+                  "body": "the server should now spend less time checking seats and other attachments, especially when several share one creature."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "for-mod-authors",
+          "kind": "authors",
+          "title": "For mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Moving hair (`strands`)",
+                  "body": "a bone set can take `strands`, and Kiln's own solver then moves lines of 2 to 153 bones: hair, beards, braids, tails, ribbons and chains, with presets, a resting pose, the female body and colliders. You can also replace one of the game's own hairstyles. The mod needs `\"kiln\": \">=0.2.0-dev.33.43\"` and `clients: mod`. Experimental (`KILNX037`). The guide, with example files: [Hair, beards, tails and ribbons that move](https://frostdev.io/kiln/api/modding/strands.html)."
+                },
+                {
+                  "lead": "Legs that plan their steps",
+                  "body": "should keep knees and hocks within the limits you give each leg. Set `feet.mode` to `\"planned\"`, tune each foot’s lift, ground rays and folding in `feet.plans`, and read the landing and its settings with `CreatureFeet.Landing`. Experimental (`KILNX039`). Mods using it need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "lead": "Feet that look ahead",
+                  "body": "a creature or mount with a foot solver should lift a foot before it meets a stone or a step, if you set `leadSeconds` in its `feet` (0 to 0.6 seconds, 0 is off as before). `leadFromBody` follows the body's speed, `leadSecondsByFoot` sets single feet, and `CreatureFeet.TargetHeight` reads the height a foot aims for. Usually the animations needn't be cooked again. Mods that use it need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "lead": "A ray on the player's own game",
+                  "body": "`Queries.RaycastClient` and `RaycastClientBatch` should find the real collision surfaces of the ground, rocks, logs and placed props, in a client Before or After. With `staticOnly: true` players and creatures are left out. The TestKit can stand in for ground and props. See Queries. Mods that use it need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "lead": "A container that looks like your own prop",
+                  "body": "should now take the model and the collision you gave that prop, even when the game's piece you started from looks different."
+                },
+                {
+                  "lead": "Your HUD and Hide HUD",
+                  "body": "`Hud.Panel`, `Hud.Show`, `Ui.Frame`, and the `PlayHud` and `World` drawing of `RenderFrameEvent` should follow the game's switch without a change in your mod. Your handlers are still called, so key and game logic in them goes on. Only the drawing is left out, and nothing hidden catches the mouse. `RenderFrameEvent.HudHidden` (new) tells you the switch. Raw `Draw` and `WorldOverMenus` still draw: check `HudHidden` there. A window that stays open during play as a display should set `Interactive = false`, so that it is hidden too. `World.Ready` stays true while the HUD is hidden."
+                },
+                {
+                  "lead": "Your tab in the character creator",
+                  "body": "new are a row with several choices (`EditorChoiceRow`), text tabs (`TextTabs` on `EditorTilesRow`) and a lower form of switches, choices, buttons and sliders (`Small`). Sliders can be dragged, and `TileAspect` goes up to 6. Tabs you already have should take the new look without a change. Mods that use the new parts need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "lead": "Tab order in the character creator and barber",
+                  "body": "supports `Place = EditorTabPlace.First` to open on your tab. Use `CharacterEditor.SetTabOrder` to move game and mod tabs together and `CharacterEditor.TabOrder` to read the open editor's order. See Ordering tabs. Experimental (`KILNX037`). Mods that use it need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "body": "**Reset at the barber** should now raise `CharacterEditorDraftResetEvent` so your tab can restore its controls. A guest's game should retry a failed draft announcement and warn if it still cannot send the mod changes."
+                },
+                {
+                  "lead": "`texts` on placed pieces",
+                  "body": "props, stations, containers, doors, beds and seats now take the name and description of their item per language, as other blocks do. In C# it is `PropBlock.Texts`. The title of an opened container's window does not come from these texts. Mods that use them need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "lead": "Swinging lines (`swing`)",
+                  "body": "should now be easier to keep stiff at the root and loose at the tip. You can also limit each bend separately and choose how much the line follows a jump or a turn. The nine new settings are optional. Mods that use them need `\"kiln\": \">=0.2.0-dev.33.43\"`."
+                },
+                {
+                  "lead": "Several looks of one model file",
+                  "body": "looks that name their own `materials`, `attach`, `lods` or `pixelSizes` should now each get their own model when the mod is prepared. What a look leaves out comes from the file's first look. The same mesh is stored once. Players with an older Kiln still see the plain model."
+                },
+                {
+                  "lead": "Content sync switched off",
+                  "body": "with `sendContent` or `acceptContent` off, a join now compares added buffs by their GUIDs. The order in which they were added doesn't matter. Their values are not compared."
+                },
+                {
+                  "lead": "Texts for a section",
+                  "body": "`config.<section>.description` in `locales/<language>.json` now also shows in the launcher."
+                },
+                {
+                  "lead": "`kiln cook` shows its warnings",
+                  "body": "what the model cook warns about is now printed, one line for each kind of warning. Before, it was only in `cook-report.json`. Two warnings no longer come up for models that are fine: an empty object in a skinned file, and faces that point away from their normals when the game's own model does the same."
+                },
+                {
+                  "lead": "Broken model files",
+                  "body": "a damaged glTF file now gives one sentence that names the file."
+                },
+                {
+                  "body": "**`kiln publish`** now takes files under 2 GiB, GitHub's own limit (it was 512 MiB)."
+                },
+                {
+                  "body": "**Packaging a mod** checks the free space first and keeps the last good package until the new one is complete."
+                },
+                {
+                  "body": "**`WarningsAsErrors=KILN049`** should now stop the package with .NET SDK 10.0.1xx too. Before, the build failed but the `.kiln` was still written."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Nobody has played with this version yet. It was tested without the game. Ground, blocks, water and removed trees that stay were seen on a test server. In particular, nobody has seen:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "how planned legs bend on uneven ground and ease back to the game's pose when a step loses ground."
+                },
+                {
+                  "body": "mods' creator tabs in their new look."
+                },
+                {
+                  "body": "reordered tabs in the character creator and barber, including opening on a mod's tab first."
+                },
+                {
+                  "body": "moving hair, or how swinging lines move with the new settings."
+                },
+                {
+                  "body": "a placed piece's name change with the game's language."
+                },
+                {
+                  "body": "Hide HUD with mods' displays, and that it still holds after a restart of the game. The switch was read from the game's own code."
+                },
+                {
+                  "body": "a server that prepares a large mod of a real player's profile when it starts. The tests used small mods and a stand-in for the server program."
+                },
+                {
+                  "body": "a player who joins a server with the content sync off and added buffs."
+                },
+                {
+                  "body": "pieces that share a model file, each with its own colors."
+                },
+                {
+                  "body": "a mount whose feet look ahead, on stones and steps."
+                },
+                {
+                  "body": "the new ray under a moving mount, and a container that looks like a mod's own prop."
+                },
+                {
+                  "body": "sharing a pack of several GB, and installing one on Windows. A pack of 6.6 GB was saved, installed and compared on a Linux machine."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-42": {
       "version": "0.2.0-dev.33.42",
       "id": "dev-33-42",

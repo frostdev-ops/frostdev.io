@@ -1,6 +1,82 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.43",
+      "date": "2026-12-29",
+      "title": "Hair that moves and large modpacks",
+      "summary": "Hair, beards and tails of mods should hang and swing, and what mods change outside a Flame Altar's area should stay. Modpacks can hold very large mods, a server should prepare its mods by itself when it starts, and the game's Hide HUD should hide mods' displays too.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Hair, beards and tails that move",
+          "text": "Hair, beards, tails, ribbons and chains of mods that use it should hang, swing and stay out of the body: in the world, in the inventory, in the dye window, at the barber and in the character creator. Mod authors get a guide with example files.",
+          "area": "content",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "What mods change in the world stays",
+          "text": "Ground, blocks and water that mods change outside a Flame Altar's area, and trees they remove there, should no longer come back as they were about 30 minutes later.",
+          "area": "core",
+          "kind": "fix"
+        },
+        {
+          "title": "Very large mods in modpacks",
+          "text": "A modpack can hold mods of up to 64 GB a file, and the launcher should share packs of up to 4 GB. Everybody with such a pack needs this version.",
+          "area": "launcher",
+          "kind": "improved"
+        },
+        {
+          "title": "Servers prepare their mods",
+          "text": "A server should prepare mods with their own models and animations by itself when it starts, and the launcher shows how far it is.",
+          "area": "servers",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Hide HUD hides mods' displays",
+          "text": "Panels, lines, minimaps and markers of mods, and Kiln's own messages, should disappear with the game's HUD. Mods' keys keep working.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Joining with the content sync off",
+          "text": "Players who have the same buff mods installed should get onto a server that doesn't send its mods' content.",
+          "area": "servers",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Looks that share a model file",
+          "text": "Pieces of one mod that share a model file should each show their own colors and materials.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "More settings for swinging lines",
+          "text": "Mods should be able to keep hair, tails and ribbons stiff at the root and loose at the tip, and choose how far each bend can turn.",
+          "area": "content",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Placed pieces in your language",
+          "text": "Props, stations, containers, doors, beds and seats of a mod should show their name and description in your language, if the mod brings the texts.",
+          "area": "content",
+          "kind": "new",
+          "gamePending": true
+        },
+        {
+          "title": "Leftover Greeneye folders",
+          "text": "If only a Greeneye mod's settings are left in the game folder, the launcher puts its own copy there and keeps the settings.",
+          "area": "launcher",
+          "kind": "fix"
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.42",
       "date": "2026-12-28",
       "title": "Looks, settings and fighting",

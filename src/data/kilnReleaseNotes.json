@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.42",
-  "latestId": "dev-33-42",
-  "totalCount": 171,
+  "latestVersion": "0.2.0-dev.33.43",
+  "latestId": "dev-33-43",
+  "totalCount": 172,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 43,
-      "latest": "0.2.0-dev.33.42",
-      "latestId": "dev-33-42",
-      "latestDate": "2026-12-28",
+      "count": 44,
+      "latest": "0.2.0-dev.33.43",
+      "latestId": "dev-33-43",
+      "latestDate": "2026-12-29",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,33 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.43",
+      "id": "dev-33-43",
+      "short": "dev.33.43",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-29",
+      "title": "Hair that moves and large modpacks",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Mods can now give you hair, beards and tails that should hang and swing when you move. What a mod builds, digs or clears away outside a Flame Altar's area should now stay. Modpacks can hold very large mods, a server should prepare its mods by itself when it starts, and the game's \"Hide HUD\" should hide what mods show too. Mod API 0.2.83. No installed mod is prepared again because of this update.",
+      "apiVersion": "0.2.83",
+      "apiUnchanged": false,
+      "changeCount": 26,
+      "sectionKinds": [
+        "other",
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Ground, blocks and water that mods change outside a Flame Altar's area should now stay",
+        "Trees and other world props that a mod removes with the default settings should stay gone",
+        "Poses and animations of mods in the second world",
+        "Mods that filter creatures or objects by their components should no longer mix them up or ski…"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.43"
+    },
     {
       "version": "0.2.0-dev.33.42",
       "id": "dev-33-42",

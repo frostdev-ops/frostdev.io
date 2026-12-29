@@ -325,6 +325,7 @@ More pages for dev.33 and late dev.32 features (repository `docs/kiln/`):
 | Question | Page |
 |---|---|
 | The player's body: parts, bones, clips, proportions (33.34+) | `modding/player-body.md`, `modding/character-bones.md` |
+| Hair, beards, tails and ribbons that move (`strands`, 33.43+) | `modding/strands.md` |
 | A villager who fights from range or casts; a villager's walk; creature AI and behaviour blocks | `modding/ranged-villagers.md`, `modding/villager-walk-and-travel.md`, `modding/npc-ai.md` |
 | Change a living creature's model; creature attack speed; a glow on a held weapon | `services/creature-model.md`, `modding/creature-attack-speed.md`, `modding/held-weapon-glow.md` |
 | Model particles; a live picture on a rectangle in the world; faces in the world | `modding/model-presentation.md`, `modding/scene-textures-and-surfaces.md`, `services/world-faces.md` |
