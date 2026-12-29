@@ -164,7 +164,11 @@ look without a change. A mod that uses the new parts needs `"kiln": ">=0.2.0-dev
 guest's game can't send the mod changes, it should try again, and warn if that fails too. See
 [Kiln.Visuals](https://frostdev.io/kiln/api/api/services/Kiln.Visuals.html).
 
-TAB-ORDER-PLACEHOLDER
+**The order of the tabs** (since 0.2.0-dev.33.43): `Place = EditorTabPlace.First` on your tab should put it first, so the
+editor opens on it. `Last`, `Before` and `After` work too, also next to one of the game's tabs, for example
+`EditorTabPlace.Before(EditorTabRef.Name)`. `CharacterEditor.SetTabOrder` puts the game's tabs and mods' tabs in the order
+you list. A list can't hide a tab. If two mods want different orders, the later call wins. See
+[Ordering tabs](https://frostdev.io/kiln/api/services/character-editor.html#ordering-tabs-since-020-dev3343).
 
 ## Multiplayer and vanilla clients
 
