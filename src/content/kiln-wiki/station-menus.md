@@ -3,7 +3,7 @@ title: "Station tabs, inventory owners and menu extras"
 nav: "Station tabs and owners"
 description: "Lay out a station's crafting menu in tabs, ask what kind of inventory an entity is, list a base's chests, draw world markers over the game's menus, and give config sliders a step."
 status: "works"
-updated: "2026-12-09"
+updated: "2026-12-29"
 ---
 
 > **New in 0.2.0-dev.31 (dev.31+, mod API 0.2.17).**
@@ -114,7 +114,8 @@ private void OnFrame(RenderFrameEvent e)
 ```
 
 `e.Draw` (pixels) is never hidden. On the HUD, in the text chat, on a screen Kiln doesn't know and while the screen isn't
-known, `e.World` draws as before.
+known, `e.World` draws as before. Since 0.2.0-dev.33.43 it should also draw nothing while the player has
+**Hide HUD** on ([details](/kiln/wiki/game-ui#hud-toasts-and-keys)).
 
 ## Slider steps: [Range(min, max, step)]
 

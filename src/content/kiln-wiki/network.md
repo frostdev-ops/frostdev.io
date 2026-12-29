@@ -3,7 +3,7 @@ title: "Network: channels and the join"
 nav: "Network"
 description: "Your mod's own messages between server and players, who is connected, how a joining player's mods are checked, and network.json."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 Kiln.Network is Forge's SimpleChannel and join handshake for Enshrouded. It rides on the game's own connection: no
@@ -98,6 +98,10 @@ other side reads them in `NetPeer.Properties`.
 A player without Kiln is held before any world data while the server decides, at most `vanillaHoldSeconds`. Then
 they are refused, or let in without the entities only Kiln has: the table is on
 [Multiplayer](/kiln/wiki/multiplayer#who-can-join).
+
+**Content sync switched off.** With `sendContent` or `acceptContent` off in `kiln/config/sync.json`, a join compares
+added buffs by their GUIDs since 0.2.0-dev.33.43. The order in which they were added doesn't matter, and their values
+are not compared.
 
 Since 0.2.0-dev.28 Kiln's own services can also hold a Kiln player at the door, at most 25 s, while they finish
 something with that player's game ([Held at the door](/kiln/wiki/multiplayer#held-at-the-door)). Since 0.2.0-dev.29.1 a

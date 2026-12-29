@@ -3,7 +3,7 @@ title: "Kiln in your language"
 nav: "Languages"
 description: "Pick the launcher's and Kiln's in-game language (English, Simplified Chinese and nine more), help translate Kiln, give your own mod texts in several languages, follow Kiln's language in a mod, and read the game's own texts."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 New in 0.2.0-dev.29.16. The Kiln Launcher and Kiln's own texts in the game (its menus, windows and messages) can be
@@ -115,11 +115,17 @@ and window titles can take `UiText.Of(("en", "My mod"), ("de", "Mein Mod"))`. Se
 `config.` in the same files. Kiln's Settings form and the launcher's Configs window show them. Your config class stays as
 it is, and an older Kiln ignores the texts. `config.*.enabled.name` covers the same setting in every section.
 `kiln lint` (KL212) hints at a text for a setting your code doesn't have. Not seen in a game yet.
+Since 0.2.0-dev.33.43 the launcher's Configs window should also show a section's description
+(`config.<section>.description`) in your language.
 
 ```json
 { "config": { "maxHomes": { "name": "Anzahl der Häuser",
                            "description": "Wie viele Häuser ein Spieler setzen darf." } } }
 ```
+
+**Names of placed things** (since 0.2.0-dev.33.43). Props, stations, containers, doors, beds and seats of a mod should
+show their name and description in your language, if the mod brings the texts
+([for authors](/kiln/wiki/world-blocks#names-in-the-players-language)). Not seen in a real game yet.
 
 **Following Kiln's language** (`KilnLanguage`, mod API 0.2.11, since 0.2.0-dev.29.19). A mod's texts follow the game's
 language. A mod whose pages sit beside Kiln's (a settings panel in the Kiln menu's style, a shared core for several

@@ -2,7 +2,7 @@
 title: "Game UI"
 description: "Menu entries, your own screens, the pointer and drag and drop, crafting tabs and panels, HUD lines, toasts, key bindings and raw key presses, the game's inventory slots, item icons and names, and values in the game's own UI."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 These APIs draw on the client. `Ui.Available` is false on a dedicated server; check each feature's capability
@@ -276,6 +276,14 @@ Kiln puts lines from mods at the same anchor in a shared box. The player can mov
 [HUD editor](/kiln/wiki/kiln-menu#arrange-the-hud). For a shortcut with extra instructions, set `Help` on the
 `KeyBinding` returned by `Register`. The selected shortcut's inspector shows that text. The list still uses the
 short description. [Key blocks](/kiln/wiki/ui-blocks#buttons-and-keys) support the same option.
+
+**Hide HUD** (since 0.2.0-dev.33.43). When the player chooses **Hide HUD** in the game's Esc menu, `Hud.Panel`,
+`Hud.Show`, `Ui.Frame`, and the `PlayHud` and `World` drawing of `RenderFrameEvent` should follow it without a change
+in your mod. Your handlers are still called, so key and game logic in them goes on. Only the drawing is left out, and
+nothing hidden catches the mouse. `RenderFrameEvent.HudHidden` (new) tells you the switch. `Draw` and `WorldOverMenus`
+still draw, so check `HudHidden` there. A window that stays open during play as a display should set
+`Interactive = false`, so that it is hidden too. `World.Ready` stays true while the HUD is hidden. Not seen in a real
+game yet.
 
 Players remap keys in the Kiln menu, and since 0.2.0-dev.29.9 can leave an action unbound. A key Kiln handles doesn't
 also reach the game. Letter keys fire during play only, so typing in chat doesn't trigger them. Since 0.2.0-dev.29.3 a

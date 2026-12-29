@@ -3,7 +3,7 @@ title: "Drawing on screen and in the world"
 nav: "Drawing"
 description: "Run code every frame and draw over the game: shapes, text and images in pixels, markers and labels at world positions, and outlines on entities with the game's own highlight."
 status: "works"
-updated: "2026-12-28"
+updated: "2026-12-29"
 ---
 
 > **New in 0.2.0-dev.16.**
@@ -38,6 +38,9 @@ private void OnFrame(RenderFrameEvent e)
 
 Your drawing sits over the game's picture, its HUD and menus, and under Kiln's own windows, HUD lines and toasts. It
 goes away when your mod unloads.
+
+Since 0.2.0-dev.33.43 `e.PlayHud` and `e.World` should draw nothing while the player has **Hide HUD** on. `e.Draw` and
+`e.WorldOverMenus` still draw, so check `e.HudHidden` there ([Hide HUD](/kiln/wiki/game-ui#hud-toasts-and-keys)).
 
 Since 0.2.0-dev.32.2, `RenderDraw.GameText(x, y, text, GameTextStyle, size, align)` draws text in one of the
 game's styles. `UiDraw.CharacterPreview` and `RenderDraw.CharacterPreview` draw a preview created by

@@ -3,7 +3,7 @@ title: "The kiln command"
 nav: "The kiln command"
 description: "One command for a mod's whole life: create, build, cook, deploy, run, reload, test, debug, lint, pack, publish and read logs."
 status: "works"
-updated: "2026-12-27"
+updated: "2026-12-29"
 ---
 
 `kiln` is for mod authors, on Linux and Windows. (`kilnctl` [runs servers](/kiln/wiki/servers).) It drives Kiln.Sdk, so
@@ -73,6 +73,8 @@ kiln publish --publish-draft <transaction> --confirm                # 3. the dra
 - **The token** is a fine-grained GitHub token for that one repository, kept in your system's credential store. Where
   there is none, a CI job for example, it is read from `KILN_PUBLISH_GITHUB_TOKEN`. It is never written to the plan,
   the journal, a log or an error.
+
+Since 0.2.0-dev.33.43 `kiln publish` takes files under 2 GiB, which is GitHub's own limit (it was 512 MiB).
 
 Not yet tested against GitHub itself, only against recorded answers: make your first release to a repository you can
 delete.

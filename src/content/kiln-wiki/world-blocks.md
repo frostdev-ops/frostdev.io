@@ -3,7 +3,7 @@ title: "World and furniture blocks"
 nav: "World blocks"
 description: "Crafting props, nearby-prop recipes, container loot, lids, doors and collision boxes."
 status: "works"
-updated: "2026-12-07"
+updated: "2026-12-29"
 ---
 
 > **New in 0.2.0-dev.20.** Crafting props, default loot, lid and door controls, and several collider boxes require
@@ -28,6 +28,10 @@ Blocks.Define("cold-forge", new StationBlock
 ```
 
 An inventory picture alone won't work. If `visual.like` reports that the item has no placed model, use another placeable item, leave the visual out to keep the forge's model, or set `Visual.Model` explicitly. The forge does not gain the brazier's fire or switches.
+
+Since 0.2.0-dev.33.43 a container with `visual.like` set to an earlier prop of your mod should take the model and the
+collision you gave that prop, also when the game's piece you started from looks different. Nobody has seen this in a
+real game yet.
 
 ## A recipe needs a nearby prop
 
@@ -97,6 +101,14 @@ enclosing box unless `Placement.Size` says otherwise.
 
 Do not combine the two fields, use spheres or capsules in the list, or replace a borrowed game look's collision. Several
 boxes need a floor or wall starter; the ceiling starter has a capsule.
+
+## Names in the player's language
+
+Since 0.2.0-dev.33.43 props, stations, containers, doors, beds and seats of a mod should show their name and
+description in your language, if the mod brings the texts. Give them `texts`, a name and a description per language,
+as [other blocks](https://frostdev.io/kiln/api/modding/blocks.html#texts-in-other-languages) do. In C# it is
+`PropBlock.Texts`. The title of an opened container's window does not come from these texts. A mod that uses them needs
+`"kiln": ">=0.2.0-dev.33.43"`. Nobody has seen a name change with the game's language yet.
 
 ## Check it
 
