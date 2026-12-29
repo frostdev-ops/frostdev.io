@@ -26,26 +26,26 @@ function imageAt(url, alt = "") {
 
 const subject = {
   'light': [
-    ['refined-bodies/assets/img/pairs/light-refined-1500.webp', 'refined-bodies/assets/img/pairs/light-original-1500.webp'],
-    ['refined-bodies/assets/img/pairs/light-refined-900.webp', 'refined-bodies/assets/img/pairs/light-original-900.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/light-refined-1500.webp', '/kiln/refined-bodies/assets/img/pairs/light-original-1500.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/light-refined-900.webp', '/kiln/refined-bodies/assets/img/pairs/light-original-900.webp'],
   ],
   'him': [
-    ['refined-bodies/assets/img/pairs/him-refined-1600.webp', 'refined-bodies/assets/img/pairs/him-original-1600.webp'],
-    ['refined-bodies/assets/img/pairs/him-refined-1080-tall.webp', 'refined-bodies/assets/img/pairs/him-original-1080-tall.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/him-refined-1600.webp', '/kiln/refined-bodies/assets/img/pairs/him-original-1600.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/him-refined-1080-tall.webp', '/kiln/refined-bodies/assets/img/pairs/him-original-1080-tall.webp'],
   ],
   'dreads': [
-    ['refined-bodies/assets/img/pairs/locs-refined.webp', 'refined-bodies/assets/img/pairs/locs-original.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/locs-refined.webp', '/kiln/refined-bodies/assets/img/pairs/locs-original.webp'],
   ],
   'eyes': [
-    ['refined-bodies/assets/img/pairs/eye-detail-refined.webp', 'refined-bodies/assets/img/pairs/eye-detail-original.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/eye-detail-refined.webp', '/kiln/refined-bodies/assets/img/pairs/eye-detail-original.webp'],
   ],
   'low-sun': [
-    ['refined-bodies/assets/img/pairs/low-sun-refined-2560.webp', 'refined-bodies/assets/img/pairs/low-sun-original-2560.webp'],
-    ['refined-bodies/assets/img/pairs/low-sun-refined-1080-tall.webp', 'refined-bodies/assets/img/pairs/low-sun-original-1080-tall.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/low-sun-refined-2560.webp', '/kiln/refined-bodies/assets/img/pairs/low-sun-original-2560.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/low-sun-refined-1080-tall.webp', '/kiln/refined-bodies/assets/img/pairs/low-sun-original-1080-tall.webp'],
   ],
   'hands': [
-    ['refined-bodies/assets/img/pairs/hands-refined-2560.webp', 'refined-bodies/assets/img/pairs/hands-original-2560.webp'],
-    ['refined-bodies/assets/img/pairs/hands-refined-1080-tall.webp', 'refined-bodies/assets/img/pairs/hands-original-1080-tall.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/hands-refined-2560.webp', '/kiln/refined-bodies/assets/img/pairs/hands-original-2560.webp'],
+    ['/kiln/refined-bodies/assets/img/pairs/hands-refined-1080-tall.webp', '/kiln/refined-bodies/assets/img/pairs/hands-original-1080-tall.webp'],
   ],
 };
 const stage = $(".compare");
@@ -132,11 +132,11 @@ const dial = $(".dial");
 const light = $(".sun-picture");
 const smallSun = matchMedia("(max-width: 900px), (max-height: 540px)").matches;
 const strips = smallSun ? [
-  "refined-bodies/assets/img/sun/sun-600-0.webp", "refined-bodies/assets/img/sun/sun-600-1.webp", "refined-bodies/assets/img/sun/sun-600-2.webp",
-  "refined-bodies/assets/img/sun/sun-600-3.webp", "refined-bodies/assets/img/sun/sun-600-4.webp"
+  "/kiln/refined-bodies/assets/img/sun/sun-600-0.webp", "/kiln/refined-bodies/assets/img/sun/sun-600-1.webp", "/kiln/refined-bodies/assets/img/sun/sun-600-2.webp",
+  "/kiln/refined-bodies/assets/img/sun/sun-600-3.webp", "/kiln/refined-bodies/assets/img/sun/sun-600-4.webp"
 ] : [
-  "refined-bodies/assets/img/sun/sun-1200-0.webp", "refined-bodies/assets/img/sun/sun-1200-1.webp", "refined-bodies/assets/img/sun/sun-1200-2.webp",
-  "refined-bodies/assets/img/sun/sun-1200-3.webp", "refined-bodies/assets/img/sun/sun-1200-4.webp"
+  "/kiln/refined-bodies/assets/img/sun/sun-1200-0.webp", "/kiln/refined-bodies/assets/img/sun/sun-1200-1.webp", "/kiln/refined-bodies/assets/img/sun/sun-1200-2.webp",
+  "/kiln/refined-bodies/assets/img/sun/sun-1200-3.webp", "/kiln/refined-bodies/assets/img/sun/sun-1200-4.webp"
 ];
 const sunFrames = new Map();
 const canvas = document.createElement("canvas");
