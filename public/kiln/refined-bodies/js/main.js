@@ -54,12 +54,13 @@ const pictures = $(".pictures");
 const message = $(".gallery [role=status]");
 let revision = 0;
 
-function divide(value) {
-  stage.style.setProperty("--split", value + "%");
-  stage.style.setProperty("--left", Math.min(1, Math.max(0, (value - 24) / 8)));
-  stage.style.setProperty("--right", Math.min(1, Math.max(0, (76 - value) / 8)));
-  range.setAttribute("aria-valuetext", value + "% original, " + (100 - value) + "% refined");
+function place(root, input, value) {
+  root.style.setProperty("--split", value + "%");
+  root.style.setProperty("--left", Math.min(1, Math.max(0, (value - 24) / 8)));
+  root.style.setProperty("--right", Math.min(1, Math.max(0, (76 - value) / 8)));
+  input.setAttribute("aria-valuetext", value + "% original, " + (100 - value) + "% refined");
 }
+const divide = value => place(stage, range, value);
 range.addEventListener("input", () => divide(range.valueAsNumber));
 divide(range.valueAsNumber);
 
@@ -368,11 +369,7 @@ function motion(root, target, input, label) {
 const ear = motion($("#ear-motion"), pictures, range, "changing light");
 const hairSplit = $("#hair-split");
 const hair = motion($(".reel"), $(".motion-image"), hairSplit, "hair comparison");
-function splitHair() {
-  const n = hairSplit.valueAsNumber;
-  $(".reel").style.setProperty("--split", n + "%");
-  hairSplit.setAttribute("aria-valuetext", n + "% original, " + (100 - n) + "% refined");
-}
+const splitHair = () => place($(".motion"), hairSplit, hairSplit.valueAsNumber);
 hairSplit.addEventListener("input", splitHair);
 splitHair();
 $("a.watch")?.addEventListener("click", () => hair.play($(".styles button")));
