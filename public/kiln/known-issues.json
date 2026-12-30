@@ -250,6 +250,57 @@
         ]
       },
       "added": "2026-12-01"
+    },
+    {
+      "id": "equip-several-players",
+      "title": "Kiln's equip is off until the server restarts",
+      "fix": "Giving armor to several players in the same moment can switch Kiln's equip off. Restart the server. If a mod does this, have it give one piece at a time over all players. A fix is planned.",
+      "action": {
+        "label": "Open logs",
+        "to": "logs"
+      },
+      "match": {
+        "text": "equip is off until the server",
+        "kiln": {
+          "min": "0.2.0-dev.33.42",
+          "max": "0.2.0-dev.33.43"
+        }
+      },
+      "added": "2026-12-29"
+    },
+    {
+      "id": "creator-tabs-off",
+      "title": "A mod's tab in the character creator flickers or disappears",
+      "fix": "This is a fault in Kiln, not in the mod. What you picked before should be kept. Restart the game to get the tab back. A repair is made and should come with the next patch.",
+      "action": {
+        "label": "Open logs",
+        "to": "logs"
+      },
+      "match": {
+        "text": "native tabs disabled for this session",
+        "kiln": {
+          "min": "0.2.0-dev.33",
+          "max": "0.2.0-dev.33.43"
+        }
+      },
+      "added": "2026-12-29"
+    },
+    {
+      "id": "server-large-mod-cook",
+      "title": "A beta server can't prepare a very large mod by itself",
+      "fix": "On Kiln 1.0.0-beta.1 a server can't prepare very large mods, such as Riders of Embervale, by itself. Start it from the launcher or with kilnctl the first time. If the animals are missing, stop the server, run \"kiln cook <mod folder> --game <server folder> --force\" and start it again. If they are there, you can ignore this line. The next beta should fix it.",
+      "action": {
+        "label": "Open logs",
+        "to": "logs"
+      },
+      "match": {
+        "text": "the recipe is too large to inspect safely",
+        "kiln": {
+          "min": "1.0.0-beta.1",
+          "max": "1.0.0"
+        }
+      },
+      "added": "2026-12-29"
     }
   ]
 }
