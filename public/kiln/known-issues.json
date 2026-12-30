@@ -301,6 +301,23 @@
         }
       },
       "added": "2026-12-29"
+    },
+    {
+      "id": "beta-refuses-api-0284",
+      "title": "A mod made for 0.2.0-dev.33.44 doesn't load on the 1.0 beta",
+      "fix": "This is a fault in Kiln, not in the mod. Kiln 1.0.1-beta.1 and older betas refuse a mod that asks for exactly mod API 0.2.84. Kiln 1.0.2-beta.1 fixes it. Until then, turn the mod off or go back to the Release channel. If it's your own mod, write \"apiVersion\": \"0.2\" in kiln.mod.json.",
+      "action": {
+        "label": "Open Runtime",
+        "to": "runtime"
+      },
+      "match": {
+        "text": "needs Kiln API 0.2.84; this Kiln provides API 1.0.0",
+        "kiln": {
+          "min": "1.0.0-beta.1",
+          "max": "1.0.1"
+        }
+      },
+      "added": "2026-12-30"
     }
   ]
 }
