@@ -1,8 +1,193 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 44,
+  "count": 45,
   "releases": {
+    "dev-33-44": {
+      "version": "0.2.0-dev.33.44",
+      "id": "dev-33-44",
+      "short": "dev.33.44",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-30",
+      "title": "Repairs",
+      "summary": "A repair patch for Kiln, the framework for Enshrouded mods. Mods' tabs in the character creator should stay in place, the feet of mods' mounts should stay on the ground while somebody rides them, and on Windows the launcher should recover when its window goes black. Mod API 0.2.84. No installed mod is prepared again because of this update.",
+      "apiVersion": "0.2.84",
+      "apiUnchanged": false,
+      "changeCount": 17,
+      "sectionKinds": [
+        "fixed",
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mods' tabs in the character creator and at the barber",
+        "At the barber in your own world,",
+        "Feet of mods' mounts",
+        "Hair, beards and tails that move"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.44",
+      "lead": [
+        "A repair patch for Kiln, the framework for Enshrouded mods. Mods' tabs in the character creator should stay in place, the feet of mods' mounts should stay on the ground while somebody rides them, and on Windows the launcher should recover when its window goes black. Mod API 0.2.84. No installed mod is prepared again because of this update.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "fixes",
+          "kind": "fixed",
+          "title": "Fixes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Mods' tabs in the character creator and at the barber",
+                  "body": "their names could flicker, and then all of the mods' tabs were gone until you restarted the game. They should now stay. Reported by requiredfield and MaxCaius."
+                },
+                {
+                  "lead": "At the barber in your own world,",
+                  "body": "a mod's tab could stop reacting, for example so that it never heard you save. What you do there should now reach the mod, in the right order."
+                },
+                {
+                  "lead": "Feet of mods' mounts",
+                  "body": "with legs that plan their steps, a mount took the player on its back for ground and lifted its feet into the air, mostly on slopes. Feet now ignore riders, other players and creatures, and no foot stays in the air after the mount stops. This was seen in a real game. Above 60 pictures a second, these legs should also no longer twitch or wobble."
+                },
+                {
+                  "lead": "Hair, beards and tails that move",
+                  "body": "should swing the same way at any number of pictures a second."
+                },
+                {
+                  "lead": "Several players and one server",
+                  "body": "giving armor or gems to two players in the same moment could switch Kiln's equip off until the server restarted. Kiln now does it one player after the other. Reported and repaired by [matenm](https://github.com/matenm)."
+                },
+                {
+                  "lead": "Lua scripts of EMF mods",
+                  "body": "if a script crashes inside the game's memory, only that script should pause now. Before, the whole game could freeze. Reported by [matenm](https://github.com/matenm)."
+                },
+                {
+                  "lead": "Mods for Greeneye, Shroudlink, SET and EMF",
+                  "body": "if such a mod crashes in the middle of one call, Kiln should now clean up after it, so other mods should no longer wait forever or lose their pictures."
+                },
+                {
+                  "lead": "When a server refuses you",
+                  "body": "the message should now name the missing mods and also say when the server itself needs a restart. It should come back after you close the game's own error window. Reported by [matenm](https://github.com/matenm)."
+                },
+                {
+                  "lead": "Pictures that mods hang in the world",
+                  "body": "should no longer show on top of the map, the inventory and other menus. They should also be hidden behind walls when you play without DLSS, FSR or another upscaler. Reported by crypticjunk."
+                },
+                {
+                  "lead": "Mods that pick a building piece for you",
+                  "body": "should change the material of that piece only. Before, they could change your wall or ground material too. Reported by belka_strelka."
+                },
+                {
+                  "lead": "Mods that fill a hole with water",
+                  "body": "right after digging it: the game sometimes added none. Kiln should now try again."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "launcher",
+          "kind": "other",
+          "title": "Launcher",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A black window on Windows",
+                  "body": "the launcher should now notice when Windows stops drawing its window and get it back. If that doesn't help, it starts itself once without the graphics card, and never while something is being installed or a server runs. You can choose the way of drawing yourself in Settings > Advanced > Drawing the launcher. Reported by SleepyPuppy."
+                },
+                {
+                  "lead": "The X closes the launcher",
+                  "body": "on Windows, also when its page has crashed. If you have unsaved changes, it asks first."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "servers",
+          "kind": "other",
+          "title": "Servers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Items of a leaving player",
+                  "body": "the log now says whether the last copy of a player's extra storage reached them. This only helps to find lost items. It doesn't change how they are saved."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "for-mod-authors",
+          "kind": "authors",
+          "title": "For mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "**`SurfacePass.OverMenus`** (new, `false` by default): a scene surface is now left out while one of the game's menus covers the world, and `LastFrame` says `SurfaceDrawOutcome.GameMenu`. Set `OverMenus` to `true` if yours has to show there. Mods that use it need `\"kiln\": \">=0.2.0-dev.33.44\"`. See Scene textures and surfaces."
+                },
+                {
+                  "lead": "Scene depth and world pictures",
+                  "body": "(`WorldFaceDepth.Tested`, `RenderTexture.CaptureWorld`) should now also work with TAA or without anti-aliasing."
+                },
+                {
+                  "body": "**`BuildingInput.Select`** sets the material of the selected shape only (terrain, wall or roof). If Kiln can't tell which one the shape uses, it selects the piece and leaves all materials alone."
+                },
+                {
+                  "body": "**`Water.Fill`** tries a column again when the game added nothing although there is room, up to `LoadTimeout`. If the game still adds nothing, the result says so."
+                },
+                {
+                  "body": "**Character editor events** (`CharacterEditorOpenedEvent`, `CharacterEditorTabChangedEvent`, `CharacterEditorDraftResetEvent`, `CharacterEditorFinishedEvent`) now always arrive on the tick thread, in order. Your rows' own callbacks still come at once."
+                },
+                {
+                  "lead": "EMF's `on_tick` on a client",
+                  "body": "waits at most 500 ms for a script that is still busy in the server step."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "These repairs were tested without the game, except where a player's log or game showed the fault. In particular, nobody has seen:"
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "body": "the character creator with several mods' tabs for a longer time."
+                },
+                {
+                  "body": "the launcher's recovery on a Windows PC whose window goes black."
+                },
+                {
+                  "body": "pictures behind walls with TAA."
+                },
+                {
+                  "body": "the message of a server that needs both a mod and a restart."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-43": {
       "version": "0.2.0-dev.33.43",
       "id": "dev-33-43",

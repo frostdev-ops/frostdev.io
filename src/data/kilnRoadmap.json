@@ -1,6 +1,57 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.44",
+      "date": "2026-12-30",
+      "title": "Repairs",
+      "summary": "A repair patch: mods' tabs in the character creator should stay in place, the feet of mods' mounts should stay on the ground, and the launcher should recover from a black window on Windows.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Mods' tabs in the character creator",
+          "text": "The tabs should no longer flicker or disappear, and at the barber in your own world a mod should hear everything you do.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Feet of mods' mounts",
+          "text": "Feet should stay on the ground while somebody rides, on slopes too, and the legs should be calm at any number of pictures a second.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "A black launcher window on Windows",
+          "text": "The launcher should notice when Windows stops drawing its window and get it back, and the X should always close it.",
+          "area": "launcher",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Armor for several players at once",
+          "text": "Mods can give armor or gems to several players in the same moment. Kiln's equip should no longer switch off.",
+          "area": "servers",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "When a server refuses you",
+          "text": "The message should name the missing mods, say when the server needs a restart, and come back after the game's own error window.",
+          "area": "servers",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Pictures that mods hang in the world",
+          "text": "They should no longer cover the map and other menus, and stay behind walls without an upscaler too.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.43",
       "date": "2026-12-29",
       "title": "Hair that moves and large modpacks",

@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.43",
-  "latestId": "dev-33-43",
-  "totalCount": 172,
+  "latestVersion": "0.2.0-dev.33.44",
+  "latestId": "dev-33-44",
+  "totalCount": 173,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 44,
-      "latest": "0.2.0-dev.33.43",
-      "latestId": "dev-33-43",
-      "latestDate": "2026-12-29",
+      "count": 45,
+      "latest": "0.2.0-dev.33.44",
+      "latestId": "dev-33-44",
+      "latestDate": "2026-12-30",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,33 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.44",
+      "id": "dev-33-44",
+      "short": "dev.33.44",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-30",
+      "title": "Repairs",
+      "summary": "A repair patch for Kiln, the framework for Enshrouded mods. Mods' tabs in the character creator should stay in place, the feet of mods' mounts should stay on the ground while somebody rides them, and on Windows the launcher should recover when its window goes black. Mod API 0.2.84. No installed mod is prepared again because of this update.",
+      "apiVersion": "0.2.84",
+      "apiUnchanged": false,
+      "changeCount": 17,
+      "sectionKinds": [
+        "fixed",
+        "other",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Mods' tabs in the character creator and at the barber",
+        "At the barber in your own world,",
+        "Feet of mods' mounts",
+        "Hair, beards and tails that move"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.44"
+    },
     {
       "version": "0.2.0-dev.33.43",
       "id": "dev-33-43",
