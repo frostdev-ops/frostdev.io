@@ -1,6 +1,92 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.45",
+      "date": "2026-12-30",
+      "title": "Room for many mods",
+      "summary": "A patch: Kiln should make room when many mods fill the game's tables, show your own body everywhere the game draws you, and run beside new versions of ShroudForge.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Your own body everywhere",
+          "text": "With a mod that changes bodies, faces or hair, the character list, the dye window and mods' previews should show your character as they look in the world.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "The game's tables grow with your mods",
+          "text": "Recipes, stations, effects, colours, faces, building materials, difficulty steps and flame altars: where the game had a fixed number of places, Kiln should now make room for what your mods need.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "A warning before a table is full",
+          "text": "Where Kiln can't make room, it writes into its log when one of the game's lists runs full, and what you may notice.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "Kiln and ShroudForge side by side",
+          "text": "ShroudForge 1.8.6 and 1.9.0 should run beside Kiln, whichever you install first. Written by ShroudForge's author, bonsaibauer.",
+          "area": "compat",
+          "gamePending": true
+        },
+        {
+          "title": "Missing recipes with many recipe mods",
+          "text": "Unlocked recipes should stay visible in large mod packs, also those you unlock while you play.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Many mods with their own textures",
+          "text": "The game has room for 128 different kinds of texture sizes. Kiln should now make room for more, instead of the game closing before the main menu.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "A rider's feet",
+          "text": "A player's feet should follow the riding animation, also on uneven ground.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Smooth turns on a flying mount",
+          "text": "A camera that a mod turns step by step turns evenly now at any frame rate. Fixed by Eren-game.",
+          "area": "content",
+          "kind": "fix"
+        },
+        {
+          "title": "Mod panels at a large interface scale",
+          "text": "A mod's panel in the game's look should no longer be drawn too large.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "EMF mods written in Lua",
+          "text": "A mod should keep running when it cancels a creature's walk in the middle of something else.",
+          "area": "compat",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Voices in the character editor on Linux",
+          "text": "Opening the voices should no longer end the launcher's page when it runs as an AppImage.",
+          "area": "launcher",
+          "kind": "fix"
+        },
+        {
+          "title": "New for mod authors",
+          "text": "Mods can add materials to the build menu, hide the character creator's own tabs, and read the content packs that depend on them.",
+          "area": "api",
+          "gamePending": true
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.44",
       "date": "2026-12-30",
       "title": "Repairs",

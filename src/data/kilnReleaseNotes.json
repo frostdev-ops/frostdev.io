@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.44",
-  "latestId": "dev-33-44",
-  "totalCount": 173,
+  "latestVersion": "0.2.0-dev.33.45",
+  "latestId": "dev-33-45",
+  "totalCount": 174,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 45,
-      "latest": "0.2.0-dev.33.44",
-      "latestId": "dev-33-44",
+      "count": 46,
+      "latest": "0.2.0-dev.33.45",
+      "latestId": "dev-33-45",
       "latestDate": "2026-12-30",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,33 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.45",
+      "id": "dev-33-45",
+      "short": "dev.33.45",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-30",
+      "title": "Room for many mods",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.85.",
+      "apiVersion": "0.2.85",
+      "apiUnchanged": false,
+      "changeCount": 57,
+      "sectionKinds": [
+        "other",
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Missing recipes with many recipe mods",
+        "Your skill tree when a mod goes or changes",
+        "Many effect mods",
+        "Mod panels at a large interface scale"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.45"
+    },
     {
       "version": "0.2.0-dev.33.44",
       "id": "dev-33-44",

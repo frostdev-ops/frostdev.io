@@ -395,6 +395,12 @@ enum: Refused, Registered, AcceptedNextStart, Retained
 ## DefinitionTiming `0.2.4` — What a definition call may settle for.
 enum: RequireRegistered, AllowNextStart
 
+## DependentMod `0.2.85` — A mod selected for this process that directly requires the owning mod (a non-optional entry in its `dependencies`).
+- `Files { get; } -> ModFiles` — Read-only view of the dependent mod's files, for folder and `.kiln` installs alike, using the same snapshot Kiln...
+- `Id { get; } -> string` — The dependent mod's id from its `kiln.mod.json`.
+- `Name { get; } -> string` — The dependent mod's display name (or its `DependentMod.Id` when it declared none).
+- `Version { get; } -> string` — The dependent mod's version string from its `kiln.mod.json`.
+
 ## DisplayNames `0.2.32` — Display names: what Kiln's types answer as `DisplayName` (since 0.2.0-dev.31.35).
 - `static FromDebugName(string? debugName) -> string` — A readable name made from a game debug name: `"Material_T2_Ore_Copper"` is `"Copper Ore (T2)"`...
 

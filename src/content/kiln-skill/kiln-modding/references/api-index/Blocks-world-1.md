@@ -151,8 +151,8 @@ enum: None, Wood, Stone, Metal
 - `Surface { get; init; } -> PartRef<SurfaceBlock>?` — How it looks.
 - `Was { get; init; } -> string?` — The block's old name, after a rename: the material's id comes from it, so its walls stay in every world.
 
-## BuildingMaterialPoolBlock `0.2.4` — A boot-time pool of 1..64 building-material items for opt-in new blueprint shapes.
-- `Materials { get; init; } -> IReadOnlyList<BuildingMaterialPoolEntry>` — One to 64 distinct live building-material block items, in selector order.
+## BuildingMaterialPoolBlock `0.2.4` — A boot-time pool of building-material items for opt-in new blueprint shapes.
+- `Materials { get; init; } -> IReadOnlyList<BuildingMaterialPoolEntry>` — Distinct live building-material block items, in selector order.
 - `Name { get; init; } -> string` — The declaration's readable name.
 - `Roof { get; init; } -> bool` — Uses the roof equipment slot; every member and bound shape must agree.
 - `Was { get; init; } -> string?` — The old key after a rename.

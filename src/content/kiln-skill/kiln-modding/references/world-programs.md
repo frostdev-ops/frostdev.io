@@ -44,8 +44,9 @@ copies for each declared input. `EmitEvent(name, bytes)` uses a declared output 
 bytes) and returns false when full. `QueueAdd` / `QueueRemove` apply at the end of the step.
 
 The file is strict JSON (no comments, trailing commas or duplicate keys), at most 64 KiB, 1 to 32 declarations per mod
-(8 before dev.29). All mods and Kiln share 64 program slots (32 before dev.29; the last 8 are Kiln's), plus the game's
-own table (`World.GetProgramBudget()`). Changing declarations needs a restart. Dispose on the tick thread. Unloading
+(8 before dev.29). All mods and Kiln share what the game leaves free in its table of 896 programs per world
+(about 65 for mods; before dev.33.46 Kiln stopped at 64 slots of its own, its services included).
+`World.GetProgramBudget()` tells what is left. Changing declarations needs a restart. Dispose on the tick thread. Unloading
 drains bound callbacks and makes the entry inert; a hot reload binds the same declaration again.
 
 ## A program in the player's client world (dev.29+)

@@ -1,8 +1,358 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 45,
+  "count": 46,
   "releases": {
+    "dev-33-45": {
+      "version": "0.2.0-dev.33.45",
+      "id": "dev-33-45",
+      "short": "dev.33.45",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-30",
+      "title": "Room for many mods",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.85.",
+      "apiVersion": "0.2.85",
+      "apiUnchanged": false,
+      "changeCount": 57,
+      "sectionKinds": [
+        "other",
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Missing recipes with many recipe mods",
+        "Your skill tree when a mod goes or changes",
+        "Many effect mods",
+        "Mod panels at a large interface scale"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.45",
+      "lead": [
+        "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.85.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "new",
+          "kind": "other",
+          "title": "New",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Your own body everywhere the game shows you",
+                  "body": "with a mod that changes bodies, faces or hair, the character list in the main menu, the dye window and a mod's own previews should show your character as they look in the world. So far those places showed the game's body."
+                },
+                {
+                  "lead": "The game's fixed tables grow with your mods",
+                  "body": "the game has room for only so many effects, colours and choices, and closed or left things out when mods brought more. We went through all of its tables that we know, and Kiln should now make room for what your mods need:",
+                  "children": [
+                    {
+                      "body": "more than 512 recipes at one station, more than 64 stations, and more than 2,700 unlocked recipes. The game left recipes out, or closed when the crafting menu opened"
+                    },
+                    {
+                      "body": "3D models, sounds and curves of effects from several mods together"
+                    },
+                    {
+                      "body": "more than 32 hair and beard colours"
+                    },
+                    {
+                      "body": "more than 64 choices in a list of the character creator or the barber, and more than 39 faces from mods"
+                    },
+                    {
+                      "body": "more than 64 building materials: the menu turns its pages, and the material you picked stays picked"
+                    },
+                    {
+                      "body": "more than 32 steps on a difficulty slider in the world settings"
+                    },
+                    {
+                      "body": "more than 32 flame altars in the menu of a base that grew out of several bases"
+                    },
+                    {
+                      "body": "animations that mix many poses at once"
+                    },
+                    {
+                      "body": "the parts of game logic that mods bring into a world"
+                    }
+                  ]
+                },
+                {
+                  "lead": "A warning before a table is full",
+                  "body": "where Kiln can't make room, it writes a line into its log when one of the game's lists runs full, for example the icons on the map, and says what you may notice."
+                },
+                {
+                  "lead": "Kiln and ShroudForge side by side",
+                  "body": "ShroudForge 1.8.6 and 1.9.0 should now run beside Kiln, whichever you install first. ShroudForge runs its own mods, and Kiln runs everything else. If a ZIP or another install put ShroudForge's file over Kiln's, the launcher says so, and one click on Repair brings Kiln back. Written by [bonsaibauer](https://github.com/Kiln-Team/kiln/pull/518), the author of ShroudForge."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fixes",
+          "kind": "fixed",
+          "title": "Fixes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Missing recipes with many recipe mods",
+                  "body": "unlocked recipes should stay visible in large mod packs, also those you unlock while you play. Marks for new items should go away once you have looked at them."
+                },
+                {
+                  "lead": "Your skill tree when a mod goes or changes",
+                  "body": "if your skills then cost more than your skill points, you should lose only the levels you can't pay for, and get their points back. Before, the game reset the whole tree. A message says how many levels it was, and the server keeps a copy of the tree in `kiln/data/kiln.skills/trees/`."
+                },
+                {
+                  "lead": "Many effect mods",
+                  "body": "the last free place for an effect's 3D model was given away twice, which could close the game at the start."
+                },
+                {
+                  "lead": "Mod panels at a large interface scale",
+                  "body": "a mod's panel in the game's look should no longer be drawn too large when your interface scale is not 100 %. Reported by matenm."
+                },
+                {
+                  "lead": "Many mods with their own textures",
+                  "body": "the game has room for 128 different kinds of texture sizes. With more, it closed before the main menu. Kiln should now make room for all of them. Reported by 86rlowens-ctrl."
+                },
+                {
+                  "lead": "Your feet on a mount",
+                  "body": "a seated player's feet should follow the riding animation. Before, uneven ground could pull the rider down."
+                },
+                {
+                  "lead": "Smooth turns on a flying mount",
+                  "body": "a camera that a mod turns step by step, as when you steer a flying mount, turns evenly now. Before, it stuttered when the game drew more than 60 frames a second. Fixed by [Eren-game](https://github.com/Kiln-Team/kiln/pull/526), who has played with it."
+                },
+                {
+                  "lead": "EMF mods written in Lua, such as Beastmaster",
+                  "body": "a mod should keep running when it cancels a creature's or villager's walk in the middle of something else, for example when you pet an animal that is coming to you. Before, the mod could be paused. Reported by matenm."
+                },
+                {
+                  "lead": "Voices in the launcher's character editor on Linux",
+                  "body": "with the AppImage, opening them could end the launcher's page. The launcher should now stay open. If your system can't play them, they are silent."
+                },
+                {
+                  "lead": "Cloth on worn armor with its own shapes",
+                  "body": "cloth on a worn piece should now collide with a mod's own shapes when it defines more than four (a capsule counting as two), instead of the game dropping all shapes, the body's own included. Leave `colliders` out to use the body's shapes. Reported by Preventor Fenix."
+                },
+                {
+                  "lead": "Capes and robes of mods in the wind",
+                  "body": "cloth that a mod puts on you should now hang like the game's own capes: the wind should no longer push it sideways or in front of your body. The launcher prepares such mods again once, by itself. Reported by Preventor Fenix."
+                },
+                {
+                  "lead": "Creative mode on a server you joined",
+                  "body": "casting the last spell of a stack should fill the charge circle and look as usual again. Your game used the spell up on its own, while the server kept it. The last arrow, bomb, potion and meal are repaired the same way. Reported by Goose."
+                },
+                {
+                  "lead": "Installing body and model mods on Windows",
+                  "body": "preparing a mod such as Refined Bodies could stop halfway with an error (`expected LP__FileTime instance`), more often on processors with many cores. It should now run through. Reported by HTR."
+                },
+                {
+                  "lead": "Worlds you host one after another",
+                  "body": "the quest journal, the progress, the respawn points and what a mod had changed on a creature should no longer turn up in the next world you host."
+                },
+                {
+                  "lead": "Creatures of mods",
+                  "body": "a creature whose mod picks its attacks should no longer stop attacking for good, and a mod's own creature should move again when its mod lets go of it. Mods should no longer be refused control of a creature after very many of them came and went."
+                },
+                {
+                  "lead": "Creatures whose mod changes them while you play",
+                  "body": "they should follow the new rules for whom they notice and whom they fight at once, and no longer keep the old ones."
+                },
+                {
+                  "lead": "Effects, key hints and the map",
+                  "body": "a player who hosts should now also see an effect that a mod plays on something just made. A mod's key hints should no longer go missing when another mod shows its own. When a mod changes the picture of a marker, an open map should show the new one at once."
+                },
+                {
+                  "lead": "Sounds and effects of mods",
+                  "body": "one that is started by a mod you just unloaded should no longer keep playing for everybody. A dedicated server skips a mod's sounds quietly, without errors about missing sound files."
+                },
+                {
+                  "lead": "Holding the action bar",
+                  "body": "while a mod holds your action bar, the key that swaps to the other bar should no longer change it."
+                },
+                {
+                  "lead": "Building tools of mods",
+                  "body": "undo and redo should bring all of a pool's water back, and big pours and drains should take much less of the server's memory. The blocks directly outside a Flame Altar's area should count as outside it."
+                },
+                {
+                  "lead": "Looks from another piece",
+                  "body": "a chest, seat, bed, door, prop or station that takes the look of another piece of the same mod should get all of it, also the box it is placed with and its light."
+                },
+                {
+                  "lead": "Mod packs",
+                  "body": "a pack's update or undo that is cut off, or that meets a settings file it can't read, should no longer lose your settings. The same goes for packages that are unpacked or replaced."
+                },
+                {
+                  "lead": "World backups and restores",
+                  "body": "a backup that fails should no longer leave a full copy of the world behind, and the next one clears most copies that a crash left. If a server's restore is cut off while it unpacks, the next start deletes the leftover. A restore asked for in the game is refused at once while an earlier one still has to be put right."
+                },
+                {
+                  "lead": "Servers with very many mod settings",
+                  "body": "all synced configs should reach the players. Before, everything after the first 512 was left out without a word."
+                },
+                {
+                  "lead": "Read-only mod lists on Linux servers",
+                  "body": "a `mods.txt` or `mods.json` that you set to read-only is left alone."
+                },
+                {
+                  "lead": "Updates from Nexus Mods that need a newer Kiln",
+                  "body": "when a mod's new version needs a newer Kiln than your game has, the version that works stays, and the launcher says which Kiln you need. Before, the mod was off from the next start."
+                },
+                {
+                  "lead": "Uninstalling after a stopped update",
+                  "body": "if an update of Kiln stopped halfway, Uninstall should no longer leave a file behind that starts Kiln with the game. It goes to the backups."
+                },
+                {
+                  "lead": "Files that were not downloaded completely",
+                  "body": "the launcher says so for 7z files too, and `kiln.log` says it for `.kiln` files and EML mods, with the advice to download them again."
+                },
+                {
+                  "lead": "The launcher's Play page and Doctor",
+                  "body": "Kiln Runtime no longer says \"Ready\" when another mod's file is in Kiln's place: it says what is in the way. Doctor no longer says \"Some checks could not finish\" when every check did."
+                },
+                {
+                  "lead": "More in the launcher",
+                  "body": "Escape closes only the dialog on top. Dates and times follow the language you chose. After it updates itself, the launcher no longer opens the link or file of its first start again. Importing maps or game files over a folder that is in use leaves the old folder whole."
+                },
+                {
+                  "lead": "Kiln's pages in the game",
+                  "body": "a mod's settings show what each section is for, in your language where the mod has it. On the Conflicts page a long history scrolls instead of running into the button, also with a controller."
+                },
+                {
+                  "lead": "Beside CivilSupport",
+                  "body": "its controller part and Kiln's could call each other without end, which closed the game before the menu on some PCs. Kiln should now stop that. A controller may still not work while both run; mouse and keyboard do. If the game still closes, turn off Kiln's overlay or leave out CivilSupport."
+                },
+                {
+                  "lead": "Support reports",
+                  "body": "making one should be much faster after long sessions with many players, and the message \"This report couldn't be read\" should no longer come from that. `kiln.log` also says when the game's first pictures go through Kiln's overlay, which helps us find out why a game closes before the menu."
+                },
+                {
+                  "lead": "When a mod is unloaded or fails to start",
+                  "body": "what it had running in the game should end with it: requests for items, screen effects, changes to the game's systems and sounds. Long sessions as a host should use a little less memory."
+                },
+                {
+                  "lead": "EMF and EML mods",
+                  "body": "mods that save a setting very often should no longer pile up writes on a slow disk, and EML mods should recover when a virus scanner holds a game file for a moment."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "for-mod-authors",
+          "kind": "authors",
+          "title": "For mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "How full a table is",
+                  "body": "`kiln limits` lists the game's tables Kiln knows, with how much is used, by which mod, and what was refused. A mod needs to do nothing to get more room. In code, `Kiln.Limits.GetRoom(\"name\")` answers for one table. See the limits page."
+                },
+                {
+                  "lead": "Deep blends",
+                  "body": "a creature's graph may stack more poses than the game has room for, and a player pose may nest blends up to 64 deep (before: 8). Then put `\"kiln\": \">=0.2.0-dev.33.45\"` under `dependencies`. The cook says when a graph needs it."
+                },
+                {
+                  "lead": "Materials in the build menu",
+                  "body": "`BuildMaterials.Add(BuildShapeKind.Wall, material)` puts a material into the build menu's list for walls, roofs or terrain, also one the player doesn't have. `BuildingInput.Select` should then keep it; a material that is not in the list is taken back by the game. A shape still takes only materials of its own group: [the guide](/kiln/wiki/building-input) shows the ways around that. Asked for by belka_strelka."
+                },
+                {
+                  "lead": "The character creator's own tabs",
+                  "body": "`CharacterEditor.HideTabs` hides tabs of the game in the creator, at the barber or in both, so your mod can put its own in their place. The Name tab always stays. When your mod unloads, the tabs come back."
+                },
+                {
+                  "lead": "Mods that extend a mod",
+                  "body": "a mod can now read the files of the mods that depend on it, with `Context.Dependents` (`DependentMod`: `Id`, `Name`, `Version`, `Files`), in `OnBoot` and in `OnLoad`. So your mod can take content packs, and a pack needs no code. See [the manifest page](/kiln/wiki/manifest)."
+                },
+                {
+                  "lead": "Animation states of another mod",
+                  "body": "a pack can use a state of the mod it depends on by writing `\"mod-id:state\"`, with its own clips."
+                },
+                {
+                  "lead": "Worn cloth",
+                  "body": "cloth on the player's skeleton is now cooked with the values the game's own capes and robes have most often (wind 1.5, tether 0.9, motion radius 1 m). Cook your mod again to get them; your `physics.json` stays as it is."
+                },
+                {
+                  "body": "**`CharacterLookDisplayingEvent`** (experimental): the main menu asks your mod how a saved character looks before it draws them, so a character that has not joined a world yet is dressed too. What you change there is only for the picture; it is never saved or sent. `TryGetCarried` reads what your mod stored for that character in `CharacterData.Carried`, so a player's earlier choice counts there too."
+                },
+                {
+                  "lead": "`Ui.CreateCharacterPreview`",
+                  "body": "shows the player's body shape, custom parts and moving hair."
+                },
+                {
+                  "lead": "EMF Lua",
+                  "body": "when a function of yours runs inside another one (a cancelled move calls its function at once), the outer one's `world`, components and arrays stay usable afterwards. What the inner one kept is still stale once it is over."
+                },
+                {
+                  "lead": "`NetClientHandshakeEvent`",
+                  "body": "while a mod listens to it, a player only comes into the world after your mod has answered. Before, a refusal could come too late."
+                },
+                {
+                  "lead": "Creature blocks defined again",
+                  "body": "pairs you set with `Factions.RelatePair` stay when a block is defined again or its sense filter throws."
+                },
+                {
+                  "body": "**`GameNodesRefundedEvent`** also names the levels a player could no longer pay for. A server camera that is cancelled because another one ended leaves the player's screen at once."
+                },
+                {
+                  "lead": "Sounds and effects",
+                  "body": "`Vfx.Stop`, `Set` and `Move` called off the tick thread throw before they change anything, so your unload still stops the effect. `Sound.VolumeOf` and `PitchOf` read null for a world sound once its hosted world has closed. Cooking a server's sounds from source without the sound helper skips OGG, FLAC and MP3 instead of failing."
+                },
+                {
+                  "lead": "Native mods and teleports",
+                  "body": "a mod that unloads while its teleport still waits is no longer called back."
+                },
+                {
+                  "lead": "Calls after your mod's unload",
+                  "body": "a call from a thread, timer or task you left running is refused (an exception that says the mod is unloading, or `KILN_ERR_REVOKED`) instead of being taken and never cleaned up. Calls from `OnUnload` work as before."
+                },
+                {
+                  "lead": "Building",
+                  "body": "`RemoveProp` and `TryRemoveProp` honour `RespectZones`; a refusal is `PropRemoveRefusal.Zone`. Recorded water counts by the memory it takes."
+                },
+                {
+                  "lead": "`kiln lint` and `kiln cook`",
+                  "body": "say when blocks take each other's look in a circle (KL314)."
+                },
+                {
+                  "lead": "The code checks in your editor",
+                  "body": "the quick fixes for KILN101, KILN102, KILN106 and `OnUnload` are only offered where the result still compiles and means the same, and KILN102 now sees `async void` local functions. By [matenm](https://github.com/Kiln-Team/kiln/pull/480), with repairs of the test kit and the samples."
+                },
+                {
+                  "lead": "Packing",
+                  "body": "`KilnModFolders` with a trailing `;`, an empty entry or line breaks packs only those folders. A faulty new archive no longer replaces the good one. `kiln publish` says when your zip is incomplete."
+                },
+                {
+                  "body": "**`kiln run`** on a server that already runs answers from its log at once, and a failed `--stop` is reported as failed. Mod folders and test names may have spaces in the control folder's commands."
+                },
+                {
+                  "lead": "Admin tools",
+                  "body": "a knowledge request with target 0 is refused, so an empty field no longer changes everyone's knowledge; the world goes by its name, \"world\". `give_item` takes a rarity by name or number."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Everything in this patch was tested without the game, apart from the smooth turns on a flying mount and ShroudForge 1.9.0 beside Kiln (on Windows, up to the main menu)."
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-44": {
       "version": "0.2.0-dev.33.44",
       "id": "dev-33-44",

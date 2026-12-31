@@ -23,7 +23,7 @@
 enum: Sphere
 
 ## ToolMaterialPoolBlock `0.2.14` — A tool's independent selector pool, in UI order.
-- `Entries { get; init; } -> IReadOnlyList<ToolMaterialPoolEntry>` — One to 64 distinct items and distinct terrain materials.
+- `Entries { get; init; } -> IReadOnlyList<ToolMaterialPoolEntry>` — One to 127 distinct items and distinct terrain materials.
 - `Name { get; init; } -> string` — The pool's readable name.
 - `Was { get; init; } -> string?` — The old key, preserving the pool identity after a rename.
 

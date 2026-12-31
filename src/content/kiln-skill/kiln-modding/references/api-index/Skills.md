@@ -179,8 +179,8 @@ enum: Unknown, Queued, Sent, Consumed, Applied, Delivered, Superseded, TimedOut,
 - `static implicit operator GameNodeRef(uint id) -> GameNodeRef` — A game node by its 32-bit id.
 - `Value { get; init; } -> string` — The reference as kiln.skills reads it.
 
-## GameNodesRefundedEvent — A player joined with game-tree nodes the tree does not know (a mod that added them is gone): kiln.skills removed them before the game's own check (which would reset...
-- `Nodes { get; } -> IReadOnlyList<(uint Id, int Level)>` — The removed node ids and their levels.
+## GameNodesRefundedEvent — A player joined with a skill tree the game would have reset whole, and Kiln took out only what the game's own check would refuse: nodes the tree does not know (a mod...
+- `Nodes { get; } -> IReadOnlyList<(uint Id, int Level)>` — The node ids, each with the levels taken back: all of them when the node left the tree, 1 or more of them when it is...
 - `Player { get; } -> EntityId` — The player (None when Kiln could not tell which player it was).
 - `Step { get; } -> ulong` — The server world's step the removal happened in; 0 when unknown.
 

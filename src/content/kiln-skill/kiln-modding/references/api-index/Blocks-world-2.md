@@ -531,7 +531,7 @@ enum: Building, Terrain
 - `static GameShapes { get; } -> IReadOnlyList<GameShape>` `0.2.44` — The game's shapes, by Kiln id: what `ScaledShapeBlock.Of` names.
 - `static GetMaterialBudget(WorldMaterialCategory category) -> CapacityQueryResult` `0.2.4` — Reads an immutable process snapshot.
 - `static GetMaterialPoolRegistration(Guid registrationId) -> DefinitionRegistrationResult` `0.2.4` — Reads a receipt without waiting.
-- `static GetPoolBudget(string pool) -> CapacityQueryResult` `0.2.4` — Reads one 64-entry pool's process snapshot.
+- `static GetPoolBudget(string pool) -> CapacityQueryResult` `0.2.4` — Reads one material pool's process snapshot.
 - `static Hash { get; } -> string` — What a client and a server have to agree on: 16 hex digits covering live materials, crafting props and, when...
 - `static LargeShapePreviewAvailable { get; } -> bool` `0.2.44` — `WorldTables.LargeShapePreviewCapability` is available now.
 - `const LargeShapePreviewCapability = "worldtables.shape_preview_large" -> string` `0.2.44` — The capability of ghosts past the game's own room: the client draws a shape's ghost of up to...

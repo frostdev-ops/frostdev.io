@@ -45,7 +45,7 @@
 - `static readonly Vukah -> AnimationBlock` — The game's Vukah animation graph (the Vukah melee creature's).
 
 ## AnimState — A state of an animation graph: what a sequence, an attack or the AI names to make a body play something.
-- `AnimState(string name)` — A state of this mod's animation by its name, or the engine's (`"Idle"`), or one of the game's graphs...
+- `AnimState(string name)` — A state of this mod's animation by its name (`"slam"`), another required dependency's (`"mod-id:slam"`, since...
 - `static Dead { get; } -> AnimState` — The engine's dead state.
 - `Equals(AnimState? other) -> bool` — True when both are the same state.
 - `static Fall { get; } -> AnimState` — The engine's fall state.

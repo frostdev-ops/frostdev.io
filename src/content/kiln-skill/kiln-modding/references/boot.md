@@ -42,7 +42,8 @@ public override void OnBoot(BootContext boot)
   `OnLoad` (KILN035 warns about them and about tick, world or service calls in boot code).
 - At the join (dev.29+) Kiln compares what OnBoot committed on the server and the player's game for `side: both` boot
   mods. Read only settings both share, and stage the same content for every role (`boot.Roles`).
-- A changed file in the mod folder, or a changed setting OnBoot read, refuses the mod at its next load with
+- A changed file in the mod folder, a changed setting OnBoot read, or a changed dependent set/file that OnBoot read
+  through `Context.Dependents` (dev.33.45+, mod API `0.2.85`) refuses the mod at its next load with
   `RestartRequiredBoot`: restart the game or the server. Boot content never hot-reloads.
 
 ## Resource patches
