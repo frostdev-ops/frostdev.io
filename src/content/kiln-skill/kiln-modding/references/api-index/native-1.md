@@ -258,7 +258,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_build.h `KilnBuildApi.props_in_box` @80 — Entities whose position lies in [min, max] (metres), filtered (KILN_BUILD_PROPS_*), nearest to the box...
 - kiln_build.h `KilnBuildApi.prop_info` @88
 - kiln_build.h `KilnBuildApi.bases` @96
-- kiln_build.h `KilnBuildApi.item_material` @104 — items (thread-safe once the world ran) ---- The voxel material an item places (building material items...
+- kiln_build.h `KilnBuildApi.item_material` @104 — The voxel material an item places (building material items: "Stone Block" ...); 0 = none / unknown.
 - kiln_build.h `KilnBuildApi.item_template` @112 — The template an item places (prop items); NOT_FOUND when it places none.
 - kiln_build.h `KilnBuildApi.keep` @120 — The game saves voxel edits only inside player-base build zones; everything else reverts at the next restart.
 - kiln_build.h `KilnBuildApi.release` @128

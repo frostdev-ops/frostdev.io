@@ -600,7 +600,7 @@ enum: None, Placed, Altar, Saved
 - `DisplayName { get; } -> string` — The answer as players read it; never null or empty.
 - `Matches { get; init; } -> IReadOnlyList<PropGeometry>` — Every prop known to match, ascending entity id.
 - `Reason { get; init; } -> string` — Why the answer is incomplete, as players read it; empty when `Complete`.
-- `Scanned { get; init; } -> int` — Candidates examined (top-level props of the filter that are loaded).
+- `Scanned { get; init; } -> int` — Candidates measured: loaded top-level props of the filter.
 - `Undecided { get; init; } -> int` — Candidates whose requested extent could neither match nor be ruled out.
 
 ## PropRemoveRefusal `0.2.46` — Why `Build.TryRemoveProp` did not remove a prop.

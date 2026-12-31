@@ -1,14 +1,14 @@
 {
-  "latestVersion": "0.2.0-dev.33.46",
-  "latestId": "dev-33-46",
-  "totalCount": 175,
+  "latestVersion": "0.2.0-dev.33.47",
+  "latestId": "dev-33-47",
+  "totalCount": 176,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 47,
-      "latest": "0.2.0-dev.33.46",
-      "latestId": "dev-33-46",
+      "count": 48,
+      "latest": "0.2.0-dev.33.47",
+      "latestId": "dev-33-47",
       "latestDate": "2026-12-31",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
@@ -75,6 +75,32 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.47",
+      "id": "dev-33-47",
+      "short": "dev.33.47",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-31",
+      "title": "Repairs",
+      "summary": "A repair patch for Kiln, the framework for Enshrouded mods. A Docker server should keep your mods' settings, a pack that is too large to share says which file is too large, and the pause menu should look like the game's own again. Mod API 0.2.86, as before.",
+      "apiVersion": "0.2.86",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Docker servers",
+        "Sharing a large pack",
+        "The pause menu",
+        "Joining a server after your own world"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.47"
+    },
     {
       "version": "0.2.0-dev.33.46",
       "id": "dev-33-46",

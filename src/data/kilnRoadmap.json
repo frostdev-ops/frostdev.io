@@ -1,6 +1,43 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.47",
+      "date": "2026-12-31",
+      "title": "Repairs",
+      "summary": "A repair patch: a Docker server should keep your mods' settings, a pack that is too large to share says which file is too large, and the pause menu should look like the game's own again.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Settings on a Docker server",
+          "text": "A mod's settings should stay when you update it, switch it off or take it away for a while.",
+          "area": "servers",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Packs that are too large to share",
+          "text": "The launcher names the file that is too large. A link made without signing in can be replaced by a new one of your account.",
+          "area": "launcher",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "The pause menu",
+          "text": "With mods that add entries, the menu should scroll only when it is too long for your screen, and keep the gaps between its groups.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Joining after your own world",
+          "text": "After you hosted a world and joined a server, Kiln should no longer write the same warning every 2 seconds.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.46",
       "date": "2026-12-31",
       "title": "Bodies that fit you",

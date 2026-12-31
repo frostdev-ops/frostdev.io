@@ -1,8 +1,102 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 47,
+  "count": 48,
   "releases": {
+    "dev-33-47": {
+      "version": "0.2.0-dev.33.47",
+      "id": "dev-33-47",
+      "short": "dev.33.47",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-31",
+      "title": "Repairs",
+      "summary": "A repair patch for Kiln, the framework for Enshrouded mods. A Docker server should keep your mods' settings, a pack that is too large to share says which file is too large, and the pause menu should look like the game's own again. Mod API 0.2.86, as before.",
+      "apiVersion": "0.2.86",
+      "apiUnchanged": false,
+      "changeCount": 7,
+      "sectionKinds": [
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "Docker servers",
+        "Sharing a large pack",
+        "The pause menu",
+        "Joining a server after your own world"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.47",
+      "lead": [
+        "A repair patch for Kiln, the framework for Enshrouded mods. A Docker server should keep your mods' settings, a pack that is too large to share says which file is too large, and the pause menu should look like the game's own again. Mod API 0.2.86, as before.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "fixes",
+          "kind": "fixed",
+          "title": "Fixes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Docker servers",
+                  "body": "a mod keeps its settings when you update it, switch it off or take it away for a while. Before, the settings files in the mod's own folder were deleted. The first start with this version keeps what is there now; settings that are already gone don't come back. Servers made with the launcher or `kilnctl` never had this fault. Reported by sneh0nja."
+                },
+                {
+                  "lead": "Sharing a large pack",
+                  "body": "the launcher now says which file is too large and how large it is, not only the size of the whole pack. A link that was made without signing in keeps its smaller limits. For such a link you can sign in and press **Make a new link**. Your friends need the new link. The old one stays as it is."
+                },
+                {
+                  "lead": "The pause menu",
+                  "body": "with mods that add entries, every pause menu became a scrolling list, without the gaps between its groups. It should now scroll only when it is too long for your screen, and otherwise look as the game draws it."
+                },
+                {
+                  "lead": "Joining a server after your own world",
+                  "body": "if you played in your own world and then joined a server, Kiln wrote the same warning into its log every 2 seconds. That should be gone."
+                },
+                {
+                  "lead": "Mods that ask what stands in a spot,",
+                  "body": "Kiln Shaper for one, should cost less in worlds with many placed things."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "for-mod-authors",
+          "kind": "authors",
+          "title": "For mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Nothing new in the API",
+                  "body": "A mod built for 0.2.0-dev.33.46 needs no new build."
+                },
+                {
+                  "body": "`Scanned` of `Build.PropsOverlapping` no longer counts props that are certain to be out of reach. What the numbers mean."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Everything in this patch was tested without the game. If something looks or behaves wrong, please tell us in our Discord."
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-46": {
       "version": "0.2.0-dev.33.46",
       "id": "dev-33-46",
