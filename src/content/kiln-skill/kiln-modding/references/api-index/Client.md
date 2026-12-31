@@ -34,7 +34,7 @@ enum: None, Busy, Stale, NoLocalPlayer, ModUnloaded, Rejected
 ## BuildingInputState `0.2.13` — Where a building input request is (kiln_client.h's `KILN_BUILDING_INPUT_*`).
 enum: Unknown, Queued, Pressed, Dispatched, TimedOut, Cancelled
 
-## BuildMaterials `0.2.85` — Puts more materials into the list the build menu offers for a kind of shape (wall, roof or terrain), also ones the player doesn't have, and takes them out again.
+## BuildMaterials `0.2.86` — Puts more materials into the list the build menu offers for a kind of shape (wall, roof or terrain), also ones the player doesn't have, and takes them out again.
 - `static Add(BuildShapeKind shape, ItemId material) -> bool` — Lists `material` for `shape` until this mod removes it or unloads.
 - `static Available { get; } -> bool` — Materials can be added here: a game client, and `BuildMaterials.Capability` is on.
 - `const Capability = "client.build_materials" -> string` — The capability row: on in a game client whose material list Kiln knows; off on a dedicated server.
@@ -43,7 +43,7 @@ enum: Unknown, Queued, Pressed, Dispatched, TimedOut, Cancelled
 - `static GetAll(BuildShapeKind shape) -> IReadOnlyList<ItemId>` — The materials all mods together list for `shape`, each once, in the order they were added: the order the menu shows...
 - `static Remove(BuildShapeKind shape, ItemId material) -> bool` — Takes `material` out of this mod's list for `shape`.
 
-## BuildShapeKind `0.2.85` — A kind of building shape: each has its own list of materials in the build menu (`BuildMaterials`).
+## BuildShapeKind `0.2.86` — A kind of building shape: each has its own list of materials in the build menu (`BuildMaterials`).
 enum: Terrain, Wall, Roof
 
 ## Client — The game client: side, session state, the local player, and the client world's tick.

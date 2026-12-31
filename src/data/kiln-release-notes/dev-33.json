@@ -1,8 +1,160 @@
 {
   "series": "dev-33",
   "label": "dev.33",
-  "count": 46,
+  "count": 47,
   "releases": {
+    "dev-33-46": {
+      "version": "0.2.0-dev.33.46",
+      "id": "dev-33-46",
+      "short": "dev.33.46",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-31",
+      "title": "Bodies that fit you",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.86.",
+      "apiVersion": "0.2.86",
+      "apiUnchanged": false,
+      "changeCount": 14,
+      "sectionKinds": [
+        "other",
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A short freeze at the first effect",
+        "Fewer small hitches",
+        "Building tools of Kiln Creative",
+        "Mods' buffs missing beside some data packs"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.46",
+      "lead": [
+        "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.86.",
+        "Update your server first, then your game. In your own world your game is both."
+      ],
+      "sections": [
+        {
+          "id": "new",
+          "kind": "other",
+          "title": "New",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Added parts that fit your body",
+                  "body": "ears, horns, tails, wings, pouches and other parts with bones of a mod's own can now follow your character's proportions. They should no longer pinch or come off when you make a body broader, longer or thinner."
+                },
+                {
+                  "lead": "Sliders for a mod's own bones",
+                  "body": "a mod can let you move, turn and size its parts, each on its own, left and right apart. It is saved with your look, other players see it, and the character creator, the barber, the inventory, the dye window and the character list show it."
+                },
+                {
+                  "lead": "Soft springs",
+                  "body": "a mod's own bones can swing when you stop, turn, jump or land, and come to rest by themselves. You can turn them down or off for all mods: `graphics.springStrength` in `kiln.json`, from 0 to 4. They cost the server nothing."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "Mods have to be made for these three. Without such a mod nothing changes for you."
+            }
+          ]
+        },
+        {
+          "id": "fixes",
+          "kind": "fixed",
+          "title": "Fixes",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "A short freeze at the first effect",
+                  "body": "the first time an effect of a new kind was shown, the game could stop for about a tenth of a second when mods with many hair and cloth models were on. That should be gone."
+                },
+                {
+                  "lead": "Fewer small hitches",
+                  "body": "Kiln now does several of its regular checks without searching the whole world each time: for stations and altars, for players' skills and for your survivors and villagers. Such a search itself takes about half as long. Items with special effects, the crafting stock of a base and the creative tools also cost less while you play. Opening the item list of the creative menu for the first time no longer holds the game up. A world with mods that change many of the game's values, or add many spells, starts with less waiting. Measured in tests, not yet in long play."
+                },
+                {
+                  "lead": "Building tools of Kiln Creative",
+                  "body": "what you place outside the area of a Flame Altar should now also be removable there."
+                },
+                {
+                  "lead": "Mods' buffs missing beside some data packs",
+                  "body": "when another mod added a second list of buffs to the game's data, mods that copy a buff (Embervale Lanterns, for one) lost those buffs and said \"not exactly one BuffTypeCollectionResource\". Kiln now uses the game's own list. This should be repaired."
+                },
+                {
+                  "lead": "Pets that follow you",
+                  "body": "a pet that follows you no longer switches between walking and running many times a second when you move at a speed between the two. That made pets slide along with stiff legs."
+                },
+                {
+                  "lead": "Cooking in the launcher without Python",
+                  "body": "when the launcher's own Python is missing or damaged, the message now says so and what to do: run the Kiln Launcher setup again."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "for-mod-authors",
+          "kind": "authors",
+          "title": "For mod authors",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "lead": "Bones of your own that follow the body",
+                  "body": "put `followProportions` on a bone set, or on single bones under `bones`, and ears, horns or a belt stay on a bigger head, a longer leg or a broader chest. Your mod then needs `\"kiln\": \">=0.2.0-dev.33.46\"` under `dependencies`. All three of these are explained in one guide, with a first pair of ears."
+                },
+                {
+                  "lead": "Sliders for them",
+                  "body": "with `adjustable`, a character's look can move, turn and size such a bone: `BodyShape.OwnBones` holds a `BoneAdjustment` (`Offset`, `Rotation`, `Scale`) for each bone's full name. It is saved and sent with the look. An ear slider and a horn slider are the example to start from."
+                },
+                {
+                  "lead": "Springs for them",
+                  "body": "`springs` in a bone set, for each bone with its own `stiffness`, `damping`, limits and more. The motion is the same at every frame rate. `CharacterBones.SetSpringStrength` turns the springs of your own set up or down."
+                },
+                {
+                  "lead": "One body part in the creator's preview",
+                  "body": "`CharacterEditor.SetPreview(VisualOverride)` now takes `BodyHead` to `BodyFeet`. Your part shows on the figure in the creator and at the barber, and the sliders, also those of another mod, go on shaping it."
+                },
+                {
+                  "lead": "A camera that turns softly",
+                  "body": "`CameraProfile.Turn` turns a follow camera's view by an angle on top of the player's own, down the slope in front of a glider, for one. It waits while the player turns the view, and keeps the horizon level. The [camera page](/kiln/wiki/camera#turning-the-view-further-than-the-players-own-turn) has an example."
+                },
+                {
+                  "lead": "The mouse while a follow camera blends",
+                  "body": "when a mod changes from one `FreeOrbit` profile to another, the player's view now follows the mouse at once, not only after the blend."
+                },
+                {
+                  "lead": "Flying creatures at a ledge",
+                  "body": "`FlightBody.StepHeight` says how far above its feet a flying creature is held by ground. With a small value it should come down past the edge of a cliff and no longer hang there. How to choose it."
+                },
+                {
+                  "lead": "Body parts like a tool",
+                  "body": "a `bodyParts` entry whose look is like a tool or a weapon draws nothing, because such items have no model worn on the body. Kiln now says so when the mod loads, `kiln lint` as `KL318`, and `kiln cook` too. Use an armor or vanity item, or a model file of your own. Reported by Marshall."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "not-yet-seen-in-a-real-game",
+          "kind": "pending",
+          "title": "Not yet seen in a real game",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Everything in this patch was tested without the game. If something looks or behaves wrong, please tell us in our Discord."
+            }
+          ]
+        }
+      ]
+    },
     "dev-33-45": {
       "version": "0.2.0-dev.33.45",
       "id": "dev-33-45",

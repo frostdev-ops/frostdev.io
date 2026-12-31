@@ -47,7 +47,7 @@ second, no Kiln limits and no ramp: change them little by little yourself), `Rea
 water. When neither is possible, offer `RideExit.SafeFall`, or the player is stuck in the saddle.
 `FlightVelocity.Attitude` tilts the body (safe to 80 degrees; the collider it has on foot doesn't turn; put the lean there, a rider doesn't follow a leaning clip, and keep the joint `root` still in flight clips), `FlightReading.Attitude` is null
 when not read. The rider isn't checked against ceilings: give the flight a body that holds them, `FlightTakeOff.Body = new FlightBody(from, to, radius)`
-(one capsule in metres from the feet, only in the air, turns with the creature; `creature_control.flight.body`). `FlightReading.Contact` is the last thing the creature hit: step, kind,
+(one capsule in metres from the feet, only in the air, turns with the creature; `creature_control.flight.body`). Hangs under a ledge: `FlightBody.StepHeight` (0.2.0-dev.33.46+, metres, null = the template's, 0 = the ground lifts nothing; `creature_control.flight.step_height`). `FlightReading.Contact` is the last thing the creature hit: step, kind,
 normal, velocity before and after; what happens then is the mod's. A ground creature flies when its animation has `flightRoles`
 (`"looks": "mod"`: the mod picks the looks with `ActorAnimations` overrides; `ai.flight` tunes it).
 `ActorAnimations.Play` holds a body still on the ground for the whole clip. Sample `Paperwing`.

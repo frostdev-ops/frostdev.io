@@ -604,7 +604,7 @@ enum: None, Placed, Altar, Saved
 - `Undecided { get; init; } -> int` — Candidates whose requested extent could neither match nor be ruled out.
 
 ## PropRemoveRefusal `0.2.46` — Why `Build.TryRemoveProp` did not remove a prop.
-enum: None, NotFound, Canceled, HoldsItems, ItemsUnreadable, Zone `0.2.85`
+enum: None, NotFound, Canceled, HoldsItems, ItemsUnreadable, Zone `0.2.86`
 
 ## PropRemoveResult `0.2.46` — What `Build.TryRemoveProp` did.
 - `PropRemoveResult(EntityId Entity, PropRemoveRefusal Refusal, PlacedProp? Prop, int FilledSlots)`
@@ -615,7 +615,7 @@ enum: None, NotFound, Canceled, HoldsItems, ItemsUnreadable, Zone `0.2.85`
 - `Prop { get; init; } -> PlacedProp?` — The prop as it was read right before the removal (removed or left); null with `PropRemoveRefusal.NotFound` when no...
 - `Reason { get; } -> string?` — Why the prop was not removed, in words (`PropRemoveResult.Refusal` is the code); null when `PropRemoveResult.Ok`.
 - `Refusal { get; init; } -> PropRemoveRefusal` — Why the prop is still there; `PropRemoveRefusal.None` when it was removed.
-- `Zone { get; init; } -> uint` `0.2.85` — With `PropRemoveRefusal.Zone`: the denying zone, `UInt32.MaxValue` when the zones could not be checked; otherwise 0.
+- `Zone { get; init; } -> uint` `0.2.86` — With `PropRemoveRefusal.Zone`: the denying zone, `UInt32.MaxValue` when the zones could not be checked; otherwise 0.
 
 ## Schematic — A captured region: cells (x fastest, then y, then z) and props.
 - `Schematic(int sizeX, int sizeY, int sizeZ, Voxel[] cells, IReadOnlyList<SchematicProp>? props = null, CellPos? anchor = null, double cellSize = 0.5)` — Builds a schematic from cells (x fastest, then y, then z).

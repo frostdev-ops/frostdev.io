@@ -13,7 +13,7 @@
 - `static Phase { get; } -> ServerPhase` — Where the server is in its life now.
 - `static StartedAtStep { get; } -> ulong` — Server-world step at which `ServerStartedEvent` fired (0 before).
 
-## Limits `0.2.85` — Observational queries for the room left in Kiln's tracked game and framework limits.
+## Limits `0.2.86` — Observational queries for the room left in Kiln's tracked game and framework limits.
 - `static GetRoom(string name, CapacityWorldKind? world = null) -> CapacityQueryResult` — Reads a consistent snapshot of the room left in the limit named by `name`.
 
 ## Logger — Writes to `kiln/logs/kiln.log`, tagged with the mod's id.
@@ -61,7 +61,7 @@ enum: Handles, Messages
 
 ## ModContext — Everything a mod gets from Kiln.
 - `DataDirectory { get; } -> string` — Per-mod persistent directory (`kiln/data/<id>`), created on first use: since 0.2.0-dev.33.35 the first read of this...
-- `Dependents { get; } -> IReadOnlyList<DependentMod>` `0.2.85` — The mods Kiln selected for this process that directly require this mod (non-optional entries in `dependencies`), in...
+- `Dependents { get; } -> IReadOnlyList<DependentMod>` `0.2.86` — The mods Kiln selected for this process that directly require this mod (non-optional entries in `dependencies`), in...
 - `EmfLua { get; } -> EmfLua` `0.2.64` — Publish versioned functions and hooks to local scripts in Kiln's bundled EMF Lua host.
 - `Files { get; } -> ModFiles` `0.2.47` — Read-only mod-relative files, for folder and package installs alike.
 - `GameLog { get; } -> GameLogEvents` — Lines of the game's own log, delivered on the tick thread.
@@ -184,7 +184,7 @@ enum: Handles, Messages
 
 ## Mods — The mod list, per-mod state and inter-mod messages.
 - `static All { get; } -> IReadOnlyList<ModEntry>` — Every mod Kiln found, in load order (loaded first), then the ones that did not load.
-- `const ApiVersion = "0.2.85" -> string` — The Kiln mod API version this Kiln implements; a manifest's `apiVersion` is checked against it.
+- `const ApiVersion = "0.2.86" -> string` — The Kiln mod API version this Kiln implements; a manifest's `apiVersion` is checked against it.
 - `static BootState(string modId) -> BootModReport` `0.2.3` — A mod's part in this process's boot generation (Mod.OnBoot, chapter 08): its state, its committed definitions...
 - `static Current { get; } -> ModEntry?` — The mod whose code is running on this thread (null outside mod code).
 - `static Get(string id) -> ModEntry?` — The mod with `id`, loaded or not; null when Kiln never saw it.

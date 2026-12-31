@@ -1,4 +1,4 @@
-# Native ABI rows (mod API 0.2.85): part 3 of 5
+# Native ABI rows (mod API 0.2.86): part 3 of 5
 
 One line per row: header, `Table.row`, @offset, mod API, comment (native.md says more).
 
@@ -76,7 +76,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 
 ## services/kiln_limits.h — service `kiln.limits`
 ### KilnLimitsApi — 16 bytes
-- kiln_limits.h `KilnLimitsApi.get_room` @8 `0.2.85` — Observational read of the last committed revision for 'name' (lowercase dotted catalogue key).
+- kiln_limits.h `KilnLimitsApi.get_room` @8 `0.2.86` — Observational read of the last committed revision for 'name' (lowercase dotted catalogue key).
 
 ## services/kiln_log.h — service `kiln.log`
 ### KilnLogApi — 16 bytes
@@ -262,7 +262,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_npcspeech.h `KilnNpcSpeechApi.topics` @88 `0.2.33` — The NPC's Kiln topics (0..KILN_SPEECH_MAX_TOPICS; replaces the last call's, n 0 clears): rows after the...
 
 ## services/kiln_own_bones.h — service `kiln.internal.own_bones`
-### KilnOwnBonesApi — 80 bytes
+### KilnOwnBonesApi — 104 bytes
 - kiln_own_bones.h `KilnOwnBonesApi.set_sets` @8 `0.2.79` — This owner's bone sets (count 0: none).
 - kiln_own_bones.h `KilnOwnBonesApi.set_clips` @16 `0.2.79` — This owner's clips, the same way.
 - kiln_own_bones.h `KilnOwnBonesApi.set_player_skeleton` @24 `0.2.79` — The parents of the player skeleton's 102 joints (0xffff: none), for where a bone is in the character.
@@ -272,6 +272,9 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_own_bones.h `KilnOwnBonesApi.clear_owner` @56 `0.2.79` — Forgets everything 'owner' gave.
 - kiln_own_bones.h `KilnOwnBonesApi.status` @64 `0.2.79`
 - kiln_own_bones.h `KilnOwnBonesApi.set_player_rest` @72 `0.2.83` — The parent-local rest transforms of the player skeleton's 102 joints (orientation, position, scale)...
+- kiln_own_bones.h `KilnOwnBonesApi.set_shapes` @80 `0.2.86` — Since 0.2.0-dev.33.46; callers check header.size as for set_player_rest.
+- kiln_own_bones.h `KilnOwnBonesApi.set_preview_shapes` @88 `0.2.86` — The same for the game's previews. save_slot -1: the figure of the editor, the barber, the inventory and...
+- kiln_own_bones.h `KilnOwnBonesApi.set_spring_strength` @96 `0.2.86` — How strongly a set's springs move its bones: 0 (not at all) to 4; 1 is what the mod made, and what a set...
 
 ## services/kiln_pacing.h — service `kiln.pacing`
 ### KilnPacingApi — 48 bytes

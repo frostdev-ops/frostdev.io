@@ -1,6 +1,47 @@
 {
   "released": [
     {
+      "version": "0.2.0-dev.33.46",
+      "date": "2026-12-31",
+      "title": "Bodies that fit you",
+      "summary": "A patch: ears, horns, tails and other parts that mods add to your body should follow your proportions, get sliders of their own and swing softly, and Kiln should cost less time while you play.",
+      "patch": true,
+      "features": [
+        {
+          "title": "Added parts follow your body",
+          "text": "Ears, horns, tails, pouches and other parts with bones of a mod's own can follow your character's proportions, in the world and in every preview.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "Sliders for added parts",
+          "text": "A mod can let you move, turn and size its own bones per character. It is saved with your look, other players see it, and the character creator shows it while you drag.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "Soft springs",
+          "text": "A mod's own bones can swing on springs when you walk, stop, turn or land. You can turn the strength down or off in your settings.",
+          "area": "content",
+          "gamePending": true
+        },
+        {
+          "title": "A short freeze at the first effect",
+          "text": "The first time an effect of a new kind was shown, the game could stop for a moment when mods with many hair and cloth models were on. That should be gone.",
+          "area": "core",
+          "kind": "fix",
+          "gamePending": true
+        },
+        {
+          "title": "Removing what you built outside bases",
+          "text": "With Kiln Creative, blocks placed outside a Flame Altar's area should also be removable there.",
+          "area": "content",
+          "kind": "fix",
+          "gamePending": true
+        }
+      ]
+    },
+    {
       "version": "0.2.0-dev.33.45",
       "date": "2026-12-30",
       "title": "Room for many mods",

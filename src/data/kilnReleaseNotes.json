@@ -1,15 +1,15 @@
 {
-  "latestVersion": "0.2.0-dev.33.45",
-  "latestId": "dev-33-45",
-  "totalCount": 174,
+  "latestVersion": "0.2.0-dev.33.46",
+  "latestId": "dev-33-46",
+  "totalCount": 175,
   "series": [
     {
       "id": "dev-33",
       "label": "dev.33",
-      "count": 46,
-      "latest": "0.2.0-dev.33.45",
-      "latestId": "dev-33-45",
-      "latestDate": "2026-12-30",
+      "count": 47,
+      "latest": "0.2.0-dev.33.46",
+      "latestId": "dev-33-46",
+      "latestDate": "2026-12-31",
       "oldest": "0.2.0-dev.33",
       "oldestDate": "2026-12-13"
     },
@@ -75,6 +75,33 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.0-dev.33.46",
+      "id": "dev-33-46",
+      "short": "dev.33.46",
+      "series": "dev-33",
+      "seriesLabel": "dev.33",
+      "patch": true,
+      "date": "2026-12-31",
+      "title": "Bodies that fit you",
+      "summary": "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.86.",
+      "apiVersion": "0.2.86",
+      "apiUnchanged": false,
+      "changeCount": 14,
+      "sectionKinds": [
+        "other",
+        "fixed",
+        "authors",
+        "pending"
+      ],
+      "highlights": [
+        "A short freeze at the first effect",
+        "Fewer small hitches",
+        "Building tools of Kiln Creative",
+        "Mods' buffs missing beside some data packs"
+      ],
+      "githubUrl": "https://github.com/Kiln-Team/kiln/releases/tag/v0.2.0-dev.33.46"
+    },
     {
       "version": "0.2.0-dev.33.45",
       "id": "dev-33-45",
