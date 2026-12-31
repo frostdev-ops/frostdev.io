@@ -87,7 +87,7 @@
       "summary": "A patch for Kiln, the framework for Enshrouded mods. Mod API 0.2.86.",
       "apiVersion": "0.2.86",
       "apiUnchanged": false,
-      "changeCount": 14,
+      "changeCount": 15,
       "sectionKinds": [
         "other",
         "fixed",

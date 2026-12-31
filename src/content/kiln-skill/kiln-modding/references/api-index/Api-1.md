@@ -395,7 +395,7 @@ enum: Refused, Registered, AcceptedNextStart, Retained
 ## DefinitionTiming `0.2.4` — What a definition call may settle for.
 enum: RequireRegistered, AllowNextStart
 
-## DependentMod `0.2.86` — A mod selected for this process that directly requires the owning mod (a non-optional entry in its `dependencies`).
+## DependentMod `0.2.85` — A mod selected for this process that directly requires the owning mod (a non-optional entry in its `dependencies`).
 - `Files { get; } -> ModFiles` — Read-only view of the dependent mod's files, for folder and `.kiln` installs alike, using the same snapshot Kiln...
 - `Id { get; } -> string` — The dependent mod's id from its `kiln.mod.json`.
 - `Name { get; } -> string` — The dependent mod's display name (or its `DependentMod.Id` when it declared none).

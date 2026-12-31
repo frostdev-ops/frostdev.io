@@ -306,7 +306,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 - kiln_visuals.h `KilnVisualsWingsApi.wings` @184 `0.2.82`
 ### KilnVisualsFigureApi — 208 bytes
 - kiln_visuals.h `KilnVisualsFigureApi.figure` @192 `0.2.82` — Replaces what the figure wears (NULL or KIND_NONE: nothing).
-- kiln_visuals.h `KilnVisualsFigureApi.selection_figure` @200 `0.2.86` — Since 0.2.0-dev.33.45.
+- kiln_visuals.h `KilnVisualsFigureApi.selection_figure` @200 `0.2.85` — Since 0.2.0-dev.33.45.
 
 ## services/kiln_wind.h — service `kiln.wind`
 ### KilnWindApi — 32 bytes

@@ -76,7 +76,7 @@ One line per row: header, `Table.row`, @offset, mod API, comment (native.md says
 
 ## services/kiln_limits.h — service `kiln.limits`
 ### KilnLimitsApi — 16 bytes
-- kiln_limits.h `KilnLimitsApi.get_room` @8 `0.2.86` — Observational read of the last committed revision for 'name' (lowercase dotted catalogue key).
+- kiln_limits.h `KilnLimitsApi.get_room` @8 `0.2.85` — Observational read of the last committed revision for 'name' (lowercase dotted catalogue key).
 
 ## services/kiln_log.h — service `kiln.log`
 ### KilnLogApi — 16 bytes
